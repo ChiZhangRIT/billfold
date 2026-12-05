@@ -14,6 +14,7 @@ import { demoState, DEMO_DAY } from './fixtures/demo.mjs';
 const settle = async (n = 5) => { for (let i = 0; i < n; i++) await new Promise(r => setTimeout(r, 0)); };
 const cls = (el, c) => (el.className || el.attrs.class || '').split(' ').includes(c);
 const byCls = (root, c) => find(root, el => cls(el, c));
+const allCls = (root, c) => all(root, el => cls(el, c));
 const btn = (root, label) => find(root, el => el.tag === 'button' && el.textContent === label);
 const fid = (root, f) => root.querySelector(`[data-fid="${f}"]`);
 const key = (el, k, extra = {}) => { for (const fn of el.events.keydown || []) fn({ key: k, target: el, preventDefault() {}, ...extra }); };
@@ -261,10 +262,70 @@ test('工作副本：accountWorking / accountInput', () => {
 test('开户奖励的「要求」：以前导入的带「要求：」只显示后面那句；没有「条件原文」那一格', () => {
   const env = setup();
   try {
-    state.mutate(s => { Object.assign(s.data.accounts.a_demo_chase_chk.bonus, { req: '要求: 开户 90 天内有一笔 $500 以上的直存', terms: '编的旧原文' }); });
+    state.mutate(s => { Object.assign(s.data.accounts.a_demo_chase_chk.bonus, { req: '要求: 开户 90 天内有一笔 $500 以上的直存', terms: '$300 (要求: 开户 90 天内有一笔 $500 以上的直存)' }); });
     const main = env.mount({ id: 'a_demo_chase_chk' });
     assert.equal(fid(main, 'ed-bonus-req').value, '开户 90 天内有一笔 $500 以上的直存');
     assert.equal(fid(main, 'ed-bonus-terms'), null);
-    assert.ok(!main.textContent.includes('编的旧原文'));
+    assert.ok(!main.textContent.includes('(要求:'));
+    assert.equal(byCls(main, 'ed-legacy'), undefined);
+  } finally { env.done(); }
+});
+
+test('利率：这个账户的 APY 和哪天确认的、官网公开利率和哪天看到的分开填，说明写在下面；存了公开利率不改账户的', async () => {
+  const env = setup();
+  try {
+    const id = 'a_demo_ally_sav';
+    const main = env.mount({ id });
+    assert.deepEqual(['ed-apy', 'ed-apyAt', 'ed-pubApy', 'ed-pubApyAt'].map(f => fid(main, f).value), ['3.6', '2026-11-27', '3.5', '2026-12-01']);
+    assert.deepEqual(allCls(main, 'ed-pair-help').map(p => p.textContent), [
+      '这个账户现在实际的利率（看账户里、对账单上写的）。',
+      '银行网站上现在写的，可能是新开户、促销或者某个余额档位的利率，不一定是这个账户的。只拿来对照，不会改上面的利率。']);
+    await type(fid(main, 'ed-pubApy'), '3.25%');
+    await pickDate(fid(main, 'ed-pubApyAt'), '2026-12-03');
+    fid(main, 'ed-save').click();
+    await settle();
+    const a = S().data.accounts[id];
+    assert.deepEqual([a.apy, a.apyAt, a.pubApy, a.pubApyAt], [3.6, '2026-11-27', 3.25, '2026-12-03']);
+  } finally { env.done(); }
+});
+
+test('开户奖励：条款的持有要求（和上面自己设的持有期限分开）、依据、附带的权益；?focus=notes 焦点给「策略与笔记」', async () => {
+  const env = setup();
+  try {
+    const id = 'a_demo_chase_chk';
+    let main = env.mount({ id, query: { focus: 'notes' } });
+    assert.equal(document.activeElement, fid(main, 'ed-notes'));
+    assert.deepEqual(['ed-bonus-holdN', 'ed-bonus-holdNote', 'ed-bonus-ref'].map(f => fid(main, f).value), ['6', '开户 6 个月内关户，奖励会被扣回', '开户时的条款（存在自己的文件夹里）']);
+    assert.equal(fid(main, 'ed-safeDays').value, '180', '自己设的持有期限另外一格');
+    await type(fid(main, 'ed-bonus-holdN'), '200');
+    const unit = fid(main, 'ed-bonus-holdUnit');
+    unit.value = 'days';
+    await unit.fire('change');
+    await fid(main, 'ed-bonus-perk-add').click();
+    const row = main.querySelectorAll('.perk-row').at(-1);
+    await type(fid(row, 'perk-name-' + row.dataset.key), '编的限期返现');
+    await pickDate(fid(row, 'perk-until-' + row.dataset.key), '2027-03-31');
+    fid(main, 'ed-save').click();
+    await settle();
+    const a = S().data.accounts[id];
+    assert.deepEqual([a.safeDays, a.bonus.holdMonths, a.bonus.holdDays, a.bonus.perks.map(p => [p.name, p.until])], [180, null, 200, [['编的限期返现', '2027-03-31']]]);
+    main = env.mount({ id, query: { focus: 'req' } });
+    assert.equal(document.activeElement, fid(main, 'ed-bonus-req'));
+  } finally { env.done(); }
+});
+
+test('以前导入的账户：条件原文里有、「要求」里没有的，「要求」下面说一句；「加进要求」加在后面（写过的不盖掉）', async () => {
+  const env = setup();
+  try {
+    state.mutate(s => { Object.assign(s.data.accounts.a_demo_chase_chk.bonus, { req: '开户 90 天内有一笔 $500 以上的直存', terms: '$300 开户 90 天内有一笔 $500 以上的直存，另外开一张编的借记卡' }); });
+    const main = env.mount({ id: 'a_demo_chase_chk' });
+    assert.equal(byCls(byCls(main, 'ed-legacy'), 'ed-legacy-q').textContent, '开户 90 天内有一笔 $500 以上的直存，另外开一张编的借记卡');
+    await fid(main, 'ed-legacy-add').click();
+    assert.equal(fid(main, 'ed-bonus-req').value, '开户 90 天内有一笔 $500 以上的直存 · 开户 90 天内有一笔 $500 以上的直存，另外开一张编的借记卡');
+    await type(fid(main, 'ed-bonus-req'), '开户 90 天内有一笔 $500 以上的直存，另外开一张编的借记卡');
+    fid(main, 'ed-save').click();
+    await settle();
+    const a = S().data.accounts.a_demo_chase_chk;
+    assert.deepEqual([a.bonus.req, a.hintsOff], ['开户 90 天内有一笔 $500 以上的直存，另外开一张编的借记卡', ['req']]);
   } finally { env.done(); }
 });

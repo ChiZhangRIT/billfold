@@ -14,7 +14,7 @@ import { identOf, sameIdent, maybeIdent } from './ident.js';
 import { status524 } from './cards.js';
 import { safeInfo } from './accounts.js';
 import { isDay } from './days.js';
-import { str, own, isObj } from './util.js';
+import { str, own, isObj, REQ_GROUP } from './util.js';
 
 /** @typedef {import('./store.js').State} State */
 /** @typedef {import('./store.js').Card} Card */
@@ -248,8 +248,7 @@ function readReceived(text) {
 }
 
 // ---------- 奖励的条件 ----------
-// 「(要求: Spend $6000 in first 6 months)」：Notion 表里开卡奖励、开户奖励的要求都这样写在括号里（里面还能再有一层括号）
-const REQ_GROUP = /[(（]\s*(要求|条件|條件|requirements?|reqs?\.?)\s*[:：]\s*((?:[^()（）]|[(（][^()（）]*[)）])*?)\s*[)）]/gi;
+// 「(要求: …)」括号的写法在 util.js 的 REQ_GROUP（以前导入的卡从原文里补「要求」也用它）
 /** 最后一个「(要求: …)」：{ start, end, label, body } @param {string} s */
 function lastReq(s) {
   /** @type {{ start: number, end: number, label: string, body: string } | null} */

@@ -126,8 +126,8 @@ test('accountSections：等待奖励的在最上面（达标截止早的在前�
 test('blankAccount：支票账户、正常持有、180 天；已经是整理过的样子；要写账户名或者银行', () => {
   const b = blankAccount();
   assert.deepEqual(b, {
-    name: '', bank: '', ending: '', kind: 'checking', status: 'open', openDate: '', closeDate: '', apy: null, rateNote: '', safeDays: 180,
-    bonus: { amount: null, req: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '' }, fee: '', notes: '', reminders: [],
+    name: '', bank: '', ending: '', kind: 'checking', status: 'open', openDate: '', closeDate: '', apy: null, apyAt: '', rateNote: '', pubApy: null, pubApyAt: '', safeDays: 180,
+    bonus: { amount: null, req: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '', ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] }, fee: '', notes: '', reminders: [],
     src: null, check: [], hintsOff: [],
   });
   assert.equal(canon(normalizeRecord('accounts', { ...b, id: 'a_x', createdAt: 1, updatedAt: 1 })), canon({ ...b, id: 'a_x', createdAt: 1, updatedAt: 1 }));
@@ -166,7 +166,7 @@ test('saveAccount 新建：id 是 a_ 开头的随机，createdAt = now；数读�
   assert.deepEqual([rec.createdAt, rec.updatedAt], [t1, t1]);
   assert.deepEqual([rec.name, rec.bank, rec.ending, rec.kind, rec.status, rec.apy, rec.safeDays, rec.fee, rec.notes],
     ['Total Checking', 'Chase', '7731', 'other', 'pending', 0.01, 180, '每月 $15\n有直存免 ', ' 原样 ']);
-  assert.deepEqual(rec.bonus, { amount: 300, req: '90 天内直存 $500', months: null, days: null, basis: '', by: '2026-12-31', payBy: '', payDays: null, paid: 'no', got: '' },
+  assert.deepEqual(rec.bonus, { amount: 300, req: '90 天内直存 $500', months: null, days: null, basis: '', by: '2026-12-31', payBy: '', payDays: null, paid: 'no', got: '', ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] },
     '旧的写法 done: false 读成「还没到账」');
   assert.match(rec.reminders[0].key, /^r_/);
   // 别处加了不认识的字段；编辑页从打开时的样子改

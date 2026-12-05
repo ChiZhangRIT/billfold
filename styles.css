@@ -341,6 +341,7 @@ select.f-in { width: 100%; }
 .set-about-top img { border-radius: 11px; box-shadow: var(--shadow-card); }
 .set-about-top b { font-size: 18px; font-weight: 650; }
 .set-about .small { line-height: 1.6; }
+.set-check > * + * { margin-top: 6px; }
 .set-version { font-variant-numeric: tabular-nums; }
 
 /* 推入的页面里的大标题（一张卡、一个账户）；设置的子页面、最近删除的标题在顶栏中间（.nb-title） */

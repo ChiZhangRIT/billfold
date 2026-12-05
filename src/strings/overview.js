@@ -26,7 +26,8 @@ export const STRINGS = {
     'ov.item.subAsk': v => join(v.offer || '开卡奖励', '截止日待填（条件不是从开卡日起算）'),
     // 持有期限是自己设的：说「达到设定的持有期限」，不说「可以安全关户」；奖励到账没有另外说
     'ov.item.safe': v => (Number(v.days) > 0 ? `${v.date}达到设定的持有期限（${v.safeDays} 天）` : `已达到设定的持有期限（${v.safeDays} 天）`)
-      + (v.paid === 'no' ? '；奖励还没到账' : v.paid ? '' : '；奖励到账待确认'),
+      + (v.hold ? `；条款要求 ${v.hold}以后再关` : '') + (v.paid === 'no' ? '；奖励还没到账' : v.paid ? '' : '；奖励到账待确认'),
+    'ov.item.perk': v => `${v.perk || '开卡 / 开户附带的权益'} ${v.date}结束`,
     'ov.item.review': '到账待确认、旧版推断的、笔记里的建议……', 'ov.reviewN': '{n} 项要复核',
     'ov.item.reminder': v => v.text || '提醒',
     // 快到期的福利
@@ -62,7 +63,8 @@ export const STRINGS = {
     'ov.item.accLate': v => join(v.amount ? `開戶獎勵 ${v.amount}` : '開戶獎勵', `預計 ${v.date}前入帳，還沒入帳`),
     'ov.item.subAsk': v => join(v.offer || '首刷禮', '截止日待填（條件不是從開卡日起算）'),
     'ov.item.safe': v => (Number(v.days) > 0 ? `${v.date}達到設定的持有期限（${v.safeDays} 天）` : `已達到設定的持有期限（${v.safeDays} 天）`)
-      + (v.paid === 'no' ? '；獎勵還沒入帳' : v.paid ? '' : '；獎勵入帳待確認'),
+      + (v.hold ? `；條款要求 ${v.hold}以後再銷戶` : '') + (v.paid === 'no' ? '；獎勵還沒入帳' : v.paid ? '' : '；獎勵入帳待確認'),
+    'ov.item.perk': v => `${v.perk || '開卡／開戶附帶的權益'} ${v.date}結束`,
     'ov.item.review': '入帳待確認、舊版推斷的、筆記裡的建議……', 'ov.reviewN': '{n} 項要複核',
     'ov.item.reminder': v => v.text || '提醒',
     'ov.benH': '快到期的福利', 'ov.benAll': '全部福利', 'ov.benNone': '31 天內沒有要重置、還沒用完的福利。', 'ov.benMore': '還有 {n} 項快到期，在福利頁裡看。',
@@ -92,7 +94,8 @@ export const STRINGS = {
     'ov.item.accLate': v => join(v.amount ? `${v.amount} account bonus` : 'Account bonus', `expected by ${v.date}, not posted`),
     'ov.item.subAsk': v => join(v.offer || 'Welcome bonus', "deadline to enter (the terms don't count from the open date)"),
     'ov.item.safe': v => (Number(v.days) > 0 ? `Reaches your ${v.safeDays}-day holding period ${v.date}` : `Reached your ${v.safeDays}-day holding period`)
-      + (v.paid === 'no' ? '; bonus not posted yet' : v.paid ? '' : '; bonus to confirm'),
+      + (v.hold ? `; the terms say keep it open until ${v.hold}` : '') + (v.paid === 'no' ? '; bonus not posted yet' : v.paid ? '' : '; bonus to confirm'),
+    'ov.item.perk': v => `${v.perk || 'Offer perk'} ends ${v.date}`,
     'ov.item.review': 'Bonuses to confirm, guesses from the old version, suggestions from notes…', 'ov.reviewN': v => `${v.n} ${plural(v.n, 'item', 'items')} to review`,
     'ov.item.reminder': v => v.text || 'Reminder',
     'ov.benH': 'Expiring soon', 'ov.benAll': 'All benefits', 'ov.benNone': 'No unused benefits reset in the next 31 days.',

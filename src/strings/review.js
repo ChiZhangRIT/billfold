@@ -31,7 +31,11 @@ export const STRINGS = {
     'rev.hint.paid': '已到账', 'rev.hint.paidOn': '{date}到账', 'rev.hint.spent': '已花 {amount}', 'rev.hint.by': '截止日 {date}',
     'rev.hint.payDays': '达标后 {n} 天内到账', 'rev.hint.change': '记下产品变更',
     'rev.hint.use': '采用：{what}', 'rev.hint.used': '采用了：{what}', 'rev.hint.skip': '忽略', 'rev.hint.skipped': '忽略了这条建议',
-    'rev.hint.toEdit': '去编辑里记下',
+    'rev.hint.toEdit': '去编辑里记下', 'rev.hint.editNotes': '编辑笔记',
+    // 以前的条件原文里的要求（一次性的复核）
+    'rev.h.req': '奖励的要求（{n}）', 'rev.foot.req': '以前导入时存的条件原文现在不显示了；拆不准的放在这里，补进去或者不用，都只问这一次。',
+    'rev.req.q': '以前导入的条件原文里写着这些要求，「要求」里还没有：', 'rev.req.qMore': '以前导入的条件原文里还写着这些，「要求」里没有：',
+    'rev.req.use': '补进要求', 'rev.req.used': '补进了要求', 'rev.req.edit': '去编辑', 'rev.req.skip': '不用了', 'rev.req.skipped': '这条不再提',
 
     // 导入的原文
 
@@ -89,7 +93,10 @@ export const STRINGS = {
     'rev.hint.paid': '已入帳', 'rev.hint.paidOn': '{date}入帳', 'rev.hint.spent': '已刷 {amount}', 'rev.hint.by': '截止日 {date}',
     'rev.hint.payDays': '達標後 {n} 天內入帳', 'rev.hint.change': '記下產品轉換',
     'rev.hint.use': '採用：{what}', 'rev.hint.used': '採用了：{what}', 'rev.hint.skip': '忽略', 'rev.hint.skipped': '忽略了這條建議',
-    'rev.hint.toEdit': '到編輯裡記下',
+    'rev.hint.toEdit': '到編輯裡記下', 'rev.hint.editNotes': '編輯筆記',
+    'rev.h.req': '獎勵的條件（{n}）', 'rev.foot.req': '以前匯入時存的條件原文現在不顯示了；拆不準的放在這裡，補進去或不用，都只問這一次。',
+    'rev.req.q': '以前匯入的條件原文裡寫著這些條件，「條件」欄裡還沒有：', 'rev.req.qMore': '以前匯入的條件原文裡還寫著這些，「條件」欄裡沒有：',
+    'rev.req.use': '補進條件', 'rev.req.used': '補進了條件', 'rev.req.edit': '到編輯', 'rev.req.skip': '不用了', 'rev.req.skipped': '這一項不再提',
 
     'chg.title': '換了內建資料的卡', 'chg.msg': '原本對應「{from}」，現在選了「{to}」。是哪一種？',
     'chg.fix': '更正：原本對應錯了', 'chg.pc': '產品轉換：升級／降級（同一個帳戶）',
@@ -143,7 +150,10 @@ export const STRINGS = {
     'rev.hint.paid': 'received', 'rev.hint.paidOn': 'received {date}', 'rev.hint.spent': 'spent {amount}', 'rev.hint.by': 'due {date}',
     'rev.hint.payDays': v => `posts within ${nEn(v.n, 'day', 'days')} of qualifying`, 'rev.hint.change': 'record the product change',
     'rev.hint.use': 'Use: {what}', 'rev.hint.used': 'Used: {what}', 'rev.hint.skip': 'Ignore', 'rev.hint.skipped': 'Suggestion ignored',
-    'rev.hint.toEdit': 'Record it in Edit',
+    'rev.hint.toEdit': 'Record it in Edit', 'rev.hint.editNotes': 'Edit notes',
+    'rev.h.req': 'Bonus requirements ({n})', 'rev.foot.req': "The original imported terms are no longer shown. Anything that couldn't be split cleanly is listed here; adding it or dismissing it only asks this once.",
+    'rev.req.q': "The original imported terms list these requirements, which aren't in Requirements yet:", 'rev.req.qMore': "The original imported terms also say this, which isn't in Requirements:",
+    'rev.req.use': 'Add to requirements', 'rev.req.used': 'Added to requirements', 'rev.req.edit': 'Edit', 'rev.req.skip': 'Not needed', 'rev.req.skipped': "Won't ask about this again",
 
     'chg.title': 'Changed the catalog card', 'chg.msg': 'It was linked to “{from}” and now “{to}” is selected. Which is it?',
     'chg.fix': 'A correction: it was linked wrong', 'chg.pc': 'A product change: upgrade / downgrade (same account)',

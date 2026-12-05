@@ -295,3 +295,19 @@ test('超时：到了时限整个进程组一起停（它开的子进程也停�
   assert.deepEqual([fast.code, fast.timedOut, fast.out.trim(), fast.err.trim()], [3, false, 'BILLFOLD_PROBE hi', 'sandbox_apply failed'], 'stderr 另外留着（不混进回答）');
   log.end();
 });
+
+test('每周核对的范围（提示词、docs/CATALOG.md、README 都写着）：只核对已有的卡继续用的政策；开卡 / 开户奖励不核对、不写；新客页面要查适用于谁；论坛只当线索；定时任务每周一', () => {
+  const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
+  const prompt = read('../tools/benefits-update.prompt.md'), doc = read('../docs/CATALOG.md'), readme = read('../README.md');
+  for (const [name, s] of [['提示词', prompt], ['CATALOG.md', doc]]) {
+    for (const k of ['会影响已有的卡继续用下去的政策', '转点伙伴', '适用于哪些持卡人', '不一定适用于老持卡人', '保留原来的资料', 'uscardforum.com']) assert.ok(s.includes(k), `${name}：${k}`);
+    assert.ok(/不要核对、不要写开卡 \/ 开户奖励|不核对、也不能改的：开卡 \/ 开户奖励/.test(s), `${name}：开卡 / 开户奖励不在核对范围里`);
+    assert.ok(!s.includes('限时的开卡奖励'), `${name}：不再说「核对限时的开卡奖励」`);
+  }
+  assert.ok(readme.includes('**每周核对的范围**') && readme.includes('**不核对开卡 / 开户奖励**'));
+  // 提示词的占位符照样只有那几个（执行器换完才开始）
+  assert.deepEqual([...new Set(prompt.match(/__[A-Z]+__/g))].sort(), ['__EXPECTED__', '__HELD__', '__RESULTS__', '__RUN__', '__SCOPE__', '__TODAY__']);
+  const plist = read('../tools/com.billfold.benefits.plist');
+  assert.match(plist, /<key>Weekday<\/key>\s*<integer>1<\/integer>\s*<key>Hour<\/key>\s*<integer>9<\/integer>\s*<key>Minute<\/key>\s*<integer>23<\/integer>/, '每周一 9:23');
+  assert.ok(!/<key>Day<\/key>/.test(plist), '不再是每月几号');
+});

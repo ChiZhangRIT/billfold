@@ -75,10 +75,12 @@ test('等待奖励的账户：最上面名字、银行 · 尾号、琥珀色状�
     assert.equal(byCls(main, 'btile').attrs['aria-hidden'], 'true', '银行的方块是装饰');
     assert.deepEqual(factsOf(main), {
       银行: 'Chase', 尾号: '…7731', 类型: '支票账户', 状态: '等待奖励入账', 开户日期: '2026年10月2日持有 2 个月',
-      持有期限: '2027年3月31日达到设定的持有期限（还有 118 天）持有期限是你自己设的（默认 180 天），不代表银行保证可以关；以条款为准。',
-    }, '没有关户日期、利率的不画；天数是默认的 180 不写');
+      自己设的持有期限: '2027年3月31日达到设定的持有期限（还有 118 天）持有期限是你自己设的（默认 180 天），不代表银行保证可以关；以条款为准。',
+      条款的持有要求: '条款要求持有 6 个月：2027年4月2日以前关掉可能被追回奖励开户 6 个月内关户，奖励会被扣回比条款要求的早 2 天自己设的持有期限比条款要求的短：到了自己设的日子先别关。',
+    }, '没有关户日期、利率的不画；天数是默认的 180 不写；条款的持有要求另写一行，自己设的日子比它早就标出来');
+    assert.deepEqual(pillIn(main, '条款的持有要求'), ['比条款要求的早 2 天', 'warn']);
     assert.deepEqual(pillIn(main, '状态'), ['等待奖励入账', 'warn'], '资料里的状态也是小标签（和一张卡一样）');
-    assert.deepEqual(pillIn(main, '持有期限'), ['2027年3月31日达到设定的持有期限（还有 118 天）', 'warn']);
+    assert.deepEqual(pillIn(main, '自己设的持有期限'), ['2027年3月31日达到设定的持有期限（还有 118 天）', 'warn']);
     assert.equal(byCls(secOf(main, 'acct-bonus'), 'group-h').textContent, '开户奖励');
     assert.deepEqual(bonusOf(main), { amount: '$300', req: '要求：开户 90 天内有一笔 $500 以上的直存', state: ['12月31日前达标（还有 28 天）', 'wait'], button: '标记为已到账' },
       '今年的截止不写年份');
@@ -125,10 +127,10 @@ test('已经达到设定的持有期限：绿色「已达到设定的持有期�
     assert.equal(byCls(byCls(main, 'acct-hero'), 'pill').textContent, '正常持有');
     assert.ok(cls(byCls(byCls(main, 'acct-hero'), 'pill'), 'pill-ok'));
     const f = factsOf(main);
-    assert.equal(f.利率, '4.15% APY');
+    assert.equal(f.这个账户的利率, '4.15% APY');
     assert.equal(f.类型, '货币市场账户');
     assert.equal(f.开户日期, '2026年5月27日持有 6 个月');
-    assert.deepEqual(pillIn(main, '持有期限'), ['已达到设定的持有期限（180 天）', 'ok']);
+    assert.deepEqual(pillIn(main, '自己设的持有期限'), ['已达到设定的持有期限（180 天）', 'ok']);
     assert.deepEqual(bonusOf(main), { amount: '$400', req: '要求：存入 $25,000 保持 90 天', state: ['2026年7月30日到账', 'done'], button: null });
     assert.equal(secOf(main, 'acct-fee'), null);
     assert.equal(secOf(main, 'acct-notes'), null);
@@ -140,7 +142,7 @@ test('还要等几天才达到持有期限：琥珀色「2026年12月7日达到�
   let env = setup({ id: 'a_demo_citi_chk', state });
   try {
     const main = env.mount();
-    assert.deepEqual(pillIn(main, '持有期限'), ['2026年12月7日达到设定的持有期限（还有 4 天）', 'warn']);
+    assert.deepEqual(pillIn(main, '自己设的持有期限'), ['2026年12月7日达到设定的持有期限（还有 4 天）', 'warn']);
     assert.equal(factsOf(main).设定的持有期限, undefined);
     assert.equal(byCls(secOf(main, 'acct-fee'), 'acct-prose').textContent, '每月 $15；日均余额 $1,500 免');
   } finally { env.done(); }
@@ -148,7 +150,7 @@ test('还要等几天才达到持有期限：琥珀色「2026年12月7日达到�
   env = setup({ id: 'a_demo_citi_chk', state });
   try {
     const main = env.mount();
-    assert.deepEqual(pillIn(main, '持有期限'), ['已达到设定的持有期限（90 天）', 'ok']);
+    assert.deepEqual(pillIn(main, '自己设的持有期限'), ['已达到设定的持有期限（90 天）', 'ok']);
     assert.equal(factsOf(main).设定的持有期限, '开户满 90 天');
   } finally { env.done(); }
 });
@@ -162,7 +164,7 @@ test('已关户：紫色状态，写关户日期，持有多久算到关户那�
     const f = factsOf(main);
     assert.equal(f.开户日期, '2024年1月8日持有 7 个月');
     assert.equal(f.关户日期, '2024年8月15日');
-    assert.deepEqual(pillIn(main, '持有期限'), ['已关户', 'done']);
+    assert.deepEqual(pillIn(main, '自己设的持有期限'), ['已关户', 'done']);
     assert.deepEqual(bonusOf(main).state, ['2024年3月22日到账', 'done']);
     assert.equal(byCls(secOf(main, 'acct-notes'), 'acct-prose').textContent, '奖励到了以后又放了几个月才关。');
   } finally { env.done(); }
@@ -179,9 +181,9 @@ test('没写开户日期、名字：「未命名账户」，不写开户日期�
     assert.equal(byCls(main, 'acct-hero-sub').textContent, 'Maple Credit Union · xx-12', '不是数字开头的尾号原样');
     const f = factsOf(main);
     assert.equal(f.开户日期, undefined);
-    assert.equal(f.利率, '1.25% APY前 6 个月是促销利率');
+    assert.equal(f.这个账户的利率, '1.25% APY前 6 个月是促销利率');
     assert.equal(f.设定的持有期限, '开户满 365 天');
-    assert.deepEqual(pillIn(main, '持有期限'), ['不知道开户日期', 'muted']);
+    assert.deepEqual(pillIn(main, '自己设的持有期限'), ['不知道开户日期', 'muted']);
     assert.deepEqual(bonusOf(main), { amount: null, req: '要求：用借记卡刷满 10 笔', state: ['11月30日截止，已经过了 3 天', 'late'], button: '标记为已到账' },
       '没写金额：没有大字；还没到账照样能标');
   } finally { env.done(); }
@@ -278,8 +280,9 @@ test('English / 繁體：标签、持有期限、奖励的说法跟着界面语�
     const main = env.mount();
     assert.deepEqual(factsOf(main), {
       Bank: 'Chase', 'Ending in': '…7731', Type: 'Checking', Status: 'Bonus pending', Opened: 'Oct 2, 2026Held 2 months',
-      'Holding period': "Reaches your holding period Mar 31, 2027 (118 days left)A holding period you set (180 days by default), not a promise from the bank; the account's terms are what count.",
-    });
+      'Your holding period': "Reaches your holding period Mar 31, 2027 (118 days left)A holding period you set (180 days by default), not a promise from the bank; the account's terms are what count.",
+      'Holding requirement (terms)': "The terms ask you to keep it 6 months: closing before Apr 2, 2027 may claw back the bonus开户 6 个月内关户，奖励会被扣回2 days earlier than the termsYour holding period is shorter than the terms require: don't close it on your own date yet.",
+    }, '条款的原话（自己写的）不翻译');
     assert.deepEqual(bonusOf(main), { amount: '$300', req: 'Requirements: 开户 90 天内有一笔 $500 以上的直存', state: ['Meet by Dec 31 (28 days left)', 'wait'], button: 'Mark as received' });
     assert.equal(byCls(main, 'back').textContent, 'Bank accounts');
   } finally { env.done(); }
@@ -289,20 +292,42 @@ test('English / 繁體：标签、持有期限、奖励的说法跟着界面语�
     const f = factsOf(main);
     assert.equal(f.帳號末碼, '…2290');
     assert.equal(f.開戶日期, '2023年4月12日持有 3 年 7 個月');
-    assert.deepEqual(pillIn(main, '持有期限'), ['已達到設定的持有期限（180 天）', 'ok']);
+    assert.deepEqual(pillIn(main, '自己設定的持有期限'), ['已達到設定的持有期限（180 天）', 'ok']);
     assert.equal(byCls(main, 'acct-rem-when').textContent, '2026年11月27日 · 過了 6 天');
   } finally { env.done(); }
 });
 
-test('以前导入的账户：要求带着「要求：」也只写一次；以前存的条件原文、Notion 原文都不显示', () => {
+test('以前导入的账户：要求带着「要求：」也只写一次；以前存的条件原文、Notion 原文都不显示，原文和要求对得上就不问', () => {
   const state = demoState();
-  Object.assign(state.data.accounts.a_demo_chase_chk.bonus, { req: '要求：开户 90 天内有一笔 $500 以上的直存', terms: '编的旧原文' });
+  // 以前导入时：req 是钱数后面的字（「(要求: …)」写成「要求：…」），整格原文另存在 terms
+  Object.assign(state.data.accounts.a_demo_chase_chk.bonus, { req: '要求：开户 90 天内有一笔 $500 以上的直存', terms: '$300 (要求: 开户 90 天内有一笔 $500 以上的直存)' });
   state.data.accounts.a_demo_chase_chk.src = { from: 'notion', row: { Name: '编的旧整行' } };
   const env = setup({ id: 'a_demo_chase_chk', state });
   try {
     const main = env.mount();
     assert.equal(bonusOf(main).req, '要求：开户 90 天内有一笔 $500 以上的直存');
-    assert.ok(!main.textContent.includes('编的旧'), '旧的原文不显示');
+    assert.ok(!main.textContent.includes('编的旧整行') && !main.textContent.includes('(要求:'), '旧的原文不显示');
     assert.equal(main.querySelector('#sec-src'), null);
+    assert.equal(byCls(main, 'rv-req'), undefined, '原文里的要求就是现在的要求：不问');
+  } finally { env.done(); }
+});
+
+test('以前导入的账户：条件原文里有、「要求」里没有的（自己改过要求）问一次——「去编辑」焦点给要求；「不用了」以后不再问（能撤销）', () => {
+  const state = demoState();
+  Object.assign(state.data.accounts.a_demo_chase_chk.bonus, { req: '开户 90 天内有一笔 $500 以上的直存', terms: '$300 开户 90 天内有一笔 $500 以上的直存，另外要开一张借记卡' });
+  const env = setup({ id: 'a_demo_chase_chk', state });
+  try {
+    let main = env.mount();
+    const row = byCls(main, 'rv-req');
+    assert.equal(byCls(row, 'rv-quote').textContent, '开户 90 天内有一笔 $500 以上的直存，另外要开一张借记卡', '原文里的要求原样引出来');
+    assert.equal(fid(row, 'rq-a_demo_chase_chk-use'), null, '「要求」不是空的：不给「补进要求」（不盖掉写过的）');
+    fid(row, 'rq-a_demo_chase_chk-edit').fire('click', { preventDefault() {} });
+    assert.equal(env.navs.at(-1), '/a/a_demo_chase_chk/edit?focus=req');
+    fid(row, 'rq-a_demo_chase_chk-skip').click();
+    assert.deepEqual(env.muts.at(-1), { undoLabel: '这条不再提' });
+    assert.ok(env.state.data.accounts.a_demo_chase_chk.hintsOff.includes('req'));
+    main = env.mount();
+    assert.equal(byCls(main, 'rv-req'), undefined, '不再问');
+    assert.equal(env.state.data.accounts.a_demo_chase_chk.bonus.terms, '$300 开户 90 天内有一笔 $500 以上的直存，另外要开一张借记卡', '原文照样留着');
   } finally { env.done(); }
 });

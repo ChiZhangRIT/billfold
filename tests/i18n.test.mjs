@@ -18,7 +18,7 @@ const render = (v, lang, vars = sample()) => (typeof v === 'function' ? v(vars, 
 // 每个文案文件的前缀（docs/MODULES.md「文案文件和前缀」）
 const PREFIX = {
   core: /^(common|nav)\./, settings: /^set\./, recovery: /^recovery\./, sync: /^sync(Err)?\./, data: /^(data|backup|deleted|notion)\./,
-  cards: /^(card|s524|sub)\./, accounts: /^acct\./, edit: /^edit\./, benefits: /^(ben|per|vch)\./, overview: /^ov\./, earn: /^(earn|cat|val)\./,
+  cards: /^(card|s524|sub|offer)\./, accounts: /^acct\./, edit: /^edit\./, benefits: /^(ben|per|vch)\./, overview: /^ov\./, earn: /^(earn|cat|val)\./,
   review: /^(rev|imp|src|paid|chg)\./,
 };
 

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { blankState, normalizeRecord, normalizeState, canon } from '../src/core/store.js';
 import { useCatalog } from '../src/core/catalog.js';
 import { addDays } from '../src/core/days.js';
-import { actionItems, ITEM_KINDS, FEE_WITHIN, SAFE_WITHIN, REMIND_WITHIN, MISSED_WITHIN } from '../src/core/overview.js';
+import { actionItems, ITEM_KINDS, FEE_WITHIN, SAFE_WITHIN, REMIND_WITHIN, MISSED_WITHIN, PERK_WITHIN } from '../src/core/overview.js';
 import { demoCatalog, demoState, demoStateText, DEMO_DAY } from './fixtures/demo.mjs';
 
 useCatalog(demoCatalog);
@@ -31,7 +31,8 @@ const safeAcc = (id, safe, f = {}) => mkAcc({ id, name: id, openDate: addDays(sa
 
 test('前后几天的界限', () => {
   assert.deepEqual([FEE_WITHIN, MISSED_WITHIN, SAFE_WITHIN, REMIND_WITHIN], [45, 30, 30, 30]);
-  assert.deepEqual(ITEM_KINDS, ['subMissed', 'sub', 'subAsk', 'fee', 'accLate', 'accBonus', 'safe', 'reminder', 'review']);
+  assert.deepEqual(ITEM_KINDS, ['subMissed', 'sub', 'subAsk', 'fee', 'accLate', 'accBonus', 'perk', 'safe', 'reminder', 'review']);
+  assert.equal(PERK_WITHIN, 30);
 });
 
 test('sub / subMissed：在用的卡开卡奖励进行中（截止那天也算、没写截止的排最后）；过了截止 30 天以内还没到账；到账的、关了的、删了的不列', () => {
@@ -110,7 +111,7 @@ test('safe：没关、奖励到账了或者在等的账户，安全关户的日�
   const items = actionItems(s, DAY);
   assert.deepEqual(kinds(items), [['safe', 'a_s29ago'], ['accBonus', 'a_pending'], ['safe', 'a_s0'], ['safe', 'a_pending'], ['safe', 'a_90'], ['safe', 'a_s30']]);
   const s0 = items.find(i => i.id === 'a_s0');
-  assert.deepEqual(s0.vars, { name: 'a_s0', safeDays: 180, paid: 'yes', date: '12月3日', days: 0, n: 0 });
+  assert.deepEqual(s0.vars, { name: 'a_s0', safeDays: 180, paid: 'yes', hold: '', date: '12月3日', days: 0, n: 0 }, '条款没写持有要求：hold 是空的');
   assert.equal(items.find(i => i.id === 'a_90').vars.safeDays, 90);
 });
 
@@ -167,6 +168,7 @@ test('演示数据：概览的每一种待办都有，按日期排（没有日�
     ['subMissed', 'c_demo_ink', -9],
     ['reminder', 'a_demo_ally_sav', -6],
     ['safe', 'a_demo_citi_chk', 4],
+    ['perk', 'c_demo_hyatt', 17],
     ['reminder', 'c_demo_brilliant', 25],
     ['accBonus', 'a_demo_chase_chk', 28],
     ['fee', 'c_demo_brilliant', 37],

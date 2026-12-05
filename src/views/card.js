@@ -2,13 +2,14 @@
 //   资料：发卡行、尾号、状态、开卡（持卡多久）、关卡、年费（下次大概哪天扣）、Chase 5/24（和 Notion 的公式一样）、卡种、加成
 //   要复核的（core/review.js，写在资料上面）：年费是导入时自动改成跟着资料库的、连着的资料库的卡和名字对不上、笔记里提到以前换过卡
 //   产品变更（升级 / 降级过的才有）：哪天、从哪张换过来的；开卡日期不变
-//   开卡奖励（写了奖励或要花多少才有）：奖励、要求（几个月 / 几天内，照条款写的单位）、截止（写明的 / 按开卡日期估的 / 起算日不清楚要自己填）、
-//     条件原文、进度条和「已花 $x / $y」、状态一句；进行中「更新已花」「标记为已到账」（今天）；到账没有不知道、旧版推断的、过了截止的给三种选择；
-//     笔记里写着的已到账、已花、截止日（建议：采用 / 忽略）
+//   开卡奖励（写了奖励或要花多少才有；申请时那一份 offer，资料核对不改它）：奖励、要求（自己写的；没写就按几个月 / 几天内消费多少拼一句，照条款写的单位）、
+//     截止（写明的 / 按开卡日期估的 / 起算日不清楚要自己填）、依据、条款的持有要求、附带的权益（ui/offer.js）、进度条和「已花 $x / $y」、状态一句；
+//     进行中「更新已花」「标记为已到账」（今天）；到账没有不知道、旧版推断的、过了截止的给三种选择；以前的条件原文里还有、「要求」里没有的；
+//     笔记里写着的已到账、已花、截止日（建议：采用 / 编辑笔记 / 忽略）
 //   福利：这一期用了多少、还剩多少、哪天重置，点一行打开记一笔的面板（ui/usageSheet.js）；「管理」里隐藏资料库的、改 / 删自己加的；
 //         「已隐藏（N）」能重新追踪；「添加自定义福利」。关掉的卡不再追踪，只淡淡地列出以前用过的
 //   权益、怎么攒点（每类几倍、每美元大概值几美分，按设置里的积分估值）、怎么花点（怎么用最划算、转点伙伴）、提示、发卡行的申卡规则、笔记、提醒；
-//   Notion 原文（导入的卡才有，收着）；最下面资料什么时候核对的（或者截至哪个月、还没核对）、出处（新标签页打开）。
+//   最下面资料什么时候核对的（或者截至哪个月、还没核对）、出处（新标签页打开）。
 //   资料库里没有的卡：攒点、花点换成一句「在编辑里选一张」。关掉的卡：权益、攒点、花点上面说一句那是资料库现在的样子（持卡时可能不一样）。
 // 顶栏：返回（双栏右栏里 CSS 藏起来：左栏「信用卡」就是上一页）、「编辑」（#/c/<id>/edit）。卡不在了（地址错了、别的设备删掉了）→ 回「信用卡」并提示。
 // 自己管更新（返回 onChange）：数据变了（记了一笔、同步来的、撤销）就地重画，焦点按 data-fid 放回；「管理」开着没有、「已隐藏」展开没有留在这一页里。
@@ -24,7 +25,8 @@ import { cardFaceEl } from '../ui/cardTile.js';
 import { openUsage, benefitName, leftText, hasLeft, usageMeter, dayText, amountText, rangeText } from '../ui/usageSheet.js';
 import { liveCard, cardName, cardIssuer, cardFee, feeSource, isBusiness, issuerKeyOf, endingText, status524, nextFee, subInfo, setSpent, setSubPaid } from '../core/cards.js';
 import { reviewFor, resolveFee, resolveLink, acceptHint, dismissHint } from '../core/review.js';
-import { hintRow, paidActs } from '../ui/review.js';
+import { hintRow, paidActs, legacyReqRow } from '../ui/review.js';
+import { offerView } from '../ui/offer.js';
 import { reqBody } from '../core/util.js';
 import { vouchersOf, voucherState, voucherPeriod } from '../core/vouchers.js';
 import { cardStatuses, endedStatuses, optStatuses, setOpt, isVoucherDef, benefitDefs, usesOf, setHidden, validateExtra, addExtra, updateExtra, removeExtra } from '../core/benefits.js';
@@ -166,7 +168,8 @@ export function render(main, params, ctx, deps = {}) {
   }
   function subSec(c) {
     const s = subInfo(c, today());
-    if (!s.offer.trim() && s.spend == null && !reqBody(s.req)) return null;
+    const extra = offerView(c.sub, { openDate: String(c.openDate || ''), today: today(), lang });
+    if (!s.offer.trim() && s.spend == null && !reqBody(s.req) && !extra.length) return null;
     const done = s.state === 'done';
     // 到账了：截止是怎么估的不用再说
     // 自己写了「要求」的照写（一句话里可能还有别的条件）；没写的按消费多少、几个月以内拼一句
@@ -175,7 +178,10 @@ export function render(main, params, ctx, deps = {}) {
     const showSpend = !done && (s.spend != null || s.spent != null);
     const stateIc = done && !s.check ? 'check' : s.state === 'missed' || s.check || s.state === 'unknown' ? 'alert' : 'clock';
     // 笔记里写着、还没记的（已到账、已花、截止日）：放在这一节里，采用 / 忽略
-    const hints = reviewFor(ctx.state, today(), id).filter(r => r.kind === 'hint' && r.hint && r.hint.field !== 'change');
+    const items = reviewFor(ctx.state, today(), id);
+    const hints = items.filter(r => r.kind === 'hint' && r.hint && r.hint.field !== 'change');
+    // 以前的条件原文里还有、「要求」里没有的（拿不准的才问，一次）
+    const legacy = items.filter(r => r.kind === 'req');
     // 到账的几个按钮：进行中、过了截止还没到的是「更新已花」「标记为已到账」；不知道到账没有、旧版推断的给三种选择（core/review.js 的 resolvePaid）
     const paidBtns = s.state === 'unknown' || s.check
       ? paidActs(ctx, { col: 'cards', id, current: s.paid, guess: s.check, today, onDone: () => act('cd-sub-state', () => {}), prefix: 'cd-paid' })
@@ -185,6 +191,7 @@ export function render(main, params, ctx, deps = {}) {
       req ? h('p.cd-req', null, req) : null,
       by ? h('p.cd-req.cd-by' + (s.byKind === 'ask' ? '.warn' : ''), null, by,
         s.byKind === 'ask' ? [' ', h('a.cd-fill-by', { href: '#' + path + '/edit', onclick: linkTo(ctx, path + '/edit'), dataset: { fid: 'cd-fill-by' } }, t('card.fillBy'))] : null) : null,
+      ...extra,
       showSpend && s.spend != null ? meter(spent, s.spend, { tone: s.left === 0 ? 'ok' : 'accent',
         label: t('card.subMeter', { spent: fmtUsd(spent), spend: fmtUsd(s.spend) }) }) : null,
       showSpend ? h('p.cd-spent.num', null, s.spend != null ? t('card.subSpent', { spent: fmtUsd(spent), spend: fmtUsd(s.spend) }) : t('card.subSpentOnly', { spent: fmtUsd(spent) })) : null,
@@ -194,6 +201,7 @@ export function render(main, params, ctx, deps = {}) {
       !paidBtns && !done ? h('div.cd-sub-acts', null,
         h('button.btn.small', { type: 'button', dataset: { fid: 'cd-spent' }, onclick: () => spentSheet() }, t('card.updateSpent')),
         h('button.btn.small.primary', { type: 'button', dataset: { fid: 'cd-got' }, onclick: () => markGot() }, t('card.markGot'))) : null,
+      legacy.length ? h('ul.rv-hints', null, legacy.map(r => legacyReqRow(ctx, r, { current: s.req, onDone: () => act('cd-sub-state', () => {}) }))) : null,
       hints.length ? h('ul.rv-hints', { 'aria-label': t('rev.hintsH') }, hints.map(r => hintRow(ctx, r, { lang, today, onDone: () => act('cd-sub-state', () => {}) }))) : null,
     ].filter(Boolean)), { id: 'sub' });
   }

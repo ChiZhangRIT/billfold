@@ -115,6 +115,9 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `summary524(state, day)` | `{ count, countAU, rows: [{ card, drop, au }], under5 }`：`under5` 是哪天起不算 AU 的少于 5 张（已经少于 5 → `null`） |
 | `nextFee(card, day)` | 下一次大概扣年费的日子；不扣 → `null` |
 | `deadlineOf(b, openDate)` | 达标截止 `{ by, kind: 'set' \| 'est' \| 'ask' \| '', late }`（开卡奖励、开户奖励都用；天数 `addDays`、月数 `addMonths`，不互相换算） |
+| `perkInfo(b, openDate, day)` | offer 附带的权益到哪天：`[{ key, name, months, days, end, kind: 'set' \| 'est' \| '', left }]`（按自己的开卡 / 开户日期算，`until` 写了按它；开卡、开户奖励都用） |
+| `holdInfo(b, openDate, day)` | 条款写的持有要求：`{ date, months, days, note, left }`；什么都没写 → `null` |
+| `checkOfferExtra(err, b, pre)`、`cleanOfferExtra(b, prevPerks)`、`reqHintsOff(prev, before, after)` | 编辑页交来的依据、持有要求、附带的权益：检查（错误键 `pre + 'holdMonths'`、`pre + 'perks'`……）、整理成存的样子；改了「要求」就在 `hintsOff` 记 `'req'` |
 | `subInfo(card, day)` | `{ state: 'none' \| 'active' \| 'done' \| 'missed' \| 'unknown', offer, req, spend, months, days, by, byKind, spent, left, pct, daysLeft, paid, got, check }`（unknown = 到账没有不知道；check = 到账是旧版推断的） |
 | `feeSource(card)` | 年费从哪来：`'mine' \| 'catalog' \| 'au' \| 'unknown'` |
 | `cardSections(state, { group: 'issuer' \| 'opened' })` | 列表：`{ open: [{ key, title, cards }], closed: [card…] }`（按发卡行：发卡行按名字排，组里按开卡日期；按开卡时间：一组，新开的在前） |
@@ -134,7 +137,8 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `accountName(acc)` | `name` → `''`（页面写「未命名账户」） |
 | `safeInfo(acc, day)` | `{ kind: 'closed' \| 'safe' \| 'wait' \| 'unknown', date, days }` |
 | `bonusInfo(acc, day)` | `{ state: 'none' \| 'pending' \| 'late' \| 'done' \| 'unknown', amount, req, months, days, by, byKind, daysLeft, payBy, payKind, payDays, payLeft, paid, got, check }`（达标截止和预计到账分开） |
-| `rateText(acc)` | `3.50% APY`；没有 APY 用 `rateNote`；都没有 → `''` |
+| `rateText(acc)` | `3.50% APY`；没有 APY 用 `rateNote`；都没有 → `''`（这个账户的利率；官网公开的 `pubApy` 另写） |
+| `holdVsSafe(acc, day)` | 条款的持有要求和自己设的持有期限比一下：`{ hold: holdInfo 的结果 \| null, early: 自己设的早几天（不早 → 0） }` |
 | `accountSections(state)` | `{ pending: [acc…], open: [{ key, title, accounts }]（按银行）, closed: [acc…] }` |
 | `accountTotals(state)` | `{ open, pending, closed }` |
 | `blankAccount()`、`validateAccount(input)`、`saveAccount(state, input, now)`、`setBonusPaid(state, id, paid, day, now)`、`markBonusDone(state, id, day, now)` | 同信用卡 |
@@ -143,7 +147,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 
 | 函数 | 说明 |
 | --- | --- |
-| `actionItems(state, day, lang)` | 待办（规则见 DATA_MODEL「概览的待办」）：`[{ kind, col, id, key?, date, days, vars }]`，`kind` 是 `'sub' \| 'subMissed' \| 'subAsk' \| 'fee' \| 'accLate' \| 'accBonus' \| 'safe' \| 'reminder' \| 'review'`（review 的 `col` 是 `'review'`、`id` 是 `''`）；`vars`：`name`、`date`（按 lang 写好的，今年的不带年份）、`days`（有正负）、`n`（绝对值），sub 还有 `offer` `spend` `spent` `left` `met` `est`，fee 有 `fee`，accBonus / accLate 有 `amount` `req` `payBy`（accBonus 还有 `stage`），safe 有 `safeDays` `paid`，reminder 有 `text`，review 有 `n`。页面用 `t('ov.item.' + kind, vars)` 写字 |
+| `actionItems(state, day, lang)` | 待办（规则见 DATA_MODEL「概览的待办」）：`[{ kind, col, id, key?, date, days, vars }]`，`kind` 是 `'sub' \| 'subMissed' \| 'subAsk' \| 'fee' \| 'accLate' \| 'accBonus' \| 'perk' \| 'safe' \| 'reminder' \| 'review'`（review 的 `col` 是 `'review'`、`id` 是 `''`）；`vars`：`name`、`date`（按 lang 写好的，今年的不带年份）、`days`（有正负）、`n`（绝对值），sub 还有 `offer` `spend` `spent` `left` `met` `est`，fee 有 `fee`，accBonus / accLate 有 `amount` `req` `payBy`（accBonus 还有 `stage`），safe 有 `safeDays` `paid`，reminder 有 `text`，review 有 `n`。页面用 `t('ov.item.' + kind, vars)` 写字 |
 
 ## core/earn.js（用哪张卡）
 
@@ -196,10 +200,11 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 
 | 函数 | 说明 |
 | --- | --- |
-| `reviewItems(state, day)` | `[{ kind: 'paidGuess' \| 'paid' \| 'fee' \| 'link' \| 'hint', col, id, name, open, hint?, fee? }]`（规则见 DATA_MODEL「需要复核」） |
+| `reviewItems(state, day)` | `[{ kind: 'paidGuess' \| 'paid' \| 'fee' \| 'link' \| 'req' \| 'hint', col, id, name, open, hint?, fee?, req? }]`（规则见 DATA_MODEL「需要复核」） |
+| `legacyReqOf(col, rec)` | 以前的条件原文里有、「要求」里没有的那几句（要问一次复核）；不用问 → `''` |
 | `reviewFor(state, day, id)` | 一张卡 / 一个账户的 |
 | `noteHints(col, rec)` | 笔记里的建议 `[{ id, field: 'paid' \| 'spent' \| 'by' \| 'payDays' \| 'change', value, got?, text }]`（点过忽略的不列） |
-| `resolvePaid(state, col, id, paid, day, now)`、`resolveFee(state, id, fee \| null, now)`、`resolveLink(state, id, 'keep' \| '', now)`、`acceptHint(state, col, id, hint, day, now)`、`dismissHint(state, col, id, hintId, now)` | 复核的几种做法（在 `ctx.mutate` 里调） |
+| `resolvePaid(state, col, id, paid, day, now)`、`resolveFee(state, id, fee \| null, now)`、`resolveLink(state, id, 'keep' \| '', now)`、`acceptHint(state, col, id, hint, day, now)`、`dismissHint(state, col, id, hintId, now)`、`acceptLegacyReq(state, col, id, now)` | 复核的几种做法（在 `ctx.mutate` 里调；「不用了」是 `dismissHint(…, 'req')`） |
 | `paidGuessed(rec)` | 到账是不是旧版推断的、还没复核 |
 
 ## core/store.js、state.js、persistence.js、sync.js、backup.js、deleted.js
@@ -218,9 +223,10 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `voucherSheet.js` | `openVouchers(ctx, cardId, key)`：券的面板（可用几张、这一期预计 / 收到几张、收到一张、用掉了、就地改、用过的 / 过期的、以前按张数记的「补成券」） |
 | `earnEdit.js` | 卡片页「怎么攒点」的面板：`openPickSheet`（这一期的类别、激活了没有）、`openCapSheet`（上限这一期花了多少）、`openRuleSheet`（没连资料库的卡自己写的攒点规则） |
 | `productPicker.js` | `pickProduct(ctx, { current })` → `Promise<string \| null>`（选了 → id，「自己填」→ `''`，关掉 → `null`） |
-| `editPage.js` | 一整页编辑的外壳：`editPage(main, ctx, { title, draftKey, isNew, id, backTo, current, fix, build, validate, beforeSave, save, saved, gone, goneQ, remove, start })`（`beforeSave(input)` → `Promise<input | null>`：检查通过以后、存之前再问一句，编辑信用卡换了资料库的卡时问是改正还是产品变更；一行可以接好几个错误键，取有错的那个） → `{ onChange, flush, cleanup }`（顶栏「取消 · 标题 · 保存」、草稿、离开前问、保存时只把这一页改过的字段放到最新的记录上；见文件开头） |
+| `editPage.js` | 一整页编辑的外壳：`editPage(main, ctx, { title, draftKey, isNew, id, backTo, current, fix, build, validate, beforeSave, save, saved, gone, goneQ, remove, start })`（`beforeSave(input)` → `Promise<input | null>`：检查通过以后、存之前再问一句，编辑信用卡换了资料库的卡时问是改正还是产品变更；一行可以接好几个错误键，取有错的那个） → `{ onChange, flush, cleanup }`（顶栏「取消 · 标题 · 保存」、草稿、离开前问、保存时只把这一页改过的字段放到最新的记录上；见文件开头）；`focusAsked(form, focus, fids)`：地址带 `?focus=` 时焦点给那一格 |
 | `reminders.js` | 提醒的编辑（编辑页里用）和显示（详情页里用） |
-| `review.js` | `hintRow(ctx, item, opts)`（笔记里的一条建议：采用 / 忽略）、`paidActs(ctx, opts)`（到账的三个选择） |
+| `review.js` | `hintRow(ctx, item, opts)`（笔记里的一条建议：采用 / 编辑笔记 / 忽略）、`legacyReqRow(ctx, item, opts)`（以前的条件原文里的要求：补进要求 / 去编辑 / 不用了）、`paidActs(ctx, opts)`（到账的三个选择）、`editPath(item, focus)`（编辑页的地址，`?focus=notes` / `req`） |
+| `offer.js` | 开卡 / 开户 offer 里自己记的几项：`offerWorking` / `offerInput` / `offerSpecial`（记录 ↔ 编辑页工作副本）、`offerRows(form, pre, { kind, lang })`（编辑页里的依据、持有要求、原话、附带的权益）、`offerView(b, { openDate, today, lang, hold })`（详情页）、`holdText`、`legacyNote(form, key, input, req)`、`fixPerks` |
 | `syncBadge.js`、`recovery.js` | 照 PickNest |
 
 ## tools（开发、每周核对用的命令行工具，不进 App）
@@ -246,7 +252,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 
 ## 文案文件（src/strings）和前缀
 
-`core.js`（`common.*`、`nav.*`）、`settings.js`（`set.*`）、`sync.js`（`sync.*`、`syncErr.*`）、`data.js`（`backup.*`、`data.*`、`deleted.*`、`notion.*`）、`recovery.js`（`recovery.*`）、`cards.js`（`card.*`、`s524.*`、`sub.*`）、`accounts.js`（`acct.*`）、`edit.js`（`edit.*`：编辑页、选卡面板、提醒）、`benefits.js`（`ben.*`、`per.*`）、`overview.js`（`ov.*`）、`earn.js`（`earn.*`、`cat.*`、`val.*`）、`review.js`（`rev.*` 需要复核、`imp.*` Notion 导入的预览、`src.*` 导入的原文、`paid.*` 到账的三种、`chg.*` 产品变更）。同一个键只能在一个文件里（`tests/i18n.test.mjs` 查重复）。
+`core.js`（`common.*`、`nav.*`）、`settings.js`（`set.*`）、`sync.js`（`sync.*`、`syncErr.*`）、`data.js`（`backup.*`、`data.*`、`deleted.*`、`notion.*`）、`recovery.js`（`recovery.*`）、`cards.js`（`card.*`、`s524.*`、`sub.*`、`offer.*`：卡片页、账户页共用的 offer 里自己记的几项）、`accounts.js`（`acct.*`）、`edit.js`（`edit.*`：编辑页、选卡面板、提醒）、`benefits.js`（`ben.*`、`per.*`）、`overview.js`（`ov.*`）、`earn.js`（`earn.*`、`cat.*`、`val.*`）、`review.js`（`rev.*` 需要复核、`imp.*` Notion 导入的预览、`src.*` 导入的原文、`paid.*` 到账的三种、`chg.*` 产品变更）。同一个键只能在一个文件里（`tests/i18n.test.mjs` 查重复）。
 
 ## 样式文件
 

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import * as cardView from '../src/views/card.js';
 import * as state from '../src/core/state.js';
 import { useCatalog, program, issuer, text as ltext } from '../src/core/catalog.js';
-import { deletedRecord } from '../src/core/store.js';
+import { deletedRecord, normalizeRecord } from '../src/core/store.js';
 import { setLang, t } from '../src/i18n.js';
 import { readFileSync } from 'node:fs';
 import { Element, all, find, installDom } from './helpers/dom.mjs';
@@ -1024,13 +1024,60 @@ test('最下面：最近一次成功核对的日子照旧写；之后那一次�
 
 test('开卡奖励写了「要求」：那一行就是自己写的（以前带「要求：」的不重复），没写才按消费、期限拼一句；以前存的条件原文、Notion 原文都不显示', () => {
   const env = setup({ seed: seedDemo(s => {
-    Object.assign(s.data.cards.c_demo_brilliant.sub, { req: '要求：开卡 6 个月内消费 $6,000，再加一笔海外消费', terms: '编的旧原文' });
+    Object.assign(s.data.cards.c_demo_brilliant.sub, { req: '要求：开卡 6 个月内消费 $6,000，再加一笔海外消费', terms: '100k Marriott Bonvoy Points (要求: 开卡 6 个月内消费 $6,000)' });
     s.data.cards.c_demo_brilliant.src = { from: 'notion', row: { 'Card Name': '编的旧整行' } };
   }) });
   try {
     const main = env.mount('c_demo_brilliant');
     assert.equal(text(byCls(secOf(main, 'sub'), 'cd-req')), '要求：开卡 6 个月内消费 $6,000，再加一笔海外消费');
-    assert.ok(!main.textContent.includes('编的旧'), '旧的原文不显示');
+    assert.ok(!main.textContent.includes('编的旧') && !main.textContent.includes('(要求:'), '旧的原文不显示');
     assert.equal(main.querySelector('#sec-src'), null);
+    assert.equal(byCls(main, 'rv-req'), undefined, '自己写过「要求」、原文拿得准：不问');
+  } finally { env.done(); }
+});
+
+test('开卡奖励里自己记的：依据（https 的是新标签页打开的链接）、条款的持有要求和原话、附带的权益（还有几天 / 已结束）；笔记里的建议有「编辑笔记」，焦点给「策略与笔记」', async () => {
+  const env = setup({ seed: seedDemo(s => {
+    const c = s.data.cards.c_demo_hyatt;
+    Object.assign(c.sub, { ref: 'https://example.com/hyatt-terms', holdMonths: 12, holdNote: '编的：一年内关卡会收回奖励',
+      perks: [...c.sub.perks, { key: 'op_demo_old', name: '编的已结束', months: null, days: null, until: '2026-11-01' }] });
+    c.notes = '编的笔记：已消费满 $3,000';
+  }) });
+  try {
+    const main = env.mount('c_demo_hyatt');
+    const sub = secOf(main, 'sub');
+    const a = byCls(sub, 'offer-ref-a');
+    assert.deepEqual([text(byCls(sub, 'offer-ref').children[0]), a.attrs.href, a.attrs.target, a.attrs.rel], ['依据：', 'https://example.com/hyatt-terms', '_blank', 'noopener noreferrer']);
+    assert.equal(text(byCls(sub, 'offer-hold')), '条款要求持有 12 个月：2027年10月20日以前关掉可能被追回奖励编的：一年内关卡会收回奖励');
+    assert.equal(text(byCls(sub, 'offer-perks-h')), '附带的权益');
+    assert.deepEqual(sub.querySelectorAll('.offer-perk').map(li => [text(li.children[0]), text(li.children[1]), cls(li, 'ended')]),
+      [['前 2 个月餐饮多给 2 倍', '12月20日结束（还有 17 天）', false], ['编的已结束', '11月1日已结束', true]]);
+    const hint = byCls(sub, 'rv-hint');
+    assert.equal(text(byCls(hint, 'rv-label')), '笔记那一栏里写着：');
+    const notes = find(hint, el => el.dataset && /-notes$/.test(el.dataset.fid || ''));
+    assert.equal(text(notes), '编辑笔记');
+    assert.equal(notes.attrs.href, '#/c/c_demo_hyatt/edit?focus=notes');
+    await notes.fire('click');
+    assert.equal(env.navs.at(-1), '/c/c_demo_hyatt/edit?focus=notes');
+  } finally { env.done(); }
+});
+
+test('以前导入的卡、原文里的要求拿不准：开卡奖励里问一次——「补进要求」写进去、不再问（能撤销）', async () => {
+  const env = setup({ seed: seedDemo(s => {
+    const sub = { ...s.data.cards.c_demo_brilliant.sub, terms: '编的条件：开卡 6 个月内消费 $6,000，还要绑一张编的会员卡' };
+    delete sub.req;
+    s.data.cards.c_demo_brilliant = normalizeRecord('cards', { ...s.data.cards.c_demo_brilliant, sub });
+  }) });
+  try {
+    let main = env.mount('c_demo_brilliant');
+    const row = byCls(secOf(main, 'sub'), 'rv-req');
+    assert.equal(text(byCls(row, 'rv-label')), '以前导入的条件原文里写着这些要求，「要求」里还没有：');
+    assert.equal(text(byCls(row, 'rv-quote')), '编的条件：开卡 6 个月内消费 $6,000，还要绑一张编的会员卡');
+    assert.equal(fid(row, 'rq-c_demo_brilliant-edit').attrs.href, '#/c/c_demo_brilliant/edit?focus=req');
+    await fid(row, 'rq-c_demo_brilliant-use').click();
+    await settle();
+    main = env.main;
+    assert.equal(text(byCls(secOf(main, 'sub'), 'cd-req')), '要求：编的条件：开卡 6 个月内消费 $6,000，还要绑一张编的会员卡');
+    assert.equal(byCls(main, 'rv-req'), undefined, '补过了不再问');
   } finally { env.done(); }
 });

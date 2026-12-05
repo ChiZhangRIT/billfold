@@ -126,4 +126,23 @@ dialog.pp-sheet .sheet-body { flex: 1; padding-top: 0; }
 .ed-fee-follow { margin-top: 6px; }
 .ed-check-note { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--warn-soft); color: var(--ink); font-size: 14px; line-height: 1.5; }
 .ed-check-note[hidden] { display: none; }
+.ed-pair-help { margin-top: -6px; }
 .ed-check-note .link-btn { margin-right: 10px; }
+/* 以前导入的条件原文里还有、「要求」里没有的那几句：引出来，后面「加进要求」 */
+.ed-legacy-q { overflow-wrap: anywhere; }
+
+/* offer 附带的权益（ui/offer.js）：和提醒一样一行一条；窄屏时名字一整行，期限、单位、最后一天、删除在下面一行 */
+.perk-field { container-type: inline-size; }
+.perk-rows { margin: 0 0 12px; padding: 0; list-style: none; }
+.perk-row { display: grid; grid-template-columns: 56px minmax(84px, auto) auto minmax(0, 1fr) 44px; grid-template-areas: "name name name name name" "n unit or until del"; gap: 8px; align-items: center; }
+.perk-row + .perk-row { margin-top: 12px; padding-top: 12px; border-top: .5px solid var(--line); }
+.perk-name { grid-area: name; }
+.perk-n { grid-area: n; }
+.perk-unit { grid-area: unit; }
+.perk-or { grid-area: or; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.perk-until { grid-area: until; min-width: 0; }
+.perk-del { grid-area: del; color: var(--muted); }
+.perk-del:hover { color: var(--danger); }
+@container (min-width: 560px) {
+  .perk-row { grid-template-columns: minmax(0, 1fr) 56px auto auto 168px 44px; grid-template-areas: "name n unit or until del"; }
+}

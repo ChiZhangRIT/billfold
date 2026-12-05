@@ -122,3 +122,28 @@ test('没有要复核的：一句话；繁体、英文的叫法', () => {
     assert.equal(text(env.main.querySelector('.nb-title')), 'Needs review');
   } finally { env.done(); }
 });
+
+test('奖励的要求（以前的条件原文里有、「要求」里没有的）：一组，在资料库的卡和笔记的建议中间；「补进要求」「去编辑」（焦点给要求）「不用了」；笔记的建议有「编辑笔记」', () => {
+  const s = v1();
+  s.data.cards.c_req = normalizeState({ app: 'billfold', v: 2, data: { cards: { c_req: { id: 'c_req', updatedAt: 5, name: '编的 Harbor 卡', issuer: 'Harbor Bank', ending: '0505', openDate: '2025-01-02',
+    sub: { offer: '50k', terms: '编的：开卡 3 个月内消费 $3,000，用编的推荐链接', paid: 'yes', got: '2025-04-01' } } } } }).data.cards.c_req;
+  const env = setup({ state: s });
+  try {
+    let main = env.main;
+    assert.deepEqual(groups(main).map(g => g.h), ['奖励到账（3）', '年费（1）', '资料库的卡（1）', '奖励的要求（1）', '笔记里的建议（1）']);
+    const sec = main.querySelectorAll('.rv-sec').find(x => x.dataset.group === 'req');
+    assert.equal(text(sec.querySelector('.rv-quote')), '编的：开卡 3 个月内消费 $3,000，用编的推荐链接');
+    assert.equal(text(sec.querySelector('.group-foot')), t('rev.foot.req'));
+    fid(main, 'rq-c_req-edit').fire('click', { preventDefault() {} });
+    assert.equal(env.navs.at(-1), '/c/c_req/edit?focus=req');
+    const notes = find(main, el => el.dataset && el.dataset.fid === 'hint-a_noted-paid_yes-notes');
+    assert.equal(text(notes), '编辑笔记');
+    notes.fire('click', { preventDefault() {} });
+    assert.equal(env.navs.at(-1), '/a/a_noted/edit?focus=notes');
+    fid(main, 'rq-c_req-use').fire('click');
+    assert.deepEqual(env.muts.at(-1), { undoLabel: '补进了要求' });
+    assert.deepEqual([env.state.data.cards.c_req.sub.req, env.state.data.cards.c_req.hintsOff], ['编的：开卡 3 个月内消费 $3,000，用编的推荐链接', ['req']]);
+    main = env.mount();
+    assert.ok(!groups(main).some(g => /奖励的要求/.test(g.h)), '补过了不再列');
+  } finally { env.done(); }
+});

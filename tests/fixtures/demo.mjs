@@ -40,8 +40,10 @@ let t = 0;
 /** 一条记录的时间：按写的顺序一条比一条晚一秒 */
 const at = () => { const x = T0 + (t += 1000); return { createdAt: x, updatedAt: x }; };
 // v2 的样子：到账是 paid（'yes' 到了、'no' 明确还没到、'' 不知道）；期限是 months 或 days（照条款的单位）；req 是自己写的一句要求
-const sub = (s = {}) => ({ offer: '', req: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '', ...s });
-const bonus = (b = {}) => ({ amount: null, req: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '', ...b });
+// offer 里自己记的几项（依据、条款的持有要求、附带的权益）：开卡、开户奖励都有
+const extra = { ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] };
+const sub = (s = {}) => ({ offer: '', req: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '', ...extra, ...s });
+const bonus = (b = {}) => ({ amount: null, req: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '', ...extra, ...b });
 
 /** 编的一份整理过的 state（store.js 的 normalizeState），以 DEMO_DAY 为今天 */
 export function demoState() {
@@ -68,7 +70,9 @@ export function demoState() {
       sub: sub({ offer: '90k points', spend: 8000, months: 3, spent: 8000, paid: 'no' }) }),
     // 刚开卡消费中：开卡奖励还差 $1,150，2027-01-20 截止
     card('c_demo_hyatt', { product: 'chase-hyatt', status: 'spending', ending: '3172', openDate: '2026-10-20',
-      sub: sub({ offer: '30k Hyatt Points', spend: 3000, months: 3, spent: 1850, paid: 'no' }),
+      // 编的 offer 附带权益：开卡后 2 个月内（12月20日结束，概览里「快结束」）
+      sub: sub({ offer: '30k Hyatt Points', spend: 3000, months: 3, spent: 1850, paid: 'no',
+        perks: [{ key: 'op_demo_dining', name: '前 2 个月餐饮多给 2 倍', months: 2, days: null, until: '' }] }),
       fee: 95, notes: '日常消费先刷这张，满 $3,000 再换回去。' }),
     card('c_demo_double', { product: 'citi-double-cash', ending: '6120', openDate: '2022-05-09', fee: 0 }),
     card('c_demo_active', { product: 'wf-active-cash', ending: '3391', openDate: '2025-01-15', fee: 0 }),
@@ -92,18 +96,23 @@ export function demoState() {
       fee: 0, deleted: true, deletedAt: T0 + 500 }),
   ]);
 
-  const account = (id, f) => [id, { id, ...at(), name: '', bank: '', ending: '', kind: 'checking', status: 'open', openDate: '', closeDate: '', apy: null, rateNote: '',
+  const account = (id, f) => [id, { id, ...at(), name: '', bank: '', ending: '', kind: 'checking', status: 'open', openDate: '', closeDate: '', apy: null, apyAt: '', rateNote: '',
+    pubApy: null, pubApyAt: '',
     safeDays: 180, bonus: bonus(), fee: '', notes: '', reminders: [], src: null, check: [], hintsOff: [], ...f }];
   const accounts = Object.fromEntries([
     // 等待奖励入账：达标截止 28 天后
     account('a_demo_chase_chk', { name: 'Total Checking', bank: 'Chase', ending: '7731', status: 'pending', openDate: '2026-10-02',
-      bonus: bonus({ amount: 300, req: '开户 90 天内有一笔 $500 以上的直存', days: 90, payDays: 60, paid: 'no' }),
+      // 条款写的持有要求（编的）：开户满 6 个月，比自己设的 180 天晚 2 天
+      bonus: bonus({ amount: 300, req: '开户 90 天内有一笔 $500 以上的直存', days: 90, payDays: 60, paid: 'no',
+        ref: '开户时的条款（存在自己的文件夹里）', holdMonths: 6, holdNote: '开户 6 个月内关户，奖励会被扣回' }),
       fee: '每月 $15；有 $500 直存或者日均余额 $1,500 免', notes: '直存设好了，等奖励。' }),
     // 达标了、过了预计到账的日子还没到
     account('a_demo_chase_sav', { name: 'Chase Savings', bank: 'Chase', ending: '7745', kind: 'savings', openDate: '2026-10-02', apy: 0.01,
       bonus: bonus({ amount: 200, req: '存入 $15,000 新资金，保持 90 天', payBy: '2026-11-17', paid: 'no' }) }),
     // 没有奖励的储蓄账户；一个过了 6 天的提醒
-    account('a_demo_ally_sav', { name: 'Online Savings', bank: 'Ally Bank', ending: '2290', kind: 'savings', openDate: '2023-04-12', apy: 3.6,
+    // 这个账户的利率（哪天确认的）和官网公开的利率分开记
+    account('a_demo_ally_sav', { name: 'Online Savings', bank: 'Ally Bank', ending: '2290', kind: 'savings', openDate: '2023-04-12', apy: 3.6, apyAt: '2026-11-27',
+      pubApy: 3.5, pubApyAt: '2026-12-01',
       reminders: [{ key: 'r_demo_rate', date: '2026-11-27', text: '看一下利率有没有降', done: false }, { key: 'r_demo_old', date: '2026-06-01', text: '改自动转账的日子', done: true }] }),
     // 奖励到账了，4 天后可以安全关户
     account('a_demo_citi_chk', { name: 'Regular Checking', bank: 'Citi', ending: '5108', openDate: '2026-06-10',

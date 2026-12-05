@@ -98,7 +98,7 @@ test('每一行：尾号 · 类型 · 开户年月；右边利率只写数（读
     const main = env.mount();
     assert.deepEqual(look(rowOf(main, 'a_demo_ally_sav')), { title: 'Online Savings', meta: ['…2290', '储蓄账户', '2023年4月开户'], due: null, side: ['3.60%'] },
       '开了几年早就可以关的：不写「可以关」');
-    assert.equal(byCls(rowOf(main, 'a_demo_ally_sav'), 'acct-rate').textContent, '利率 3.60%');
+    assert.equal(byCls(rowOf(main, 'a_demo_ally_sav'), 'acct-rate').textContent, '这个账户的利率 3.60%');
     // 2026-10-02 开户 + 180 天 = 2027-03-31，还有 118 天
     assert.deepEqual(look(rowOf(main, 'a_demo_chase_sav')).side, ['0.01%', '⏳ 118 天']);
     const wait = byCls(rowOf(main, 'a_demo_chase_sav'), 'acct-wait');

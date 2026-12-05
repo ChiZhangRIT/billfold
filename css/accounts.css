@@ -67,9 +67,10 @@
 
 /* 资料里安全关户那一句可能很长（「2027年3月18日 起可以安全关户（还有 105 天）」）：和标签一行放不下时整句换到下一行（靠右），
    不在标签旁边挤成两行的一大块；下一行也放不下（英文、更窄的屏）才在标签里折行（.pill.wrap） */
-.acct-safe { flex-wrap: wrap; row-gap: 6px; }
-.acct-safe dd { flex: 1 0 auto; max-width: 100%; }
-.acct-safe dd .pill { text-align: left; }
+/* 持有期限、条款的持有要求、官网公开利率：字多，标签一行、内容另起一整行 */
+.acct-safe, .acct-hold, .acct-pub { flex-wrap: wrap; row-gap: 6px; }
+.acct-safe dd, .acct-hold dd, .acct-pub dd { flex: 1 0 auto; max-width: 100%; }
+.acct-safe dd .pill, .acct-hold dd .pill { text-align: left; }
 
 /* 开户奖励：和一张卡的开卡奖励（css/cards.css 的 .cd-bonus）一个样子——金额大字、要求原样、一句状态（图标 + 字）、按钮 */
 .acct-bonus-amt { font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: .01em; }

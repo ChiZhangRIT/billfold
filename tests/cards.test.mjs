@@ -310,7 +310,7 @@ test('blankCard：连上选的资料库卡，年费、卡种 null（跟着资料
   const b = blankCard('amex-delta-platinum');
   assert.deepEqual(b, {
     product: 'amex-delta-platinum', name: '', issuer: '', ending: '', status: 'active', openDate: '', closeDate: '', fee: null, business: null, count524: null, au: false, auNote: '', anniv: '',
-    boost: null, sub: { offer: '', req: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '' }, notes: '', hidden: [], extra: [], reminders: [],
+    boost: null, sub: { offer: '', req: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '', ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] }, notes: '', hidden: [], extra: [], reminders: [],
     changes: [], src: null, check: [], hintsOff: [], opt: {}, picks: [], caps: {}, earn: [], program: '',
   });
   assert.equal(canon(normalizeRecord('cards', { ...b, id: 'c_x', createdAt: 1, updatedAt: 1 })), canon({ ...b, id: 'c_x', createdAt: 1, updatedAt: 1 }), '已经是整理过的样子');
@@ -360,7 +360,7 @@ test('saveCard 新建：id 是 c_ 开头的随机，createdAt = now；一行的�
   assert.equal(s.data.cards[rec.id], rec);
   assert.deepEqual([rec.createdAt, rec.updatedAt], [t1, t1]);
   assert.deepEqual([rec.product, rec.ending, rec.fee, rec.boost, rec.status, rec.notes], ['amex-marriott-brilliant', '1008', 550, null, 'active', '  原样\n留着  ']);
-  assert.deepEqual(rec.sub, { offer: '150k', req: '6 个月内消费满 $6,000，另外加一张附卡', spend: 6000, months: 6, days: null, basis: '', by: '', spent: null, paid: '', got: '' },
+  assert.deepEqual(rec.sub, { offer: '150k', req: '6 个月内消费满 $6,000，另外加一张附卡', spend: 6000, months: 6, days: null, basis: '', by: '', spent: null, paid: '', got: '', ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] },
     '要求：自己写的一句话，只去掉两头的空格');
   assert.equal(rec.reminders.length, 1);
   assert.match(rec.reminders[0].key, /^r_/);

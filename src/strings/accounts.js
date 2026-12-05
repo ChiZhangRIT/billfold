@@ -28,7 +28,7 @@ export const STRINGS = {
     // 一个账户（#/a/<id>）
     'acct.gone': '这个账户不在了',
     'acct.secFacts': '资料', 'acct.f.bank': '银行', 'acct.f.ending': '尾号', 'acct.f.kind': '类型', 'acct.f.status': '状态',
-    'acct.f.opened': '开户日期', 'acct.f.closed': '关户日期', 'acct.f.rate': '利率', 'acct.f.safe': '持有期限', 'acct.f.safeDays': '设定的持有期限',
+    'acct.f.opened': '开户日期', 'acct.f.closed': '关户日期', 'acct.f.rate': '这个账户的利率', 'acct.f.safe': '自己设的持有期限', 'acct.f.safeDays': '设定的持有期限',
     'acct.safeDaysVal': '开户满 {n} 天',
     'acct.held': v => { const [y, m] = heldParts(v); return !y && !m ? '持有不到 1 个月' : '持有 ' + [y ? `${y} 年` : '', m ? `${m} 个月` : ''].filter(Boolean).join(' '); },
     'acct.secBonus': '开户奖励', 'acct.bonus.reqLine': '要求：{req}', 'acct.bonusLate': '{date}截止，已经过了 {n} 天', 'acct.markBonus': '标记为已到账', 'acct.bonusMarked': '已标记到账：{name}',
@@ -37,6 +37,9 @@ export const STRINGS = {
 
     // 持有期限是自己设的；开户奖励的期限、预计到账、待确认
     'acct.safeNote': '持有期限是你自己设的（默认 180 天），不代表银行保证可以关；以条款为准。',
+    'acct.rateAt': '{date}确认', 'acct.f.pubRate': '官网公开利率', 'acct.pubRateAt': '{date}看到',
+    'acct.pubRateNote': '可能是新开户、促销或者某个余额档位的利率，不一定是这个账户的；不会改你记的利率。',
+    'acct.f.hold': '条款的持有要求', 'acct.holdEarly': '比条款要求的早 {n} 天', 'acct.holdEarlyNote': '自己设的持有期限比条款要求的短：到了自己设的日子先别关。',
     'acct.byEstDays': '达标截止按开户日期 + {n} 天估算，以银行为准', 'acct.byEstMonths': '达标截止按开户日期 + {n} 个月估算，以银行为准',
     'acct.byAsk': '达标截止要自己填：条件是从别的日子起算的',
     'acct.paySet': '预计 {date}前到账', 'acct.payEst': '预计约 {date}前到账（达标后 {n} 天内）', 'acct.payDays': '达标后 {n} 天内到账',
@@ -59,7 +62,7 @@ export const STRINGS = {
 
     'acct.gone': '這個帳戶不在了',
     'acct.secFacts': '資料', 'acct.f.bank': '銀行', 'acct.f.ending': '帳號末碼', 'acct.f.kind': '類型', 'acct.f.status': '狀態',
-    'acct.f.opened': '開戶日期', 'acct.f.closed': '銷戶日期', 'acct.f.rate': '利率', 'acct.f.safe': '持有期限', 'acct.f.safeDays': '設定的持有期限',
+    'acct.f.opened': '開戶日期', 'acct.f.closed': '銷戶日期', 'acct.f.rate': '這個帳戶的利率', 'acct.f.safe': '自己設定的持有期限', 'acct.f.safeDays': '設定的持有期限',
     'acct.safeDaysVal': '開戶滿 {n} 天',
     'acct.held': v => { const [y, m] = heldParts(v); return !y && !m ? '持有不到 1 個月' : '持有 ' + [y ? `${y} 年` : '', m ? `${m} 個月` : ''].filter(Boolean).join(' '); },
     'acct.secBonus': '開戶獎勵', 'acct.bonus.reqLine': '條件：{req}', 'acct.bonusLate': '{date}截止，已經過了 {n} 天', 'acct.markBonus': '標記為已入帳', 'acct.bonusMarked': '已標記入帳：{name}',
@@ -67,6 +70,9 @@ export const STRINGS = {
     'acct.secFee': '月費', 'acct.secNotes': '策略與筆記', 'acct.secReminders': '提醒', 'acct.remDone': '（已完成）',
 
     'acct.safeNote': '持有期限是你自己設定的（預設 180 天），不代表銀行保證可以銷戶；以條款為準。',
+    'acct.rateAt': '{date}確認', 'acct.f.pubRate': '官網公告利率', 'acct.pubRateAt': '{date}看到',
+    'acct.pubRateNote': '可能是新開戶、促銷或某個餘額級距的利率，不一定是這個帳戶的；不會改你記的利率。',
+    'acct.f.hold': '條款的持有要求', 'acct.holdEarly': '比條款要求的早 {n} 天', 'acct.holdEarlyNote': '自己設定的持有期限比條款要求的短：到了自己設定的日子先別銷戶。',
     'acct.byEstDays': '達標截止依開戶日期 + {n} 天估算，以銀行為準', 'acct.byEstMonths': '達標截止依開戶日期 + {n} 個月估算，以銀行為準',
     'acct.byAsk': '達標截止要自己填：條件是從其他日子起算的',
     'acct.paySet': '預計 {date}前入帳', 'acct.payEst': '預計約 {date}前入帳（達標後 {n} 天內）', 'acct.payDays': '達標後 {n} 天內入帳',
@@ -89,7 +95,7 @@ export const STRINGS = {
 
     'acct.gone': 'This account no longer exists',
     'acct.secFacts': 'Details', 'acct.f.bank': 'Bank', 'acct.f.ending': 'Ending in', 'acct.f.kind': 'Type', 'acct.f.status': 'Status',
-    'acct.f.opened': 'Opened', 'acct.f.closed': 'Closed', 'acct.f.rate': 'Rate', 'acct.f.safe': 'Holding period', 'acct.f.safeDays': 'Your holding period',
+    'acct.f.opened': 'Opened', 'acct.f.closed': 'Closed', 'acct.f.rate': 'Your rate', 'acct.f.safe': 'Your holding period', 'acct.f.safeDays': 'Your holding period',
     'acct.safeDaysVal': v => `${v.n} ${plural(v.n, 'day', 'days')}`,
     'acct.held': v => {
       const [y, m] = heldParts(v);
@@ -100,6 +106,10 @@ export const STRINGS = {
     'acct.secFee': 'Monthly fee', 'acct.secNotes': 'Strategy & notes', 'acct.secReminders': 'Reminders', 'acct.remDone': ' (done)',
 
     'acct.safeNote': "A holding period you set (180 days by default), not a promise from the bank; the account's terms are what count.",
+    'acct.rateAt': 'confirmed {date}', 'acct.f.pubRate': 'Advertised rate', 'acct.pubRateAt': 'seen {date}',
+    'acct.pubRateNote': "May be a new-account, promotional or balance-tier rate rather than this account's; it never changes your rate.",
+    'acct.f.hold': 'Holding requirement (terms)', 'acct.holdEarly': v => `${v.n} ${plural(v.n, 'day', 'days')} earlier than the terms`,
+    'acct.holdEarlyNote': "Your holding period is shorter than the terms require: don't close it on your own date yet.",
     'acct.byEstDays': v => `Deadline estimated as the open date + ${v.n} ${plural(v.n, 'day', 'days')}; the bank's date is what counts`,
     'acct.byEstMonths': v => `Deadline estimated as the open date + ${v.n} ${plural(v.n, 'month', 'months')}; the bank's date is what counts`,
     'acct.byAsk': 'Enter the deadline yourself: the terms count from another date',

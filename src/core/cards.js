@@ -5,7 +5,7 @@
 // 「今天」一律由调用的地方传进来（页面用 ctx.today()，测试传固定的日子），这里不看本机的钟。
 // 编辑页交来的字怎么读（金额、月数、日期、提醒）放在最后一节，账户的编辑页（accounts.js）也用。
 import { CARD_STATUS, live, writeRecord, newId, normName, normalizeSub } from './store.js';
-import { own, isObj, str, safeKey } from './util.js';
+import { own, isObj, str, safeKey, reqBody } from './util.js';
 import { isDay, dayNum, addDays, addMonths, diffDays, wholeMonths, cmpDay, anniversaryAfter, monthDayOf, addYears } from './days.js';
 import { readMoney, readNumber } from './money.js';
 import { product, issuer, allProducts, productFee } from './catalog.js';
@@ -276,6 +276,33 @@ export function deadlineOf(b, openDate) {
   return { by: est, kind: 'est', late: '' };
 }
 
+/**
+ * offer 附带的、持续一段时间的权益（开卡奖励、开户奖励都用）到哪天：写明的 until；不然开卡 / 开户日期 + months / days（和达标截止一样算，那一天也算）。
+ * 按自己的开卡 / 开户日期算，新客 offer、资料库变了都不改。→ [{ key, name, months, days, end, kind, left }]：
+ * kind 'set' 写明的、'est' 按日期算的、'' 算不出来（没写开卡日期、也没写期限）；left 今天到 end 还有几天（过了是负数；不知道 → null）
+ * @param {{ perks?: import('./store.js').OfferPerk[] }} b @param {string} openDate @param {string} day
+ */
+export function perkInfo(b, openDate, day) {
+  return (Array.isArray(b && b.perks) ? b.perks : []).map(p => {
+    const n = p.days || p.months;
+    const end = isDay(p.until) ? p.until : isDay(openDate) && n ? (p.days ? addDays(openDate, p.days) : addMonths(openDate, /** @type {number} */ (p.months))) : '';
+    const kind = /** @type {'set' | 'est' | ''} */ (isDay(p.until) ? 'set' : end ? 'est' : '');
+    return { key: p.key, name: str(p.name).trim(), months: p.months, days: p.days, end, kind, left: end && isDay(day) ? diffDays(day, end) : null };
+  });
+}
+/**
+ * 条款写的持有要求（开卡 / 开户后多久以内关掉会追回奖励）：开卡 / 开户日期 + holdMonths / holdDays → { date, months, days, note, left }；
+ * 什么都没写 → null。和账户自己设的持有期限（safeDays）分开：这是条款的，那是自己的规矩
+ * @param {{ holdMonths?: number | null, holdDays?: number | null, holdNote?: string }} b @param {string} openDate @param {string} day
+ */
+export function holdInfo(b, openDate, day) {
+  const days = b && b.holdDays ? b.holdDays : null, months = days == null && b && b.holdMonths ? b.holdMonths : null;
+  const note = str(b && b.holdNote).trim();
+  if (days == null && months == null && !note) return null;
+  const date = isDay(openDate) && (days || months) ? (days ? addDays(openDate, days) : addMonths(openDate, /** @type {number} */ (months))) : '';
+  return { date, months, days, note, left: date && isDay(day) ? diffDays(day, date) : null };
+}
+
 // ---------- 开卡奖励 ----------
 /**
  * @typedef {{ state: 'none' | 'active' | 'done' | 'missed' | 'unknown', offer: string, req: string, spend: number | null, months: number | null, days: number | null,
@@ -415,6 +442,43 @@ export function remindersError(list) {
   return null;
 }
 /**
+ * 开卡 / 开户奖励都有的几项（错误键前面是 'sub.' 或 'bonus.'）：持有要求的月数 / 天数（'edit.err.months' / 'edit.err.days'）；
+ * 附带的权益（'perks'）：写了期限没写名字 'edit.err.perkName'，月数、天数不对 'edit.err.perkN'，最后一天不是日期 'edit.err.date'；全空的一行保存时扔掉
+ * @param {Record<string, string>} err @param {Record<string, any>} b @param {string} pre
+ */
+export function checkOfferExtra(err, b, pre) {
+  if (Number.isNaN(numIn(b.holdMonths, { min: 1, max: 120, int: true }))) err[pre + 'holdMonths'] = 'edit.err.months';
+  if (Number.isNaN(numIn(b.holdDays, { min: 1, max: 3650, int: true }))) err[pre + 'holdDays'] = 'edit.err.days';
+  for (const p of Array.isArray(b.perks) ? b.perks : []) {
+    if (!isObj(p) || perkBlank(p)) continue;
+    if (blank(p.name)) { err[pre + 'perks'] = 'edit.err.perkName'; return; }
+    if (Number.isNaN(numIn(p.months, { min: 1, max: 120, int: true })) || Number.isNaN(numIn(p.days, { min: 1, max: 3650, int: true }))) { err[pre + 'perks'] = 'edit.err.perkN'; return; }
+    if (!dayOk(p.until)) { err[pre + 'perks'] = 'edit.err.date'; return; }
+  }
+}
+/** @param {Record<string, any>} p */
+const perkBlank = p => blank(p.name) && blank(p.months) && blank(p.days) && blank(p.until);
+/**
+ * 开卡 / 开户奖励都有的几项整理成存的样子（已经 validate 过）：依据、持有要求的原话去掉首尾空格；持有要求、权益的期限只留一个（都写了留天数）；
+ * 全空的权益扔掉，key 照留（没有、坏了、重了的给 op_ + 随机），原来那一条上不认识的字段照样留着
+ * @param {Record<string, any>} b @param {import('./store.js').OfferPerk[]} [prev]
+ */
+export function cleanOfferExtra(b, prev = []) {
+  const holdDays = numIn(b.holdDays, { min: 1, max: 3650, int: true });
+  const old = new Map((Array.isArray(prev) ? prev : []).map(p => [p.key, p]));
+  const seen = new Set();
+  const perks = [];
+  for (const p of Array.isArray(b.perks) ? b.perks : []) {
+    if (!isObj(p) || perkBlank(p)) continue;
+    let key = safeKey(p.key) && !seen.has(p.key) ? p.key : '';
+    if (!key) do key = newId('op_'); while (seen.has(key));
+    seen.add(key);
+    const days = numIn(p.days, { min: 1, max: 3650, int: true });
+    perks.push({ ...(old.get(key) || {}), key, name: str(p.name).trim(), months: days != null ? null : numIn(p.months, { min: 1, max: 120, int: true }), days, until: str(p.until).trim() });
+  }
+  return { ref: str(b.ref).trim(), holdMonths: holdDays != null ? null : numIn(b.holdMonths, { min: 1, max: 120, int: true }), holdDays, holdNote: str(b.holdNote).trim(), perks };
+}
+/**
  * 编辑页交来的提醒 → 存的样子：全空的扔掉；key 照留（没有、坏了、重了的给一个新的 r_ + 随机）；
  * 原来那一条上不认识的字段（新版加的）照样留着
  * @param {unknown} list @param {Reminder[]} [prev] @returns {Reminder[]}
@@ -438,7 +502,8 @@ export function cleanReminders(list, prev = []) {
 
 // ---------- 新建、改 ----------
 /** @returns {Sub} */
-const blankSub = () => ({ offer: '', req: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '' });
+const blankSub = () => ({ offer: '', req: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '',
+  ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: /** @type {import('./store.js').OfferPerk[]} */ ([]) });
 /**
  * 新卡的默认值（编辑页「添加信用卡」的起点）：选了资料库的卡就连上它；年费、卡种留空（null）跟着资料库；状态「正常持卡」。
  * 没有 id：saveCard 新建时才给
@@ -462,7 +527,7 @@ export function blankCard(productId = '') {
  * @typedef {Record<string, any>} CardInput
  * 编辑页交来的：blankCard() 或者一张卡的样子，数字可以是输入框里的字（'$550'、'6'、''）。
  * 认的字段：product name issuer ending status openDate closeDate fee business count524 au auNote anniv boost notes reminders check，
- * sub 里的 offer req spend months days basis by spent paid got；id 有 = 改那张卡，没有 = 新建。
+ * sub 里的 offer req spend months days basis by spent paid got ref holdMonths holdDays holdNote perks；id 有 = 改那张卡，没有 = 新建。
  * change：改了连着的资料库的卡、而且是产品变更（升级 / 降级，同一个账户）时给 { date, note }：记进 changes，开卡日期不动；
  * 不给（改正连错了的卡）就只换 product。check：页面上确认过、要去掉的复核项以外剩下的（不给就按改了什么去掉：改了到账去掉 'paid'……）
  */
@@ -493,6 +558,7 @@ export function validateCard(input) {
   if (ch && !isDay(str(ch.date).trim())) err.change = 'edit.err.changeDate';
   if (Number.isNaN(moneyIn(s.spent))) err['sub.spent'] = 'edit.err.money';
   if (!dayOk(s.got)) err['sub.got'] = 'edit.err.date';
+  checkOfferExtra(err, s, 'sub.');
   const r = remindersError(f.reminders);
   if (r) err.reminders = r;
   return err;
@@ -508,7 +574,7 @@ export function checksAfter(given, prev, changed) {
   const base = Array.isArray(given) ? given.filter(k => safeKey(k)) : prev;
   return base.filter(k => !changed[k]);
 }
-/** 编辑页能改的字段，整理成存的样子（已经 validate 过）。名字这类一行的字去掉首尾空格，笔记、条件原文原样 @param {CardInput} f @param {Card | null} prev */
+/** 编辑页能改的字段，整理成存的样子（已经 validate 过）。名字这类一行的字去掉首尾空格，笔记原样 @param {CardInput} f @param {Card | null} prev */
 function cleanCard(f, prev) {
   const s = isObj(f.sub) ? f.sub : {};
   const boost = numIn(f.boost, { min: 0, max: 1000 });
@@ -523,7 +589,7 @@ function cleanCard(f, prev) {
     sub: { offer: str(s.offer).trim(), req: str(s.req).trim(), spend: moneyIn(s.spend),
       // 几天以内、几个月以内只留一个：页面上是一个数 + 单位
       months: days != null ? null : numIn(s.months, { min: 1, max: 120, int: true }), days, basis: s.basis === 'unclear' ? 'unclear' : '',
-      by: str(s.by).trim(), spent: moneyIn(s.spent), paid: paidIn(s), got: str(s.got).trim() },
+      by: str(s.by).trim(), spent: moneyIn(s.spent), paid: paidIn(s), got: str(s.got).trim(), ...cleanOfferExtra(s, prev ? prev.sub.perks : []) },
     notes: str(f.notes),
     reminders: cleanReminders(f.reminders, prev ? prev.reminders : []),
   };
@@ -549,7 +615,15 @@ export function saveCard(state, input, now = Date.now()) {
   const check = checksAfter(input.check, prev.check || [], {
     paid: clean.sub.paid !== prev.sub.paid || clean.sub.got !== prev.sub.got, fee: clean.fee !== prev.fee, link: clean.product !== prev.product,
   });
-  return /** @type {Card} */ (writeRecord(state, 'cards', { ...prev, ...clean, sub: { ...prev.sub, ...clean.sub }, changes, check }, now));
+  return /** @type {Card} */ (writeRecord(state, 'cards', { ...prev, ...clean, sub: { ...prev.sub, ...clean.sub }, changes, check, hintsOff: reqHintsOff(prev, prev.sub.req, clean.sub.req) }, now));
+}
+/**
+ * 编辑页里改了「要求」：以前的条件原文里的要求就算复核过了（core/review.js 的 'req' 不再提）；没改的照旧
+ * @param {any} prev @param {unknown} before @param {unknown} after
+ */
+export function reqHintsOff(prev, before, after) {
+  const off = Array.isArray(prev.hintsOff) ? prev.hintsOff : [];
+  return reqBody(before) !== reqBody(after) && !off.includes('req') ? [...off, 'req'] : off;
 }
 
 /**

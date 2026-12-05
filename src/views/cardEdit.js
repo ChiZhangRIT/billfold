@@ -8,19 +8,23 @@
 //   年费和卡种：年费（写了数就是自己的，0 也是；连着资料库时有「用资料库的年费」把它清空 = 以后跟着资料库；导入时被自动改成跟着资料库的，
 //     这里说一句、能确认）、卡种（跟资料 / 个人卡 / 商业卡 → business null / false / true）、计不计入 5/24（自动 / 计入 / 不计入）、
 //     AU 附属卡（勾了才露出 AU 的备注）、卡年从哪天开始（MM-DD）、加成（BoA Preferred Rewards）
-//   开卡奖励：奖励；写了奖励（或者别的几项有值）才露出条件原文、要消费多少、开卡后几个（月 / 天）以内（单位照条款：90 天和 3 个月不一样）、
+//   开卡奖励（申请时那一份 offer：资料核对、新客 offer 都不改它）：奖励；写了奖励（或者别的几项有值）才露出要求（自己写的一句话；以前导入的条件原文里
+//     还有、「要求」里没有的，下面说一句、能补进来）、要消费多少、开卡后几个（月 / 天）以内（单位照条款：90 天和 3 个月不一样）、
 //     起算日不是开卡日（批准、激活、账单日：不估截止日）、截止日期（空着时下面写着按开卡日期估出来的那天）、已经花了多少、
-//     到账没有（待确认 / 还没到账 / 已到账 + 到账日期；旧版推断的说一句）
+//     到账没有（待确认 / 还没到账 / 已到账 + 到账日期；旧版推断的说一句）、依据、条款的持有要求和原话、附带的权益（ui/offer.js）
 //   换了资料库的卡（已有的卡）：保存前问是「改正：原来连错了」还是「产品变更：升级 / 降级」（记下哪天换的；开卡日期不变，以前的福利记录还算在原来那张卡下面）
 //   策略与笔记、提醒（ui/reminders.js）；已有的卡最下面「删除这张卡」（10 秒内能撤销，之后在「最近删除」里）
+// 地址带 ?focus=notes / req（复核里的「编辑笔记」「去编辑」）：打开时焦点给「策略与笔记」/「要求」
 // 检查、保存是 core/cards.js 的 validateCard / saveCard（只写编辑页管的字段：隐藏的福利、自己加的福利留原来的）；
 // 新建的存好以后换成那张卡的页面（替换掉 #/c/new），改的回到上一页。
 import { h, icon } from '../ui/dom.js';
 import { t } from '../i18n.js';
-import { editPage, fixWorking } from '../ui/editPage.js';
+import { editPage, fixWorking, focusAsked } from '../ui/editPage.js';
 import { pickProduct } from '../ui/productPicker.js';
 import { remindersField, fixReminders } from '../ui/reminders.js';
 import { productFaceEl } from '../ui/cardTile.js';
+import { offerWorking, offerInput, offerSpecial, offerRows, legacyNote } from '../ui/offer.js';
+import { legacyReqOf } from '../core/review.js';
 import { liveCard, blankCard, validateCard, saveCard, cardName, deadlineOf, status524, CARD_STATUS } from '../core/cards.js';
 import { product, issuer } from '../core/catalog.js';
 import { fmtUsd, readNumber } from '../core/money.js';
@@ -38,6 +42,7 @@ const SPECIAL = {
   'sub.unit': (/** @type {unknown} */ v) => (v === 'days' ? 'days' : 'months'),
   'sub.paid': (/** @type {unknown} */ v) => (v === 'yes' || v === 'no' ? v : ''),
   check: (/** @type {unknown} */ v) => (Array.isArray(v) ? v.filter(k => safeKey(k)) : []),
+  ...offerSpecial('sub.'),
 };
 /** 到账的三种（分段按钮） */
 const PAID = /** @type {const} */ ([['', 'paid.unknown'], ['no', 'paid.no'], ['yes', 'paid.yes']]);
@@ -58,7 +63,7 @@ export function cardWorking(c) {
     // 期限是一个数 + 单位（个月 / 天）：条款写的是天就存天
     'sub.n': days ? num(s.days) : num(s.months), 'sub.unit': days ? 'days' : 'months', 'sub.basis': s.basis === 'unclear',
     'sub.by': str(s.by), 'sub.spent': num(s.spent),
-    'sub.paid': s.paid === 'yes' || s.paid === 'no' ? s.paid : '', 'sub.got': str(s.got),
+    'sub.paid': s.paid === 'yes' || s.paid === 'no' ? s.paid : '', 'sub.got': str(s.got), ...offerWorking(s, 'sub.'),
     notes: str(c.notes), reminders: fixReminders(c.reminders),
     check: Array.isArray(c.check) ? c.check.slice() : [],
   };
@@ -83,7 +88,7 @@ export function cardInput(w) {
     auNote: w.au ? w.auNote : '', anniv: annivText(w.anniv), boost: w.boost,
     sub: { offer: w['sub.offer'], req: w['sub.req'], spend: w['sub.spend'], months: days ? '' : w['sub.n'], days: days ? w['sub.n'] : '',
       basis: w['sub.basis'] ? 'unclear' : '', by: str(w['sub.by']).trim(), spent: w['sub.spent'],
-      paid: w['sub.paid'], got: w['sub.paid'] === 'yes' ? str(w['sub.got']).trim() : '' },
+      paid: w['sub.paid'], got: w['sub.paid'] === 'yes' ? str(w['sub.got']).trim() : '', ...offerInput(w, 'sub.') },
     notes: w.notes, reminders: w.reminders, check: w.check,
   };
 }
@@ -224,8 +229,10 @@ export function render(main, params, ctx, deps = {}) {
     const boostRow = field('boost', t('edit.boost'), form.select('boost', [['', t('edit.boostNone')], ...BOOSTS.map(n => [n, '+' + n + '%']), ...odd]), { help: t('edit.boostHelp') });
 
     // ---------- 开卡奖励 ----------
-    const offerRow = field('sub.offer', t('edit.sub.offer'), form.text('sub.offer', { maxlength: 200, placeholder: t('edit.sub.offerPh') }));
-    const reqRow = field('sub.req', t('edit.sub.req'), form.area('sub.req', { rows: 2, maxlength: 300, placeholder: t('edit.sub.reqPh') }));
+    const offerRow = field('sub.offer', t('edit.sub.offer'), form.text('sub.offer', { maxlength: 200, placeholder: t('edit.sub.offerPh') }), { help: t('edit.sub.offerHelp') });
+    const reqIn = form.area('sub.req', { rows: 2, maxlength: 300, placeholder: t('edit.sub.reqPh') });
+    const legacy = legacyReqOf('cards', rec);
+    const reqRow = field('sub.req', t('edit.sub.req'), reqIn, { extra: legacyNote(form, 'sub.req', reqIn, legacy) });
     const spendRow = field('sub.spend', t('edit.sub.spend'), form.text('sub.spend', { inputmode: 'decimal', maxlength: 20, placeholder: t('edit.sub.spendPh') }));
     // 期限：一个数 + 单位。错误键是 core 的 sub.months / sub.days（看单位），都标在这一格
     const nIn = form.text('sub.n', { inputmode: 'numeric', maxlength: 4, placeholder: t('edit.sub.nPh'), 'aria-label': t('edit.sub.window') });
@@ -239,8 +246,9 @@ export function render(main, params, ctx, deps = {}) {
     const paidHelp = h('p.f-help');
     const paidRow = field('sub.paid', t('edit.paid'), form.seg('sub.paid', PAID.map(([v, k]) => [v, t(k)]), { label: t('edit.paid') }), { extra: paidHelp });
     const gotRow = field('sub.got', t('edit.receivedOn'), form.date('sub.got'));
-    const subMore = h('div.ed-more', null, reqRow, pair(spendRow, winRow), basisRow, byRow, spentRow, paidRow, gotRow);
-    const anySub = () => ['sub.offer', 'sub.req', 'sub.spend', 'sub.n', 'sub.by', 'sub.spent', 'sub.got'].some(k => str(w[k]).trim()) || !!w['sub.paid'];
+    const subMore = h('div.ed-more', null, reqRow, pair(spendRow, winRow), basisRow, byRow, spentRow, paidRow, gotRow, ...offerRows(form, 'sub.', { kind: 'card', lang }));
+    const anySub = () => ['sub.offer', 'sub.req', 'sub.spend', 'sub.n', 'sub.by', 'sub.spent', 'sub.got', 'sub.ref', 'sub.holdN', 'sub.holdNote'].some(k => str(w[k]).trim())
+      || !!w['sub.paid'] || w['sub.perks'].length > 0;
 
     // ---------- 策略与笔记、提醒 ----------
     const notesH = form.sid('notes'), remH = form.sid('rem');
@@ -292,7 +300,8 @@ export function render(main, params, ctx, deps = {}) {
         c524Help.textContent = t(s.kind === 'business' ? 'edit.c524AutoNo' : 'edit.c524AutoYes');
       }
       // 写了奖励才露出别的几项；露出来以后不再收起（清空奖励时别的格子不跳走）
-      if (all) subMore.hidden = !anySub(); else if (subMore.hidden && anySub()) subMore.hidden = false;
+      // 以前的条件原文里还有要求、地址要焦点给「要求」的：也露出来（不然那一格藏着）
+      if (all) subMore.hidden = !anySub() && !legacy && query.focus !== 'req'; else if (subMore.hidden && anySub()) subMore.hidden = false;
       if (all || key === 'openDate') {
         const md = monthDayOf(w.openDate);
         annivIn.placeholder = md || 'MM-DD';
@@ -338,7 +347,8 @@ export function render(main, params, ctx, deps = {}) {
     remove: rec ? { label: t('edit.delCard'), title: t('edit.delQ', { name }), message: t('edit.delMsg'), undoLabel: t('edit.deleted', { name }),
       collection: 'cards', id, to: '/cards' } : null,
     start(form) {
-      if (!isNew || form.resumed) return;
+      if (!isNew) { focusAsked(form, query.focus, { notes: 'ed-notes', req: 'ed-sub-req' }); return; }
+      if (form.resumed) return;
       // 新建：先选是哪张卡（没有 ?product=）；选好了的直接填尾号
       if (preset) form.focusFid('ed-ending'); else choose(form, true);
     },

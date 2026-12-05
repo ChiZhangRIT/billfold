@@ -1,9 +1,11 @@
 // 一个账户（#/a/<id>，README「一个账户」）：最上面银行的方块、名字（大字）、银行 · 尾号、状态；
-// 资料（银行、尾号、类型、状态、开户日期和持有多久、关户日期、利率和补充说明、达到设定的持有期限没有——持有期限是自己设的，
-// 不是银行的保证，下面说一句以条款为准；不是默认的 180 天才另写一行）；
+// 资料（银行、尾号、类型、状态、开户日期和持有多久、关户日期、这个账户的利率（哪天确认的）和补充说明、官网公开利率（另写一行，不当成这个账户的）、
+// 达到自己设的持有期限没有——是自己设的，不是银行的保证，下面说一句以条款为准；不是默认的 180 天才另写一行；条款的持有要求另写一行，
+// 自己设的日子比它早时标出来）；
 // 开户奖励（写了金额或要求才有：金额大字、要求原样、达标期限（开户后几天 / 几个月，照条款的单位）和截止、预计到账（和达标截止分开）、
-// 条件原文、到账没有：在等的「标记为已到账」，不知道到账没有的、旧版推断的、过了预计到账的给三种选择；笔记里写着的建议）；
-// 月费和免月费的条件、策略与笔记（原样，保留换行）、提醒（日期 + 字，做完的划掉；改提醒在编辑页）、Notion 原文（导入的才有，收着）。
+// 依据、附带的权益（ui/offer.js）、到账没有：在等的「标记为已到账」，不知道到账没有的、旧版推断的、过了预计到账的给三种选择；
+// 以前的条件原文里还有、「要求」里没有的；笔记里写着的建议）；
+// 月费和免月费的条件、策略与笔记（原样，保留换行）、提醒（日期 + 字，做完的划掉；改提醒在编辑页）。
 // 安全关户、开户奖励的状态都由 core/accounts.js 算（和 Notion 的公式一样），这里只管怎么画。
 // 顶栏：返回（双栏右栏里 CSS 藏起来：左栏「银行账户」就是上一页）、「编辑」（#/a/<id>/edit）；删除在编辑页最下面（和信用卡一样）。
 // 账户不在了（地址错了、别的设备删掉了、同步来的删除）→ 回「银行账户」并提示。
@@ -11,14 +13,15 @@
 // 状态那一句（也带 data-fid），重画后停在「12月3日到账」上，不掉回页首。开户奖励的样子和一张卡的开卡奖励一样（css/cards.css 的 .cd-bonus）。
 import { h, icon, backText } from '../ui/dom.js';
 import { t } from '../i18n.js';
-import { liveAccount, accountName, safeInfo, bonusInfo, rateText, setBonusPaid } from '../core/accounts.js';
+import { liveAccount, accountName, safeInfo, bonusInfo, rateText, setBonusPaid, holdVsSafe } from '../core/accounts.js';
 import { reviewFor } from '../core/review.js';
-import { hintRow, paidActs } from '../ui/review.js';
+import { hintRow, paidActs, legacyReqRow } from '../ui/review.js';
+import { offerView, holdText } from '../ui/offer.js';
 import { SAFE_DAYS } from '../core/store.js';
 import { own, reqBody } from '../core/util.js';
 import { endingText } from '../core/cards.js';
 import { isDay, fmtDate, heldFor, diffDays, cmpDay } from '../core/days.js';
-import { fmtUsd } from '../core/money.js';
+import { fmtUsd, fmtRate } from '../core/money.js';
 import { pill, facts, sec } from '../ui/parts.js';
 import { bankTileEl } from '../ui/cardTile.js';
 
@@ -82,6 +85,13 @@ export function render(main, params, ctx) {
   const rate = rateText(acc);
   // 有 APY 时补充说明另起一行小字（没有 APY 时 rateText 写的就是补充说明，不重复）
   const note = typeof acc.apy === 'number' ? str(acc.rateNote) : '';
+  const rateAt = isDay(acc.apyAt) ? t('acct.rateAt', { date: fmtDate(acc.apyAt, lang) }) : '';
+  // 官网公开的利率另写一行：可能是新开户、促销、某个余额档位的，不当成这个账户的
+  const pub = typeof acc.pubApy === 'number' ? fmtRate(acc.pubApy) + ' APY' : '';
+  const pubAt = isDay(acc.pubApyAt) ? t('acct.pubRateAt', { date: fmtDate(acc.pubApyAt, lang) }) : '';
+  // 条款写的持有要求和自己设的分开写；自己设的日子比它早：标出来（到了自己设的日子先别关）
+  const hv = holdVsSafe(acc, today);
+  const holdLine = hv.hold ? holdText(hv.hold, soon) : '';
   const factsSec = sec(t('acct.secFacts'), facts([
     [t('acct.f.bank'), bank],
     [t('acct.f.ending'), ending],
@@ -89,13 +99,20 @@ export function render(main, params, ctx) {
     [t('acct.f.status'), statusPill()],
     [t('acct.f.opened'), acc.openDate ? [h('span.num', null, fmtDate(acc.openDate, lang)), held ? h('small', null, t('acct.held', { y: held.years, m: held.months })) : null] : ''],
     [t('acct.f.closed'), acc.closeDate ? h('span.num', null, fmtDate(acc.closeDate, lang)) : ''],
-    [t('acct.f.rate'), rate ? [h('span.num', null, rate), note ? h('small', null, note) : null] : ''],
+    [t('acct.f.rate'), rate ? [h('span.num', null, rate), rateAt ? h('small', null, rateAt) : null, note ? h('small', null, note) : null] : ''],
+    pub ? [t('acct.f.pubRate'), [h('span.num', null, pub), pubAt ? h('small', null, pubAt) : null, h('small', null, t('acct.pubRateNote'))], { cls: 'acct-pub' }] : null,
     // 持有期限是自己设的（默认 180 天），不是银行的保证：下面说一句以条款为准
     [t('acct.f.safe'), s.kind === 'closed' ? safeEl : [safeEl, h('small', null, t('acct.safeNote'))], { cls: 'acct-safe' }],
     acc.safeDays !== SAFE_DAYS ? [t('acct.f.safeDays'), t('acct.safeDaysVal', { n: acc.safeDays })] : null,
+    hv.hold && (holdLine || hv.hold.note) ? [t('acct.f.hold'), [
+      holdLine ? h('span', null, holdLine) : null,
+      hv.hold.note ? h('small', null, hv.hold.note) : null,
+      hv.early && acc.status !== 'closed' ? pill(t('acct.holdEarly', { n: hv.early }), 'warn', { cls: 'wrap' }) : null,
+      hv.early && acc.status !== 'closed' ? h('small', null, t('acct.holdEarlyNote')) : null,
+    ], { cls: 'acct-hold' }] : null,
   ]), { id: 'acct-facts' });
 
-  // ---------- 开户奖励（写了金额或者要求才有）：和一张卡的开卡奖励同一个样子——金额（大字）、要求、期限、预计到账、条件原文、一句状态、按钮 ----------
+  // ---------- 开户奖励（写了金额或者要求才有）：和一张卡的开卡奖励同一个样子——金额（大字）、要求、期限、预计到账、依据、附带的权益、一句状态、按钮 ----------
   /**
    * 达标截止是怎么来的：按开户日期 + 90 天 / 3 个月估的（照条款的单位说，以银行为准）；起算日不清楚要自己填。写明的截止不用另说（状态那一句写着日子）
    * @param {ReturnType<typeof bonusInfo>} b
@@ -112,7 +129,8 @@ export function render(main, params, ctx) {
   }
   function bonusSec() {
     const b = bonusInfo(acc, today);
-    if (b.amount == null && !b.req) return null;
+    const extra = offerView(acc.bonus, { openDate: str(acc.openDate), today, lang, hold: false });
+    if (b.amount == null && !b.req && !extra.length) return null;
     const done = b.state === 'done';
     // 过了达标截止（没写预计到账的）、过了预计到账：琥珀色。只写了要求、没写金额的奖励（state 是 none）也一样看截止
     const late = !done && (b.state === 'late' || (b.daysLeft != null && b.daysLeft < 0 && !b.payBy));
@@ -125,7 +143,9 @@ export function render(main, params, ctx) {
       : b.daysLeft != null && b.daysLeft < 0 ? t('acct.bonusLate', { date: soon(b.by), n: -b.daysLeft })
       : t('acct.bonus.by', { date: soon(b.by), n: b.daysLeft });
     const win = winText(b), pay = payText(b);
-    const hints = reviewFor(ctx.state, today, id).filter(r => r.kind === 'hint' && r.hint);
+    const items = reviewFor(ctx.state, today, id);
+    const hints = items.filter(r => r.kind === 'hint' && r.hint);
+    const legacy = items.filter(r => r.kind === 'req');
     // 不知道到账没有、旧版推断的：三种选择；在等的、过了预计到账的：「标记为已到账」
     const ask = b.state === 'unknown' || b.check;
     const cls = done && !b.check ? 'done' : late || ask ? 'late' : 'wait';
@@ -134,12 +154,14 @@ export function render(main, params, ctx) {
       reqBody(b.req) ? h('p.acct-bonus-req', null, t('acct.bonus.reqLine', { req: reqBody(b.req) })) : null,
       win ? h('p.acct-bonus-req.acct-win' + (b.byKind === 'ask' ? '.warn' : ''), null, win) : null,
       pay && !done ? h('p.acct-bonus-req.acct-pay', null, pay) : null,
+      ...extra,
       // 状态那一句带 tabindex：标记到账以后按钮没了，焦点先挪到这里，重画后 app 按 data-fid 放回同一句，读屏接着念「哪天到账」
       h('p.acct-bonus-state.' + cls, { tabindex: -1, dataset: { fid: 'acct-bonus-state' } },
         icon(cls === 'done' ? 'check' : cls === 'late' ? 'alert' : 'clock'), h('span', null, text)),
       ask ? paidActs(ctx, { col: 'accounts', id, current: b.paid, guess: b.check, today: ctx.today, onDone: focusState, prefix: 'acct-paid' })
         : done ? null : h('div.acct-bonus-acts', null,
           h('button.btn.small.primary', { type: 'button', dataset: { fid: 'acct-bonus-done' }, onclick: () => markGot() }, t('acct.markBonus'))),
+      legacy.length ? h('ul.rv-hints', null, legacy.map(r => legacyReqRow(ctx, r, { current: b.req, onDone: focusState }))) : null,
       hints.length ? h('ul.rv-hints', { 'aria-label': t('rev.hintsH') }, hints.map(r => hintRow(ctx, r, { lang, today: ctx.today, onDone: focusState }))) : null,
     ].filter(Boolean)), { id: 'acct-bonus' });
   }

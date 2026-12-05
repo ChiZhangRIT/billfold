@@ -75,6 +75,16 @@ export function fixWorking(raw, template, special = {}) {
   return out;
 }
 
+/**
+ * 地址带 ?focus=…（复核里的「编辑笔记」「去编辑」）：焦点给那一格、滚到中间
+ * @param {any} form @param {unknown} focus @param {Record<string, string>} fids
+ */
+export function focusAsked(form, focus, fids) {
+  const fid = typeof focus === 'string' && Object.prototype.hasOwnProperty.call(fids, focus) ? fids[focus] : '';
+  const el = fid ? form.focusFid(fid) : null;
+  if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'center' });
+}
+
 /** 回车跳到下一个能打字的框：单行的输入框和多行文本框，藏起来的、禁用的不算 @param {any} root */
 function textFields(root) {
   /** @type {any[]} */

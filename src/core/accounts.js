@@ -6,7 +6,7 @@ import { ACCOUNT_STATUS, ACCOUNT_KINDS, SAFE_DAYS, live, writeRecord, newId, nor
 import { own, isObj, str } from './util.js';
 import { isDay, dayNum, addDays, diffDays, cmpDay } from './days.js';
 import { fmtRate, readNumber } from './money.js';
-import { collator, byId, moneyIn, numIn, dayOk, checkDates, remindersError, cleanReminders, deadlineOf, paidIn, checksAfter } from './cards.js';
+import { collator, byId, moneyIn, numIn, dayOk, checkDates, remindersError, cleanReminders, deadlineOf, paidIn, checksAfter, checkOfferExtra, cleanOfferExtra, reqHintsOff, holdInfo } from './cards.js';
 
 export { ACCOUNT_STATUS, ACCOUNT_KINDS };
 
@@ -45,6 +45,19 @@ export function safeInfo(acc, day) {
   if (!date || !isDay(day)) return { kind: 'unknown', date: '', days: null };
   const days = diffDays(day, date);
   return { kind: days <= 0 ? 'safe' : 'wait', date, days };
+}
+
+/**
+ * 条款写的持有要求和自己设的持有期限比一下（账户页、概览用）：→ { hold: holdInfo 的结果, early: 自己设的日子比条款要求的早几天（不早 / 不知道 → 0） }；
+ * 条款没写持有要求 → { hold: null, early: 0 }
+ * @param {Account} acc @param {string} day
+ */
+export function holdVsSafe(acc, day) {
+  const hold = holdInfo(normalizeAccBonus(acc && acc.bonus), str(acc && acc.openDate), day);
+  const s = safeInfo(acc, day);
+  const own = s.date || (isDay(acc && acc.openDate) ? addDays(acc.openDate, Number.isInteger(acc.safeDays) && acc.safeDays >= 1 ? acc.safeDays : SAFE_DAYS) : '');
+  const early = hold && hold.date && own && dayNum(own) < dayNum(hold.date) ? diffDays(own, hold.date) : 0;
+  return { hold, early };
 }
 
 // ---------- 开户奖励 ----------
@@ -136,8 +149,9 @@ export function blankAccount() {
   return {
     name: '', bank: '', ending: '', kind: /** @type {import('./store.js').AccountKind} */ ('checking'),
     status: /** @type {import('./store.js').AccountStatus} */ ('open'), openDate: '', closeDate: '',
-    apy: /** @type {number | null} */ (null), rateNote: '', safeDays: SAFE_DAYS,
-    bonus: /** @type {AccBonus} */ ({ amount: null, req: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '' }),
+    apy: /** @type {number | null} */ (null), apyAt: '', rateNote: '', pubApy: /** @type {number | null} */ (null), pubApyAt: '', safeDays: SAFE_DAYS,
+    bonus: /** @type {AccBonus} */ ({ amount: null, req: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '',
+      ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] }),
     fee: '', notes: '', reminders: /** @type {import('./store.js').Reminder[]} */ ([]),
     src: null, check: /** @type {string[]} */ ([]), hintsOff: /** @type {string[]} */ ([]),
   };
@@ -158,8 +172,8 @@ const SAFE_RANGE = { min: 1, max: 3650, int: true };
 /**
  * @typedef {Record<string, any>} AccountInput
  * 编辑页交来的：blankAccount() 或者一个账户的样子，数字可以是输入框里的字（'3.50%'、'$300'、'180'）。
- * 认的字段：name bank ending kind status openDate closeDate apy rateNote safeDays fee notes reminders check，
- * bonus 里的 amount req months days basis by payBy payDays paid got；id 有 = 改那个账户，没有 = 新建
+ * 认的字段：name bank ending kind status openDate closeDate apy apyAt rateNote pubApy pubApyAt safeDays fee notes reminders check，
+ * bonus 里的 amount req months days basis by payBy payDays paid got ref holdMonths holdDays holdNote perks；id 有 = 改那个账户，没有 = 新建
  */
 /**
  * 检查编辑页交来的账户：{ 字段: 文案键 }，没问题是 {}：
@@ -175,6 +189,9 @@ export function validateAccount(input) {
   if (!str(f.name).trim() && !str(f.bank).trim()) err.name = 'edit.err.accName';
   checkDates(err, f.openDate, f.closeDate, 'edit.err.accCloseBefore');
   if (Number.isNaN(apyIn(f.apy))) err.apy = 'edit.err.apy';
+  if (Number.isNaN(apyIn(f.pubApy))) err.pubApy = 'edit.err.apy';
+  if (!dayOk(f.apyAt)) err.apyAt = 'edit.err.date';
+  if (!dayOk(f.pubApyAt)) err.pubApyAt = 'edit.err.date';
   if (Number.isNaN(numIn(f.safeDays, SAFE_RANGE))) err.safeDays = 'edit.err.safeDays';
   const b = isObj(f.bonus) ? f.bonus : {};
   if (Number.isNaN(moneyIn(b.amount))) err['bonus.amount'] = 'edit.err.money';
@@ -184,6 +201,7 @@ export function validateAccount(input) {
   if (!dayOk(b.by)) err['bonus.by'] = 'edit.err.date';
   if (!dayOk(b.payBy)) err['bonus.payBy'] = 'edit.err.date';
   if (!dayOk(b.got)) err['bonus.got'] = 'edit.err.date';
+  checkOfferExtra(err, b, 'bonus.');
   const r = remindersError(f.reminders);
   if (r) err.reminders = r;
   return err;
@@ -196,11 +214,13 @@ function cleanAccount(f, prev) {
     name: str(f.name).trim(), bank: str(f.bank).trim(), ending: str(f.ending).trim(),
     kind: ACCOUNT_KINDS.includes(f.kind) ? f.kind : 'other', status: ACCOUNT_STATUS.includes(f.status) ? f.status : 'open',
     openDate: str(f.openDate).trim(), closeDate: str(f.closeDate).trim(),
-    apy: apyIn(f.apy), rateNote: str(f.rateNote).trim(), safeDays: numIn(f.safeDays, SAFE_RANGE) ?? SAFE_DAYS,
+    apy: apyIn(f.apy), apyAt: str(f.apyAt).trim(), rateNote: str(f.rateNote).trim(), pubApy: apyIn(f.pubApy), pubApyAt: str(f.pubApyAt).trim(),
+    safeDays: numIn(f.safeDays, SAFE_RANGE) ?? SAFE_DAYS,
     bonus: { amount: moneyIn(b.amount), req: str(b.req).trim(),
       months: numIn(b.days, { min: 1, max: 3650, int: true }) != null ? null : numIn(b.months, { min: 1, max: 120, int: true }),
       days: numIn(b.days, { min: 1, max: 3650, int: true }), basis: b.basis === 'unclear' ? 'unclear' : '',
-      by: str(b.by).trim(), payBy: str(b.payBy).trim(), payDays: numIn(b.payDays, { min: 1, max: 3650, int: true }), paid: paidIn(b), got: str(b.got).trim() },
+      by: str(b.by).trim(), payBy: str(b.payBy).trim(), payDays: numIn(b.payDays, { min: 1, max: 3650, int: true }), paid: paidIn(b), got: str(b.got).trim(),
+      ...cleanOfferExtra(b, prev ? prev.bonus.perks : []) },
     fee: str(f.fee), notes: str(f.notes),
     reminders: cleanReminders(f.reminders, prev ? prev.reminders : []),
   };
@@ -219,7 +239,7 @@ export function saveAccount(state, input, now = Date.now()) {
   const clean = cleanAccount(input, prev);
   if (!prev) return /** @type {Account} */ (writeRecord(state, 'accounts', { id: newId('a_'), createdAt: now, ...clean, check: [], hintsOff: [] }, now));
   const check = checksAfter(input.check, prev.check || [], { paid: clean.bonus.paid !== prev.bonus.paid || clean.bonus.got !== prev.bonus.got });
-  return /** @type {Account} */ (writeRecord(state, 'accounts', { ...prev, ...clean, bonus: { ...prev.bonus, ...clean.bonus }, check }, now));
+  return /** @type {Account} */ (writeRecord(state, 'accounts', { ...prev, ...clean, bonus: { ...prev.bonus, ...clean.bonus }, check, hintsOff: reqHintsOff(prev, prev.bonus.req, clean.bonus.req) }, now));
 }
 
 /**

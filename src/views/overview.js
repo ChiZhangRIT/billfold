@@ -26,7 +26,7 @@ const EXPIRING_DAYS = 31;
 /** 快到期的券：几天以内到期（房券、同伴票要早一点订：60 天） */
 const VOUCHER_DAYS = 60;
 /** 待办每一种左边的小图标 */
-const KIND_ICON = { sub: 'card', subMissed: 'alert', subAsk: 'alert', fee: 'coin', accBonus: 'coin', accLate: 'alert', safe: 'shield', reminder: 'bell', review: 'check' };
+const KIND_ICON = { sub: 'card', subMissed: 'alert', subAsk: 'alert', fee: 'coin', accBonus: 'coin', accLate: 'alert', perk: 'clock', safe: 'shield', reminder: 'bell', review: 'check' };
 
 /**
  * 首页最上面要不要说「这是在浏览器里打开的」→ 'ios'（iPhone、iPad：分享 → 添加到主屏幕）| 'mac'（Mac 的 Safari：文件 → 添加到程序坞）| null（不说）。

@@ -180,3 +180,21 @@ test('设置的子页面（同步、备份与恢复、积分估值）：没有�
     }
   } finally { dom.restore(); }
 });
+
+test('关于：资料怎么核对——每周一 Mac 上的定时任务、只核对已有的卡继续用的政策、开卡开户奖励不跟着改；定时任务装没装这里看不到（不猜），要推送发布才更新；三种语言', () => {
+  for (const [lang, keys] of [['zh-Hans', ['每周一', '看不到', 'node tools/benefits-install.mjs status', 'GitHub Desktop 推送']],
+    ['zh-Hant-TW', ['每週一', '看不到', '終端機', 'GitHub Desktop 推送']], ['en', ['every Monday', "can't see", 'Terminal', 'push in GitHub Desktop']]]) {
+    const env = setup({ lang });
+    try {
+      const about = secOf(env.main, 'about');
+      const check = about.querySelector('.set-check');
+      const lines = check.querySelectorAll('p').map(text);
+      assert.deepEqual(check.querySelectorAll('p').map(p => p.dataset.k), ['set.checkHow', 'set.checkTask', 'set.checkPush'], lang);
+      const all = lines.join('\n');
+      for (const k of keys) assert.ok(all.includes(k), `${lang}：${k}`);
+      assert.ok(!/已安装|已经装好|已裝好|已經裝好|Installed/.test(all), '不说装好了：网页 App 不知道');
+      const order = about.querySelectorAll('p').map(text);
+      assert.ok(order.indexOf(text(about.querySelector('.set-catalog'))) < order.indexOf(lines[0]), '在资料那一句下面');
+    } finally { env.done(); }
+  }
+});

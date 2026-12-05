@@ -31,7 +31,12 @@
      "by": "",
      "spent": 6000,
      "paid": "yes",
-     "got": "2025-04-02"
+     "got": "2025-04-02",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "notes": "每个月的餐饮额度记得用；周年房券别忘了在一年内用掉。",
     "hidden": [],
@@ -82,7 +87,12 @@
      "by": "",
      "spent": null,
      "paid": "",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "notes": "",
     "hidden": [],
@@ -126,7 +136,12 @@
      "by": "",
      "spent": null,
      "paid": "",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "notes": "家人主卡下的附属卡，自己不付年费。",
     "hidden": [],
@@ -170,7 +185,12 @@
      "by": "",
      "spent": null,
      "paid": "",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "notes": "",
     "hidden": [],
@@ -222,7 +242,12 @@
      "by": "",
      "spent": 8000,
      "paid": "no",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "notes": "",
     "hidden": [],
@@ -266,7 +291,20 @@
      "by": "",
      "spent": 1850,
      "paid": "no",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": [
+      {
+       "key": "op_demo_dining",
+       "name": "前 2 个月餐饮多给 2 倍",
+       "months": 2,
+       "days": null,
+       "until": ""
+      }
+     ]
     },
     "notes": "日常消费先刷这张，满 $3,000 再换回去。",
     "hidden": [],
@@ -310,7 +348,12 @@
      "by": "",
      "spent": null,
      "paid": "",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "notes": "",
     "hidden": [],
@@ -354,7 +397,12 @@
      "by": "",
      "spent": null,
      "paid": "",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "notes": "",
     "hidden": [],
@@ -398,7 +446,12 @@
      "by": "",
      "spent": null,
      "paid": "",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "notes": "",
     "hidden": [],
@@ -442,7 +495,12 @@
      "by": "",
      "spent": null,
      "paid": "yes",
-     "got": "2025-05-20"
+     "got": "2025-05-20",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "notes": "第二年年费扣之前关掉了。",
     "hidden": [],
@@ -486,7 +544,12 @@
      "by": "",
      "spent": null,
      "paid": "no",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "notes": "",
     "hidden": [],
@@ -547,7 +610,12 @@
      "by": "",
      "spent": null,
      "paid": "",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "notes": "",
     "hidden": [],
@@ -591,7 +659,12 @@
      "by": "",
      "spent": null,
      "paid": "",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "notes": "",
     "hidden": [],
@@ -635,7 +708,12 @@
      "by": "",
      "spent": null,
      "paid": "",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "notes": "",
     "hidden": [],
@@ -667,7 +745,10 @@
     "openDate": "2026-10-02",
     "closeDate": "",
     "apy": null,
+    "apyAt": "",
     "rateNote": "",
+    "pubApy": null,
+    "pubApyAt": "",
     "safeDays": 180,
     "bonus": {
      "amount": 300,
@@ -679,7 +760,12 @@
      "payBy": "",
      "payDays": 60,
      "paid": "no",
-     "got": ""
+     "got": "",
+     "ref": "开户时的条款（存在自己的文件夹里）",
+     "holdMonths": 6,
+     "holdDays": null,
+     "holdNote": "开户 6 个月内关户，奖励会被扣回",
+     "perks": []
     },
     "fee": "每月 $15；有 $500 直存或者日均余额 $1,500 免",
     "notes": "直存设好了，等奖励。",
@@ -700,7 +786,10 @@
     "openDate": "2026-10-02",
     "closeDate": "",
     "apy": 0.01,
+    "apyAt": "",
     "rateNote": "",
+    "pubApy": null,
+    "pubApyAt": "",
     "safeDays": 180,
     "bonus": {
      "amount": 200,
@@ -712,7 +801,12 @@
      "payBy": "2026-11-17",
      "payDays": null,
      "paid": "no",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "fee": "",
     "notes": "",
@@ -733,7 +827,10 @@
     "openDate": "2023-04-12",
     "closeDate": "",
     "apy": 3.6,
+    "apyAt": "2026-11-27",
     "rateNote": "",
+    "pubApy": 3.5,
+    "pubApyAt": "2026-12-01",
     "safeDays": 180,
     "bonus": {
      "amount": null,
@@ -745,7 +842,12 @@
      "payBy": "",
      "payDays": null,
      "paid": "",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "fee": "",
     "notes": "",
@@ -779,7 +881,10 @@
     "openDate": "2026-06-10",
     "closeDate": "",
     "apy": null,
+    "apyAt": "",
     "rateNote": "",
+    "pubApy": null,
+    "pubApyAt": "",
     "safeDays": 180,
     "bonus": {
      "amount": 325,
@@ -791,7 +896,12 @@
      "payBy": "",
      "payDays": null,
      "paid": "yes",
-     "got": "2026-08-24"
+     "got": "2026-08-24",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "fee": "每月 $15；日均余额 $1,500 免",
     "notes": "",
@@ -812,7 +922,10 @@
     "openDate": "2026-05-27",
     "closeDate": "",
     "apy": 4.15,
+    "apyAt": "",
     "rateNote": "",
+    "pubApy": null,
+    "pubApyAt": "",
     "safeDays": 180,
     "bonus": {
      "amount": 400,
@@ -824,7 +937,12 @@
      "payBy": "",
      "payDays": null,
      "paid": "yes",
-     "got": "2026-07-30"
+     "got": "2026-07-30",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "fee": "",
     "notes": "",
@@ -845,7 +963,10 @@
     "openDate": "2026-02-14",
     "closeDate": "",
     "apy": 4,
+    "apyAt": "",
     "rateNote": "",
+    "pubApy": null,
+    "pubApyAt": "",
     "safeDays": 180,
     "bonus": {
      "amount": null,
@@ -857,7 +978,12 @@
      "payBy": "",
      "payDays": null,
      "paid": "",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "fee": "",
     "notes": "",
@@ -885,7 +1011,10 @@
     "openDate": "2022-09-01",
     "closeDate": "",
     "apy": null,
+    "apyAt": "",
     "rateNote": "闲钱自动放进货币基金（收益按基金算）",
+    "pubApy": null,
+    "pubApyAt": "",
     "safeDays": 180,
     "bonus": {
      "amount": null,
@@ -897,7 +1026,12 @@
      "payBy": "",
      "payDays": null,
      "paid": "",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "fee": "",
     "notes": "",
@@ -918,7 +1052,10 @@
     "openDate": "2026-11-05",
     "closeDate": "",
     "apy": null,
+    "apyAt": "",
     "rateNote": "",
+    "pubApy": null,
+    "pubApyAt": "",
     "safeDays": 180,
     "bonus": {
      "amount": 200,
@@ -930,7 +1067,12 @@
      "payBy": "",
      "payDays": null,
      "paid": "no",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "fee": "",
     "notes": "",
@@ -951,7 +1093,10 @@
     "openDate": "2024-01-08",
     "closeDate": "2024-08-15",
     "apy": null,
+    "apyAt": "",
     "rateNote": "",
+    "pubApy": null,
+    "pubApyAt": "",
     "safeDays": 180,
     "bonus": {
      "amount": 300,
@@ -963,7 +1108,12 @@
      "payBy": "",
      "payDays": null,
      "paid": "yes",
-     "got": "2024-03-22"
+     "got": "2024-03-22",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "fee": "",
     "notes": "奖励到了以后又放了几个月才关。",
@@ -984,7 +1134,10 @@
     "openDate": "2026-08-23",
     "closeDate": "",
     "apy": null,
+    "apyAt": "",
     "rateNote": "",
+    "pubApy": null,
+    "pubApyAt": "",
     "safeDays": 180,
     "bonus": {
      "amount": 500,
@@ -996,7 +1149,12 @@
      "payBy": "",
      "payDays": null,
      "paid": "",
-     "got": ""
+     "got": "",
+     "ref": "",
+     "holdMonths": null,
+     "holdDays": null,
+     "holdNote": "",
+     "perks": []
     },
     "fee": "每月 $10；直存 $500 或余额 $500 免",
     "notes": "直存设好了。",

@@ -85,6 +85,18 @@
 .cd-offer { font-size: 20px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
 .cd-offer.muted { font-size: 17px; font-weight: 500; }
 .cd-req { margin-top: 4px; color: var(--ink-2); font-size: 14.5px; }
+/* offer 里自己记的几项（ui/offer.js，卡片页、账户页共用）：依据（链接新标签页打开）、条款的持有要求和原话、附带的权益 */
+.offer-ref, .offer-hold { overflow-wrap: anywhere; line-height: 1.55; }
+.offer-ref-a { display: inline-flex; align-items: baseline; gap: 2px; color: var(--accent-text); text-decoration: none; overflow-wrap: anywhere; }
+.offer-ref-a:hover span { text-decoration: underline; }
+.offer-note { display: block; color: var(--muted); font-size: 13.5px; }
+.offer-perks { margin-top: 8px; }
+.offer-perks-h { color: var(--muted); font-size: 13px; font-weight: 600; }
+.offer-perk-list { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.offer-perk { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 14.5px; line-height: 1.5; }
+.offer-perk-name { overflow-wrap: anywhere; }
+.offer-perk-when { color: var(--ink-2); }
+.offer-perk.ended .offer-perk-name, .offer-perk.ended .offer-perk-when { color: var(--muted); }
 .cd-bonus .meter { height: 8px; margin-top: 14px; }
 .cd-spent { margin-top: 6px; color: var(--ink-2); font-size: 14px; }
 .cd-state { display: flex; align-items: flex-start; gap: 6px; margin-top: 10px; font-size: 14.5px; line-height: 1.5; }

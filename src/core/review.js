@@ -4,6 +4,7 @@
 //   paid       写了奖励、到账没有不知道（过了期限，或者没有期限的老卡）：和「明确还没到账」分开，不进概览的待办，免得满屏误报
 //   fee        v1 的导入把和资料库一样的年费存成了「跟着资料库」：固定成自己的数，或者确认跟着资料库
 //   link       v1 连上的资料库的卡，按现在的认卡规则（core/catalog.js：一字不差、只对上一张）对不上：保持、改成不关联，或者在编辑里换一张
+//   req        以前导入时存的条件原文里有、「要求」里没有的（原文现在不显示了）：拿不准的不自动补，给一次「补进要求 / 去编辑 / 不用了」
 //   hint       笔记里写着、但对应的那一项还没记的：已到账（和日期）、已花多少、截止日、达标后几天到账、以前换过卡（产品变更）。采用或忽略
 // 笔记里找到的只是建议：笔记是自己写的字，可能写的是打算、别的卡，不能当成记录直接写进去。规则见 docs/DATA_MODEL.md「需要复核」。
 import { liveCards, isOpen, subInfo, setSubPaid, feeSource, cardFee, cardName, cardIssuer, collator, byId, deadlineOf } from './cards.js';
@@ -12,7 +13,7 @@ import { namesProduct, product } from './catalog.js';
 import { parseDate } from './notion.js';
 import { writeRecord, normalizeSub, normalizeAccBonus } from './store.js';
 import { isDay } from './days.js';
-import { own, str } from './util.js';
+import { own, str, flat, reqBody, subReqFromTerms, bonusReqFromTerms } from './util.js';
 
 /** @typedef {import('./store.js').State} State */
 /** @typedef {import('./store.js').Card} Card */
@@ -22,10 +23,35 @@ import { own, str } from './util.js';
  * @typedef {{ id: string, field: 'paid' | 'spent' | 'by' | 'payDays' | 'change', value: any, got?: string, text: string }} Hint
  */
 /**
- * @typedef {{ kind: 'paidGuess' | 'paid' | 'fee' | 'link' | 'hint', col: 'cards' | 'accounts', id: string, name: string, open: boolean,
- *   hint?: Hint, fee?: number | null }} ReviewItem
- * open：卡、账户还在用（概览只数这些；关了的在复核页里另放一组）；fee：资料库现在的年费（fee 那一项）
+ * @typedef {{ kind: 'paidGuess' | 'paid' | 'fee' | 'link' | 'req' | 'hint', col: 'cards' | 'accounts', id: string, name: string, open: boolean,
+ *   hint?: Hint, fee?: number | null, req?: string }} ReviewItem
+ * open：卡、账户还在用（概览只数这些；关了的在复核页里另放一组）；fee：资料库现在的年费（fee 那一项）；req：原文里的要求（req 那一项，原样给人看）
  */
+
+// ---------- 以前的条件原文里的要求 ----------
+/**
+ * 以前导入时存的条件原文（terms，不再显示）里有、「要求」里没有的，要不要问一次（core/util.js 的 subReqFromTerms / bonusReqFromTerms）：
+ *   卡：原文拿得准的（「奖励 (要求: …)」）读的时候已经补进 req 了（store.js 的 normalizeSub），不问；拿不准的、req 是空的而原文里有要求的问。
+ *       补了以后自己改过「要求」的（不空、和原文不一样）不问：那是自己写的
+ *   账户：原文里的要求和现在的 req（连以前导入时「要求：…」的写法）都对不上（自己改过其中一个）
+ * 点过「不用了」、在编辑页改过「要求」（hintsOff 里有 'req'）的不再问。→ 原文里的要求；不用问 → ''
+ * @param {'cards' | 'accounts'} col @param {Card | Account | null | undefined} rec
+ */
+export function legacyReqOf(col, rec) {
+  if (!rec || (Array.isArray(rec.hintsOff) && rec.hintsOff.includes('req'))) return '';
+  if (col === 'cards') {
+    const s = normalizeSub(/** @type {Card} */ (rec).sub);
+    const lr = subReqFromTerms(s.offer, s.terms);
+    const cur = flat(reqBody(s.req));
+    if (!lr.req || cur === flat(lr.req)) return '';
+    return lr.sure && cur ? '' : lr.req;
+  }
+  const b = normalizeAccBonus(/** @type {Account} */ (rec).bonus);
+  const lr = bonusReqFromTerms(b.terms);
+  if (!lr.req) return '';
+  const cur = flat(b.req);
+  return cur === lr.old || cur === lr.req || flat(reqBody(b.req)) === lr.req ? '' : lr.req;
+}
 
 // ---------- 笔记里的建议 ----------
 /** 一句一句：换行、句号、分号分开（英文的句号后面要有空格，免得把 $1,500.00 拆开） @param {string} s */
@@ -98,7 +124,7 @@ const cardLabel = c => cardName(c) || cardIssuer(c);
 const accLabel = a => accountName(a) || str(a.bank).trim();
 
 /**
- * 要复核的（删掉的卡、账户不列）：先按种类（paidGuess、paid、fee、link、hint），同一种里在用的在前、再按名字。
+ * 要复核的（删掉的卡、账户不列）：先按种类（paidGuess、paid、fee、link、req、hint），同一种里在用的在前、再按名字。
  * day 是今天（到账没有要看过没过期限）
  * @param {State} state @param {string} day @returns {ReviewItem[]}
  */
@@ -113,6 +139,8 @@ export function reviewItems(state, day) {
     else if (s.state === 'unknown') out.push({ kind: 'paid', ...base });
     if (check.includes('fee') && feeSource(c) === 'catalog') out.push({ kind: 'fee', ...base, fee: cardFee(c) });
     if (check.includes('link') && c.product && str(c.name).trim() && !namesProduct(c.name, c.issuer, c.product)) out.push({ kind: 'link', ...base });
+    const req = legacyReqOf('cards', c);
+    if (req) out.push({ kind: 'req', ...base, req });
     for (const hint of noteHints('cards', c)) out.push({ kind: 'hint', ...base, hint });
   }
   for (const a of liveAccounts(state)) {
@@ -120,9 +148,11 @@ export function reviewItems(state, day) {
     const b = bonusInfo(a, day);
     if (b.check && b.paid === 'yes') out.push({ kind: 'paidGuess', ...base });
     else if (b.state === 'unknown') out.push({ kind: 'paid', ...base });
+    const req = legacyReqOf('accounts', a);
+    if (req) out.push({ kind: 'req', ...base, req });
     for (const hint of noteHints('accounts', a)) out.push({ kind: 'hint', ...base, hint });
   }
-  const order = ['paidGuess', 'paid', 'fee', 'link', 'hint'];
+  const order = ['paidGuess', 'paid', 'fee', 'link', 'req', 'hint'];
   return out.sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind) || Number(y.open) - Number(x.open)
     || collator.compare(x.name, y.name) || byId(x, y) || str(x.hint && x.hint.id).localeCompare(str(y.hint && y.hint.id)));
 }
@@ -187,6 +217,18 @@ export function acceptHint(state, col, id, hint, day, now = Date.now()) {
   if (hint.field === 'by') return writeRecord(state, col, { ...r, [k]: { ...r[k], by: hint.value } }, now);
   if (hint.field === 'payDays' && col === 'accounts') return writeRecord(state, col, { ...r, bonus: { ...r.bonus, payDays: hint.value } }, now);
   return null;
+}
+/**
+ * 以前的条件原文里的要求「补进要求」：只在「要求」还是空的时候补（写过的不盖掉，要改去编辑页），补了就不再问。
+ * 不用问了、卡 / 账户不在了、「要求」不是空的 → null
+ * @param {State} state @param {'cards' | 'accounts'} col @param {string} id @param {number} [now]
+ */
+export function acceptLegacyReq(state, col, id, now = Date.now()) {
+  const r = liveRec(state, col, id);
+  const req = legacyReqOf(col, r);
+  const k = col === 'cards' ? 'sub' : 'bonus';
+  if (!r || !req || reqBody(r[k] && r[k].req)) return null;
+  return writeRecord(state, col, { ...r, [k]: { ...r[k], req }, hintsOff: [...(Array.isArray(r.hintsOff) ? r.hintsOff : []), 'req'] }, now);
 }
 /** 忽略一条建议（以后不再提） @param {State} state @param {'cards' | 'accounts'} col @param {string} id @param {string} hintId @param {number} [now] */
 export function dismissHint(state, col, id, hintId, now = Date.now()) {

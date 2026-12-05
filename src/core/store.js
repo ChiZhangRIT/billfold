@@ -4,7 +4,7 @@
 // 多台设备合并时逐条比较 updatedAt 取较新的一整条；时间相同内容不同时按 canon() 排序取一份，保证每台设备结果一样。
 // 记录都是新建时随机生成的 id，没有 PickNest 那种「两台设备各自建了同一条」，不需要补字段的合并。
 // 设置按键合并，各键有自己的修改时间（settingsAt）。不认识的字段、集合原样保留：旧版 App 同步时不会弄丢新版的数据。细节见 docs/DATA_MODEL.md。
-import { isObj, str, own, safeKey } from './util.js';
+import { isObj, str, own, safeKey, subReqFromTerms } from './util.js';
 import { toSimplified } from './hanzi.js';
 
 /**
@@ -25,12 +25,20 @@ import { toSimplified } from './hanzi.js';
  * @typedef {'yes' | 'no' | ''} Paid
  */
 /**
+ * 开卡 / 开户 offer 附带的、持续一段时间的权益（首年返现翻倍、前 6 个月某类多给）：name 是什么（自己写的）；
+ * months / days 开卡 / 开户后多久以内（二选一），until 写明的最后一天（写了就按它）。按自己的开卡 / 开户日期算，资料库、新客 offer 变了也不改
+ * @typedef {{ key: string, name: string, months: number | null, days: number | null, until: string }} OfferPerk
+ */
+/**
  * @typedef {{ offer: string, req: string, terms?: string, spend: number | null, months: number | null, days: number | null, basis: '' | 'unclear', by: string,
- *   spent: number | null, paid: Paid, got: string }} Sub
- * 开卡奖励：offer 奖励（「90k Bonus Points」）；req 要求（自己写的一句话，像开户奖励的要求那样）；terms 以前导入时存的条件原文（不再显示、不再写，读到了原样留着）；
+ *   spent: number | null, paid: Paid, got: string, ref: string, holdMonths: number | null, holdDays: number | null, holdNote: string, perks: OfferPerk[] }} Sub
+ * 开卡奖励（申请时那一份 offer，是自己的记录：每周的资料核对不碰它，资料库、新客 offer 变了也不改）：offer 奖励（「90k Bonus Points」）；
+ * req 要求（自己写的一句话，像开户奖励的要求那样）；terms 以前导入时存的条件原文（不再显示、不再写，读到了原样留着；以前的卡没有 req 时从它补，见 normalizeSub）；
  * spend 要消费多少；months / days 开卡后几个月 / 几天以内（二选一：90 天和 3 个月不一样，不互相换算）；
  * basis '' = 从开卡日期算，'unclear' = 条件里写的是批准、激活、账单日这些（不知道从哪天算：不估截止日，要自己填 by）；
- * by 明确的截止日（'' = 按开卡日期 + months / days 估算，不存）；spent 已经花了多少；paid / got 到账没有、哪天到的
+ * by 明确的截止日（'' = 按开卡日期 + months / days 估算，不存）；spent 已经花了多少；paid / got 到账没有、哪天到的；
+ * ref 依据（条款的链接、日期、存在哪里，自己写的）；holdMonths / holdDays 条款写的持有要求（开卡后多久以内关卡会追回奖励，二选一），holdNote 条款的原话 / 追回条件；
+ * perks offer 附带的、持续一段时间的权益
  */
 /**
  * @typedef {{ key: string, name: string, value: number | null, count: number | null, period: Period, note: string, voucher?: true }} ExtraBenefit
@@ -66,15 +74,19 @@ import { toSimplified } from './hanzi.js';
  */
 /**
  * @typedef {{ amount: number | null, req: string, terms?: string, months: number | null, days: number | null, basis: '' | 'unclear', by: string,
- *   payBy: string, payDays: number | null, paid: Paid, got: string }} AccBonus
- * 开户奖励：amount 多少钱；req 要求（不带「要求：」这几个字，显示时再加）；terms 以前导入时存的条件原文（不再显示、不再写，读到了原样留着）；months / days 开户后几个月 / 几天以内达标（basis 同开卡奖励）；by 明确的达标截止；
- * payBy 预计哪天前到账、payDays 达标后几天内到账（和达标截止分开）；paid / got 到账没有、哪天到的
+ *   payBy: string, payDays: number | null, paid: Paid, got: string, ref: string, holdMonths: number | null, holdDays: number | null, holdNote: string, perks: OfferPerk[] }} AccBonus
+ * 开户奖励（开户时那一份 offer，自己的记录，和开卡奖励一样不跟着新的 offer 改）：amount 多少钱；req 要求（不带「要求：」这几个字，显示时再加）；
+ * terms 以前导入时存的条件原文（不再显示、不再写，读到了原样留着）；months / days 开户后几个月 / 几天以内达标（basis 同开卡奖励）；by 明确的达标截止；
+ * payBy 预计哪天前到账、payDays 达标后几天内到账（和达标截止分开）；paid / got 到账没有、哪天到的；
+ * ref、holdMonths / holdDays / holdNote、perks 同开卡奖励（hold 是银行条款写的持有要求，和自己设的 safeDays 分开）
  */
 /**
  * @typedef {Base & { name: string, bank: string, ending: string, kind: AccountKind, status: AccountStatus, openDate: string, closeDate: string,
- *   apy: number | null, rateNote: string, safeDays: number, bonus: AccBonus, fee: string, notes: string, reminders: Reminder[],
+ *   apy: number | null, apyAt: string, rateNote: string, pubApy: number | null, pubApyAt: string, safeDays: number, bonus: AccBonus, fee: string, notes: string, reminders: Reminder[],
  *   src: Source | null, check: string[], hintsOff: string[] }} Account
- * 银行账户。safeDays：自己设的持有期限（开户满几天再关；默认 180，银行的条款可能不一样）；apy 是自己记的，资料库不管它
+ * 银行账户。safeDays：自己设的持有期限（开户满几天再关；默认 180，不是银行的保证；条款写的在 bonus.hold*）；
+ * apy 这个账户实际的利率（自己记的，apyAt 哪天确认的）；pubApy / pubApyAt 银行网站上公开的利率、哪天看到的（新开户、促销、某个余额档位的利率，
+ * 不一定是这个账户的：只拿来对照，不会改 apy）
  */
 /**
  * @typedef {Base & { card: string, benefit: string, date: string, amount: number, note: string }} Usage
@@ -218,6 +230,19 @@ const paidOf = v => (v === 'yes' || v === 'no' ? v : '');
 const posInt = v => { const n = intOrNull(v); return n != null && n > 0 ? n : null; };
 /** 去重、排好的一串键（hidden、check、hintsOff） @param {unknown} v */
 const keyList = v => [...new Set((Array.isArray(v) ? v : []).filter(k => safeKey(k)))].sort();
+/** offer 附带的权益：months、days 只留一个（都写了留 days） @param {unknown} v @returns {OfferPerk[]} */
+export const normalizePerks = v => /** @type {OfferPerk[]} */ (keyed(v, 'op_', x => {
+  const days = posInt(x.days), months = days == null ? posInt(x.months) : null;
+  return { ...x, name: str(x.name), months, days, until: str(x.until) };
+}));
+/**
+ * 开卡、开户奖励都有的：依据、条款写的持有要求（months、days 只留一个）、附带的权益
+ * @param {Record<string, any>} b
+ */
+function offerExtra(b) {
+  const holdDays = posInt(b.holdDays), holdMonths = holdDays == null ? posInt(b.holdMonths) : null;
+  return { ref: str(b.ref), holdMonths, holdDays, holdNote: str(b.holdNote), perks: normalizePerks(b.perks) };
+}
 /**
  * 开卡奖励。v1 存的是 done（到账了 / 没有）：v1 的 Notion 导入在没有「到账」那一列时按状态猜（正常持卡、已关卡当到账了），
  * 所以 done 是 true 又没有到账日期的多半是猜的——换成 paid 'yes'，另外交给 v1 那一层记进 check（复核）；done 是 false 的、写了奖励的是 'no'。
@@ -230,7 +255,10 @@ export function normalizeSub(v) {
   const offer = str(s.offer), spend = usdOrNull(s.spend);
   const days = posInt(s.days), months = days == null ? intOrNull(s.months) : null;
   const paid = legacy ? (s.done === true ? 'yes' : offer.trim() || spend != null ? 'no' : '') : paidOf(s.paid);
-  const out = { ...s, offer, req: str(s.req), spend, months, days, basis: s.basis === 'unclear' ? 'unclear' : '', by: str(s.by), spent: usdOrNull(s.spent), paid, got: str(s.got) };
+  // 以前的卡（这一版以前）没有 req：原文里能明确拿出来的补上（每台设备算得一样，不盖新时间）；拿不准的留给「需要复核」（core/review.js 的 'req'）。
+  // 有 req 这个键的（空的也算：自己清掉的）不再补
+  const req = 'req' in s ? str(s.req) : (lr => (lr.sure ? lr.req : ''))(subReqFromTerms(offer, s.terms));
+  const out = { ...s, offer, req, spend, months, days, basis: s.basis === 'unclear' ? 'unclear' : '', by: str(s.by), spent: usdOrNull(s.spent), paid, got: str(s.got), ...offerExtra(s) };
   delete out.done;
   return /** @type {Sub} */ (out);
 }
@@ -242,7 +270,7 @@ export function normalizeAccBonus(v) {
   const days = posInt(b.days), months = days == null ? intOrNull(b.months) : null;
   const paid = legacy ? (b.done === true ? 'yes' : amount != null || req.trim() ? 'no' : '') : paidOf(b.paid);
   const out = { ...b, amount, req, months, days, basis: b.basis === 'unclear' ? 'unclear' : '', by: str(b.by),
-    payBy: str(b.payBy), payDays: posInt(b.payDays), paid, got: str(b.got) };
+    payBy: str(b.payBy), payDays: posInt(b.payDays), paid, got: str(b.got), ...offerExtra(b) };
   delete out.done;
   return /** @type {AccBonus} */ (out);
 }
@@ -350,7 +378,11 @@ export function normalizeAccount(rec, id = rec && rec.id) {
   r.closeDate = str(r.closeDate);
   const apy = numOrNull(r.apy);
   r.apy = apy != null && apy >= 0 && apy <= 100 ? Math.round(apy * 10000) / 10000 : null;
+  r.apyAt = str(r.apyAt);
   r.rateNote = str(r.rateNote);
+  const pub = numOrNull(r.pubApy);
+  r.pubApy = pub != null && pub >= 0 && pub <= 100 ? Math.round(pub * 10000) / 10000 : null;
+  r.pubApyAt = str(r.pubApyAt);
   const sd = numOrNull(r.safeDays);
   r.safeDays = sd != null && sd >= 1 && sd <= 3650 ? Math.round(sd) : SAFE_DAYS;
   r.bonus = normalizeAccBonus(r.bonus);

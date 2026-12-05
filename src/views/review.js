@@ -3,7 +3,8 @@
 //   到账：旧版按状态当成了到账的（没有到账日期）、写了奖励但到账没有不知道的 → 已到账 / 还没到账 / 不知道（ui/review.js 的 paidActs）
 //   年费：导入时被自动改成跟着资料库的 → 固定成现在的数 / 就跟着资料库
 //   资料库的卡：旧版连上的和名字对不上 → 保持 / 不关联 / 去编辑里换一张（编辑里会问是改正还是产品变更）
-//   笔记里的建议：已到账、已花、截止日、达标后几天到账、以前换过卡 → 采用 / 忽略（ui/review.js 的 hintRow）
+//   奖励的要求：以前导入的条件原文里有、「要求」里没有的（拿不准的才在这里）→ 补进要求 / 去编辑 / 不用了（ui/review.js 的 legacyReqRow）
+//   笔记里的建议：已到账、已花、截止日、达标后几天到账、以前换过卡 → 采用 / 编辑笔记 / 忽略（ui/review.js 的 hintRow）
 // 在用的卡、账户在前；关掉的收在每组最下面「已关的（N）」里（多半是很多年前的卡，不急）。名字是链接，点了去那张卡 / 那个账户。
 // 没有输入框：数据变了由 app 整页重画；按钮带 data-fid，点完以后焦点给同一组的下一行（这一行会没了）。
 import { h, icon, pushFrame, linkTo } from '../ui/dom.js';
@@ -16,11 +17,11 @@ import { product } from '../core/catalog.js';
 import { fmtUsd } from '../core/money.js';
 import { fmtDate } from '../core/days.js';
 import { cardFaceEl, bankTileEl } from '../ui/cardTile.js';
-import { hintRow, paidActs } from '../ui/review.js';
+import { hintRow, paidActs, legacyReqRow } from '../ui/review.js';
 
 /** 每组「已关的」展开着没有（只在这次打开 App 里） */
 const closedOpen = new Set();
-const GROUPS = /** @type {const} */ ([['paid', ['paidGuess', 'paid']], ['fee', ['fee']], ['link', ['link']], ['hint', ['hint']]]);
+const GROUPS = /** @type {const} */ ([['paid', ['paidGuess', 'paid']], ['fee', ['fee']], ['link', ['link']], ['req', ['req']], ['hint', ['hint']]]);
 
 export function render(main, params, ctx) {
   const lang = ctx.lang(), today = ctx.today();
@@ -80,13 +81,14 @@ export function render(main, params, ctx) {
         h('a.btn.small', { href: '#' + path(it) + '/edit', onclick: linkTo(ctx, path(it) + '/edit') }, t('rev.linkOther'))));
   }
   /** 一行的第一个按钮的 fid（点完以后焦点给下一行的它） @param {any} it */
-  const firstFid = it => (it.kind === 'fee' ? 'rv-' + it.id + '-fix' : it.kind === 'link' ? 'rv-' + it.id + '-keep'
+  const firstFid = it => (it.kind === 'fee' ? 'rv-' + it.id + '-fix' : it.kind === 'link' ? 'rv-' + it.id + '-keep' : it.kind === 'req' ? 'rq-' + it.id + '-skip'
     : it.kind === 'hint' ? 'hint-' + it.id + '-' + it.hint.id.replace(/[^\w-]/g, '_') + (it.hint.field === 'change' ? '-edit' : '-use') : 'rv-' + it.id + '-yes');
   /** @param {any} it @param {string | null} next */
   function rowOf(it, next) {
     if (it.kind === 'fee') return feeRow(it, next);
     if (it.kind === 'link') return linkRow(it, next);
     if (it.kind === 'hint') return hintRow(ctx, it, { lang, today: ctx.today, showName: true, onDone: focusNext(next) });
+    if (it.kind === 'req') { const r = rec(it); return legacyReqRow(ctx, it, { current: r ? (it.col === 'cards' ? r.sub : r.bonus).req : '', showName: true, onDone: focusNext(next) }); }
     return paidRow(it, next);
   }
 

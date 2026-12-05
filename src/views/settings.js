@@ -1,6 +1,7 @@
 // 设置（#/settings），从上到下和 PickNest 一样：语言（没有组名）、同步（「多设备同步」，右边是同步状态的小标签，进 #/settings/sync，views/sync.js）、
 // 积分估值（进 #/settings/values，views/values.js：每种积分每点值几美分，「用哪张卡」按它算）、外观、数据（「备份与恢复」进 #/settings/data，views/data.js，
-// 里面也有「从 Notion 导入」；「最近删除」进 #/deleted，「需要复核」进 #/review，后面都是几项）、关于（版本号、内置的信用卡资料有几张卡、什么时候核对的；新版本下载好了也在这里说）。
+// 里面也有「从 Notion 导入」；「最近删除」进 #/deleted，「需要复核」进 #/review，后面都是几项）、关于（版本号、内置的信用卡资料有几张卡、什么时候核对的、
+// 怎么核对：每周一 Mac 上的定时任务、装没装这里看不到（不猜）、要推送发布才更新；新版本下载好了也在这里说）。
 // 每组下面一句：同步说仓库 / 没开时说是什么，积分估值说改过几种（没改过说这是什么），数据说上次备份是几天前。
 // 语言、外观是本机设置（billfold.local），改了不通知订阅者：外观换完就地更新这一组按钮（不换掉按钮，焦点和读屏的位置不丢），
 // 换语言由 app 就地重画所有页面（保留滚动；下拉框带 data-fid，重画后焦点回到它上面）。
@@ -114,6 +115,8 @@ export function render(main, params, ctx) {
           h('div', null, h('b', null, t('common.appName')), h('p.small.muted', null, t('set.aboutLine')))),
         h('p.small', null, t('set.about1')),
         h('p.small.muted.set-catalog', null, catalogLine(ctx.lang())),
+        // 网页 App 不知道 Mac 上的定时任务装没装、跑没跑：只说怎么核对、怎么查、怎么才会更新，不显示猜的状态
+        h('div.set-check', null, ['set.checkHow', 'set.checkTask', 'set.checkPush'].map(k => h('p.small.muted', { dataset: { k } }, t(k)))),
         h('p.small.muted.set-version', null, t('set.version', { v: ctx.build })),
         updateLine)),
   );

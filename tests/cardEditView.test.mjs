@@ -599,7 +599,7 @@ test('存的日期不是 YYYY-MM-DD（导入的旧写法）：先用文字框，
 
 test('开卡奖励的「要求」：自己写一句话（不用写「要求：」），存进 sub.req；以前导入的带「要求：」的只显示后面那句，以前存的条件原文不显示、保存时原样留着', async () => {
   const legacy = demoState();
-  Object.assign(legacy.data.cards.c_demo_brilliant.sub, { req: '要求: 开卡 6 个月内消费 $6,000', terms: '编的旧原文 (要求: 开卡 6 个月内消费 $6,000)' });
+  Object.assign(legacy.data.cards.c_demo_brilliant.sub, { req: '要求: 开卡 6 个月内消费 $6,000', terms: '100k Marriott Bonvoy Points (要求: 开卡 6 个月内消费 $6,000)' });
   const env = setup({ seed: false });
   state.applyRemote(legacy);
   try {
@@ -607,12 +607,106 @@ test('开卡奖励的「要求」：自己写一句话（不用写「要求：�
     const main = env.mount({ id });
     const req = fid(main, 'ed-sub-req');
     assert.deepEqual([req.tag, req.value], ['textarea', '开卡 6 个月内消费 $6,000'], '去掉开头的「要求:」，页面上自己会写');
-    assert.ok(!main.textContent.includes('编的旧原文'), '条件原文不显示');
+    assert.ok(!main.textContent.includes('(要求:'), '条件原文不显示');
+    assert.equal(byCls(main, 'ed-legacy'), undefined, '原文里的要求就是现在的要求：不问');
     await type(req, '  开卡 6 个月内消费 $6,000，再加一笔海外消费  ');
     fid(main, 'ed-save').click();
     await settle();
     const c = liveCard(S(), id);
-    assert.deepEqual([c.sub.req, c.sub.terms], ['开卡 6 个月内消费 $6,000，再加一笔海外消费', '编的旧原文 (要求: 开卡 6 个月内消费 $6,000)'],
+    assert.deepEqual([c.sub.req, c.sub.terms], ['开卡 6 个月内消费 $6,000，再加一笔海外消费', '100k Marriott Bonvoy Points (要求: 开卡 6 个月内消费 $6,000)'],
       '要求去掉两头的空格；不认识了的旧字段原样留着');
+  } finally { env.done(); }
+});
+
+test('以前导入的卡、原文里的要求拿不准：「要求」下面说一句、引出原文里的要求；「加进要求」填进去，保存了就不再问，原文照样留着', async () => {
+  const legacy = demoState();
+  // 以前的版本存的：开卡奖励里没有 req；条件原文是自己在「条件原文」里写的（没有「(要求: …)」括号）
+  const sub = { ...legacy.data.cards.c_demo_brilliant.sub, terms: '编的条件：开卡 6 个月内消费 $6,000，还要绑一张编的会员卡' };
+  delete sub.req;
+  legacy.data.cards.c_demo_brilliant.sub = sub;
+  const env = setup({ seed: false });
+  state.applyRemote(legacy);
+  try {
+    const id = 'c_demo_brilliant';
+    const main = env.mount({ id });
+    const note = byCls(main, 'ed-legacy');
+    assert.ok(note && !note.hidden, '「要求」下面的提示');
+    assert.equal(byCls(note, 'ed-legacy-q').textContent, '编的条件：开卡 6 个月内消费 $6,000，还要绑一张编的会员卡');
+    assert.equal(fid(main, 'ed-sub-req').value, '', '拿不准的没有自动补');
+    await fid(main, 'ed-legacy-add').click();
+    assert.equal(fid(main, 'ed-sub-req').value, '编的条件：开卡 6 个月内消费 $6,000，还要绑一张编的会员卡');
+    assert.equal(note.hidden, true);
+    assert.equal(document.activeElement, fid(main, 'ed-sub-req'));
+    fid(main, 'ed-save').click();
+    await settle();
+    const c = liveCard(S(), id);
+    assert.deepEqual([c.sub.req, c.sub.terms, c.hintsOff], ['编的条件：开卡 6 个月内消费 $6,000，还要绑一张编的会员卡', '编的条件：开卡 6 个月内消费 $6,000，还要绑一张编的会员卡', ['req']]);
+    assert.equal(byCls(env.mount({ id }), 'ed-legacy'), undefined, '处理过了：不再说');
+  } finally { env.done(); }
+});
+
+test('地址带 ?focus=notes / req（复核里的「编辑笔记」「去编辑」）：打开时焦点给「策略与笔记」/「要求」；认不出的不管', async () => {
+  const env = setup();
+  try {
+    let main = env.mount({ id: 'c_demo_brilliant', query: { focus: 'notes' } });
+    assert.equal(document.activeElement, fid(main, 'ed-notes'));
+    main = env.mount({ id: 'c_demo_brilliant', query: { focus: 'req' } });
+    assert.equal(document.activeElement, fid(main, 'ed-sub-req'));
+    main = env.mount({ id: 'c_demo_brilliant', query: { focus: 'constructor' } });
+    assert.notEqual(document.activeElement, fid(main, 'ed-notes'));
+  } finally { env.done(); }
+});
+
+test('开卡奖励的依据、条款的持有要求（下面写按开卡日期算的那天）、附带的权益（加、改、删；写了期限没写名字的标在那一组下面、不存）', async () => {
+  const env = setup();
+  try {
+    const id = 'c_demo_hyatt';
+    const main = env.mount({ id });
+    const rows = () => main.querySelectorAll('.perk-row');
+    assert.deepEqual(rows().map(r => [fid(r, 'perk-name-' + r.dataset.key).value, fid(r, 'perk-n-' + r.dataset.key).value, (o => o.attrs.value ?? o.value)(fid(r, 'perk-unit-' + r.dataset.key).children.find(o => o.selected))]),
+      [['前 2 个月餐饮多给 2 倍', '2', 'months']], '演示数据里编的那一项');
+    await type(fid(main, 'ed-sub-ref'), 'https://example.com/hyatt-terms');
+    await type(fid(main, 'ed-sub-holdN'), '12');
+    const holdRow = fid(main, 'ed-sub-holdN').parent.parent;
+    assert.equal(byCls(holdRow, 'ed-live').textContent, '按开卡 / 开户日期算：2027年10月20日以前关掉可能被追回。');
+    await type(fid(main, 'ed-sub-holdNote'), '编的：一年内关卡会收回奖励');
+    await fid(main, 'ed-sub-perk-add').click();
+    const added = rows().at(-1);
+    assert.equal(document.activeElement, fid(added, 'perk-name-' + added.dataset.key), '新加的一行：焦点给「是什么」');
+    await type(fid(added, 'perk-n-' + added.dataset.key), '90');
+    fid(main, 'ed-save').click();
+    await settle();
+    assert.equal(byCls(byCls(main, 'perk-box'), 'f-err').textContent, '附带的权益要写是什么');
+    assert.equal(liveCard(S(), id).sub.ref, '', '有错不存');
+    await type(fid(added, 'perk-name-' + added.dataset.key), '编的限期权益');
+    const unit = fid(added, 'perk-unit-' + added.dataset.key);
+    unit.value = 'days';
+    await unit.fire('change');
+    // 删掉原来那一项：焦点给顶上来的那一行的删除
+    const first = rows()[0];
+    await fid(first, 'perk-del-' + first.dataset.key).click();
+    assert.equal(rows().length, 1);
+    assert.equal(document.activeElement, fid(rows()[0], 'perk-del-' + rows()[0].dataset.key));
+    fid(main, 'ed-save').click();
+    await settle();
+    const c = liveCard(S(), id);
+    assert.deepEqual([c.sub.ref, c.sub.holdMonths, c.sub.holdDays, c.sub.holdNote], ['https://example.com/hyatt-terms', 12, null, '编的：一年内关卡会收回奖励']);
+    assert.deepEqual(c.sub.perks.map(p => [p.name, p.months, p.days, p.until]), [['编的限期权益', null, 90, '']]);
+    assert.equal(c.sub.offer, '30k Hyatt Points', '别的没动');
+  } finally { env.done(); }
+});
+
+test('没写奖励、只有以前的条件原文的卡：「要求」那几格也露出来，?focus=req 焦点给得到', async () => {
+  const legacy = demoState();
+  const sub = { ...legacy.data.cards.c_demo_double.sub, offer: '', terms: '编的条件 (要求: 消费 $500) (要求: 绑定编的账户)' };
+  delete sub.req;
+  legacy.data.cards.c_demo_double.sub = sub;
+  const env = setup({ seed: false });
+  state.applyRemote(legacy);
+  try {
+    const main = env.mount({ id: 'c_demo_double', query: { focus: 'req' } });
+    assert.equal(rowHidden(fid(main, 'ed-sub-req')), false);
+    assert.equal(document.activeElement, fid(main, 'ed-sub-req'));
+    assert.equal(byCls(byCls(main, 'ed-legacy'), 'ed-legacy-q').textContent, '编的条件 · 消费 $500 · 绑定编的账户');
   } finally { env.done(); }
 });

@@ -2,7 +2,8 @@
 // 语言那一行的标题中英文写在一起（views/settings.js 的 LANG_ROW：繁体界面写「語言」），不在这里。
 // 叫法和别的几个 App（PickNest、Babble、房屋账本、书架）一致：「多设备同步」「备份与恢复」「上次备份：n 天前」。
 // 积分估值下面一句：没改过说这是什么（set.valuesFoot），改过说改了几种（set.valuesChanged）；关于里一句内置的信用卡资料有几张卡、
-// 最近一次联网核对是哪天（set.catalog*：还没核对过 / 全都核对过 / 有几张还没核对）。
+// 最近一次联网核对是哪天（set.catalog*：还没核对过 / 全都核对过 / 有几张还没核对）；资料怎么核对（set.check*：只说确定的事——
+// 网页 App 看不到 Mac 上的定时任务装没装、跑没跑，就照实说看不到、怎么查，不猜）。
 const plural = (n, one, many) => (Number(n) === 1 ? one : many);
 const cardsEn = n => `${n} ${plural(n, 'card', 'cards')}`;
 
@@ -20,6 +21,9 @@ export const STRINGS = {
     'set.catalogSome': '内置资料：{n} 张卡 · 最近核对 {date}（{m} 张没核对）',
     'set.updateReady': '新版本已经下载好了：关掉钱夹再打开就是新版。',
     'set.catalogPending': '；{date}核对时 {m} 张没核对成功',
+    'set.checkHow': '内置资料的核对：装好定时任务以后，Mac 每周一上午联网核对一次（对着发卡行官网和条款；美卡论坛这类网站只当线索）。只核对已有的卡继续用会碰到的政策：年费、福利、攒点、用点；开卡、开户奖励是你自己的记录，不跟着改。',
+    'set.checkTask': '定时任务装没装、上次跑没跑，这个网页 App 看不到：在 Mac 的「终端」里运行 node tools/benefits-install.mjs status 查看。',
+    'set.checkPush': '核对完在 Mac 上提交；要在 GitHub Desktop 推送、GitHub Pages 发布以后，这里的资料才会更新（会提示新版本已下载）。',
   },
   'zh-Hant-TW': {
     'set.syncH': '同步', 'set.sync': '多裝置同步', 'set.syncRepo': '儲存庫：{repo}', 'set.syncOffFoot': '用你自己的 GitHub 私人儲存庫，在 iPhone、iPad、Mac 之間同步。',
@@ -34,6 +38,9 @@ export const STRINGS = {
     'set.catalogSome': '內建資料：{n} 張卡 · 最近核對 {date}（{m} 張還沒核對）',
     'set.updateReady': '新版本已經下載好了：關掉錢夾再開啟就是新版。',
     'set.catalogPending': '；{date}核對時 {m} 張沒核對成功',
+    'set.checkHow': '內建資料的核對：裝好排程以後，Mac 每週一上午連網核對一次（對照發卡銀行官網和條款；美卡論壇這類網站只當線索）。只核對已有的卡繼續使用會碰到的政策：年費、福利、累積點數、使用點數；開卡、開戶獎勵是你自己的紀錄，不會跟著改。',
+    'set.checkTask': '排程裝了沒有、上次有沒有執行，這個網頁 App 看不到：請在 Mac 的「終端機」裡執行 node tools/benefits-install.mjs status 查看。',
+    'set.checkPush': '核對完在 Mac 上提交；要在 GitHub Desktop 推送、GitHub Pages 發布以後，這裡的資料才會更新（會提示新版本已下載）。',
   },
   en: {
     'set.syncH': 'Sync', 'set.sync': 'Multi-device sync', 'set.syncRepo': 'Repository: {repo}', 'set.syncOffFoot': 'Sync between your iPhone, iPad and Mac through your own private GitHub repository.',
@@ -49,5 +56,8 @@ export const STRINGS = {
     'set.catalogSome': v => `Built-in card data: ${cardsEn(v.n)} · last checked ${v.date} (${v.m} not checked yet)`,
     'set.updateReady': 'A new version has been downloaded. Close Billfold and open it again to use it.',
     'set.catalogPending': v => `; ${v.m} ${Number(v.m) === 1 ? 'card was' : 'cards were'} not checked successfully on ${v.date}`,
+    'set.checkHow': 'How the built-in data is checked: once the scheduled task is installed, the Mac checks it online every Monday morning (against issuer websites and terms; forums such as US Card Forum are only leads). It only checks policies that affect cards you already have: fees, benefits, earning and redeeming. Your sign-up and account bonuses are your own records and never change.',
+    'set.checkTask': "This web app can't see whether the task is installed or when it last ran: run node tools/benefits-install.mjs status in Terminal on the Mac.",
+    'set.checkPush': "Results are committed on the Mac. This data only updates after you push in GitHub Desktop and GitHub Pages publishes (you'll see that a new version was downloaded).",
   },
 };

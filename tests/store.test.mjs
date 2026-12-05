@@ -46,7 +46,7 @@ test('整理一张卡：用户写的文字一个字不改，认不出的状态�
   assert.deepEqual([c.hidden, c.extra, c.reminders, c.changes, c.src, c.hintsOff], [[], [], [], [], null, []]);
   assert.deepEqual([c.count524, c.auNote, c.opt], [null, '', {}]);
   assert.deepEqual(normalizeCard({ opt: { promo: true, x: 'yes', 'bad key': true, cohort: false } }, 'x').opt, { cohort: false, promo: true }, '只收真假');
-  assert.deepEqual(c.sub, { offer: '', req: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '' });
+  assert.deepEqual(c.sub, { offer: '', req: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '', ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] });
   // v1 的卡（奖励里没有 paid）：连着资料库又写着自己的名字，要用新的认卡规则复核一下
   assert.deepEqual(c.check, ['link']);
   assert.equal(canon(normalizeState(s)), canon(s), '整理两次一样');
@@ -61,9 +61,9 @@ test('整理一张卡：年费、加成、周年日的范围（负数、乱写�
   assert.deepEqual(['13-01', '02-30', '2-3', '', 12, '04-31', '12-31'].map(a => c({ anniv: a }).anniv), ['', '', '', '', '', '', '12-31']);
   assert.deepEqual(['active', 'spending', 'closed'].map(st => c({ status: st }).status), ['active', 'spending', 'closed']);
   const sub = normalizeSub({ offer: '90k Bonus Points', spend: '6000', months: 6.4, spent: 1234.567, done: 'true', extra: 1 });
-  assert.deepEqual(sub, { offer: '90k Bonus Points', req: '', spend: 6000, months: 6, days: null, basis: '', by: '', spent: 1234.57, paid: 'no', got: '', extra: 1 },
+  assert.deepEqual(sub, { offer: '90k Bonus Points', req: '', spend: 6000, months: 6, days: null, basis: '', by: '', spent: 1234.57, paid: 'no', got: '', ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [], extra: 1 },
     'v1 的 done 只认 true（写了奖励、没到账 → no）；不认识的字段留着');
-  assert.deepEqual(normalizeSub(null), { offer: '', req: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '' });
+  assert.deepEqual(normalizeSub(null), { offer: '', req: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '', ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] });
   assert.deepEqual([normalizeSub({ paid: 'maybe' }).paid, normalizeSub({ paid: 'yes', done: false }).paid], ['', 'yes'], 'v2 的 paid 只认三种，有 paid 就不看 done');
   assert.deepEqual([normalizeSub({ paid: '', days: 90, months: 3 }).days, normalizeSub({ paid: '', days: 90, months: 3 }).months], [90, null], '天数、月数只留一个（天数是原话）');
   assert.deepEqual(c({ hidden: ['b', 'a', 'b', '__proto__', 3, 'bad key'] }).hidden, ['a', 'b']);
@@ -87,7 +87,7 @@ test('整理一个账户：类型、状态认不出的按默认；利率最多 4
   const a = normalizeAccount({ id: 'a_1', name: ' 测试储蓄 ', bank: '测试银行', ending: '2468', kind: 'crypto', status: 'frozen', apy: '3.50', rateNote: '编的利率说明', safeDays: '90.4',
     bonus: { amount: '$325', req: '存 $5,000', by: '2027-01-31', done: true, got: '2026-12-01' }, fee: '月费 $12，余额 $1,500 免', notes: '编的笔记', updatedAt: 5 });
   assert.deepEqual([a.name, a.kind, a.status, a.apy, a.rateNote, a.safeDays, a.fee, a.notes], [' 测试储蓄 ', 'other', 'open', 3.5, '编的利率说明', 90, '月费 $12，余额 $1,500 免', '编的笔记']);
-  assert.deepEqual(a.bonus, { amount: null, req: '存 $5,000', months: null, days: null, basis: '', by: '2027-01-31', payBy: '', payDays: null, paid: 'yes', got: '2026-12-01' },
+  assert.deepEqual(a.bonus, { amount: null, req: '存 $5,000', months: null, days: null, basis: '', by: '2027-01-31', payBy: '', payDays: null, paid: 'yes', got: '2026-12-01', ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] },
     '「$325」不是数：开户奖励的数由导入拆好；v1 的 done + 到账日期 → yes');
   assert.deepEqual([a.src, a.check, a.hintsOff], [null, [], []], '有到账日期的不算推断');
   const n = (f) => normalizeAccount({ id: 'a', ...f });
@@ -95,7 +95,7 @@ test('整理一个账户：类型、状态认不出的按默认；利率最多 4
   assert.deepEqual([n({ safeDays: 0 }).safeDays, n({ safeDays: 4000 }).safeDays, n({ safeDays: 'x' }).safeDays, n({ safeDays: 3650 }).safeDays], [180, 180, 180, 3650]);
   assert.deepEqual(['checking', 'savings', 'cd', 'mm', 'brokerage'].map(k => n({ kind: k }).kind), ['checking', 'savings', 'cd', 'mm', 'brokerage']);
   assert.deepEqual(['pending', 'closed'].map(st => n({ status: st }).status), ['pending', 'closed']);
-  assert.deepEqual(normalizeAccBonus(undefined), { amount: null, req: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '' });
+  assert.deepEqual(normalizeAccBonus(undefined), { amount: null, req: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '', ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] });
   assert.equal(canon(normalizeAccount(a)), canon(a));
 });
 
