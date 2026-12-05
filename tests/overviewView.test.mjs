@@ -102,7 +102,6 @@ test('需要处理：过了的在前，每行是那张卡 / 那个账户的链�
   const env = setup();
   try {
     assert.deepEqual(items(env.main), [
-      ['#/a/a_demo_chase_sav', 'Chase Savings', '开户奖励 $200 · 预计 11月17日前到账，还没到', '过了 16 天', 'hot'],
       ['#/a/a_demo_bmo_mm', 'Premier Money Market', '已达到设定的持有期限（180 天）', '过了 10 天', 'warn'],
       ['#/c/c_demo_ink', 'Ink Business Preferred', '已花够，90k points 还没到账（11月24日截止）', '过了 9 天', 'hot'],
       ['#/a/a_demo_ally_sav', 'Online Savings', '看一下利率有没有降', '过了 6 天', 'warn'],
@@ -118,13 +117,13 @@ test('需要处理：过了的在前，每行是那张卡 / 那个账户的链�
     ]);
     // 左边的图标按种类：开卡奖励过期了、过了预计到账、截止日待填是感叹号，持有期限是盾牌、offer 附带的权益快结束是钟、提醒是铃、开户奖励和年费是钱，要复核的是勾
     assert.deepEqual(allCls(env.main, 'ov-ic').map(el => /ic-(\w+)/.exec(el.children[0].attrs.class)[1]),
-      ['alert', 'shield', 'alert', 'bell', 'shield', 'clock', 'bell', 'coin', 'coin', 'card', 'alert', 'coin', 'check']);
+      ['shield', 'alert', 'bell', 'shield', 'clock', 'bell', 'coin', 'coin', 'card', 'alert', 'coin', 'check']);
     assert.ok(allCls(env.main, 'ov-ic').every(el => el.children[0].attrs['aria-hidden'] === 'true'), '图标是装饰：那行字说清楚了');
     const rows = allCls(env.main, 'ov-item');
     assert.ok(rows.every(a => a.tag === 'a' && cls(a, 'go') && a.parent.tag === 'li'), '整行是链接，在列表里');
     assert.equal(new Set(rows.map(a => a.dataset.fid)).size, rows.length, '每行的 data-fid 不重复：重画后焦点放得回去');
-    rows[2].fire('click');
-    rows[5].fire('click');
+    rows[1].fire('click');
+    rows[4].fire('click');
     rows.at(-1).fire('click');
     assert.deepEqual(env.navs, ['/c/c_demo_ink', '/c/c_demo_hyatt', '/review']);
   } finally { env.done(); }
@@ -376,10 +375,10 @@ test('英文、繁体：天数和每一行的字跟着语言（日期也是）',
   let env = setup({ lang: 'en' });
   try {
     const rows = items(env.main);
-    assert.deepEqual(rows[2], ['#/c/c_demo_ink', 'Ink Business Preferred', 'Spend met, 90k points not posted (due Nov 24)', '9 days ago', 'hot']);
-    assert.deepEqual(rows[4].slice(2, 4), ['Reaches your 180-day holding period Dec 7', 'in 4 days']);
-    assert.deepEqual(rows[5].slice(2, 4), ['前 2 个月餐饮多给 2 倍 ends Dec 20', 'in 17 days'], '权益的名字是自己写的，不翻译');
-    assert.deepEqual(rows[9].slice(2, 4), ['30k Hyatt Points · $1,150 to go · due Jan 20, 2027', 'in 48 days']);
+    assert.deepEqual(rows[1], ['#/c/c_demo_ink', 'Ink Business Preferred', 'Spend met, 90k points not posted (due Nov 24)', '9 days ago', 'hot']);
+    assert.deepEqual(rows[3].slice(2, 4), ['Reaches your 180-day holding period Dec 7', 'in 4 days']);
+    assert.deepEqual(rows[4].slice(2, 4), ['前 2 个月餐饮多给 2 倍 ends Dec 20', 'in 17 days'], '权益的名字是自己写的，不翻译');
+    assert.deepEqual(rows[8].slice(2, 4), ['30k Hyatt Points · $1,150 to go · due Jan 20, 2027', 'in 48 days']);
     assert.deepEqual(rows.at(-1).slice(1, 3), ['2 items to review', 'Bonuses to confirm, guesses from the old version, suggestions from notes…']);
     assert.deepEqual(stats(env.main)[1], ['#/cards', 'Chase', '5/24', ['6 with AU cards']]);
     assert.equal(text(byCls(secOf(env.main, 's524'), 'group-foot')), 'Down to 4/24 on Jan 9, 2027');
@@ -387,8 +386,8 @@ test('英文、繁体：天数和每一行的字跟着语言（日期也是）',
   env = setup({ lang: 'zh-Hant-TW' });
   try {
     const rows = items(env.main);
-    assert.deepEqual(rows[2].slice(2, 4), ['已達消費門檻，90k points 還沒入帳（11月24日截止）', '過了 9 天']);
-    assert.equal(rows[1][2], '已達到設定的持有期限（180 天）');
+    assert.deepEqual(rows[1].slice(2, 4), ['已達消費門檻，90k points 還沒入帳（11月24日截止）', '過了 9 天']);
+    assert.equal(rows[0][2], '已達到設定的持有期限（180 天）');
     assert.equal(text(byCls(secOf(env.main, 's524'), 'ov-524-now')), '目前 5/24（算上附卡是 6/24）');
   } finally { env.done(); }
 });

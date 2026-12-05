@@ -98,3 +98,10 @@
 .acct-rem.due .acct-rem-when { color: var(--warn); }
 .acct-rem.done .acct-rem-ic { color: var(--faint); }
 .acct-rem.done .acct-rem-text { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
+
+/* 原生下拉框可以直接改回任一步；窄屏与主按钮换行，文字不挤在一起。 */
+.acct-progress-label { display: flex; flex-direction: column; gap: 4px; max-width: 100%; color: var(--muted); font-size: 12px; }
+.acct-progress-select { width: auto; max-width: 100%; min-height: 44px; font-size: 14px; }
+.acct-bonus-acts { align-items: flex-end; }
+.acct-promo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; color: var(--ink-2); font-size: 14px; }
+.acct-promo code { min-width: 0; overflow-wrap: anywhere; user-select: text; }

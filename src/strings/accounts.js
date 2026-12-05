@@ -10,6 +10,12 @@ const heldParts = v => [Number(v.y) || 0, Number(v.m) || 0];
 
 export const STRINGS = {
   'zh-Hans': {
+    'acct.promo': 'Promo Code', 'acct.copyPromo': '复制', 'acct.promoCopied': '已复制 Promo Code',
+    'acct.progress': '奖励进度', 'acct.changeProgress': '修改状态', 'acct.progressChanged': '已修改奖励进度：{name}',
+    'acct.stage.unknown': '待确认', 'acct.stage.unmet': '未达标', 'acct.stage.qualified': '已达标，待到账', 'acct.stage.received': '已到账',
+    'acct.markQualified': '标记为已达标',
+    'acct.deadline.window': '开户后', 'acct.deadline.date': '指定日期', 'acct.deadline.duration': '多久以内达标',
+    'acct.deadline.calculated': '达标截止：{date}（按开户日期估算）', 'acct.deadline.help': '填写开户日期和期限后显示截止日；也可以改选「指定日期」。',
     'acct.pick': '在左边选一个账户。', 'acct.untitled': '未命名账户',
     'acct.status.open': '正常持有', 'acct.status.pending': '等待奖励入账', 'acct.status.closed': '已关户',
     'acct.kind.checking': '支票账户', 'acct.kind.savings': '储蓄账户', 'acct.kind.cd': '定期存款', 'acct.kind.mm': '货币市场账户', 'acct.kind.brokerage': '证券账户', 'acct.kind.other': '其他',
@@ -46,6 +52,12 @@ export const STRINGS = {
     'acct.bonus.doneGuess': '已到账？（旧版推断的，待确认）', 'acct.bonus.unknown': '到账没有不知道（待确认）', 'acct.bonus.late': '预计 {date}前到账，已经过了 {n} 天',
   },
   'zh-Hant-TW': {
+    'acct.promo': 'Promo Code', 'acct.copyPromo': '複製', 'acct.promoCopied': '已複製 Promo Code',
+    'acct.progress': '獎勵進度', 'acct.changeProgress': '修改狀態', 'acct.progressChanged': '已修改獎勵進度：{name}',
+    'acct.stage.unknown': '待確認', 'acct.stage.unmet': '未達標', 'acct.stage.qualified': '已達標，待入帳', 'acct.stage.received': '已入帳',
+    'acct.markQualified': '標記為已達標',
+    'acct.deadline.window': '開戶後', 'acct.deadline.date': '指定日期', 'acct.deadline.duration': '多久以內達標',
+    'acct.deadline.calculated': '達標截止：{date}（依開戶日期估算）', 'acct.deadline.help': '填寫開戶日期和期限後顯示截止日；也可以改選「指定日期」。',
     'acct.pick': '在左邊選一個帳戶。', 'acct.untitled': '未命名帳戶',
     'acct.status.open': '正常持有', 'acct.status.pending': '等待獎勵入帳', 'acct.status.closed': '已銷戶',
     'acct.kind.checking': '支票帳戶', 'acct.kind.savings': '儲蓄帳戶', 'acct.kind.cd': '定存', 'acct.kind.mm': '貨幣市場帳戶', 'acct.kind.brokerage': '證券帳戶', 'acct.kind.other': '其他',
@@ -79,6 +91,12 @@ export const STRINGS = {
     'acct.bonus.doneGuess': '已入帳？（舊版推斷的，待確認）', 'acct.bonus.unknown': '入帳了沒有不知道（待確認）', 'acct.bonus.late': '預計 {date}前入帳，已經過了 {n} 天',
   },
   en: {
+    'acct.promo': 'Promo Code', 'acct.copyPromo': 'Copy', 'acct.promoCopied': 'Promo Code copied',
+    'acct.progress': 'Bonus progress', 'acct.changeProgress': 'Change status', 'acct.progressChanged': 'Bonus progress changed: {name}',
+    'acct.stage.unknown': 'To confirm', 'acct.stage.unmet': 'Not qualified', 'acct.stage.qualified': 'Qualified, awaiting payment', 'acct.stage.received': 'Received',
+    'acct.markQualified': 'Mark as qualified',
+    'acct.deadline.window': 'After opening', 'acct.deadline.date': 'Specific date', 'acct.deadline.duration': 'Time to qualify',
+    'acct.deadline.calculated': 'Qualify by {date} (estimated from opening)', 'acct.deadline.help': 'Enter the open date and time limit to see the deadline, or choose a specific date.',
     'acct.pick': 'Choose an account on the left.', 'acct.untitled': 'Untitled account',
     'acct.status.open': 'Open', 'acct.status.pending': 'Bonus pending', 'acct.status.closed': 'Closed',
     'acct.kind.checking': 'Checking', 'acct.kind.savings': 'Savings', 'acct.kind.cd': 'CD', 'acct.kind.mm': 'Money market', 'acct.kind.brokerage': 'Brokerage', 'acct.kind.other': 'Other',

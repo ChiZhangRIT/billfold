@@ -13,6 +13,14 @@ useCatalog(demoCatalog);
 after(() => useCatalog());
 
 const DAY = '2026-12-03';
+
+test('开户奖励已达标：只提示待到账，不按旧的达标截止或预计到账日催办；已到账后消失', () => {
+  const s = stateOf([], [mkAcc({ id: 'a_met', name: '编的 Harbor', status: 'pending', bonus: { amount: 175, met: 'yes', paid: 'no', by: '2020-01-01', payBy: '2020-02-01' } })]);
+  const items = actionItems(s, DAY).filter(i => i.id === 'a_met' && i.kind.startsWith('acc'));
+  assert.deepEqual(items.map(i => [i.kind, i.date, i.vars.stage]), [['accBonus', '', 'qualified']]);
+  s.data.accounts.a_met.bonus.paid = 'yes';
+  assert.equal(actionItems(s, DAY).filter(i => i.id === 'a_met' && i.kind.startsWith('acc')).length, 0);
+});
 let seq = 0;
 // v2 的记录（奖励里有 paid）：done: true 是到账了，写了奖励的是明确还没到；不然是 v1 的记录，没有到账日期的「已到账」会被当成推断、进复核
 const v2 = (/** @type {any} */ b, /** @type {boolean} */ has) => ({ paid: b && b.done === true ? 'yes' : has ? 'no' : '', ...(b || {}) });
@@ -163,7 +171,6 @@ test('vars 的日期按传进来的语言写（不是今年的带年份）；钱
 test('演示数据：概览的每一种待办都有，按日期排（没有日子的在后，「N 项要复核」在最后）', () => {
   const items = actionItems(demoState(), DEMO_DAY);
   assert.deepEqual(items.map(i => [i.kind, i.id, i.days]), [
-    ['accLate', 'a_demo_chase_sav', -16],
     ['safe', 'a_demo_bmo_mm', -10],
     ['subMissed', 'c_demo_ink', -9],
     ['reminder', 'a_demo_ally_sav', -6],
@@ -178,7 +185,7 @@ test('演示数据：概览的每一种待办都有，按日期排（没有日�
     ['review', '', null],
   ]);
   assert.equal(items.at(-1).vars.n, 2, '要复核的：很早以前的开卡奖励、正常持有的开户奖励，到账没有都不知道');
-  assert.deepEqual(new Set(items.map(i => i.kind)), new Set(ITEM_KINDS));
+  assert.deepEqual(new Set(items.map(i => i.kind)), new Set(ITEM_KINDS.filter(k => k !== 'accLate')));
 });
 
 test('演示数据：整理过的（再整理一遍不变）；每次生成的一样；id、key 都是固定的编的', () => {

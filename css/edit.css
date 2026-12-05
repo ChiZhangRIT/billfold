@@ -33,7 +33,7 @@
 .ed-card :where(input:not([type=checkbox]):not([type=radio]), select, textarea) { background-color: var(--fill); border-color: transparent; }
 .ed-card :where(input, select, textarea):focus { background-color: var(--card); border-color: var(--accent-line); }
 .ed-card [aria-invalid="true"] { border-color: var(--danger); }
-.ed-card textarea { display: block; }
+.ed-card textarea { display: block; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* 日期框：iOS 默认把日期居中、空的时候塌下去；和别的框一样靠左、44px 高 */
 .ed-date, .rem-date { -webkit-appearance: none; appearance: none; min-height: 44px; text-align: left; }
 .ed-date::-webkit-date-and-time-value, .rem-date::-webkit-date-and-time-value { text-align: left; }

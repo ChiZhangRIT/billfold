@@ -28,6 +28,73 @@ const helps = (el) => { let row = el; while (row && !cls(row, 'f-row')) row = ro
 const S = () => state.getState();
 const DRAFT = editView.DRAFT_PREFIX;
 
+test('要求能换行；Promo Code 保存回填；期限二选一，指定日期不再被隐藏的旧期限干扰', async () => {
+  const env = setup();
+  try {
+    const id = 'a_demo_chase_chk';
+    let main = env.mount({ id });
+    const req = fid(main, 'ed-bonus-req');
+    assert.equal(req.tagName, 'TEXTAREA');
+    const text = '编的条件第一行，包含一段很长的要求。'.repeat(15) + '\n另须完成编的验证步骤。';
+    await type(req, text);
+    await type(fid(main, 'ed-bonus-promo'), 'DEMO-HARBOR-17');
+    await type(fid(main, 'ed-bonus-n'), 'not a number');
+    await choose(fid(main, 'ed-bonus-deadlineMode'), 'date');
+    assert.equal(rowHidden(fid(main, 'ed-bonus-n')), true);
+    assert.equal(rowHidden(fid(main, 'ed-bonus-by')), false);
+    await pickDate(fid(main, 'ed-bonus-by'), '2034-07-23');
+    fid(main, 'ed-save').click(); await settle();
+    let a = S().data.accounts[id];
+    assert.deepEqual([a.bonus.req, a.bonus.promo, a.bonus.by], [text, 'DEMO-HARBOR-17', '2034-07-23']);
+    main = env.mount({ id });
+    assert.equal(fid(main, 'ed-bonus-promo').value, 'DEMO-HARBOR-17');
+    assert.equal(rowHidden(fid(main, 'ed-bonus-by')), false);
+    await choose(fid(main, 'ed-bonus-deadlineMode'), 'window');
+    await type(fid(main, 'ed-bonus-n'), '90');
+    fid(main, 'ed-save').click(); await settle();
+    a = S().data.accounts[id];
+    assert.deepEqual([a.bonus.by, a.bonus.basis, a.bonus.days], ['', '', 90], '选择开户后期限会取消原来的指定日期');
+  } finally { env.done(); }
+});
+
+test('改奖励进度时同时同步来的到账状态不能拼成矛盾组合；只改要求则保留另一台的新进度', async () => {
+  const env = setup();
+  try {
+    const id = 'a_demo_chase_chk';
+    let main = env.mount({ id });
+    await choose(fid(main, 'ed-bonus-stage'), 'qualified');
+    state.mutate(s => { Object.assign(s.data.accounts[id].bonus, { met: 'yes', paid: 'yes', got: '2034-06-09' }); });
+    await settle();
+    fid(main, 'ed-save').click(); await settle();
+    let a = S().data.accounts[id];
+    assert.deepEqual([a.bonus.met, a.bonus.paid, a.bonus.got], ['yes', 'no', '']);
+    main = env.mount({ id });
+    await type(fid(main, 'ed-bonus-req'), '另一条编的要求');
+    state.mutate(s => { Object.assign(s.data.accounts[id].bonus, { met: 'yes', paid: 'yes', got: '2034-06-09' }); });
+    await settle();
+    fid(main, 'ed-save').click(); await settle();
+    a = S().data.accounts[id];
+    assert.deepEqual([a.bonus.req, a.bonus.met, a.bonus.paid, a.bonus.got], ['另一条编的要求', 'yes', 'yes', '2034-06-09']);
+  } finally { env.done(); }
+});
+
+test('旧编辑草稿的到账选择、指定截止和长要求仍然能接着改、保存', async () => {
+  const storage = fakeStorage(), env = setup({ storage });
+  try {
+    const id = 'a_demo_chase_chk';
+    const base = editView.accountWorking(S().data.accounts[id]);
+    delete base['bonus.progress']; delete base['bonus.deadlineMode'];
+    const w = { ...base, 'bonus.paid': 'yes', 'bonus.got': '2034-05-12', 'bonus.by': '2034-04-30' };
+    storage.setItem(DRAFT + id, JSON.stringify({ v: 1, base, w, at: 1 }));
+    const main = env.mount({ id });
+    assert.equal(rowHidden(fid(main, 'ed-bonus-by')), false);
+    assert.equal(rowHidden(fid(main, 'ed-bonus-got')), false);
+    fid(main, 'ed-save').click(); await settle();
+    const a = S().data.accounts[id];
+    assert.deepEqual([a.bonus.paid, a.bonus.got, a.bonus.by, a.bonus.payDays], ['yes', '2034-05-12', '2034-04-30', 60]);
+  } finally { env.done(); }
+});
+
 /** 假 ctx（照 app.js）；数据变了在微任务里调页面的 onChange */
 function setup({ lang = 'zh-Hans', storage = null } = {}) {
   const dom = installDom();
@@ -101,11 +168,13 @@ test('改账户：字段回填；关户日期只在已关户或者写了时显�
     const id = 'a_demo_chase_chk';
     const main = env.mount({ id });
     assert.equal(main.querySelector('h1').textContent, '编辑账户');
-    assert.deepEqual(['ed-name', 'ed-bank', 'ed-ending', 'ed-openDate', 'ed-safeDays', 'ed-bonus-amount', 'ed-bonus-req', 'ed-bonus-n', 'ed-bonus-by', 'ed-bonus-payDays', 'ed-fee', 'ed-notes'].map(f => fid(main, f).value),
-      ['Total Checking', 'Chase', '7731', '2026-10-02', '180', '300', '开户 90 天内有一笔 $500 以上的直存', '90', '', '60', '每月 $15；有 $500 直存或者日均余额 $1,500 免', '直存设好了，等奖励。']);
-    assert.equal(helps(fid(main, 'ed-bonus-by'))[0], '空着按开户日期 + 90 天估：2026年12月31日', '达标截止：开户 + 90 天（不是 3 个月）');
-    assert.equal(helps(fid(main, 'ed-bonus-payBy'))[0], '空着按达标截止 + 60 天估：2027年3月1日前', '预计到账和达标截止分开');
-    assert.equal(fid(main, 'ed-bonus-paid-no').attrs['aria-pressed'], 'true', '到账：明确还没到');
+    assert.deepEqual(['ed-name', 'ed-bank', 'ed-ending', 'ed-openDate', 'ed-safeDays', 'ed-bonus-amount', 'ed-bonus-req', 'ed-bonus-n', 'ed-bonus-by', 'ed-fee', 'ed-notes'].map(f => fid(main, f).value),
+      ['Total Checking', 'Chase', '7731', '2026-10-02', '180', '300', '开户 90 天内有一笔 $500 以上的直存', '90', '', '每月 $15；有 $500 直存或者日均余额 $1,500 免', '直存设好了，等奖励。']);
+    assert.equal(helps(fid(main, 'ed-bonus-n'))[0], '达标截止：2026年12月31日（按开户日期估算）');
+    assert.equal(rowHidden(fid(main, 'ed-bonus-by')), true);
+    assert.equal(fid(main, 'ed-bonus-payBy'), null);
+    assert.equal(fid(main, 'ed-bonus-payDays'), null);
+    assert.equal(fid(main, 'ed-bonus-stage').children.find(o => o.selected).value, 'unknown', '旧记录只知未到账，是否达标仍待确认');
     assert.deepEqual(fid(main, 'ed-bonus-unit').children.map(o => [o.attrs.value ?? o.value, !!o.selected]), [['days', true], ['months', false]], '期限的单位：天');
     assert.equal(fid(main, 'ed-status-pending').attrs['aria-pressed'], 'true');
     assert.equal(rowHidden(fid(main, 'ed-closeDate')), true);
@@ -113,7 +182,7 @@ test('改账户：字段回填；关户日期只在已关户或者写了时显�
     assert.equal(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2027年3月31日达到。');
     await type(fid(main, 'ed-safeDays'), '90');
     assert.equal(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2026年12月31日达到。', '改了天数：跟着变');
-    fid(main, 'ed-bonus-paid-yes').click();
+    await choose(fid(main, 'ed-bonus-stage'), 'received');
     await settle();
     assert.equal(rowHidden(fid(main, 'ed-bonus-got')), false);
     await pickDate(fid(main, 'ed-bonus-got'), '2026-12-02');

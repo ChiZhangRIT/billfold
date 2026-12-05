@@ -20,7 +20,7 @@ export const STRINGS = {
     'ov.item.subMissed': v => (v.met ? `已花够，${v.offer ? v.offer + (/[\x00-\x7f]$/.test(v.offer) ? ' ' : '') : '开卡奖励'}还没到账（${v.date}截止）`
       : join(v.offer || '开卡奖励', v.left ? `${v.date}截止时还差 ${v.left}` : `${v.date}截止，还没标记到账`)),
     'ov.item.fee': v => `年费 ${v.fee} · 大约 ${v.date}扣`,
-    'ov.item.accBonus': v => join(v.amount ? `开户奖励 ${v.amount}` : '开户奖励', !v.date ? '等入账'
+    'ov.item.accBonus': v => join(v.amount ? `开户奖励 ${v.amount}` : '开户奖励', v.stage === 'qualified' ? '已达标，待到账' : !v.date ? '等入账'
       : v.stage === 'pay' ? `预计 ${v.date}前到账` : v.stage === 'past' ? `${v.date}达标截止，还没到账` : `${v.date}前达标`),
     'ov.item.accLate': v => join(v.amount ? `开户奖励 ${v.amount}` : '开户奖励', `预计 ${v.date}前到账，还没到`),
     'ov.item.subAsk': v => join(v.offer || '开卡奖励', '截止日待填（条件不是从开卡日起算）'),
@@ -58,7 +58,7 @@ export const STRINGS = {
     'ov.item.subMissed': v => (v.met ? `已達消費門檻，${v.offer ? v.offer + (/[\x00-\x7f]$/.test(v.offer) ? ' ' : '') : '首刷禮'}還沒入帳（${v.date}截止）`
       : join(v.offer || '首刷禮', v.left ? `${v.date}截止時還差 ${v.left}` : `${v.date}截止，還沒標記入帳`)),
     'ov.item.fee': v => `年費 ${v.fee} · 大約 ${v.date}扣款`,
-    'ov.item.accBonus': v => join(v.amount ? `開戶獎勵 ${v.amount}` : '開戶獎勵', !v.date ? '等入帳'
+    'ov.item.accBonus': v => join(v.amount ? `開戶獎勵 ${v.amount}` : '開戶獎勵', v.stage === 'qualified' ? '已達標，待入帳' : !v.date ? '等入帳'
       : v.stage === 'pay' ? `預計 ${v.date}前入帳` : v.stage === 'past' ? `${v.date}達標截止，還沒入帳` : `${v.date}前達標`),
     'ov.item.accLate': v => join(v.amount ? `開戶獎勵 ${v.amount}` : '開戶獎勵', `預計 ${v.date}前入帳，還沒入帳`),
     'ov.item.subAsk': v => join(v.offer || '首刷禮', '截止日待填（條件不是從開卡日起算）'),
@@ -89,7 +89,7 @@ export const STRINGS = {
     'ov.item.subMissed': v => (v.met ? `Spend met, ${v.offer || 'bonus'} not posted (due ${v.date})`
       : join(v.offer || 'Welcome bonus', v.left ? `${v.left} short when it was due ${v.date}` : `was due ${v.date}, not marked as received`)),
     'ov.item.fee': v => `${v.fee} annual fee around ${v.date}`,
-    'ov.item.accBonus': v => join(v.amount ? `${v.amount} account bonus` : 'Account bonus', !v.date ? 'waiting to post'
+    'ov.item.accBonus': v => join(v.amount ? `${v.amount} account bonus` : 'Account bonus', v.stage === 'qualified' ? 'qualified, awaiting payment' : !v.date ? 'waiting to post'
       : v.stage === 'pay' ? `expected by ${v.date}` : v.stage === 'past' ? `was due ${v.date}, not received` : `meet by ${v.date}`),
     'ov.item.accLate': v => join(v.amount ? `${v.amount} account bonus` : 'Account bonus', `expected by ${v.date}, not posted`),
     'ov.item.subAsk': v => join(v.offer || 'Welcome bonus', "deadline to enter (the terms don't count from the open date)"),

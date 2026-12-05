@@ -14,6 +14,24 @@ const byCls = (root, c) => find(root, el => cls(el, c));
 const allCls = (root, c) => all(root, el => cls(el, c));
 const fid = (root, f) => root.querySelector(`[data-fid="${f}"]`);
 const settle = async () => { for (let i = 0; i < 3; i++) await new Promise(r => queueMicrotask(r)); };
+
+test('已达标不再催达标截止或预计到账；能在详情直接改回未达标；Promo Code 单独显示且可复制', async () => {
+  const env = setup({ id: 'a_demo_chase_chk' });
+  try {
+    Object.assign(env.state.data.accounts.a_demo_chase_chk.bonus, { met: 'yes', paid: 'no', by: '2030-01-01', payBy: '2020-01-01', promo: 'DEMO-HARBOR-17' });
+    let main = env.mount();
+    assert.deepEqual(bonusOf(main).state, ['已达标，待到账', 'wait']);
+    assert.equal(main.textContent.includes('2030'), false);
+    assert.equal(main.textContent.includes('预计'), false);
+    assert.ok(main.textContent.includes('DEMO-HARBOR-17'));
+    assert.equal(fid(main, 'acct-promo-copy').textContent, '复制');
+    const sel = fid(main, 'acct-bonus-progress');
+    sel.value = 'unmet'; await sel.fire('change');
+    assert.deepEqual([env.state.data.accounts.a_demo_chase_chk.bonus.met, env.state.data.accounts.a_demo_chase_chk.bonus.paid], ['no', 'no']);
+    main = env.mount();
+    assert.equal(bonusOf(main).button, '标记为已达标');
+  } finally { env.done(); }
+});
 /** 资料：「标签 → 值」（值是整格的字：日期 + 下面的小字连在一起） */
 const factsOf = main => Object.fromEntries(all(secOf(main, 'acct-facts'), x => cls(x, 'fact')).map(f => [f.children[0].textContent, f.children[1].textContent]));
 const secOf = (main, id) => main.querySelector('#sec-' + id);
@@ -82,7 +100,7 @@ test('等待奖励的账户：最上面名字、银行 · 尾号、琥珀色状�
     assert.deepEqual(pillIn(main, '状态'), ['等待奖励入账', 'warn'], '资料里的状态也是小标签（和一张卡一样）');
     assert.deepEqual(pillIn(main, '自己设的持有期限'), ['2027年3月31日达到设定的持有期限（还有 118 天）', 'warn']);
     assert.equal(byCls(secOf(main, 'acct-bonus'), 'group-h').textContent, '开户奖励');
-    assert.deepEqual(bonusOf(main), { amount: '$300', req: '要求：开户 90 天内有一笔 $500 以上的直存', state: ['12月31日前达标（还有 28 天）', 'wait'], button: '标记为已到账' },
+    assert.deepEqual(bonusOf(main), { amount: '$300', req: '要求：开户 90 天内有一笔 $500 以上的直存', state: ['12月31日前达标（还有 28 天）', 'wait'], button: '标记为已达标' },
       '今年的截止不写年份');
     assert.ok(cls(byCls(secOf(main, 'acct-bonus'), 'acct-bonus-amt'), 'num'), '数字等宽');
     assert.ok(cls(fid(main, 'acct-bonus-done'), 'primary'));
@@ -100,10 +118,16 @@ test('标记为已到账：今天到账、等待奖励入账改成正常持有�
     const btn = fid(main, 'acct-bonus-done');
     btn.focus();
     btn.click();
-    assert.deepEqual(env.muts, [{ undoLabel: '已标记到账：Total Checking' }]);
+    assert.deepEqual(env.muts, [{ undoLabel: '已修改奖励进度：Total Checking' }]);
     assert.equal(env.doc.activeElement.dataset.fid, 'acct-bonus-state', '焦点在状态那一句（app 重画后按 data-fid 放回去）');
     const a = env.state.data.accounts.a_demo_chase_chk;
-    assert.deepEqual([a.status, a.bonus.paid, a.bonus.got], ['open', 'yes', DEMO_DAY]);
+    assert.deepEqual([a.bonus.met, a.bonus.paid, a.bonus.got], ['yes', 'no', '']);
+    main = env.mount();
+    assert.deepEqual(bonusOf(main).state, ['已达标，待到账', 'wait']);
+    assert.equal(fid(main, 'acct-bonus-done').textContent, '标记为已到账');
+    fid(main, 'acct-bonus-done').click();
+    const received = env.state.data.accounts.a_demo_chase_chk;
+    assert.deepEqual([received.status, received.bonus.paid, received.bonus.got], ['open', 'yes', DEMO_DAY]);
     main = env.mount();
     assert.deepEqual(bonusOf(main), { amount: '$300', req: '要求：开户 90 天内有一笔 $500 以上的直存', state: ['2026年12月3日到账', 'done'], button: null },
       '到账了：没有按钮，不再数日子');
@@ -116,7 +140,8 @@ test('标记为已到账：今天到账、等待奖励入账改成正常持有�
     const main = env2.mount();
     fid(main, 'acct-bonus-done').click();
     assert.equal(env2.doc.activeElement, undefined);
-    assert.equal(env2.state.data.accounts.a_demo_sofi.bonus.paid, 'yes');
+    assert.equal(env2.state.data.accounts.a_demo_sofi.bonus.met, 'yes');
+    assert.equal(env2.state.data.accounts.a_demo_sofi.bonus.paid, 'no');
   } finally { env2.done(); }
 });
 
@@ -184,7 +209,7 @@ test('没写开户日期、名字：「未命名账户」，不写开户日期�
     assert.equal(f.这个账户的利率, '1.25% APY前 6 个月是促销利率');
     assert.equal(f.设定的持有期限, '开户满 365 天');
     assert.deepEqual(pillIn(main, '自己设的持有期限'), ['不知道开户日期', 'muted']);
-    assert.deepEqual(bonusOf(main), { amount: null, req: '要求：用借记卡刷满 10 笔', state: ['11月30日截止，已经过了 3 天', 'late'], button: '标记为已到账' },
+    assert.deepEqual(bonusOf(main), { amount: null, req: '要求：用借记卡刷满 10 笔', state: ['11月30日截止，已经过了 3 天', 'late'], button: '标记为已达标' },
       '没写金额：没有大字；还没到账照样能标');
   } finally { env.done(); }
 });
@@ -283,7 +308,7 @@ test('English / 繁體：标签、持有期限、奖励的说法跟着界面语�
       'Your holding period': "Reaches your holding period Mar 31, 2027 (118 days left)A holding period you set (180 days by default), not a promise from the bank; the account's terms are what count.",
       'Holding requirement (terms)': "The terms ask you to keep it 6 months: closing before Apr 2, 2027 may claw back the bonus开户 6 个月内关户，奖励会被扣回2 days earlier than the termsYour holding period is shorter than the terms require: don't close it on your own date yet.",
     }, '条款的原话（自己写的）不翻译');
-    assert.deepEqual(bonusOf(main), { amount: '$300', req: 'Requirements: 开户 90 天内有一笔 $500 以上的直存', state: ['Meet by Dec 31 (28 days left)', 'wait'], button: 'Mark as received' });
+    assert.deepEqual(bonusOf(main), { amount: '$300', req: 'Requirements: 开户 90 天内有一笔 $500 以上的直存', state: ['Meet by Dec 31 (28 days left)', 'wait'], button: 'Mark as qualified' });
     assert.equal(byCls(main, 'back').textContent, 'Bank accounts');
   } finally { env.done(); }
   env = setup({ id: 'a_demo_ally_sav', lang: 'zh-Hant-TW' });

@@ -86,7 +86,7 @@ test('reviewItems：推断的到账（paidGuess）、到账没有不知道（pai
     'paidGuess:a_guess', 'paidGuess:c_guess', 'paidGuess:a_noted',
     'fee:c_dated', 'fee:c_named', 'fee:c_loose',
     'link:c_loose',
-    'hint:c_dated:spent:5000', 'hint:c_old:change', 'hint:a_wait:payDays:45', 'hint:a_noted:paid:yes',
+    'hint:c_dated:spent:5000', 'hint:c_old:change', 'hint:a_noted:paid:yes',
   ], '每一种里在用的在前、再按名字；名字和资料库一字不差的（Starlight Hotels Bounded）不算连错；笔记里写的截止日和估出来的一样不提；已经记了到账日期的不再提到账');
   assert.ok(items.find(i => i.kind === 'fee' && i.id === 'c_dated').fee === 300, '说出资料库现在的年费');
   // 概览：只一行「N 项要复核」，数在用的
@@ -138,7 +138,7 @@ test('笔记里的建议：只认说的是已经发生的（「已于…到账�
   assert.deepEqual(noteHints('cards', card('需在 2026-11-12 前消费满')).map(h => h.id), [], '和开卡 + 6 个月估出来的一样：不提');
   assert.deepEqual(noteHints('cards', card('')).length, 0);
   const acc = normalizeRecord('accounts', { id: 'a', updatedAt: 1, status: 'pending', bonus: { amount: 600, paid: 'no' }, notes: '达标后45天内发钱。' });
-  assert.deepEqual(noteHints('accounts', acc).map(h => [h.id, h.value]), [['payDays:45', 45]]);
+  assert.deepEqual(noteHints('accounts', acc), [], '不再生成预计到账设置的建议');
   // 采用、忽略
   const s = blankState();
   s.data.cards.c = card('已消费满 $5,000。120k pts 已于 08/14/2026到账。');

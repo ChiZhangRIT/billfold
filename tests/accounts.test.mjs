@@ -7,7 +7,7 @@ import { addDays } from '../src/core/days.js';
 import { reqBody } from '../src/core/util.js';
 import {
   ACCOUNT_STATUS, ACCOUNT_KINDS, liveAccounts, liveAccount, accountName, safeInfo, bonusInfo, rateText, accountSections, accountTotals,
-  blankAccount, validateAccount, saveAccount, markBonusDone,
+  blankAccount, validateAccount, saveAccount, markBonusDone, bonusStage, setBonusStage,
 } from '../src/core/accounts.js';
 import { demoState, DEMO_DAY } from './fixtures/demo.mjs';
 
@@ -25,6 +25,36 @@ function stateOf(accounts) {
   return s;
 }
 const idsOf = (/** @type {any[]} */ arr) => arr.map(a => a.id);
+
+test('开户奖励进度：旧的未到账不猜达标；先达标、后到账，可以直接改回任一步，不影响其他奖励字段', () => {
+  const a = mkAcc({ name: '编的 Harbor 账户', status: 'pending', bonus: { amount: 175, paid: 'no', promo: 'DEMO-HARBOR-17', req: '编的要求' } });
+  const s = stateOf([a]);
+  assert.equal(bonusStage(a), 'unknown');
+  let r = setBonusStage(s, a.id, 'qualified', DAY, now());
+  assert.deepEqual([r.bonus.met, r.bonus.paid, r.bonus.got, r.status, bonusInfo(r, DAY).state], ['yes', 'no', '', 'pending', 'qualified']);
+  r = setBonusStage(s, a.id, 'received', DAY, now());
+  assert.deepEqual([r.bonus.met, r.bonus.paid, r.bonus.got, r.status], ['yes', 'yes', DAY, 'open']);
+  r = setBonusStage(s, a.id, 'qualified', DAY, now());
+  assert.deepEqual([r.bonus.met, r.bonus.paid, r.bonus.got, r.status], ['yes', 'no', '', 'pending']);
+  r = setBonusStage(s, a.id, 'unmet', DAY, now());
+  assert.deepEqual([bonusStage(r), r.bonus.met, r.bonus.paid, r.bonus.got], ['unmet', 'no', 'no', '']);
+  r = setBonusStage(s, a.id, 'unknown', DAY, now());
+  assert.deepEqual([bonusStage(r), r.bonus.met, r.bonus.paid, r.bonus.promo, r.bonus.req], ['unknown', '', '', 'DEMO-HARBOR-17', '编的要求']);
+  assert.equal(setBonusStage(s, a.id, 'bad', DAY, now()), null);
+  const closed = mkAcc({ status: 'closed', bonus: { amount: 175, paid: 'no' } });
+  s.data.accounts[closed.id] = closed;
+  assert.equal(setBonusStage(s, closed.id, 'qualified', DAY, now()).status, 'closed');
+});
+
+test('旧版推断到账的账户只改要求时，不会顺便确认达标；可以明确改成待确认', () => {
+  const a = mkAcc({ name: '编的 Harbor', check: ['paid'], bonus: { amount: 175, paid: 'yes', got: '', met: '' } });
+  const s = stateOf([a]);
+  const saved = saveAccount(s, { ...a, bonus: { ...a.bonus, req: '新的编造条件' } }, now());
+  assert.equal(saved.bonus.met, '');
+  assert.equal(bonusStage(saved), 'unknown');
+  const reset = setBonusStage(s, a.id, 'unknown', DAY, now());
+  assert.deepEqual([reset.bonus.paid, reset.bonus.met, reset.check], ['', '', []]);
+});
 
 // ---------- 安全关户 ----------
 test('safeInfo：和 Notion 的公式一样——开户 + 180 天起可以安全关户；2026-12-03 时 2026-09-10 开户的是 2027-03-09 起、还差 96 天', () => {
@@ -66,7 +96,7 @@ test('bonusInfo：到账了 done；状态是等待奖励、或者写了金额没
   // 达标截止和预计到账分开：开户 + 90 天达标，达标后 60 天内到账
   const two = bonusInfo(mkAcc({ status: 'pending', openDate: '2026-09-10', bonus: { amount: 600, days: 90, payDays: 60, paid: 'no' } }), DAY);
   assert.deepEqual([two.by, two.byKind, two.payBy, two.payKind, two.daysLeft, two.payLeft], ['2026-12-09', 'est', '2027-02-07', 'est', 6, 66]);
-  assert.equal(bonusInfo(mkAcc({ status: 'pending', openDate: '2026-09-10', bonus: { amount: 600, days: 90, payDays: 60, paid: 'no' } }), '2027-02-17').state, 'late', '过了预计到账的日子还没到');
+  assert.equal(bonusInfo(mkAcc({ status: 'pending', openDate: '2026-09-10', bonus: { amount: 600, days: 90, payDays: 60, paid: 'no' } }), '2027-02-17').state, 'pending', '旧的预计到账日不再决定状态');
   assert.deepEqual([bonusInfo(mkAcc({ bonus: { amount: 1, payBy: '2027-01-10', paid: 'no' } }), DAY).payBy, bonusInfo(mkAcc({ bonus: { amount: 1, payBy: '2027-01-10', paid: 'no' } }), DAY).payKind], ['2027-01-10', 'set']);
   assert.equal(bonusInfo(mkAcc({ bonus: { amount: 300, by: '2026-11-01' } }), DAY).daysLeft, -32);
   assert.deepEqual([bonusInfo(mkAcc({ bonus: { amount: 300, by: '下个月' } }), DAY).by, bonusInfo(mkAcc({ bonus: { amount: 300, by: '下个月' } }), DAY).daysLeft], ['', null]);
@@ -202,7 +232,7 @@ test('saveAccount：有错、账户不在了 → null 不改。markBonusDone：�
 test('演示数据：三种状态、五种类型都有；等奖励的两个，快到 / 刚到持有期限的各一个，已关户的一个；开户奖励到账待确认、过了预计到账的各一个', () => {
   const s = demoState();
   assert.deepEqual(accountTotals(s), { open: 7, pending: 2, closed: 1 });
-  assert.deepEqual([bonusInfo(s.data.accounts.a_demo_river, DEMO_DAY).state, bonusInfo(s.data.accounts.a_demo_chase_sav, DEMO_DAY).state], ['unknown', 'late']);
+  assert.deepEqual([bonusInfo(s.data.accounts.a_demo_river, DEMO_DAY).state, bonusInfo(s.data.accounts.a_demo_chase_sav, DEMO_DAY).state], ['unknown', 'pending']);
   assert.deepEqual(new Set(liveAccounts(s).map(a => a.kind)), new Set(['checking', 'savings', 'cd', 'mm', 'brokerage']));
   const safe = liveAccounts(s).map(a => [a.id, safeInfo(a, DEMO_DAY)]).filter(([, x]) => x.days != null && Math.abs(x.days) <= 30).map(([id, x]) => [id, x.days]);
   assert.deepEqual(safe.sort(), [['a_demo_bmo_mm', -10], ['a_demo_citi_chk', 4]]);

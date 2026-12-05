@@ -117,12 +117,11 @@ export function actionItems(state, day, lang = 'zh-Hans') {
     if (a.status !== 'closed') {
       const b = bonusInfo(a, day);
       const bv = { name, amount: usd(b.amount), req: b.req, payBy: b.payBy ? fmtDate(b.payBy, lang, { year: b.payBy.slice(0, 4) !== day.slice(0, 4) }) : '' };
-      if (b.state === 'late' && b.payLeft != null && b.payLeft >= -LATE_WITHIN) push('accLate', 'accounts', a, b.payBy, bv);
+      if (b.state === 'qualified') push('accBonus', 'accounts', a, '', { ...bv, payBy: '', stage: 'qualified' });
       else if (b.state === 'pending' && (a.status === 'pending' || (b.daysLeft != null && b.daysLeft >= -MISSED_WITHIN))) {
-        // stage：meet 还在达标期限里（日子是达标截止）；pay 过了达标截止、在等预计到账（日子是预计到账）；
-        // past 过了达标截止、不知道哪天到账（日子还是达标截止：过了多久照样看得到）；wait 没写截止（排在最后，「等入账」）
-        const stage = b.daysLeft == null ? 'wait' : b.daysLeft >= 0 ? 'meet' : b.payBy && b.payLeft != null && b.payLeft >= 0 ? 'pay' : 'past';
-        push('accBonus', 'accounts', a, stage === 'pay' ? b.payBy : stage === 'wait' ? '' : b.by, { ...bv, stage });
+        // 达标后只等实际到账，旧版的预计到账字段不再产生日期或催办。
+        const stage = b.daysLeft == null ? 'wait' : b.daysLeft >= 0 ? 'meet' : 'past';
+        push('accBonus', 'accounts', a, stage === 'wait' ? '' : b.by, { ...bv, payBy: '', stage });
       }
       perks(a, 'accounts', name, normalizeAccBonus(a.bonus));
       const s = safeInfo(a, day);

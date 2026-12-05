@@ -2,8 +2,8 @@
 // 资料（银行、尾号、类型、状态、开户日期和持有多久、关户日期、这个账户的利率（哪天确认的）和补充说明、官网公开利率（另写一行，不当成这个账户的）、
 // 达到自己设的持有期限没有——是自己设的，不是银行的保证，下面说一句以条款为准；不是默认的 180 天才另写一行；条款的持有要求另写一行，
 // 自己设的日子比它早时标出来）；
-// 开户奖励（写了金额或要求才有：金额大字、要求原样、达标期限（开户后几天 / 几个月，照条款的单位）和截止、预计到账（和达标截止分开）、
-// 依据、附带的权益（ui/offer.js）、到账没有：在等的「标记为已到账」，不知道到账没有的、旧版推断的、过了预计到账的给三种选择；
+// 开户奖励：金额、要求、Promo Code（能复制）、达标截止（已达标后不再催）、依据、附带的权益（ui/offer.js）；
+// 主按钮先达标再到账，状态下拉框能直接改回任一步，旧记录是否达标不知道的仍待确认；
 // 以前的条件原文里还有、「要求」里没有的；笔记里写着的建议）；
 // 月费和免月费的条件、策略与笔记（原样，保留换行）、提醒（日期 + 字，做完的划掉；改提醒在编辑页）。
 // 安全关户、开户奖励的状态都由 core/accounts.js 算（和 Notion 的公式一样），这里只管怎么画。
@@ -11,11 +11,11 @@
 // 账户不在了（地址错了、别的设备删掉了、同步来的删除）→ 回「银行账户」并提示。
 // 没有输入框：数据变了由 app 整页重画（按钮带 data-fid，重画后焦点放回去）。「标记为已到账」按完按钮就没了：用键盘、读屏按的，焦点先挪到
 // 状态那一句（也带 data-fid），重画后停在「12月3日到账」上，不掉回页首。开户奖励的样子和一张卡的开卡奖励一样（css/cards.css 的 .cd-bonus）。
-import { h, icon, backText } from '../ui/dom.js';
+import { h, icon, backText, copyText } from '../ui/dom.js';
 import { t } from '../i18n.js';
-import { liveAccount, accountName, safeInfo, bonusInfo, rateText, setBonusPaid, holdVsSafe } from '../core/accounts.js';
+import { liveAccount, accountName, safeInfo, bonusInfo, rateText, bonusStage, setBonusStage, BONUS_STAGES, holdVsSafe } from '../core/accounts.js';
 import { reviewFor } from '../core/review.js';
-import { hintRow, paidActs, legacyReqRow } from '../ui/review.js';
+import { hintRow, legacyReqRow } from '../ui/review.js';
 import { offerView, holdText } from '../ui/offer.js';
 import { SAFE_DAYS } from '../core/store.js';
 import { own, reqBody } from '../core/util.js';
@@ -121,46 +121,45 @@ export function render(main, params, ctx) {
     if (b.byKind === 'est') return b.days != null ? t('acct.byEstDays', { n: b.days }) : t('acct.byEstMonths', { n: b.months });
     return b.byKind === 'ask' ? t('acct.byAsk') : '';
   }
-  /** 预计到账：写明的「预计 3月18日前到账」；按达标截止 + 几天估的「约 4月5日前到账（达标后 60 天内）」 @param {ReturnType<typeof bonusInfo>} b */
-  function payText(b) {
-    if (b.payKind === 'set') return t('acct.paySet', { date: soon(b.payBy) });
-    if (b.payKind === 'est') return t('acct.payEst', { date: soon(b.payBy), n: b.payDays });
-    return b.payDays ? t('acct.payDays', { n: b.payDays }) : '';
-  }
   function bonusSec() {
     const b = bonusInfo(acc, today);
     const extra = offerView(acc.bonus, { openDate: str(acc.openDate), today, lang, hold: false });
-    if (b.amount == null && !b.req && !extra.length) return null;
-    const done = b.state === 'done';
-    // 过了达标截止（没写预计到账的）、过了预计到账：琥珀色。只写了要求、没写金额的奖励（state 是 none）也一样看截止
-    const late = !done && (b.state === 'late' || (b.daysLeft != null && b.daysLeft < 0 && !b.payBy));
-    // 到账了写哪天到的（不再数日子）；不知道到账没有的说「待确认」；在等：达标截止还有几天 / 今天 / 过了几天、或者过了预计到账的日子
+    if (b.amount == null && !b.req && !str(acc.bonus.promo) && !extra.length) return null;
+    const done = b.state === 'done', qualified = b.state === 'qualified';
+    const stage = bonusStage(acc);
+    // 没确认达标才看截止；确认以后只等实际到账，旧的预计到账日期不参与。
+    const late = !done && !qualified && b.daysLeft != null && b.daysLeft < 0;
+    // 到账了写日期；已达标写待到账；还没标达标时才数截止日。
     const text = done ? (b.check ? t('acct.bonus.doneGuess') : b.got ? t('acct.bonus.done', { date: fmtDate(b.got, lang) }) : t('acct.bonus.doneNoDate'))
-      : b.state === 'unknown' ? t('acct.bonus.unknown')
-      : b.state === 'late' ? t('acct.bonus.late', { date: soon(b.payBy), n: -(/** @type {number} */ (b.payLeft)) })
+      : qualified ? t('acct.stage.qualified')
+      : b.state === 'unknown' ? t('acct.stage.unknown')
       : !b.by ? t('acct.bonus.pending')
       : b.daysLeft === 0 ? t('acct.dueToday')
       : b.daysLeft != null && b.daysLeft < 0 ? t('acct.bonusLate', { date: soon(b.by), n: -b.daysLeft })
       : t('acct.bonus.by', { date: soon(b.by), n: b.daysLeft });
-    const win = winText(b), pay = payText(b);
+    const win = !done && !qualified ? winText(b) : '';
+    const progress = h('select.f-in.acct-progress-select', { 'aria-label': t('acct.changeProgress'), dataset: { fid: 'acct-bonus-progress' },
+      onchange: () => changeStage(progress.value) }, BONUS_STAGES.map(v => h('option', { value: v, selected: v === stage }, t('acct.stage.' + v))));
     const items = reviewFor(ctx.state, today, id);
     const hints = items.filter(r => r.kind === 'hint' && r.hint);
     const legacy = items.filter(r => r.kind === 'req');
-    // 不知道到账没有、旧版推断的：三种选择；在等的、过了预计到账的：「标记为已到账」
+    // 状态可以直接更正，不必为了改回上一步进入完整编辑页。
     const ask = b.state === 'unknown' || b.check;
     const cls = done && !b.check ? 'done' : late || ask ? 'late' : 'wait';
     return sec(t('acct.secBonus'), h('div.card.acct-bonus', null, ...[
       b.amount != null ? h('p.acct-bonus-amt.num', null, fmtUsd(b.amount)) : null,
       reqBody(b.req) ? h('p.acct-bonus-req', null, t('acct.bonus.reqLine', { req: reqBody(b.req) })) : null,
       win ? h('p.acct-bonus-req.acct-win' + (b.byKind === 'ask' ? '.warn' : ''), null, win) : null,
-      pay && !done ? h('p.acct-bonus-req.acct-pay', null, pay) : null,
+      str(acc.bonus.promo) ? h('div.acct-promo', null, h('span', null, t('acct.promo') + ': '), h('code', null, acc.bonus.promo),
+        h('button.btn.small', { type: 'button', dataset: { fid: 'acct-promo-copy' }, onclick: async () => ctx.toast(t(await copyText(acc.bonus.promo) ? 'acct.promoCopied' : 'sync.copyFail')) }, t('acct.copyPromo'))) : null,
       ...extra,
       // 状态那一句带 tabindex：标记到账以后按钮没了，焦点先挪到这里，重画后 app 按 data-fid 放回同一句，读屏接着念「哪天到账」
       h('p.acct-bonus-state.' + cls, { tabindex: -1, dataset: { fid: 'acct-bonus-state' } },
         icon(cls === 'done' ? 'check' : cls === 'late' ? 'alert' : 'clock'), h('span', null, text)),
-      ask ? paidActs(ctx, { col: 'accounts', id, current: b.paid, guess: b.check, today: ctx.today, onDone: focusState, prefix: 'acct-paid' })
-        : done ? null : h('div.acct-bonus-acts', null,
-          h('button.btn.small.primary', { type: 'button', dataset: { fid: 'acct-bonus-done' }, onclick: () => markGot() }, t('acct.markBonus'))),
+      h('div.acct-bonus-acts', null,
+        !done ? h('button.btn.small.primary', { type: 'button', dataset: { fid: 'acct-bonus-done' },
+          onclick: () => changeStage(qualified ? 'received' : 'qualified') }, t(qualified ? 'acct.markBonus' : 'acct.markQualified')) : null,
+        h('label.acct-progress-label', null, h('span', null, t('acct.changeProgress')), progress)),
       legacy.length ? h('ul.rv-hints', null, legacy.map(r => legacyReqRow(ctx, r, { current: b.req, onDone: focusState }))) : null,
       hints.length ? h('ul.rv-hints', { 'aria-label': t('rev.hintsH') }, hints.map(r => hintRow(ctx, r, { lang, today: ctx.today, onDone: focusState }))) : null,
     ].filter(Boolean)), { id: 'acct-bonus' });
@@ -170,9 +169,9 @@ export function render(main, params, ctx) {
     const st = main.querySelector('[data-fid="acct-bonus-state"]');
     if (st && main.contains(document.activeElement)) st.focus({ preventScroll: true });
   }
-  function markGot() {
+  function changeStage(stage) {
     focusState();
-    ctx.mutate(s2 => setBonusPaid(s2, id, 'yes', ctx.today(), Date.now()), { undoLabel: t('acct.bonusMarked', { name }) });
+    ctx.mutate(s2 => setBonusStage(s2, id, stage, ctx.today(), Date.now()), { undoLabel: t('acct.progressChanged', { name }) });
   }
 
   // ---------- 提醒：没做完的按日子在前，做完的划掉、排在后面 ----------

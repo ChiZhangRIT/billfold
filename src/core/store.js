@@ -74,10 +74,10 @@ import { toSimplified } from './hanzi.js';
  */
 /**
  * @typedef {{ amount: number | null, req: string, terms?: string, months: number | null, days: number | null, basis: '' | 'unclear', by: string,
- *   payBy: string, payDays: number | null, paid: Paid, got: string, ref: string, holdMonths: number | null, holdDays: number | null, holdNote: string, perks: OfferPerk[] }} AccBonus
+ *   payBy: string, payDays: number | null, paid: Paid, got: string, met?: Paid, promo?: string, ref: string, holdMonths: number | null, holdDays: number | null, holdNote: string, perks: OfferPerk[] }} AccBonus
  * 开户奖励（开户时那一份 offer，自己的记录，和开卡奖励一样不跟着新的 offer 改）：amount 多少钱；req 要求（不带「要求：」这几个字，显示时再加）；
  * terms 以前导入时存的条件原文（不再显示、不再写，读到了原样留着）；months / days 开户后几个月 / 几天以内达标（basis 同开卡奖励）；by 明确的达标截止；
- * payBy 预计哪天前到账、payDays 达标后几天内到账（和达标截止分开）；paid / got 到账没有、哪天到的；
+ * payBy / payDays 旧数据保留，不再编辑或用于提醒；paid / got 到账没有、哪天到的；met 达标没有（旧记录不推断）；promo 自己填的促销代码；
  * ref、holdMonths / holdDays / holdNote、perks 同开卡奖励（hold 是银行条款写的持有要求，和自己设的 safeDays 分开）
  */
 /**
@@ -271,6 +271,9 @@ export function normalizeAccBonus(v) {
   const paid = legacy ? (b.done === true ? 'yes' : amount != null || req.trim() ? 'no' : '') : paidOf(b.paid);
   const out = { ...b, amount, req, months, days, basis: b.basis === 'unclear' ? 'unclear' : '', by: str(b.by),
     payBy: str(b.payBy), payDays: posInt(b.payDays), paid, got: str(b.got), ...offerExtra(b) };
+  // 旧记录只知道到账没有，不能据此猜成「未达标」。新字段仍可由旧 v2 原样保留、同步。
+  if ('met' in b) out.met = paidOf(b.met);
+  if ('promo' in b) out.promo = str(b.promo);
   delete out.done;
   return /** @type {AccBonus} */ (out);
 }

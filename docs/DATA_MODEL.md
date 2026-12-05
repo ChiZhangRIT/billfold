@@ -145,7 +145,7 @@
 | `pubApy` / `pubApyAt` | number \| null / string | 银行网站上公开的利率、哪天看到的：可能是新开户、促销、某个余额档位的，**不一定是这个账户的**，只拿来对照，页面上另写一行，不会改 `apy` |
 | `rateNote` | string | 利率的补充，原样显示（「1.5% 借记卡返现（每月上限 $800）」） |
 | `safeDays` | number | 自己设的持有期限：开户满几天再关（默认 180，范围 1–3650）。这只是自己定的规矩，银行条款可能写别的天数，页面上说「达到设定的持有期限」，不说银行保证可以关；条款写的持有要求另记在 `bonus.holdMonths` / `holdDays`（`holdVsSafe` 比一下：自己设的早于条款的，账户页标出来、概览里说一句） |
-| `bonus` | AccBonus | 开户奖励（开户时那一份 offer 的个人记录，和开卡奖励一样不跟着新 offer、资料核对改） `{ amount, req, months, days, basis, by, payBy, payDays, paid, got, ref, holdMonths, holdDays, holdNote, perks }`：`ref`、`hold*`、`perks` 和开卡奖励一样（`hold*` 是条款写的持有要求，和自己设的 `safeDays` 分开）；`amount` 美元（`null` = 没有 / 没写），`req` 要求（自己写的，不带「要求：」这几个字；以前存的带着的显示时去掉），以前存的 `terms`（条件原文）不再显示、不再写；`months` / `days`、`basis`、`by` 和开卡奖励一样（达标期限从开户日期算）；`payBy` 预计哪天前到账、`payDays` 达标后几天内到账（**和达标截止分开**）；`paid` / `got` 和开卡奖励一样 |
+| `bonus` | AccBonus | 开户奖励（开户时那一份 offer 的个人记录，和开卡奖励一样不跟着新 offer、资料核对改） `{ amount, req, months, days, basis, by, payBy, payDays, paid, got, met?, promo?, ref, holdMonths, holdDays, holdNote, perks }`：`ref`、`hold*`、`perks` 和开卡奖励一样（`hold*` 是条款写的持有要求，和自己设的 `safeDays` 分开）；`amount` 美元（`null` = 没有 / 没写），`req` 要求（自己写的，不带「要求：」这几个字；以前存的带着的显示时去掉），以前存的 `terms`（条件原文）不再显示、不再写；`months` / `days`、`basis`、`by` 和开卡奖励一样（达标期限从开户日期算）；`payBy` / `payDays` 为旧版兼容保留，新界面不再编辑、显示，不用于状态和提醒；`paid` / `got` 和开卡奖励一样；可选的 `met` 是达标没有（`yes` / `no` / 空字符串，旧记录没这个字段不推断）；`promo` 是用户填的 Promo Code |
 | `fee` | string | 月费和免月费的条件，原样 |
 | `notes` | string | 策略与笔记，原样 |
 | `reminders` | Reminder[] | 提醒 |
@@ -287,8 +287,10 @@ APY、利率说明是自己记的：资料库（信用卡的资料）更新不�
 
 ### 开户奖励（`bonusInfo`）
 
-达标截止和开卡奖励一样算（`deadlineOf`，从开户日期）；预计到账：`payBy`（写明的）→ 达标截止 + `payDays` 天（估的）→ 没有。
-状态：`paid: 'yes'` → 已到账；没写金额、状态也不是「等待奖励入账」→ 没有；`paid: 'no'` 或者「等待奖励入账」→ 在等（过了预计到账的日子 → late）；别的（「正常持有」写了金额、没记到账没有）→ **待确认**（unknown）。
+达标截止和开卡奖励一样算（`deadlineOf`，从开户日期）。编辑时二选一：开户后几天 / 几个月（直接显示算出的截止日），或指定日期（保留银行给的明确截止日、不是从开户日算的情况）。`payBy` / `payDays` 旧值照存，`bonusInfo` 的 pay* 返回值只为兼容保留，界面、状态、提醒都不使用它们。
+状态：`paid: 'yes'` → 已到账（done）；`met: 'yes'` → 已达标待到账（qualified）；其余保留旧版的 pending / unknown / none 区分。旧记录只有「没到账」不能猜成未达标；`bonusStage` 返回 received / qualified / unmet / unknown，旧版推断的到账仍是 unknown。`setBonusStage` 一次写入 `met` / `paid` / `got`：未达标 = no/no/空，已达标 = yes/no/空，已到账 = yes/yes/原日期或今天，待确认 = 空/空/空。直接改回任一步时清掉后一步；关闭的账户保持关闭。新的 `met` / `promo` 不升级数据版本，旧 v2 原样保留并同步。
+
+编辑工作副本把阶段及其对应的达标、到账值放在一个对象里，和其他设备的更新按一个字段合并，避免拼成矛盾状态；旧草稿的到账选择和截止日期也会转换，未修改奖励进度时不改变原有记录。
 
 ### 概览的待办（`core/overview.js` 的 `actionItems`）
 
@@ -300,8 +302,8 @@ APY、利率说明是自己记的：资料库（信用卡的资料）更新不�
 | `subMissed` | 过了截止 30 天以内、明确记着还没到账（待确认的不在这里） |
 | `subAsk` | 开卡奖励在期限里、截止日要自己填（没有日子，排在后面） |
 | `fee` | 年费 45 天以内要扣 |
-| `accLate` | 开户奖励过了预计到账的日子 60 天以内还没到 |
-| `accBonus` | 开户奖励在等：「等待奖励入账」的一直列（`stage`：`meet` 在达标期限里、`pay` 过了达标截止在等预计到账、`past` 过了达标截止不知道哪天到、`wait` 没写截止排最后）；「正常持有」明确记着没到的，只在写了达标截止、过了不到 30 天时列 |
+| `accLate` | 旧名称保留兼容，不再生成此类提醒 |
+| `accBonus` | 开户奖励在等：「等待奖励入账」的一直列（`stage`：`meet` 在达标期限里、`past` 过了达标截止还没标达标、`wait` 没写截止排最后、`qualified` 已达标待到账（不再催截止）；已达标的奖励一直显示到到账）；「正常持有」明确记着没到的，只在写了达标截止、过了不到 30 天时列 |
 | `perk` | 在用的卡、没关的账户，offer 附带的权益 30 天以内结束（结束那天也算；`vars.perk` 是权益的名字） |
 | `safe` | 达到持有期限的日子 30 天以内要到，或者到了不到 30 天（−30 < 天数 ≤ 30；账户还开着、有开户奖励；`vars.paid` 说奖励到账没有；`vars.hold` 是条款要求的日子比自己设的晚时那一天，不然 `''`） |
 | `reminder` | 没做完的提醒（关掉的卡、账户上的也算），30 天以内要到或者已经过了 |

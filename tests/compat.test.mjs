@@ -12,6 +12,22 @@ import * as v2b2 from './fixtures/compat/store-v2-batch2.js';
 // 第二版第 2 批和第 3 批的 store.js 一字不差，所以早期 v2 只有两份
 const EARLY_V2 = [['第 1 批', v2b1], ['第 2、3 批', v2b2]];
 
+test('开户奖励达标状态和 Promo Code：旧 v2 读、改、同步以及新版再打开都保留；没有达标字段的旧记录不推断', () => {
+  const cur = normalizeState({ v: 2, data: { accounts: {
+    a_offer: { id: 'a_offer', updatedAt: 100, name: '编的 Harbor', bonus: { amount: 175, paid: 'no', met: 'yes', promo: 'DEMO-HARBOR-17' } },
+    a_old: { id: 'a_old', updatedAt: 100, bonus: { amount: 175, paid: 'no' } },
+  } } });
+  for (const [, old] of EARLY_V2) {
+    const read = old.normalizeState(JSON.parse(JSON.stringify(cur)));
+    old.writeRecord(read, 'accounts', { ...read.data.accounts.a_offer, notes: '旧设备写的笔记' }, 200);
+    const merged = normalizeState(old.mergeStates(read, cur));
+    const b = merged.data.accounts.a_offer.bonus;
+    assert.deepEqual([b.met, b.paid, b.promo], ['yes', 'no', 'DEMO-HARBOR-17']);
+    assert.equal('met' in merged.data.accounts.a_old.bonus, false);
+    assert.equal(canon(normalizeState(merged)), canon(merged), '重新打开不反复修改记录');
+  }
+});
+
 test('夹具确实是旧版：v1 的数据版本是 1，早期 v2 是 2；都还没有券（vouchers 是后来才有的集合），现在的版本有', () => {
   assert.equal(v1.blankState().v, 1);
   assert.ok(!('DATA_V' in v1), 'v1 还没有 DATA_V');

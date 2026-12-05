@@ -62,13 +62,13 @@ export function holdVsSafe(acc, day) {
 
 // ---------- 开户奖励 ----------
 /**
- * @typedef {{ state: 'none' | 'pending' | 'late' | 'done' | 'unknown', amount: number | null, req: string, months: number | null, days: number | null,
+ * @typedef {{ state: 'none' | 'pending' | 'qualified' | 'done' | 'unknown', amount: number | null, req: string, months: number | null, days: number | null,
  *   by: string, byKind: 'set' | 'est' | 'ask' | '', daysLeft: number | null, payBy: string, payKind: 'set' | 'est' | '', payDays: number | null, payLeft: number | null,
  *   paid: import('./store.js').Paid, got: string, check: boolean }} BonusInfo
- * state：done 已到账；pending 在等（状态是「等待奖励入账」，或者明确记了还没到）；late 过了预计到账的日子还没到；
+ * state：done 已到账；qualified 已达标待到账；pending 在等（尚未确认达标或明确未达标）；
  * unknown 写了奖励、到账没有不知道（「正常持有」不说明到账了：待确认，不当成到账，也不催）；none 没有。
  * by / byKind 达标截止（写明的 → 开户 + 几天 / 几个月，见 cards.js 的 deadlineOf）；daysLeft 今天到达标截止还有几天（过了是负数；没有 → null）；
- * payBy / payKind 预计哪天前到账（写明的 → 达标截止 + payDays 天）和达标截止分开；payLeft 今天到它还有几天；check 到账那一项是旧版推断的、要复核
+ * pay* 只为旧数据兼容保留，不再决定状态、显示或提醒；check 到账那一项是旧版推断的、要复核
  */
 /**
  * 开户奖励的样子。关掉的账户照规则算：概览只看还开着的
@@ -79,18 +79,45 @@ export function bonusInfo(acc, day) {
   const dl = deadlineOf(b, acc && acc.openDate);
   const payBy = isDay(b.payBy) ? b.payBy : dl.by && b.payDays != null ? addDays(dl.by, b.payDays) : '';
   const payKind = isDay(b.payBy) ? 'set' : payBy ? 'est' : '';
-  const has = b.amount != null || (acc && acc.status === 'pending');
+  const has = b.amount != null || b.met === 'no' || (acc && acc.status === 'pending');
   /** @type {BonusInfo['state']} */
   let state;
   if (b.paid === 'yes') state = 'done';
+  else if (b.met === 'yes') state = 'qualified';
   else if (!has) state = 'none';
-  else if (b.paid === 'no' || acc.status === 'pending') state = payBy && isDay(day) && dayNum(day) > dayNum(payBy) ? 'late' : 'pending';
+  else if (b.met === 'no' || b.paid === 'no' || acc.status === 'pending') state = 'pending';
   else state = 'unknown';
   return {
     state, amount: b.amount, req: b.req, months: b.months, days: b.days, by: dl.by, byKind: dl.kind,
     daysLeft: dl.by && isDay(day) ? diffDays(day, dl.by) : null, payBy, payKind: /** @type {BonusInfo['payKind']} */ (payKind), payDays: b.payDays,
     payLeft: payBy && isDay(day) ? diffDays(day, payBy) : null, paid: b.paid, got: b.got, check: Array.isArray(acc && acc.check) && acc.check.includes('paid'),
   };
+}
+
+export const BONUS_STAGES = /** @type {const} */ (['unknown', 'unmet', 'qualified', 'received']);
+/** 旧版只记了没到账，不等于没达标；旧版猜的到账也仍要确认。 @param {Account} acc */
+export function bonusStage(acc) {
+  const b = normalizeAccBonus(acc.bonus);
+  if ((acc.check || []).includes('paid')) return 'unknown';
+  return b.paid === 'yes' ? 'received' : b.met === 'yes' ? 'qualified' : b.met === 'no' ? 'unmet' : 'unknown';
+}
+/** 编辑页和详情页用同一套映射，改回上一步时清掉后一步。 @param {string} stage */
+export function bonusProgress(stage) {
+  return { met: /** @type {import('./store.js').Paid} */ (stage === 'received' || stage === 'qualified' ? 'yes' : stage === 'unmet' ? 'no' : ''),
+    paid: /** @type {import('./store.js').Paid} */ (stage === 'received' ? 'yes' : stage === 'qualified' || stage === 'unmet' ? 'no' : '') };
+}
+
+/** 一次保存达标、到账和日期，支持直接更正成任一步；不会更改已关户的账户状态。
+ * @param {State} state @param {string} id @param {typeof BONUS_STAGES[number]} stage @param {string} day @param {number} [now] */
+export function setBonusStage(state, id, stage, day, now = Date.now()) {
+  if (!BONUS_STAGES.includes(stage)) return null;
+  const a = liveAccount(state, id);
+  if (!a) return null;
+  const b = normalizeAccBonus(a.bonus), progress = bonusProgress(stage);
+  const got = progress.paid === 'yes' ? b.got || (isDay(day) ? day : '') : '';
+  const status = a.status === 'closed' ? 'closed' : stage === 'received' ? (a.status === 'pending' ? 'open' : a.status)
+    : stage === 'unmet' || stage === 'qualified' ? 'pending' : a.status;
+  return /** @type {Account} */ (writeRecord(state, 'accounts', { ...a, status, bonus: { ...b, ...progress, got }, check: (a.check || []).filter(k => k !== 'paid') }, now));
 }
 
 /** 利率：「3.50% APY」（写法照 Notion）；没有 APY 用补充说明原样（「1% Debit 返现……」）；都没有 → '' @param {Account} acc */
@@ -197,9 +224,7 @@ export function validateAccount(input) {
   if (Number.isNaN(moneyIn(b.amount))) err['bonus.amount'] = 'edit.err.money';
   if (Number.isNaN(numIn(b.months, { min: 1, max: 120, int: true }))) err['bonus.months'] = 'edit.err.months';
   if (Number.isNaN(numIn(b.days, { min: 1, max: 3650, int: true }))) err['bonus.days'] = 'edit.err.days';
-  if (Number.isNaN(numIn(b.payDays, { min: 1, max: 3650, int: true }))) err['bonus.payDays'] = 'edit.err.days';
   if (!dayOk(b.by)) err['bonus.by'] = 'edit.err.date';
-  if (!dayOk(b.payBy)) err['bonus.payBy'] = 'edit.err.date';
   if (!dayOk(b.got)) err['bonus.got'] = 'edit.err.date';
   checkOfferExtra(err, b, 'bonus.');
   const r = remindersError(f.reminders);
@@ -220,6 +245,8 @@ function cleanAccount(f, prev) {
       months: numIn(b.days, { min: 1, max: 3650, int: true }) != null ? null : numIn(b.months, { min: 1, max: 120, int: true }),
       days: numIn(b.days, { min: 1, max: 3650, int: true }), basis: b.basis === 'unclear' ? 'unclear' : '',
       by: str(b.by).trim(), payBy: str(b.payBy).trim(), payDays: numIn(b.payDays, { min: 1, max: 3650, int: true }), paid: paidIn(b), got: str(b.got).trim(),
+      ...('met' in b ? { met: b.met === 'yes' || b.met === 'no' ? b.met : '' } : {}),
+      ...('promo' in b ? { promo: str(b.promo).trim() } : {}),
       ...cleanOfferExtra(b, prev ? prev.bonus.perks : []) },
     fee: str(f.fee), notes: str(f.notes),
     reminders: cleanReminders(f.reminders, prev ? prev.reminders : []),
@@ -253,7 +280,7 @@ export function setBonusPaid(state, id, paid, day, now = Date.now()) {
   const b = normalizeAccBonus(a.bonus);
   const got = paid === 'yes' ? b.got || (isDay(day) ? day : '') : '';
   const status = paid === 'yes' && a.status === 'pending' ? 'open' : a.status;
-  return /** @type {Account} */ (writeRecord(state, 'accounts', { ...a, status, bonus: { ...b, paid, got }, check: (a.check || []).filter(k => k !== 'paid') }, now));
+  return /** @type {Account} */ (writeRecord(state, 'accounts', { ...a, status, bonus: { ...b, paid, got, ...(paid === 'yes' ? { met: 'yes' } : {}) }, check: (a.check || []).filter(k => k !== 'paid') }, now));
 }
 /** 「标记为已到账」（今天）：setBonusPaid 的 'yes' @param {State} state @param {string} id @param {string} day @param {number} [now] */
 export const markBonusDone = (state, id, day, now = Date.now()) => setBonusPaid(state, id, 'yes', day, now);

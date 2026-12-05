@@ -63,9 +63,9 @@ export function render(main, params, ctx) {
     if (kind === 'pending') {
       const b = bonusInfo(a, today);
       parts = [bank, ending];
-      const due = b.state === 'done' ? '' : !b.by ? t('acct.bonus.pending')
+      const due = b.state === 'done' ? '' : b.state === 'qualified' ? t('acct.stage.qualified') : !b.by ? t('acct.bonus.pending')
         : t(b.daysLeft != null && b.daysLeft < 0 ? 'acct.rowDuePast' : 'acct.rowDue', { date: shortDate(b.by, today, lang) });
-      extra = due ? h('span.acct-due' + (b.daysLeft != null && b.daysLeft < 0 ? '.past' : ''), null, due) : null;
+      extra = due ? h('span.acct-due' + (b.state !== 'qualified' && b.daysLeft != null && b.daysLeft < 0 ? '.past' : ''), null, due) : null;
       side.push(rateEl(a), b.state === 'done' ? pill(t('acct.bonus.doneNoDate'), 'ok')
         : pill(b.amount != null ? t('acct.rowBonus', { amount: fmtUsd(b.amount) }) : t('acct.rowBonusNoAmt'), 'warn'));
     } else if (kind === 'closed') {

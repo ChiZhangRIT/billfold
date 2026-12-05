@@ -108,10 +108,7 @@ export function noteHints(col, rec) {
       // 和按开卡日期估出来的一样就不提（「需在 2027-01-23 前」正是开卡 + 3 个月）
       if (isDay(d) && b.by !== d && deadlineOf(b, str(rec.openDate)).by !== d) push({ id: 'by:' + d, field: 'by', value: d, text });
     }
-    if (!card && has && (m = PAY_DAYS.exec(text))) {
-      const v = +(m[1] || m[2]);
-      if (v > 0 && /** @type {any} */ (b).payDays !== v) push({ id: 'payDays:' + v, field: 'payDays', value: v, text });
-    }
+    // 预计到账设置已从开户奖励中移除，不再从笔记生成填入它的建议。
     if (card && CHANGED.test(text) && !(/** @type {Card} */ (rec).changes || []).length) push({ id: 'change', field: 'change', value: null, text });
   }
   return out;
