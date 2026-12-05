@@ -1,0 +1,295 @@
+// 一个账户（views/account.js）在假 DOM 里：最上面（名字、银行 · 尾号、状态）、资料（开户日期和持有多久、利率和补充说明、安全关户的四种样子、
+// 天数不是 180 才写）、开户奖励（金额、要求、达标截止还有几天 / 过了几天、到没到账、「标记为已到账」）、月费、笔记、提醒（做完的划掉）、
+// 账户不在了回「银行账户」。数据是编的（tests/fixtures/demo.mjs 的 demoState，以 2026-12-03 为今天）；ctx 是假的
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as accountView from '../src/views/account.js';
+import { demoState, DEMO_DAY } from './fixtures/demo.mjs';
+import { deletedRecord } from '../src/core/store.js';
+import { setLang, t } from '../src/i18n.js';
+import { Element, all, find, installDom } from './helpers/dom.mjs';
+
+const cls = (el, c) => (el.className || el.attrs.class || '').split(' ').includes(c);
+const byCls = (root, c) => find(root, el => cls(el, c));
+const allCls = (root, c) => all(root, el => cls(el, c));
+const fid = (root, f) => root.querySelector(`[data-fid="${f}"]`);
+const settle = async () => { for (let i = 0; i < 3; i++) await new Promise(r => queueMicrotask(r)); };
+/** 资料：「标签 → 值」（值是整格的字：日期 + 下面的小字连在一起） */
+const factsOf = main => Object.fromEntries(all(secOf(main, 'acct-facts'), x => cls(x, 'fact')).map(f => [f.children[0].textContent, f.children[1].textContent]));
+const secOf = (main, id) => main.querySelector('#sec-' + id);
+/** 资料里某一格的小标签：[字, 颜色] */
+const pillIn = (main, label) => {
+  const f = all(secOf(main, 'acct-facts'), x => cls(x, 'fact')).find(x => x.children[0].textContent === label);
+  const p = f && byCls(f.children[1], 'pill');
+  return p ? [p.textContent, ['ok', 'warn', 'hot', 'done', 'muted'].find(tone => cls(p, 'pill-' + tone))] : null;
+};
+/** 开户奖励这一节：金额、要求、状态那一句（[字, 样子]）、按钮 */
+const bonusOf = main => {
+  const sec = secOf(main, 'acct-bonus');
+  if (!sec) return null;
+  const st = byCls(sec, 'acct-bonus-state');
+  const btn = fid(sec, 'acct-bonus-done');
+  return {
+    amount: byCls(sec, 'acct-bonus-amt') ? byCls(sec, 'acct-bonus-amt').textContent : null,
+    req: byCls(sec, 'acct-bonus-req') ? byCls(sec, 'acct-bonus-req').textContent : null,
+    state: [st.textContent, ['wait', 'late', 'done'].find(c => cls(st, c))],
+    button: btn ? btn.textContent : null,
+  };
+};
+
+/** 假 ctx：数据就是一个对象；mutate 直接调、记下撤销的说法；navigate、back、toast 记下来 */
+function setup({ id, state = demoState(), lang = 'zh-Hans' } = {}) {
+  const dom = installDom();
+  setLang(lang);
+  const env = { ...dom, state, navs: [], toasts: [], muts: [] };
+  const ctx = env.ctx = {
+    t, lang: () => lang, today: () => DEMO_DAY, layout: () => 'phone',
+    route: { name: 'account', id },
+    get state() { return env.state; }, get local() { return {}; },
+    mutate: (fn, o) => { env.muts.push(o || {}); return fn(env.state); },
+    navigate: (p, o) => { env.navs.push(o && o.replace ? 'replace:' + p : p); return true; },
+    back: (p) => env.navs.push('back:' + p), backLabel: (f) => f,
+    toast: (msg, o = {}) => env.toasts.push({ msg, ...o }),
+  };
+  // 数据变了 app 整页重画（这一页不返回 onChange）：测试里重新挂一遍
+  env.mount = () => {
+    env.main = new Element('section');
+    env.ret = accountView.render(env.main, { name: 'account', id, pane: 'main', selected: id }, ctx);
+    return env.main;
+  };
+  env.done = () => { dom.restore(); setLang('zh-Hans'); };
+  return env;
+}
+
+test('等待奖励的账户：最上面名字、银行 · 尾号、琥珀色状态；资料、安全关户还要等；奖励金额、要求、截止还有几天、「标记为已到账」；月费、笔记', () => {
+  const env = setup({ id: 'a_demo_chase_chk' });
+  try {
+    const main = env.mount();
+    assert.equal(env.ret, undefined, '不返回 onChange：数据变了由 app 整页重画');
+    assert.ok(cls(main.children[0], 'lp-nav') && main.children[0].tag === 'header', '第一行是吸顶的顶栏');
+    const h1 = main.querySelector('h1');
+    assert.deepEqual([h1.textContent, h1.attrs.tabindex, h1.dataset.fid], ['Total Checking', '-1', 'lp-title']);
+    assert.equal(byCls(main, 'acct-hero-sub').textContent, 'Chase · …7731');
+    const status = byCls(byCls(main, 'acct-hero'), 'pill');
+    assert.deepEqual([status.textContent, cls(status, 'pill-warn')], ['等待奖励入账', true]);
+    assert.equal(byCls(main, 'btile').attrs['aria-hidden'], 'true', '银行的方块是装饰');
+    assert.deepEqual(factsOf(main), {
+      银行: 'Chase', 尾号: '…7731', 类型: '支票账户', 状态: '等待奖励入账', 开户日期: '2026年10月2日持有 2 个月',
+      持有期限: '2027年3月31日达到设定的持有期限（还有 118 天）持有期限是你自己设的（默认 180 天），不代表银行保证可以关；以条款为准。',
+    }, '没有关户日期、利率的不画；天数是默认的 180 不写');
+    assert.deepEqual(pillIn(main, '状态'), ['等待奖励入账', 'warn'], '资料里的状态也是小标签（和一张卡一样）');
+    assert.deepEqual(pillIn(main, '持有期限'), ['2027年3月31日达到设定的持有期限（还有 118 天）', 'warn']);
+    assert.equal(byCls(secOf(main, 'acct-bonus'), 'group-h').textContent, '开户奖励');
+    assert.deepEqual(bonusOf(main), { amount: '$300', req: '开户 90 天内有一笔 $500 以上的直存', state: ['12月31日前达标（还有 28 天）', 'wait'], button: '标记为已到账' },
+      '今年的截止不写年份');
+    assert.ok(cls(byCls(secOf(main, 'acct-bonus'), 'acct-bonus-amt'), 'num'), '数字等宽');
+    assert.ok(cls(fid(main, 'acct-bonus-done'), 'primary'));
+    assert.equal(byCls(secOf(main, 'acct-fee'), 'acct-prose').textContent, '每月 $15；有 $500 直存或者日均余额 $1,500 免');
+    assert.equal(byCls(secOf(main, 'acct-notes'), 'acct-prose').textContent, '直存设好了，等奖励。');
+    assert.equal(secOf(main, 'acct-reminders'), null, '没有提醒：这一节不画');
+    assert.ok(!main.textContent.includes('null'), '空的几节没有写成字「null」');
+  } finally { env.done(); }
+});
+
+test('标记为已到账：今天到账、等待奖励入账改成正常持有，能撤销；按钮马上就没了，焦点先给状态那一句，重画后同一句接着念「哪天到账」', () => {
+  const env = setup({ id: 'a_demo_chase_chk' });
+  try {
+    let main = env.mount();
+    const btn = fid(main, 'acct-bonus-done');
+    btn.focus();
+    btn.click();
+    assert.deepEqual(env.muts, [{ undoLabel: '已标记到账：Total Checking' }]);
+    assert.equal(env.doc.activeElement.dataset.fid, 'acct-bonus-state', '焦点在状态那一句（app 重画后按 data-fid 放回去）');
+    const a = env.state.data.accounts.a_demo_chase_chk;
+    assert.deepEqual([a.status, a.bonus.paid, a.bonus.got], ['open', 'yes', DEMO_DAY]);
+    main = env.mount();
+    assert.deepEqual(bonusOf(main), { amount: '$300', req: '开户 90 天内有一笔 $500 以上的直存', state: ['2026年12月3日到账', 'done'], button: null },
+      '到账了：没有按钮，不再数日子');
+    assert.equal(fid(main, 'acct-bonus-state').attrs.tabindex, '-1');
+    assert.deepEqual([byCls(byCls(main, 'acct-hero'), 'pill').textContent, factsOf(main).状态], ['正常持有', '正常持有']);
+  } finally { env.done(); }
+  // 鼠标点的（Safari 点按钮不给焦点）：焦点不在这一页里，不去动它
+  const env2 = setup({ id: 'a_demo_sofi' });
+  try {
+    const main = env2.mount();
+    fid(main, 'acct-bonus-done').click();
+    assert.equal(env2.doc.activeElement, undefined);
+    assert.equal(env2.state.data.accounts.a_demo_sofi.bonus.paid, 'yes');
+  } finally { env2.done(); }
+});
+
+test('已经达到设定的持有期限：绿色「已达到设定的持有期限（180 天）」；利率写 APY；奖励到账了写哪天，没有按钮', () => {
+  const env = setup({ id: 'a_demo_bmo_mm' });
+  try {
+    const main = env.mount();
+    assert.equal(byCls(byCls(main, 'acct-hero'), 'pill').textContent, '正常持有');
+    assert.ok(cls(byCls(byCls(main, 'acct-hero'), 'pill'), 'pill-ok'));
+    const f = factsOf(main);
+    assert.equal(f.利率, '4.15% APY');
+    assert.equal(f.类型, '货币市场账户');
+    assert.equal(f.开户日期, '2026年5月27日持有 6 个月');
+    assert.deepEqual(pillIn(main, '持有期限'), ['已达到设定的持有期限（180 天）', 'ok']);
+    assert.deepEqual(bonusOf(main), { amount: '$400', req: '存入 $25,000 保持 90 天', state: ['2026年7月30日到账', 'done'], button: null });
+    assert.equal(secOf(main, 'acct-fee'), null);
+    assert.equal(secOf(main, 'acct-notes'), null);
+  } finally { env.done(); }
+});
+
+test('还要等几天才达到持有期限：琥珀色「2026年12月7日达到设定的持有期限（还有 4 天）」；天数改过的写「开户满 N 天」', () => {
+  const state = demoState();
+  let env = setup({ id: 'a_demo_citi_chk', state });
+  try {
+    const main = env.mount();
+    assert.deepEqual(pillIn(main, '持有期限'), ['2026年12月7日达到设定的持有期限（还有 4 天）', 'warn']);
+    assert.equal(factsOf(main).设定的持有期限, undefined);
+    assert.equal(byCls(secOf(main, 'acct-fee'), 'acct-prose').textContent, '每月 $15；日均余额 $1,500 免');
+  } finally { env.done(); }
+  state.data.accounts.a_demo_citi_chk.safeDays = 90;
+  env = setup({ id: 'a_demo_citi_chk', state });
+  try {
+    const main = env.mount();
+    assert.deepEqual(pillIn(main, '持有期限'), ['已达到设定的持有期限（90 天）', 'ok']);
+    assert.equal(factsOf(main).设定的持有期限, '开户满 90 天');
+  } finally { env.done(); }
+});
+
+test('已关户：紫色状态，写关户日期，持有多久算到关户那天，安全关户写「已关户」；奖励到账、笔记照样看得到', () => {
+  const env = setup({ id: 'a_demo_wf_chk' });
+  try {
+    const main = env.mount();
+    const st = byCls(byCls(main, 'acct-hero'), 'pill');
+    assert.deepEqual([st.textContent, cls(st, 'pill-done')], ['已关户', true]);
+    const f = factsOf(main);
+    assert.equal(f.开户日期, '2024年1月8日持有 7 个月');
+    assert.equal(f.关户日期, '2024年8月15日');
+    assert.deepEqual(pillIn(main, '持有期限'), ['已关户', 'done']);
+    assert.deepEqual(bonusOf(main).state, ['2024年3月22日到账', 'done']);
+    assert.equal(byCls(secOf(main, 'acct-notes'), 'acct-prose').textContent, '奖励到了以后又放了几个月才关。');
+  } finally { env.done(); }
+});
+
+test('没写开户日期、名字：「未命名账户」，不写开户日期，安全关户灰色「不知道开户日期」；有 APY 时补充说明另起一行；只写了要求、过了截止的奖励', () => {
+  const state = demoState();
+  state.data.accounts.a_t_nodate = { ...state.data.accounts.a_demo_chase_sav, id: 'a_t_nodate', name: '', bank: 'Maple Credit Union', ending: 'xx-12', openDate: '',
+    apy: 1.25, rateNote: '前 6 个月是促销利率', safeDays: 365, bonus: { amount: null, req: '用借记卡刷满 10 笔', by: '2026-11-30', done: false, got: '' } };
+  const env = setup({ id: 'a_t_nodate', state });
+  try {
+    const main = env.mount();
+    assert.equal(main.querySelector('h1').textContent, '未命名账户');
+    assert.equal(byCls(main, 'acct-hero-sub').textContent, 'Maple Credit Union · xx-12', '不是数字开头的尾号原样');
+    const f = factsOf(main);
+    assert.equal(f.开户日期, undefined);
+    assert.equal(f.利率, '1.25% APY前 6 个月是促销利率');
+    assert.equal(f.设定的持有期限, '开户满 365 天');
+    assert.deepEqual(pillIn(main, '持有期限'), ['不知道开户日期', 'muted']);
+    assert.deepEqual(bonusOf(main), { amount: null, req: '用借记卡刷满 10 笔', state: ['11月30日截止，已经过了 3 天', 'late'], button: '标记为已到账' },
+      '没写金额：没有大字；还没到账照样能标');
+  } finally { env.done(); }
+});
+
+test('开户奖励：截止就是今天写「今天截止」，没写截止写「等待入账」，明年的写年份；没写金额也没写要求的不画这一节', () => {
+  const state = demoState();
+  state.data.accounts.a_demo_sofi.bonus.by = DEMO_DAY;
+  let env = setup({ id: 'a_demo_sofi', state });
+  try {
+    assert.deepEqual(bonusOf(env.mount()).state, ['今天截止', 'wait']);
+    state.data.accounts.a_demo_sofi.bonus.by = '';
+    assert.deepEqual(bonusOf(env.mount()).state, ['等待入账', 'wait']);
+    state.data.accounts.a_demo_sofi.bonus.by = '2027-01-19';
+    assert.deepEqual(bonusOf(env.mount()).state, ['2027年1月19日前达标（还有 47 天）', 'wait']);
+  } finally { env.done(); }
+  env = setup({ id: 'a_demo_ally_sav' });
+  try {
+    assert.equal(secOf(env.mount(), 'acct-bonus'), null);
+  } finally { env.done(); }
+});
+
+test('提醒：日期 + 字，没做完的在前（过了的写过了几天、琥珀色），做完的划掉、读屏念「已完成」；字是空的用日期当标题', () => {
+  const state = demoState();
+  state.data.accounts.a_demo_ally_sav.reminders.push({ key: 'r_t_soon', date: '2026-12-20', text: '', done: false }, { key: 'r_t_today', date: DEMO_DAY, text: '转一笔钱进去', done: false });
+  const env = setup({ id: 'a_demo_ally_sav', state });
+  try {
+    const main = env.mount();
+    const rems = allCls(secOf(main, 'acct-reminders'), 'acct-rem');
+    const look = r => [byCls(r, 'acct-rem-text').textContent, byCls(r, 'acct-rem-when') ? byCls(r, 'acct-rem-when').textContent : null,
+      cls(r, 'done') ? 'done' : cls(r, 'due') ? 'due' : ''];
+    assert.deepEqual(rems.map(look), [
+      ['看一下利率有没有降', '2026年11月27日 · 过了 6 天', 'due'],
+      ['转一笔钱进去', '2026年12月3日 · 今天', 'due'],
+      ['2026年12月20日', '还有 17 天', ''],
+      ['改自动转账的日子（已完成）', '2026年6月1日', 'done'],
+    ]);
+    assert.ok(cls(find(rems[3], el => el.textContent === '（已完成）' && el.tag === 'span'), 'sr-only'), '「已完成」只给读屏');
+    assert.equal(byCls(secOf(main, 'acct-reminders'), 'group-h').textContent, '提醒');
+  } finally { env.done(); }
+});
+
+test('顶栏：返回「银行账户」（没有上一页时去 #/accounts）、「编辑」去编辑页', () => {
+  const env = setup({ id: 'a_demo_bmo_mm' });
+  try {
+    const main = env.mount();
+    const back = byCls(main, 'back');
+    assert.equal(back.textContent, '银行账户');
+    back.click();
+    const edit = fid(main, 'acct-edit');
+    assert.equal(edit.textContent, '编辑');
+    edit.click();
+    assert.deepEqual(env.navs, ['back:/accounts', '/a/a_demo_bmo_mm/edit']);
+  } finally { env.done(); }
+});
+
+test('账户不在了（地址错了、删掉了）：回「银行账户」并提示一次；已经离开了就不再走；刚删掉的悄悄回去', async () => {
+  const state = demoState();
+  // 一分钟以前删的（别的设备上删的、同步过来的）
+  state.data.accounts.a_demo_bmo_mm = deletedRecord(state.data.accounts.a_demo_bmo_mm, Date.now() - 60_000);
+  for (const id of ['a_nope', 'a_demo_bmo_mm']) {
+    const env = setup({ id, state });
+    try {
+      const main = env.mount();
+      assert.equal(main.querySelector('h1'), null);
+      assert.ok(cls(main.children[0], 'lp-nav'), '顶栏照样有（返回）');
+      assert.equal(fid(main, 'acct-edit'), null, '没有「编辑」');
+      await settle();
+      assert.deepEqual(env.navs, ['replace:/accounts']);
+      assert.deepEqual(env.toasts.map(x => x.msg), ['这个账户不在了']);
+      // 连着两次重画都看到不在了：第二次时地址已经换了，不再走、不再提示
+      env.ctx.route = { name: 'accounts' };
+      env.mount();
+      await settle();
+      assert.equal(env.navs.length, 1);
+      assert.equal(env.toasts.length, 1);
+    } finally { env.done(); }
+  }
+  // 刚在编辑页删掉、退回到这一页（还在 10 秒的撤销时间里）：悄悄回去，不提示（不然把带「撤销」的提示条顶掉）
+  const fresh = demoState();
+  fresh.data.accounts.a_demo_sofi = deletedRecord(fresh.data.accounts.a_demo_sofi, Date.now() - 2000);
+  const env = setup({ id: 'a_demo_sofi', state: fresh });
+  try {
+    env.mount();
+    await settle();
+    assert.deepEqual(env.navs, ['replace:/accounts']);
+    assert.deepEqual(env.toasts, []);
+  } finally { env.done(); }
+});
+
+test('English / 繁體：标签、持有期限、奖励的说法跟着界面语言（账户名、要求、笔记原样）', () => {
+  let env = setup({ id: 'a_demo_chase_chk', lang: 'en' });
+  try {
+    const main = env.mount();
+    assert.deepEqual(factsOf(main), {
+      Bank: 'Chase', 'Ending in': '…7731', Type: 'Checking', Status: 'Bonus pending', Opened: 'Oct 2, 2026Held 2 months',
+      'Holding period': "Reaches your holding period Mar 31, 2027 (118 days left)A holding period you set (180 days by default), not a promise from the bank; the account's terms are what count.",
+    });
+    assert.deepEqual(bonusOf(main), { amount: '$300', req: '开户 90 天内有一笔 $500 以上的直存', state: ['Meet by Dec 31 (28 days left)', 'wait'], button: 'Mark as received' });
+    assert.equal(byCls(main, 'back').textContent, 'Bank accounts');
+  } finally { env.done(); }
+  env = setup({ id: 'a_demo_ally_sav', lang: 'zh-Hant-TW' });
+  try {
+    const main = env.mount();
+    const f = factsOf(main);
+    assert.equal(f.帳號末碼, '…2290');
+    assert.equal(f.開戶日期, '2023年4月12日持有 3 年 7 個月');
+    assert.deepEqual(pillIn(main, '持有期限'), ['已達到設定的持有期限（180 天）', 'ok']);
+    assert.equal(byCls(main, 'acct-rem-when').textContent, '2026年11月27日 · 過了 6 天');
+  } finally { env.done(); }
+});

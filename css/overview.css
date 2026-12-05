@@ -1,0 +1,87 @@
+/* 概览（#/，views/overview.js）：三个数、需要处理、快到期的福利、用哪张卡的常用类别、Chase 5/24、今年回报、第一次打开的欢迎卡片。
+   一行一行的照 styles.css 的 .group / .group-row / .rec-row（一行记录）；这里只管概览自己的：三个数的小卡片、待办左边的圆底图标、右边的天数、分隔线。
+   只用 styles.css 的变量（深色模式自动对）。 */
+
+.ov { padding-top: 4px; }
+/* 点「5/24」那一块滚到那一节：让开上面吸顶的栏 */
+.ov .sec { scroll-margin-top: calc(52px + var(--top-inset)); }
+
+/* ---------- 三个数：并排的三张小卡片（窄屏也并排，字小一点），整块是链接 ---------- */
+.ov-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ov-stat { display: flex; flex-direction: column; gap: 3px; min-width: 0; min-height: 100px; padding: 12px 12px 11px; border-radius: var(--radius);
+  background: var(--card); box-shadow: var(--shadow-card); color: var(--ink); }
+.ov-stat:hover { background: var(--fill); }
+.ov-stat:focus-visible { border-radius: var(--radius); }
+.ov-stat-label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-stat-num { margin-bottom: 1px; font-size: 26px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 「5/24」的「/24」：小一点、淡一点，一眼看到的是前面的数 */
+.ov-stat-of { font-size: .62em; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.ov-stat-sub { font-size: 12px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 379px) {
+  .ov-stats { gap: 6px; }
+  .ov-stat { padding: 10px 9px; }
+  .ov-stat-num { font-size: 22px; }
+  .ov-stat-sub { font-size: 11.5px; }
+}
+@media (min-width: 720px) {
+  .ov-stats { gap: 12px; }
+  .ov-stat { min-height: 112px; padding: 14px 16px 13px; }
+  .ov-stat-label { font-size: 13px; }
+  .ov-stat-num { font-size: 30px; }
+  .ov-stat-sub { font-size: 12.5px; }
+}
+
+/* ---------- 一组一组的行：li 里放链接 / 按钮（整行能点），分隔线从字开始（左边的图标、卡面下面不画，和 iOS 一样） ---------- */
+.ov-list > li + li > .group-row::before, .ov-list > li + li.group-row::before { content: ""; position: absolute; top: 0; left: 58px; right: 0; height: .5px; background: var(--line); }
+.ov-faces > li + li > .group-row::before, .ov-faces > li + li.group-row::before { left: 72px; }
+/* 5/24 那一句总的下面：分隔线和组一样宽（这一行左边没有卡面） */
+.ov-524 > .ov-524-now + li > .group-row::before { left: 16px; }
+.ov-list .rec-row { padding-right: 12px; }
+/* 键盘的焦点框画在行里面：画在外面会被圆角分组（overflow: hidden）裁掉 */
+.ov-list .group-row:focus-visible { outline-offset: -3px; }
+.ov-none { color: var(--muted); font-size: 15px; line-height: 1.55; }
+
+/* 待办：左边按种类一个圆底小图标（颜色只是辅助，下面那行字说清楚是什么事） */
+.ov-ic { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); }
+.ov-ic .ic { width: 18px; height: 18px; stroke-width: 2; }
+.ov-ic-subMissed { background: var(--hot-soft); color: var(--hot); }
+.ov-ic-fee { background: var(--warn-soft); color: var(--warn); }
+.ov-ic-accBonus, .ov-ic-safe { background: var(--ok-soft); color: var(--ok); }
+.ov-ic-reminder { background: var(--fill); color: var(--ink-2); }
+/* 那一行字（奖励、要求、提醒是用户写的，可能很长）：最多两行，不在半个字上截断 */
+.ov-item-text { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+/* 右边：还有几天 / 今天 / 过了几天；5/24 还剩几个月 */
+.ov-days { flex: none; max-width: 34%; font-size: 13.5px; font-weight: 600; line-height: 1.3; color: var(--muted); text-align: right; }
+.ov-days.warn { color: var(--warn); }
+.ov-days.hot { color: var(--hot); }
+
+/* 快到期的福利：右边还剩多少 */
+.ov-left { color: var(--accent-text); }
+/* 组名右边「全部福利 ›」：字小，点按区域放大到 44px */
+.ov .sec-head { align-items: center; }
+.ov .sec-head .ov-more { position: relative; display: inline-flex; align-items: center; gap: 1px; }
+.ov .sec-head .ov-more::after { content: ""; position: absolute; inset: -6px -8px; }
+.ov-more .ic { width: 15px; height: 15px; stroke-width: 2.2; }
+
+/* 用哪张卡的常用类别：链接做成小标签的样子 */
+.ov-cats .chip { display: inline-flex; align-items: center; color: var(--ink); }
+.ov-cats .chip:hover { border-color: var(--accent-line); }
+
+/* Chase 5/24：第一行是一句总的，下面计入的卡按出坑日排 */
+.ov-524-now { min-height: 48px; font-size: 15.5px; font-weight: 600; line-height: 1.45; }
+.ov-524-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ov-524-name .rec-title { min-width: 0; }
+.ov-524-name .pill { flex: none; }
+
+/* 今年回报：进度条在那行字下面，右边「已回本」 */
+.ov-ret .rec-sub { white-space: normal; }      /* 年费和用了多少都要看得到：长了折行，不截断 */
+.ov-ret .meter { margin-top: 7px; }
+.ov-ret .pill { flex: none; }
+
+/* ---------- 第一次打开：欢迎卡片 ---------- */
+.ov-welcome { display: grid; justify-items: center; gap: 12px; margin-top: 8px; padding: 28px 20px 22px; text-align: center; }
+.ov-welcome img { width: 64px; height: 64px; border-radius: 22.37%; box-shadow: var(--shadow-card); }
+.ov-welcome h2 { font-size: 21px; font-weight: 700; line-height: 1.3; }
+.ov-welcome p { max-width: 26em; color: var(--ink-2); font-size: 15px; line-height: 1.6; }
+.ov-welcome-btns { display: grid; gap: 10px; width: 100%; max-width: 320px; margin-top: 8px; }
+.ov-welcome-btns .ic { width: 20px; height: 20px; }

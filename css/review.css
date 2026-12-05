@@ -1,0 +1,57 @@
+/* 需要复核（views/review.js）、卡片页 / 账户页里要确认的几行和笔记里的建议（ui/review.js）、Notion 原文、Notion 导入的预览（views/data.js）、
+   编辑页的「换了资料库的卡」面板。只用 styles.css 的变量（深色模式自动对）；一行的底子照 .group / .group-row / .rec-row。 */
+
+/* ---------- 要确认的一行：一句话（或者头：卡面 + 名字）、下面一排小按钮 ---------- */
+.rv-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.rv-item { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow-card); padding: 12px 14px; list-style: none; }
+.rv-item > p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.rv-head { display: flex; align-items: center; gap: 12px; }
+.rv-head-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.rv-name { color: var(--ink); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.rv-name:hover { text-decoration: underline; }
+.rv-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+/* 选中的那个（现在记的就是它）：描边用强调色，读屏念 aria-pressed */
+.rv-acts .btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.rv-guess { margin: 8px 0 0; color: var(--warn); line-height: 1.5; }
+.rv-paid { margin-top: 4px; }
+
+/* 笔记里的建议：引出笔记里那一句（用户写的字，原样、保留换行） */
+.rv-hints { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rv-hints .rv-item { box-shadow: none; background: var(--fill); }
+.rv-label { margin: 0; font-size: 13.5px; color: var(--muted); }
+.rv-name + .rv-label, .rv-item > .rv-name { margin-top: 0; }
+.rv-quote { margin: 4px 0 0; padding: 6px 10px; border-left: 3px solid var(--line); color: var(--ink); font-size: 14.5px; line-height: 1.55;
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+.rv-lead { margin: 4px 4px 14px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.rv-sec + .rv-sec { margin-top: 22px; }
+.rv-closed { margin-top: 10px; }
+.rv-closed > .sec-toggle { margin-left: 2px; }
+.rv-closed .rv-list { margin-top: 8px; }
+
+/* ---------- Notion 原文：列名在上、原来写的字在下（左对齐、保留换行：原文常常很长） ---------- */
+.src-sec { margin-top: 18px; }
+.src-sec > .sec-toggle { margin-left: 2px; }
+.src-card { margin-top: 8px; }
+.src-facts .fact { display: block; }
+.src-facts .fact dt { max-width: none; color: var(--muted); font-size: 13px; }
+.src-facts .src-v { margin-top: 2px; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+.src-foot { margin: 8px 4px 0; }
+
+/* ---------- 奖励的条件原文（卡片页、账户页） ---------- */
+.cd-terms { margin: 8px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+.cd-terms-v { white-space: pre-wrap; }
+.cd-by.warn, .acct-win.warn { color: var(--warn); }
+.cd-fill-by { color: var(--accent-text); font-weight: 600; }
+
+/* ---------- 导入的预览 ---------- */
+.imp-row { align-items: flex-start; }
+.imp-row .rec-main { gap: 2px; }
+.imp-lines { list-style: disc; margin: 4px 0 0; padding-left: 18px; color: var(--ink-2); }
+.imp-lines li { margin: 2px 0; line-height: 1.45; overflow-wrap: anywhere; }
+.imp-ctrls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.imp-ctrls select { width: auto; max-width: 100%; min-width: 0; flex: 1 1 160px; font-size: 15px; }
+
+/* ---------- 换了资料库的卡：改正还是产品变更 ---------- */
+.chg-form { display: flex; flex-direction: column; gap: 10px; }
+.chg-more { display: flex; flex-direction: column; gap: 6px; }
+.chg-more[hidden] { display: none; }

@@ -1,0 +1,199 @@
+// 执行器整个跑一遍（tools/benefits-run.mjs 的 main()，不只是里面的小函数）：把这个仓库现在的文件复制到一个临时的 git 仓库，
+// 用假的 Claude（一个 node 小脚本：探测时说网页都读到了，核对时按 FAKE_MODE 写结果）跑真的执行器，看输出、退出码、最近一次的记录、提交：
+// dry-run 不打开网页时不说能打开几个；允许列表里一个都没有也照样实际探测；漏卡记成不完整、提交信息写明；运行标识不对不写进去；
+// 核对时有人提交了就不算；对着改过以后的资料库查结果；同一天什么都没变不当成提交失败；提示词有没替换的占位符就不开始；
+// 试跑（不跑整套测试）的那一次不能拿来装定时任务。不联网、不开真的 Claude、不碰 launchd、不动这个仓库。取不到 git 就跳过
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { lockPath } from '../tools/benefits-run.mjs';
+import { CARDS } from '../src/data/catalog.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const T = fs.mkdtempSync(path.join(os.tmpdir(), 'billfold-e2e-'));
+const REPO = path.join(T, 'repo'), LOGS = path.join(T, 'logs'), FAKE = path.join(T, 'fake-claude.mjs');
+const GIT_ENV = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' };
+let ready = false;
+// 资料库有几张卡、几个出处网址（不写死：以后加了卡测试照样对）
+const N_CARDS = CARDS.length, N_URLS = CARDS.filter(c => (c.sources || []).length).length;
+
+// 假的 Claude：命令行和真的一样（-p 提示词 …），探测、核对各按提示词里的格式回答；FAKE_MODE 决定这一轮怎么「核对」
+const FAKE_SRC = `#!/usr/bin/env node
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+const i = process.argv.indexOf('-p');
+const prompt = i >= 0 ? process.argv[i + 1] : '';
+if (prompt.includes('BILLFOLD_PROBE')) {
+  const run = /"run":"([^"]+)"/.exec(prompt)[1];
+  const urls = prompt.split('\\n').filter(l => l.startsWith('- https')).map(l => l.slice(2));
+  console.log('BILLFOLD_PROBE ' + JSON.stringify({ run, results: urls.map(url => ({ url, ok: true, note: 'fake' })) }));
+  process.exit(0);
+}
+const results = /写进 \`([^\`]+)\`/.exec(prompt)[1];
+const run = /运行标识是 ([^）]+)）/.exec(prompt)[1];
+const today = /今天是 (\\d{4}-\\d{2}-\\d{2})/.exec(prompt)[1];
+const ids = /一张不多、一张不少）：([^\\n]+)。/.exec(prompt)[1].split('、');
+const mode = process.env.FAKE_MODE || 'complete';
+let cards = ids.map((id, n) => (n % 2 ? { id, result: 'failed', open: [{ what: 'page', why: 'blocked' }] } : { id, result: 'ok', open: [] }));
+if (mode === 'missing') cards = cards.slice(1);
+if (mode === 'newbenefit') {
+  const f = 'src/data/cards-amex.js';
+  const s = fs.readFileSync(f, 'utf8');
+  const at = s.indexOf('benefits: [', s.indexOf("id: 'amex-green'"));
+  fs.writeFileSync(f, s.slice(0, at + 11) + "\\n      { key: 'zzfake', name: 'Fake credit', value: 1, period: 'year' }," + s.slice(at + 11));
+  cards = cards.map(c => (c.id === 'amex-green' ? { id: c.id, result: 'partial', open: [{ what: 'benefit:zzfake', why: 'unclear' }] } : c));
+}
+fs.writeFileSync(results, JSON.stringify({ date: today, run: mode === 'wrongrun' ? 'stale-run' : run, summary: '假的核对', cards }));
+if (mode !== 'nochange') {
+  const log = 'docs/CATALOG_LOG.md';
+  fs.writeFileSync(log, fs.readFileSync(log, 'utf8').replace('# 福利资料核对记录\\n', '# 福利资料核对记录\\n\\n## 试跑 ' + run + '\\n'));
+}
+if (mode === 'commit') execFileSync('git', ['commit', '-qam', '假的 Claude 自己提交了']);
+`;
+
+before(() => {
+  let files;
+  try { files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean); } catch (e) { return; }
+  for (const f of files) {
+    const to = path.join(REPO, f);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, f), to);
+  }
+  fs.writeFileSync(FAKE, FAKE_SRC, { mode: 0o755 });
+  fs.writeFileSync(path.join(T, 'allow.csv'), '# e2e\nchase.com\namericanexpress.com\nciti.com\nusbank.com\nbankofamerica.com\n');
+  fs.writeFileSync(path.join(T, 'none.csv'), '# 一个都没有\nexample.org\n');
+  // 本机网络设置（真的放在仓库外的私人目录里）：允许列表文件，加上沙盒不用列也放行的域名
+  const net = (/** @type {string} */ name, /** @type {any} */ cfg) => fs.writeFileSync(path.join(T, name), JSON.stringify(cfg));
+  net('net.json', { allowlists: [path.join(T, 'allow.csv')] });
+  net('net-none.json', { allowlists: [path.join(T, 'none.csv')] });
+  net('net-always.json', { allowlists: [path.join(T, 'none.csv')], alwaysAllowed: ['discover.com'] });
+  const g = (/** @type {string[]} */ ...a) => execFileSync('git', a, { cwd: REPO, env: { ...process.env, ...GIT_ENV }, stdio: 'ignore' });
+  g('init', '-q', '-b', 'main');
+  g('add', '-A');
+  g('commit', '-qm', 'base');
+  ready = true;
+});
+after(() => fs.rmSync(T, { recursive: true, force: true }));
+
+/** 跑一次执行器 @param {string[]} args @param {Record<string, string>} [env] */
+function runner(args, env = {}) {
+  const r = spawnSync(process.execPath, ['tools/benefits-run.mjs', ...args], {
+    cwd: REPO, encoding: 'utf8',
+    // TMPDIR 也放进临时目录：锁、结果文件都在里面（不和正在跑的真核对抢锁，跑完一起删掉）
+    env: { ...process.env, ...GIT_ENV, TMPDIR: T, CLAUDE_BIN: FAKE, BILLFOLD_NETWORK: path.join(T, 'net.json'), BILLFOLD_LOG_DIR: LOGS, BILLFOLD_DATA: path.join(T, 'nodata'), BILLFOLD_SKIP_TESTS: '1', ...env },
+  });
+  const last = fs.existsSync(path.join(LOGS, 'billfold-benefits-last.json')) ? JSON.parse(fs.readFileSync(path.join(LOGS, 'billfold-benefits-last.json'), 'utf8')) : null;
+  return { code: r.status, out: r.stdout + r.stderr, last };
+}
+const git = (/** @type {string[]} */ ...a) => execFileSync('git', a, { cwd: REPO, encoding: 'utf8' }).trim();
+// 每个测试开始前把临时仓库还原（上一个测试失败留下的改动不连累后面的）
+const clean = () => { execFileSync('git', ['reset', '-q', '--hard'], { cwd: REPO }); execFileSync('git', ['clean', '-fdq'], { cwd: REPO }); };
+const ONLY3 = ['--only', 'chase-aeroplan,amex-green,citi-custom-cash'];
+
+test('dry-run：不加 --probe 不打开网页，也不说能打开几个；加了 --probe 用正式任务的渠道实际打开（允许列表里一个都没有也照样试）；都不算一次核对', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  clean();
+  const a = runner(['--dry-run']);
+  assert.equal(a.code, 0);
+  assert.match(a.out, new RegExp(`获准访问：\\d+ / ${N_URLS} 个出处网站的域名在本机的网络允许列表里（只是准去，还没实际打开）`));
+  assert.match(a.out, /网页没有实际打开/);
+  assert.doesNotMatch(a.out, /实际可读|读到 \d|读到了/, '没打开就不说读得到几个');
+  const none = runner(['--dry-run', '--only', 'chase-aeroplan,amex-green'], { BILLFOLD_NETWORK: path.join(T, 'net-none.json') });
+  assert.match(none.out, /获准访问：0 \/ 2/);
+  assert.match(none.out, /允许列表里没有这一轮出处网站的域名；网页没有实际打开/);
+  assert.doesNotMatch(none.out, /实际可读|网络被拦/, '没打开就不下「被拦」的结论');
+  const always = runner(['--dry-run', '--only', 'discover-it-cash'], { BILLFOLD_NETWORK: path.join(T, 'net-always.json') });
+  assert.match(always.out, /获准访问：1 \/ 1/, '本机网络设置里不用列也放行的域名照样算获准');
+  const unknown = runner(['--dry-run', '--only', 'discover-it-cash'], { BILLFOLD_NETWORK: path.join(T, 'no-such.json') });
+  assert.match(unknown.out, /没有本机的网络设置（允许列表）：不知道获准没有/, '没有设置文件：不知道，不说被拦');
+  const p = runner(['--dry-run', '--probe', '--only', 'chase-aeroplan,amex-green'], { BILLFOLD_NETWORK: path.join(T, 'net-none.json') });
+  assert.equal(p.code, 0);
+  assert.match(p.out, /实际打开 2 个出处网页试试（正式任务的渠道：Claude 的 WebFetch）/, '列表里一个都没有也照样实际打开');
+  assert.match(p.out, /实际可读：2 \/ 2/);
+  assert.equal(a.last, null, 'dry-run 不写「最近一次」');
+});
+
+test('部分范围漏了一张：不完整（退出码 8），能用的照写，提交信息写明部分范围和不完整；运行标识不对的不写进去、不提交', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  clean();
+  const head = git('rev-parse', 'HEAD');
+  const m = runner(ONLY3, { FAKE_MODE: 'missing' });
+  assert.equal(m.code, 8, m.out);
+  assert.deepEqual([m.last.status, m.last.scope, m.last.complete, m.last.missing], ['incomplete', 'subset', false, ['chase-aeroplan']]);
+  const msg = git('log', '-1', '--format=%s');
+  assert.match(msg, /部分范围：只核对指定的 3 张；不完整：漏了 1 张/);
+  assert.notEqual(git('rev-parse', 'HEAD'), head);
+  const head2 = git('rev-parse', 'HEAD');
+  const w = runner(ONLY3, { FAKE_MODE: 'wrongrun' });
+  assert.equal(w.code, 4);
+  assert.match(w.last.reason, /结果对不上，没有写进去：run 是「stale-run」/);
+  assert.equal(git('rev-parse', 'HEAD'), head2, '没提交');
+  clean();
+});
+
+test('核对时有人提交了：不算（退出码 4），不写核对结果；对着改过以后的资料库查结果（新加的福利写进待确认项目不算错）', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  clean();
+  const c = runner(ONLY3, { FAKE_MODE: 'commit' });
+  assert.equal(c.code, 4, c.out);
+  assert.match(c.last.reason, /有了新的提交.*不该提交/);
+  assert.equal(git('log', '-1', '--format=%s'), '假的 Claude 自己提交了', '执行器没在上面再提交');
+  execFileSync('git', ['reset', '-q', '--hard', 'HEAD~1'], { cwd: REPO });
+  clean();
+  const n = runner(['--only', 'amex-green'], { FAKE_MODE: 'newbenefit' });
+  assert.equal(n.code, 3, n.out);
+  assert.equal(n.last.status, 'partial');
+  assert.match(git('show', 'HEAD:src/data/checks.js'), /'amex-green': \{ ok: '[^']*', at: '\d{4}-\d{2}-\d{2}', result: 'partial', open: \[\{ what: 'benefit:zzfake', why: 'unclear' \}\] \}/, '最近成功的日子照原来的（不写死）');
+});
+
+test('同一天又核对了一遍、什么都没变：照实际结果记（不当成提交失败），没有新提交', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  clean();
+  const first = runner(['--only', 'chase-aeroplan,amex-green'], { FAKE_MODE: 'nochange' });
+  assert.equal(first.code, 3, first.out);
+  const head = git('rev-parse', 'HEAD');
+  const again = runner(['--only', 'chase-aeroplan,amex-green'], { FAKE_MODE: 'nochange' });
+  assert.equal(again.code, 3, again.out);
+  assert.deepEqual([again.last.status, again.last.nothing, again.last.commit], ['partial', true, '']);
+  assert.equal(git('rev-parse', 'HEAD'), head);
+});
+
+test('提示词里有没替换的占位符：不开始（退出码 2，说是哪个）', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  clean();
+  const tpl = path.join(T, 'bad-prompt.md');
+  fs.writeFileSync(tpl, fs.readFileSync(path.join(REPO, 'tools/benefits-update.prompt.md'), 'utf8') + '\n还有 __NOPE__\n');
+  const r = runner(ONLY3, { BILLFOLD_PROMPT_FILE: tpl });
+  assert.equal(r.code, 2);
+  assert.match(r.last.reason, /提示词里还有没替换的占位符：__NOPE__，没有开始/);
+});
+
+test('全部范围、每张卡都有结果：记成完整；但这是试跑（没跑整套测试），不能拿来装定时任务', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  clean();
+  const r = runner([]);
+  assert.equal(r.code, 3, r.out);
+  assert.deepEqual([r.last.scope, r.last.complete, r.last.expected, r.last.missing, r.last.testsSkipped], ['all', true, N_CARDS, [], true]);
+  const check = spawnSync(process.execPath, ['tools/benefits-install.mjs', 'check'], { cwd: REPO, encoding: 'utf8', env: { ...process.env, BILLFOLD_LOG_DIR: LOGS } });
+  assert.equal(check.status, 1);
+  assert.match(check.stdout, /试跑执行器（没跑整套测试）/);
+});
+
+test('锁每个仓库一把、在各自的临时目录里（核实时发现的：真核对拿着锁跑全套测试时，这里开的执行器被它挡住、测试全失败、真核对提交不了）', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  clean();
+  assert.notEqual(lockPath('/a/billfold', '/tmp'), lockPath('/b/billfold', '/tmp'));
+  assert.equal(lockPath('/a/billfold', '/tmp'), lockPath('/a/billfold/', '/tmp'));
+  // 模拟一个正在跑的真核对：真仓库的锁、临时仓库的锁（在系统的临时目录里）都被一个活着的进程拿着
+  const held = [lockPath(ROOT, os.tmpdir()), lockPath(REPO, os.tmpdir())].filter(d => !fs.existsSync(d));
+  for (const d of held) { fs.mkdirSync(d); fs.writeFileSync(path.join(d, 'pid'), String(process.pid)); }
+  try {
+    const r = runner(['--dry-run']);
+    assert.equal(r.code, 0, r.out);
+    assert.doesNotMatch(r.out, /已经有一个在跑/);
+  } finally { for (const d of held) fs.rmSync(d, { recursive: true, force: true }); }
+});

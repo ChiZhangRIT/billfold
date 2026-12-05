@@ -1,0 +1,117 @@
+/* 福利页（views/benefits.js）和记一笔的面板（ui/usageSheet.js）。只用 styles.css 的变量，深色模式自动对。
+   一行福利用 styles.css 的 .rec-row（.rec-main .rec-title .rec-sub .rec-val）和 .meter，这里只调福利特有的地方。 */
+
+/* ================= 福利页（#/benefits） ================= */
+/* 大标题下面：这一期还剩多少（一句话），再下面「没用完 / 全部」 */
+.ben-lead { margin-top: 2px; color: var(--ink-2); font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.ben-seg { margin-top: 14px; }
+.ben > .sec:first-child { margin-top: 10px; }
+/* 一行：每一行包在 <li> 里，分隔线自己画（styles.css 的 .group-row + .group-row 是相邻的行），从字开始（让开小卡面），像 iOS 的列表 */
+.ben-list > li + li > .ben-row::before { content: ""; position: absolute; top: 0; left: 72px; right: 0; height: .5px; background: var(--line); }
+.ben-row { align-items: flex-start; padding-top: 12px; padding-bottom: 13px; }
+.ben-row .cface-mini { margin-top: 2px; }
+/* 名字和右边还剩多少一行，卡 · 多久重置和右边已用多少一行（进度条在下面，一样长） */
+.ben-top, .ben-sub { display: flex; align-items: baseline; gap: 10px; }
+.ben-sub { margin-top: 1px; }
+.ben-sub .rec-sub { flex: 1; min-width: 0; }
+.ben-used { flex: none; color: var(--muted); font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 福利名可能很长（Global Entry / TSA PreCheck 额度）：折成两行，再长才省略 */
+.ben-row .rec-title { flex: 1; min-width: 0; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+.ben-row .rec-val { flex: none; }
+/* 用完了、在等 4 年的：右边的字淡一点（字本身写着「已用完」「已用过」） */
+.ben-row .rec-val.ben-done { color: var(--muted); font-weight: 500; }
+.ben-row .meter { margin-top: 9px; }
+
+/* 什么都没有 / 「没用完」里一项也没有 */
+.ben-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 24px 24px; }
+.ben-empty > .ic { width: 40px; height: 40px; color: var(--faint); stroke-width: 1.5; }
+.ben-empty-t { color: var(--ink-2); font-size: 17px; font-weight: 600; }
+.ben-empty .small { max-width: 24em; line-height: 1.6; }
+.ben-empty .btn { margin-top: 6px; }
+.ben-empty.ben-allused { padding-top: 28px; }
+
+/* ================= 记一笔的面板 ================= */
+/* 面板底色用页面的底色，里面的几块是白的圆角（iOS 设置那种分组）；输入框本来就是白底 */
+dialog.sheet.us-sheet { background: var(--bg); }
+.us-sheet .sheet-foot { background: var(--bg); }
+/* 哪张卡：小卡面 + 全名（长的折行）+ 尾号 */
+.us-card { display: flex; align-items: center; gap: 10px; margin: 2px 2px 12px; color: var(--ink-2); font-size: 14px; line-height: 1.4; }
+.us-card-name { min-width: 0; overflow-wrap: anywhere; }
+.us-card-end { color: var(--muted); white-space: nowrap; }
+/* 用了多少：大字「已用 $32.40 / $50」，右边还剩多少，下面进度条和这一期的起止、重置 */
+.us-sum { padding: 14px 16px 12px; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-card); }
+.us-sum-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.us-used { font-size: 22px; font-weight: 700; line-height: 1.3; }
+.us-left { font-size: 15px; font-weight: 600; color: var(--accent-text); white-space: nowrap; }
+.us-left.done { color: var(--muted); font-weight: 500; }
+.us-sum .meter { margin: 10px 0 8px; }
+.us-when { color: var(--muted); font-size: 13px; line-height: 1.55; }
+.us-sum.plain .us-when { color: var(--ink-2); font-size: 14px; }
+.us-closed { margin: 8px 4px 0; color: var(--muted); font-size: 13px; }
+/* 表单 */
+.us-form { margin-top: 20px; }
+.us-money { position: relative; }
+.us-cur { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.us-money .us-amount { padding-left: 26px; }
+.us-amount, .us-date { font-variant-numeric: tabular-nums; }
+/* iPhone 的日期框没内容宽度：撑满一行，和别的框一样高；日期默认居中，靠左和别的框对齐（单独一条：不认这个伪元素的浏览器只丢掉这一条） */
+.us-date { display: block; -webkit-appearance: none; appearance: none; text-align: left; }
+.us-date::-webkit-date-and-time-value { text-align: left; }
+.us-date-in { color: var(--accent-text); }
+/* 这一期记的每一笔：日期（下面是备注）、金额、✕ */
+.us-uses, .us-hist, .us-about { margin-top: 24px; }
+.us-uses > .group-h, .us-about > .group-h { margin: 0 4px 8px; }
+.us-use { gap: 8px; min-height: 52px; padding: 6px 4px 6px 16px; }
+.us-use-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.us-use-date { font-size: 15px; }
+.us-use-note { color: var(--muted); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.us-use-amt { flex: none; font-size: 15px; font-weight: 600; }
+.us-del { flex: none; color: var(--muted); }
+.us-del .ic { width: 18px; height: 18px; }
+.us-none { margin: 0 4px; color: var(--muted); font-size: 14px; }
+/* 以前几期：收着，展开是每一期的起止和用了多少 */
+.us-hist-toggle { margin-left: 4px; }
+.us-hist-row { justify-content: space-between; gap: 12px; min-height: 46px; font-size: 15px; }
+.us-hist-range { min-width: 0; }
+.us-hist-used { flex: none; color: var(--ink-2); font-size: 14px; text-align: right; }
+.us-hist-used.zero { color: var(--muted); }
+/* 说明：多久重置、怎么用、要先登记的（琥珀色，带个三角） */
+.us-about-box { padding: 12px 16px; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-card); color: var(--ink-2); font-size: 14px; line-height: 1.6; }
+.us-about-box > p + p { margin-top: 8px; }
+.us-note-text { white-space: pre-line; overflow-wrap: anywhere; }
+.us-enroll { display: flex; align-items: flex-start; gap: 6px; color: var(--warn); font-weight: 550; }
+.us-enroll .ic { width: 18px; height: 18px; margin-top: 2px; }
+.us-actions { margin-top: 28px; }
+.us-actions .btn .ic { width: 20px; height: 20px; }
+
+/* 改一笔：整行是按钮（日期、备注、金额），点了就地展开成三个输入框 + 取消 / 保存 */
+.us-use-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.us-use-why { color: var(--warn); font-size: 13px; line-height: 1.4; }
+.us-use.us-editing { display: block; padding: 12px 16px 14px; }
+.us-edit .form { margin: 0; }
+.us-edit-acts { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+
+/* 以前几期：一期一行（点了展开那一期的每一笔），「显示更早的」在下面 */
+.us-period { position: relative; }
+.us-period + .us-period::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: .5px; background: var(--line); z-index: 1; }
+.us-hist-row .sec-chev { flex: none; width: 16px; height: 16px; margin-left: -4px; color: var(--muted); transition: transform .15s; }
+.us-hist-row[aria-expanded="true"] .sec-chev { transform: rotate(90deg); }
+.us-hist-row .us-hist-range { flex: 1; }
+.us-period-uses { margin: 0; padding: 0 0 6px 20px; list-style: none; }
+.us-period-uses .us-use { min-height: 46px; }
+.us-period-none { padding: 0 16px 12px 36px; }
+.us-more { margin: 4px 0 0 4px; }
+.us-strays { margin-top: 24px; }
+.us-strays > .group-h { margin: 0 4px 8px; }
+@media (prefers-reduced-motion: reduce) { .us-hist-row .sec-chev { transition: none; } }
+
+/* 券：一张一行（到期日、签发日 · 规格、备注），右边「用掉了」和 ✕；快到期的到期日是琥珀色，用过的、过期的淡一点 */
+.vc-row .us-use-btn { align-self: stretch; }
+.vc-when { font-size: 15px; }
+.vc-when.soon { color: var(--warn); font-weight: 550; }
+.vc-row.done .vc-when { color: var(--muted); }
+.vc-use, .vc-convert { flex: none; }
+.us-strays.vc-legacy .us-use { gap: 10px; }
+/* 福利页的券：快到期的那一句琥珀色；预计会发、还没记收到的整行淡一点 */
+.ben-row .rec-val.vc-soon { color: var(--warn); }
+.vc-missing .rec-title, .vc-missing .rec-sub { color: var(--muted); }

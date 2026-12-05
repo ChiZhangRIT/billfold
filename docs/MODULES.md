@@ -1,0 +1,253 @@
+# 模块和接口
+
+各模块对外的函数。页面只调这些，不自己算；改了接口把这里一起改。参数里的 `day` 一律是本地日期 `'YYYY-MM-DD'`（页面传 `todayDay()`，测试传固定的日子），`lang` 是 `'zh-Hans' | 'zh-Hant-TW' | 'en'`。
+core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的 `state`，页面在 `ctx.mutate(s => …)` 里调；写记录一律用 `store.js` 的 `writeRecord`。
+
+## src/data（内置资料，格式见 docs/CATALOG.md）
+
+- `l.js`：`L(en, zhHans, zhHantTW)` → 冻结的 `{ en, 'zh-Hans', 'zh-Hant-TW' }`
+- `categories.js`：`CATEGORIES`（显示顺序）= `[{ key, parent }]`；`QUICK_CATS`（概览上的八个）
+- `issuers.js`：`ISSUERS`；`programs.js`：`PROGRAMS`；`cards-*.js`：各自的 `CARDS`
+- `catalog.js`：`CARDS`（全部，按发卡行、名字排；每张合上 `checks.js` 的 `verified`、`check`）、`ISSUERS`、`PROGRAMS`、`CATEGORIES`、`QUICK_CATS`、`CATALOG_VERSION`
+- `checks.js`：`CHECKS`（卡 id → 最近一次联网核对 `{ ok, at, result, open }`；`tools/catalog-checks.mjs apply` 写，不手改）
+
+## core/days.js（日期）
+
+| 函数 | 说明 |
+| --- | --- |
+| `isDay(s)` | 是不是合法的 `'YYYY-MM-DD'`（2 月 30 日不算；年份 1900–2999） |
+| `todayDay(now = new Date())` | 本机的今天 |
+| `dayNum(s)` / `fromNum(n)` | 日期 ↔ 从 1970-01-01 起的日子数（UTC 算，不受夏令时影响）；不合法 → `NaN` / `''` |
+| `addDays(s, n)`、`addMonths(s, n)`、`addYears(s, n)` | 加减；月底对齐（1/31 + 1 个月 = 2/28 或 2/29；2/29 + 1 年 = 2/28） |
+| `diffDays(a, b)` | `b − a` 的天数 |
+| `wholeMonths(a, b)` | a 到 b 的整月数（不满一个月不算；b 早于 a 是负数）。2026-12-03 → 2028-07-28 = 19 |
+| `cmpDay(a, b)` | 比较（`''` 排最后） |
+| `anniversaryOnOrBefore(mmdd, day)` / `anniversaryAfter(mmdd, day)` | 不晚于 day 的最近一个周年日 / 晚于 day 的下一个（2 月 29 日在平年是 2 月 28 日） |
+| `heldFor(from, to)` | `{ years, months }`（整月） |
+| `fmtDate(s, lang, { year = true })` | 2026年12月3日 / Dec 3, 2026；`year: false` → 12月3日 / Dec 3 |
+| `fmtMonth(s, lang)` | 2026年12月 / Dec 2026 |
+
+## core/money.js（钱和数）
+
+| 函数 | 说明 |
+| --- | --- |
+| `fmtUsd(n, { cents = 'auto' })` | `$1,234`、`$12.50`（有零头才写两位小数；`cents: true` 总写）；`null` → `''` |
+| `fmtRate(n)` | 利率：3.5 → `3.50%`，0.001 → `0.001%`，0.0105 → `0.0105%`（至少两位小数，多的照写，最多 4 位） |
+| `fmtTimes(rate, unit)` | 攒点倍数：`14x`、`1.5x`；返现 `3%` |
+| `readMoney(text)` | 输入框的字 → 美元数（认 `$1,234.5`、`1234`；负数、不是数 → `null`；最多两位小数） |
+| `readNumber(text, { min, max, int })` | 输入框的字 → 数或 `null` |
+
+## core/catalog.js（查内置资料）
+
+| 函数 | 说明 |
+| --- | --- |
+| `product(id)` | 资料库里的一张卡；没有 / `''` → `null` |
+| `allProducts()` | 全部（按发卡行、名字排） |
+| `text(l, lang)` | 取一段字：`L` 对象按语言取（缺了退到 en、简体）；字符串原样；`null` → `''` |
+| `issuer(key)`、`program(key)` | 发卡行、积分；没有 → `null` |
+| `catChain(cat)` | 类别和它的上级：`hilton` → `['hilton', 'hotels', 'travel']`（不含 `other`） |
+| `searchProducts(query, lang)` | 搜资料库：英文名、短名、中文叫法、发卡行，大小写、简繁、全角半角都不管；空的 → 全部 |
+| `productMatch(name, issuerText)` | Notion 的卡名 → `{ id, how: 'name' \| 'alias' \| '', cands: [{ id, why: 'formerly' \| 'several' \| 'similar' }] }`：只有一字不差（去掉发卡行和 Card / Visa 这些字以后）、只对上一张的才自动连（`id`），别的给候选（规则见 DATA_MODEL「Notion 导入」） |
+| `matchProduct(name, issuerText)` | 只要自动连上的 id（`productMatch(…).id`） |
+| `namesProduct(name, issuerText, id)` | 这个名字是不是就是这张资料库的卡（复核旧版连上的卡用） |
+| `productBenefitDefs(prod)` | 这张卡的福利，按 `key` 合起来：`[{ key, versions: [def…]（按 from 排） }]` |
+| `catalogStats()` | `{ cards, verified, unverified, newest, oldest, version, tried, pending }`（verified 的日期范围；tried 最近一次核对的日子，pending 最近一次没核对成功的张数） |
+| `productFee(prod, day)` | 资料库这张卡在 day 那天的年费（`fees` 里以前的年费 → 现在的） |
+| `productChanges(prod)` | 资料变动，新的在前 |
+| `useCatalog(list)` | 测试用：换成编的几张卡（不传换回真实资料）。测试不要依赖真实资料里某张卡的具体福利 |
+| `allIssuers()` | 全部发卡行（键 → 发卡行） |
+
+## core/periods.js（期）
+
+| 函数 | 说明 |
+| --- | --- |
+| `PERIODS` | `['month', 'quarter', 'half', 'year', 'cardYear', '4y', 'once']` |
+| `anchorOf(card)` | 卡年的周年日 `'MM-DD'`：`card.anniv` → `openDate` 的月日 → `''` |
+| `windowOf(period, day, { anchor })` | 包含 day 的那一期 `{ start, end }`（都包含）；`cardYear` 没有周年日、`4y` → `null`；`once` → `{ start: '1900-01-01', end: '2999-12-31' }` |
+| `prevWindow(period, win, { anchor })` | 前一期 |
+| `resetOf(win)` | `end + 1 天`；`once`（end 是 2999-12-31）→ `null` |
+
+## core/benefits.js（福利）
+
+一张卡的福利 = 资料库的（`productBenefitDefs`）+ 自己加的（`card.extra`），每个 `key` 一项（`Def = { key, source: 'catalog' | 'extra', versions: [def…] }`，自己加的只有一个 version）。
+
+| 函数 | 说明 |
+| --- | --- |
+| `benefitDefs(card, { hidden = false })` | 这张卡的福利（默认不含隐藏的；`hidden: true` 只要隐藏的） |
+| `versionOn(def, day)` | 那天生效的那一条（`from` ≤ day ≤ `until`，重叠的取 `from` 最晚的）；没有 → `null` |
+| `versionIn(def, win)` | 和一段时间有重叠的里 `from` 最晚的那一条（算这一期用 `versionOn`） |
+| `benefitStatus(state, card, def, day)` | 这一期的样子：`{ def, version, win, resets, ends, starts, daysLeft, cap, unit: 'usd' \| 'count', used, left, full, uses, state }`。`win` 已经和那一条的生效区间取过交集；最后一期 `resets` 是 `null`、`ends` 是最后一天；`notYet` 的 `starts` 是哪天开始。`state`：`'ok'`；`'needAnchor'`（卡年但没填开卡日期）；`'ended'`（已经不提供）；`'notYet'`（还没生效）；`'optIn'` / `'optOut'`（只有部分持卡人才有、还没确认 / 说了没有）；`'firstYear'`（续卡后才发的、现在是开卡那一年，`resets` 是第一个周年日）；`4y` 的 `'available'`（4 年内没用过）/ `'cooldown'`（用过了，`resets` 是能再用的日子） |
+| `cardStatuses(state, card, day, { hidden = false })` | 一张卡所有福利的 `benefitStatus`（`ended`、`notYet`、`optIn`、`optOut` 的不列） |
+| `endedStatuses(state, card, day)` | 已经结束的福利（在这张卡的时间里有过的；产品变更以前那张卡的也在这里）：卡片页「已结束的福利」 |
+| `optStatuses(state, card, day)` / `setOpt(state, cardId, key, true \| false \| null, now)` | 只有部分持卡人才有的福利（资料库 `who` 不是 all）：要确认的（`optIn`）和说了没有的（`optOut`）；确认有 / 没有 / 改回没确认 |
+| `allStatuses(state, day)` | 在用的卡（`active`、`spending`、没删除；AU 副卡不算）所有没隐藏的福利里能用的和在等 4 年的：`[{ card, status }]` |
+| `expiresOf(status)` | 这一期到哪天为止还能用：`resets`，或者 `ends` 的第二天；都没有 → `null` |
+| `byReset(rows)` | 按 `expiresOf` 分组、从早到晚：`[{ resets, ends, rows }]`（`ends`：这一组全是那一期以后就没有了的，组名写「哪天结束」；`resets` 是 `null` 的：没有截止的一次性、4 年内能用的，放最后） |
+| `expiring(rows, day, within = 31)` | 还有剩、`within` 天内重置或结束的，按日子、卡名排 |
+| `leftTotal(rows)` | `{ usd, items }`：还剩多少美元、几项没用完（按张数的算项数不算钱） |
+| `historyPage(state, card, def, day, n = 8)` | 以前的每一期：`{ rows: [{ win, version, cap, used, unit, uses }], more }`（近的在前，每一期按当时生效的那一条；最早到开卡那一期，没填开卡日期的到记过的最早一笔；`more` = 更早的还有） |
+| `history(state, card, def, day, n = 8)` | `historyPage` 的 `rows`，只要 `{ win, cap, used, unit }` |
+| `strayUses(state, card, def, day)` | 落在哪一期都不算的记录：`[{ use, why }]`，`why` 是 `'date'`（日期认不出）/ `'early'`（早于开卡）/ `'off'`（那天没有这个福利）/ `'later'`（这一期以后）/ `'first'`（续卡后才发的、记在开卡那一年）/ `'anchor'`（卡年、没填开卡日期） |
+| `usableOn(card, def, day)` | 那天能不能记这一项：有生效的规则、不早于开卡日期 |
+| `usedInYear(state, card, year)` | 那一年用掉的：美元的加起来，按张数的 × `worth` |
+| `yearReturns(state, day)` | 有年费的在用的卡：`[{ card, fee, used }]`（今年用掉的福利，按年费从大到小；概览「今年回报」） |
+| `usesOf(state, cardId, key)` | 记过的每一笔（没删除的，新的在前） |
+| `validateUse({ amount, date })` | 有问题 → 文案键（`ben.err.amount`、`ben.err.date`），没有 → `null` |
+| `addUse(state, { card, benefit, date, amount, note }, now)` | 记一笔，返回记录；金额 / 日期不对、卡不在了 → `null`，什么也不改。金额可以直接传输入框的字 |
+| `updateUse(state, id, { date, amount, note }, now)` | 改一笔：`id`、卡、福利、`createdAt` 不变；金额 / 日期不对、删掉了 → `null`；内容没变不盖新时间（那天有没有这个福利由页面先用 `usableOn` 查：原来就记错日子的那一笔只改金额也能存） |
+| `removeUse(state, id, now)` | 软删除一笔，返回删除前的记录 |
+| `setHidden(state, cardId, key, hidden, now)` | 隐藏 / 取消隐藏资料库的一项 |
+| `validateExtra(input)` / `addExtra(state, cardId, input, now)` / `updateExtra(state, cardId, key, patch, now)` / `removeExtra(state, cardId, key, now)` | 自己加的福利（`input = { name, value, count, period, note }`） |
+
+## core/cards.js（信用卡）
+
+| 函数 | 说明 |
+| --- | --- |
+| `CARD_STATUS` | `['active', 'spending', 'closed']` |
+| `liveCards(state)` / `openCards(state)` | 没删除的 / 在用的（`active`、`spending`） |
+| `cardName(card)` / `cardShort(card)` | 名字：`name` → 资料库的 `name`（`cardShort` 用 `short`）→ `''`（页面写「未命名信用卡」） |
+| `cardIssuer(card)` / `issuerKeyOf(card)` | 发卡行的字 / 分组用的键 |
+| `cardFee(card)` / `isBusiness(card)` | 年费（`null` = 不知道）/ 是不是商业卡 |
+| `cardFace(card)` | 卡面的两个颜色（资料库的 → 发卡行的颜色 → 灰） |
+| `faceInk(colors)` | 卡面上用浅字还是深字：`'light' \| 'dark'` |
+| `endingText(ending)` | `…1357`；不是数字开头的原样 |
+| `status524(card, day)` | `{ kind: 'business' \| 'au' \| 'in' \| 'out' \| 'unknown', drop, months }`（规则见 DATA_MODEL「Chase 5/24」） |
+| `summary524(state, day)` | `{ count, countAU, rows: [{ card, drop, au }], under5 }`：`under5` 是哪天起不算 AU 的少于 5 张（已经少于 5 → `null`） |
+| `nextFee(card, day)` | 下一次大概扣年费的日子；不扣 → `null` |
+| `deadlineOf(b, openDate)` | 达标截止 `{ by, kind: 'set' \| 'est' \| 'ask' \| '', late }`（开卡奖励、开户奖励都用；天数 `addDays`、月数 `addMonths`，不互相换算） |
+| `subInfo(card, day)` | `{ state: 'none' \| 'active' \| 'done' \| 'missed' \| 'unknown', offer, terms, spend, months, days, by, byKind, spent, left, pct, daysLeft, paid, got, check }`（unknown = 到账没有不知道；check = 到账是旧版推断的） |
+| `feeSource(card)` | 年费从哪来：`'mine' \| 'catalog' \| 'au' \| 'unknown'` |
+| `cardSections(state, { group: 'issuer' \| 'opened' })` | 列表：`{ open: [{ key, title, cards }], closed: [card…] }`（按发卡行：发卡行按名字排，组里按开卡日期；按开卡时间：一组，新开的在前） |
+| `cardTotals(state, day)` | `{ open, fees, s524: summary524(...) }`（`fees` 是在用的卡年费合计） |
+| `blankCard(productId)` | 新卡的默认值 |
+| `validateCard(input)` | `{ 字段: 文案键 }`，没问题是 `{}` |
+| `saveCard(state, input, now)` | 新建或改（保留 `createdAt`），返回存好的 |
+| `setSpent(state, id, spent, now)` / `setSubPaid(state, id, paid, day, now)` / `markSubDone(state, id, day, now)` | 开卡奖励的「更新已花」、到账没有（`'yes' \| 'no' \| ''`，去掉复核项 `'paid'`）、「标记为已到账」（= `setSubPaid` 的 `'yes'`） |
+| `saveCard` 的 `change: { date, note }` | 改了连着的资料库的卡、而且是产品变更：记进 `changes`（开卡日期不动）；`check` 给了就照页面的，不然按改了什么去掉复核项 |
+
+## core/accounts.js（银行账户）
+
+| 函数 | 说明 |
+| --- | --- |
+| `ACCOUNT_STATUS`、`ACCOUNT_KINDS` | 见 DATA_MODEL |
+| `liveAccounts(state)` | 没删除的 |
+| `accountName(acc)` | `name` → `''`（页面写「未命名账户」） |
+| `safeInfo(acc, day)` | `{ kind: 'closed' \| 'safe' \| 'wait' \| 'unknown', date, days }` |
+| `bonusInfo(acc, day)` | `{ state: 'none' \| 'pending' \| 'late' \| 'done' \| 'unknown', amount, req, terms, months, days, by, byKind, daysLeft, payBy, payKind, payDays, payLeft, paid, got, check }`（达标截止和预计到账分开） |
+| `rateText(acc)` | `3.50% APY`；没有 APY 用 `rateNote`；都没有 → `''` |
+| `accountSections(state)` | `{ pending: [acc…], open: [{ key, title, accounts }]（按银行）, closed: [acc…] }` |
+| `accountTotals(state)` | `{ open, pending, closed }` |
+| `blankAccount()`、`validateAccount(input)`、`saveAccount(state, input, now)`、`setBonusPaid(state, id, paid, day, now)`、`markBonusDone(state, id, day, now)` | 同信用卡 |
+
+## core/overview.js（概览）
+
+| 函数 | 说明 |
+| --- | --- |
+| `actionItems(state, day, lang)` | 待办（规则见 DATA_MODEL「概览的待办」）：`[{ kind, col, id, key?, date, days, vars }]`，`kind` 是 `'sub' \| 'subMissed' \| 'subAsk' \| 'fee' \| 'accLate' \| 'accBonus' \| 'safe' \| 'reminder' \| 'review'`（review 的 `col` 是 `'review'`、`id` 是 `''`）；`vars`：`name`、`date`（按 lang 写好的，今年的不带年份）、`days`（有正负）、`n`（绝对值），sub 还有 `offer` `spend` `spent` `left` `met` `est`，fee 有 `fee`，accBonus / accLate 有 `amount` `req` `payBy`（accBonus 还有 `stage`），safe 有 `safeDays` `paid`，reminder 有 `text`，review 有 `n`。页面用 `t('ov.item.' + kind, vars)` 写字 |
+
+## core/earn.js（用哪张卡）
+
+| 函数 | 说明 |
+| --- | --- |
+| `cppDefault(program)` / `cppOf(state, program)` | 默认 / 现在的每点美分（设置 `cpp.<program>` 优先） |
+| `visaOnly(cat)` | 这个类别是不是只排 Visa 卡（Costco、Costco 加油） |
+| `setCpp(state, program, value, now)` | 改估值（`null` = 恢复默认） |
+| `ruleFor(product, cat)` | 这张卡在这个类别（含上级，最后 `other`）倍数最大的那条规则 |
+| `rulesOf(card)` / `programOf(card)` | 这张卡的攒点规则（资料库的；没连的是自己写的）、攒的积分 |
+| `bestCards(state, cat, day)` | `[{ card, rule, rate, unit: 'x' \| 'pct', program, cpp, cents, cap, maybe, channels, skipped }]`，按 `cents`（每美元值几美分，含 `boost`）从大到小；Costco、Costco 加油只排 Visa 卡；`portal: true` 的只在「发卡行旅行网站」这一类排（别的类别进 `channels`）；`cond` 的、待激活的进 `maybe`；上限用完了、没激活的进 `skipped`；`cap` 是排名那条的上限（`{ key, usd, per, win, spent, full, left }`） |
+| `unrankedCount(state)` | 在用的卡里没有攒点资料（不参与比较）的有几张 |
+| `earnRows(state, card, day)` | 卡片页「怎么攒点」：`[{ rule, rate, unit, cents, pick, cap }]`（每期自己填的在最前，按倍数从大到小，`other` 最后；`pick` 是 `{ win, pick }` 这一期填了什么） |
+| `pickCovers(rule, cats)` | 填的这几类实际算哪些类别（加上 `pick.also`） |
+| `pickWindow(rule, day)` / `pickOn(card, rule, day)` / `setPick(state, cardId, ruleKey, { cats, active }, day, now)` | 每期自己填的类别：这一期是哪一段、这一天用哪一次填的、填（`cats` 空 = 清掉；只留能选的、最多 `n` 个；同一期再填是换掉） |
+| `suggestPeriod(last, day)` | 账单年度过去了：按上一期一年一年推到包括今天的那一期（面板的建议） |
+| `capOf(card, rule, day)` / `validateCapUse(rule, input, day)` / `setCapUse(state, cardId, key, { spent, full, start?, end? }, day, now)` | 上限这一期的样子（账单年度：`userPeriod`、`pending` 起止待确认、`last` 上一次填的那一期）、检查（`earn.capErr`、`earn.err.cap*`）、记这一期花了多少（空 = 不知道；账单年度要照账单填起止；写错了 → `null`） |
+| `validateEarnRule(input)` / `saveEarnRule(state, cardId, key, input \| null, now)` / `setProgram(state, cardId, program, now)` | 没连资料库的卡自己写的攒点规则（`key` 是 `null` = 加，`input` 是 `null` = 删；错误键 `earn.err.rate` / `earn.err.cats`）、攒的积分 |
+
+## core/vouchers.js（券）
+
+| 函数 | 说明 |
+| --- | --- |
+| `isVoucherDef(def)` | 这一项福利是不是券（资料库 `voucher: true`，自己加的勾了「一张张记」）；`benefits.js` 里也有，`allStatuses` 不列券 |
+| `voucherState(v, day)` / `voucherDaysLeft(v, day)` | `'open' \| 'used' \| 'expired'`；还有几天到期（到期那天是 1；不能用的、没填到期日的 → `null`） |
+| `vouchersOf(state, cardId, key \| null, day)` | 这张卡这一项的券：能用的在前（到期早的在前），用过的、过期的在后 |
+| `validateVoucher(input)` / `addVoucher` / `updateVoucher` / `useVoucher(state, id, day, now)` / `removeVoucher` | 检查（`vch.err.*`）、收到一张、改、用掉了、删（软删除） |
+| `convertUse(state, usageId, input, now)` | 以前按张数记的一笔补成券（几张补几张，那一笔软删除；没填的日子空着） |
+| `voucherPeriod(state, card, def, day)` | `{ status, expected, received, missing }`：这一期预计发几张、记了收到几张 |
+| `voucherRows(state, day)` / `expiringVouchers(state, day, within = 60)` | 福利页、概览的券：每一张能用的一行 + 在用的卡这一期还没记收到的一行；快到期的（按每一张的到期日） |
+
+## core/notion.js（从 Notion 导入）
+
+| 函数 | 说明 |
+| --- | --- |
+| `parseCsv(text)` | CSV → 行的数组（引号、引号里的换行和逗号、BOM 都认） |
+| `readNotion(files, day)` | `files = [{ name, text }]` → `{ accounts: Item[], cards: Item[], unknown: [文件名…], skipped: [{ file, line, notes }] }`（按表头认是哪张表）。`Item = { kind, rec（要写进去的样子，整行原文在 rec.src）, label（Notion 里的名字）, file, line, match（卡：productMatch 的结果）, biz, notes: [{ field, kind: 'bad' \| 'raw' \| 'rest' \| 'basis' \| 'dates' \| 'note' \| 'differs', value }] }`；`day` 给了就拿 Notion 公式算的两列和钱夹算的对一下 |
+| `planImport(state, parsed)` | `{ rows: [{ key, kind, item, status: 'new' \| 'same' \| 'deleted' \| 'maybe' \| 'dup', other, why, fills, actions, action }] }`（规则见 DATA_MODEL「导入的计划和写入」） |
+| `actionOf(row, choices)` / `productOf(row, choices)` | 这一行最后怎么做 / 连哪张资料库的卡（预览里选的 → 默认的） |
+| `applyImport(state, parsed, choices, now)` | 照选择写进去（写之前再算一遍计划），返回 `{ added, restored, filled, skipped }` |
+| `foundCounts(plan)` | `{ accounts, cards }`：认出了几条（不算重复的行） |
+| `parseDate(text)`、`splitName(text)` | 「May 17, 2023」→ `2023-05-17`；「Chase Freedom Flex (... 1234) [AU: Mom]」→ `{ name, ending: '1234', au: true, auNote: 'Mom' }` |
+| `guessKind(name)` | 按账户名猜类型（Checking / Debit / Banking → checking，Saving(s) → savings，CD → cd，Money Market → mm） |
+
+## core/ident.js（是不是同一条）
+
+`identOf(kind, rec, name?)` → `{ name, ending, date, product }`；`sameIdent(a, b)`（名字或同一张资料库的卡 + 尾号 + 日期）；`maybeIdent(a, b)` → `'ending' | 'twin' | 'date' | null`；`endingKey(e)`。Notion 导入和「最近删除」恢复都用。
+
+## core/review.js（需要复核）
+
+| 函数 | 说明 |
+| --- | --- |
+| `reviewItems(state, day)` | `[{ kind: 'paidGuess' \| 'paid' \| 'fee' \| 'link' \| 'hint', col, id, name, open, hint?, fee? }]`（规则见 DATA_MODEL「需要复核」） |
+| `reviewFor(state, day, id)` | 一张卡 / 一个账户的 |
+| `noteHints(col, rec)` | 笔记里的建议 `[{ id, field: 'paid' \| 'spent' \| 'by' \| 'payDays' \| 'change', value, got?, text }]`（点过忽略的不列） |
+| `resolvePaid(state, col, id, paid, day, now)`、`resolveFee(state, id, fee \| null, now)`、`resolveLink(state, id, 'keep' \| '', now)`、`acceptHint(state, col, id, hint, day, now)`、`dismissHint(state, col, id, hintId, now)` | 复核的几种做法（在 `ctx.mutate` 里调） |
+| `paidGuessed(rec)` | 到账是不是旧版推断的、还没复核 |
+
+## core/store.js、state.js、persistence.js、sync.js、backup.js、deleted.js
+
+照 PickNest（见各文件开头）。集合是 `cards`、`accounts`、`usage`、`vouchers`，整理函数 `normalizeCard`、`normalizeAccount`、`normalizeUsage`、`normalizeVoucher`；`deleted.js` 列卡和账户（`DELETED_KINDS = ['cards', 'accounts']`，`usageWithCard(state, cardId)` 是卡恢复时一起回来的福利记录有几笔（记的每一笔和券），`restoreBlock` 只会是 `'gone'` 或 `null`；`restoreDup(state, collection, id)` 是现在没删除的里面和它一样的那一条（恢复前先问），没有 → `null`）；数据的版本是 `store.js` 的 `DATA_V`（2；v1 的照样能读，见 DATA_MODEL「版本」）；`backup.js` 的 `backupCounts` 是 `{ cards, accounts, usage }`（`usage` 算上券）；`sync.js` 没有图片（`createSync` 返回 `{ syncNow, checkRepo, readRemote, idle, status }`）。`core/dates.js` 只管「某一刻」的显示（`fmtWhen` 这些：同步时间、删除时间、上次备份），日历上的日子一律用 `days.js`。
+
+## ui（共用部件）
+
+| 文件 | 说明 |
+| --- | --- |
+| `dom.js` | `h`、`icon`、`toast`、`sheet`、`confirmDialog`、`topBar`、`pushFrame`、`backText`、`linkTo`、`download`、`copyText`（照 PickNest；图标见 `ICONS`） |
+| `form.js` | `field`、`showErr`、`onEnter`、`discardGuard`、`closeThen`、`askDiscard`（问「放弃没保存的修改？」）、`isNewKey`、`isTextField` |
+| `parts.js` | `pill(text, tone)`（`tone`: `ok` 绿、`warn` 琥珀、`hot` 红、`done` 紫、`muted` 灰）、`meter(used, cap, { label })`（进度条，`role=progressbar`）、`facts(rows)`（左边标签、右边值的一组）、`sec(title, kids, { foot, id })`（一节：组名 + 内容） |
+| `cardTile.js` | `cardFaceEl(card, { size: 'mini' \| 'hero' })`、`productFaceEl(prod, { size })`、`bankTileEl(bank, { size: 'sm' \| 'lg' })` |
+| `usageSheet.js` | `openUsage(ctx, cardId, key)`：记一笔的面板（这一期记的、以前每一期展开到每一笔、不在任何一期里的记录；每一笔就地改、删）；券的福利转到 `voucherSheet.js` |
+| `voucherSheet.js` | `openVouchers(ctx, cardId, key)`：券的面板（可用几张、这一期预计 / 收到几张、收到一张、用掉了、就地改、用过的 / 过期的、以前按张数记的「补成券」） |
+| `earnEdit.js` | 卡片页「怎么攒点」的面板：`openPickSheet`（这一期的类别、激活了没有）、`openCapSheet`（上限这一期花了多少）、`openRuleSheet`（没连资料库的卡自己写的攒点规则） |
+| `productPicker.js` | `pickProduct(ctx, { current })` → `Promise<string \| null>`（选了 → id，「自己填」→ `''`，关掉 → `null`） |
+| `editPage.js` | 一整页编辑的外壳：`editPage(main, ctx, { title, draftKey, isNew, id, backTo, current, fix, build, validate, beforeSave, save, saved, gone, goneQ, remove, start })`（`beforeSave(input)` → `Promise<input | null>`：检查通过以后、存之前再问一句，编辑信用卡换了资料库的卡时问是改正还是产品变更；一行可以接好几个错误键，取有错的那个） → `{ onChange, flush, cleanup }`（顶栏「取消 · 标题 · 保存」、草稿、离开前问、保存时只把这一页改过的字段放到最新的记录上；见文件开头） |
+| `reminders.js` | 提醒的编辑（编辑页里用）和显示（详情页里用） |
+| `review.js` | `srcSec(src, { open, onToggle })`（Notion 原文）、`termsEl(terms, offer)`（条件原文）、`hintRow(ctx, item, opts)`（笔记里的一条建议：采用 / 忽略）、`paidActs(ctx, opts)`（到账的三个选择） |
+| `syncBadge.js`、`recovery.js` | 照 PickNest |
+
+## tools（开发、每月核对用的命令行工具，不进 App）
+
+`catalog-report.mjs`（每张卡最近成功核对的日子）、`catalog-keys.mjs`（更新 `tests/fixtures/catalog-keys.json`）、`catalog-checks.mjs`（`apply` / `status` / `report`：一次联网核对的结果写进 `src/data/checks.js`，规矩见 CATALOG「定期核对」；`resultProblems`、`applyResults`、`checksSource`、`pendingRows` 导出给测试用）、`benefits-update.sh` → `benefits-run.mjs`（每月核对的执行器：锁、仓库干不干净、获准访问 + 实际可读的探测、范围和预期名单、运行标识、提示词的占位符、开 Claude、超时、校验结果、写核对结果、提交、判定、记录；`readNetworkConfig`、`allowTextOf`（读仓库外的本机网络设置：允许列表文件、不用列也放行的域名）、`parseArgs`、`planScope`、`promptVars`、`buildPrompt`、`dryReason`、`probeSample`、`probePrompt`、`parseProbe`、`probeFailed`、`checkResults`、`catalogShape`、`changedOutside`、`commitMessage`、`bumpCatalogVersion`、`decide`、`CHECK_TOOLS` 这些导出给测试用；`tests/benefitsRunE2E.test.mjs` 在临时仓库里用假的 Claude 整个跑一遍）、`benefits-install.mjs`（装 / 看装不装得了 / 看 / 卸 launchd 的任务：`canInstall`、`plistFor`、`parsePrint`、`install`（launchctl 传进去，没装成删掉 plist））、`snapshot.swift`、`render-icons.swift`。
+
+## 页面（views）
+
+| 地址 | 页面 | 说明 |
+| --- | --- | --- |
+| `#/` | `overview.js` | 概览 |
+| `#/cards` | `cards.js` | 信用卡列表（双栏左栏） |
+| `#/c/<id>` | `card.js` | 一张卡 |
+| `#/c/new`、`#/c/<id>/edit` | `cardEdit.js` | 添加 / 编辑信用卡 |
+| `#/accounts` | `accounts.js` | 账户列表（双栏左栏） |
+| `#/a/<id>` | `account.js` | 一个账户 |
+| `#/a/new`、`#/a/<id>/edit` | `accountEdit.js` | 添加 / 编辑账户 |
+| `#/benefits` | `benefits.js` | 福利 |
+| `#/earn`（`?c=<类别>`） | `earn.js` | 用哪张卡 |
+| `#/settings`（`/sync`、`/data`、`/values`） | `settings.js`（`sync.js`、`data.js`、`values.js`） | 设置 |
+| `#/deleted` | `deleted.js` | 最近删除 |
+| `#/review` | `review.js` | 需要复核（推入的页面，算在「设置」下面） |
+
+## 文案文件（src/strings）和前缀
+
+`core.js`（`common.*`、`nav.*`）、`settings.js`（`set.*`）、`sync.js`（`sync.*`、`syncErr.*`）、`data.js`（`backup.*`、`data.*`、`deleted.*`、`notion.*`）、`recovery.js`（`recovery.*`）、`cards.js`（`card.*`、`s524.*`、`sub.*`）、`accounts.js`（`acct.*`）、`edit.js`（`edit.*`：编辑页、选卡面板、提醒）、`benefits.js`（`ben.*`、`per.*`）、`overview.js`（`ov.*`）、`earn.js`（`earn.*`、`cat.*`、`val.*`）、`review.js`（`rev.*` 需要复核、`imp.*` Notion 导入的预览、`src.*` 导入的原文、`paid.*` 到账的三种、`chg.*` 产品变更）。同一个键只能在一个文件里（`tests/i18n.test.mjs` 查重复）。
+
+## 样式文件
+
+`styles.css`（变量、外壳、通用部件、设置 / 同步 / 数据 / 最近删除、恢复页、`ui/parts.js` 和 `ui/cardTile.js` 的样子：`.pill`、`.meter`、`.facts`、`.sec`、`.cface`、`.btile`、`.rec-row`）、`css/cards.css`（信用卡列表、一张卡）、`css/edit.css`（编辑页、选卡面板、提醒）、`css/accounts.css`、`css/benefits.css`（福利页、记一笔的面板）、`css/overview.css`、`css/earn.css`（还有设置 → 积分估值）、`css/review.css`（需要复核、卡片页 / 账户页里要确认的几行、Notion 原文、导入的预览、产品变更的面板）。

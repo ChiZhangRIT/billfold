@@ -1,0 +1,259 @@
+// 添加 / 编辑账户（views/accountEdit.js + ui/editPage.js）在假 DOM 里，用真的 state.js（只用内存）和编的演示数据（tests/fixtures/demo.mjs）：
+// 新建（焦点给账户名、空着保存报错、APY / 天数读成数）、改账户（回填、关户日期什么时候显示、安全关户算出来的那天）、检查错误、
+// 草稿（接着改、放弃、保存后删掉）、离开前问、删除、别的设备改了 / 删了、地址里的账户不在。全是编的数据
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as editView from '../src/views/accountEdit.js';
+import * as state from '../src/core/state.js';
+import { deletedRecord } from '../src/core/store.js';
+import { liveAccount } from '../src/core/accounts.js';
+import { setLang, t } from '../src/i18n.js';
+import { Element, all, find, installDom, fakeStorage } from './helpers/dom.mjs';
+import { demoState, DEMO_DAY } from './fixtures/demo.mjs';
+
+const settle = async (n = 5) => { for (let i = 0; i < n; i++) await new Promise(r => setTimeout(r, 0)); };
+const cls = (el, c) => (el.className || el.attrs.class || '').split(' ').includes(c);
+const byCls = (root, c) => find(root, el => cls(el, c));
+const btn = (root, label) => find(root, el => el.tag === 'button' && el.textContent === label);
+const fid = (root, f) => root.querySelector(`[data-fid="${f}"]`);
+const key = (el, k, extra = {}) => { for (const fn of el.events.keydown || []) fn({ key: k, target: el, preventDefault() {}, ...extra }); };
+const type = async (el, text) => { el.focus(); el.value = text; await el.fire('input'); };
+const pickDate = async (el, value) => { el.focus(); el.value = value; await el.fire('change'); };
+const choose = async (el, value) => { el.value = value; await el.fire('change'); };
+const errOf = (el) => { let row = el; while (row && !cls(row, 'f-row')) row = row.parent; const e = row && byCls(row, 'f-err'); return e && !e.hidden ? e.textContent : ''; };
+const rowHidden = (el) => { for (let x = el; x; x = x.parent) if (x.hidden) return true; return false; };
+/** 一格下面的说明（f-help，显示着的） */
+const helps = (el) => { let row = el; while (row && !cls(row, 'f-row')) row = row.parent; return all(row, x => cls(x, 'f-help') && !x.hidden).map(x => x.textContent); };
+const S = () => state.getState();
+const DRAFT = editView.DRAFT_PREFIX;
+
+/** 假 ctx（照 app.js）；数据变了在微任务里调页面的 onChange */
+function setup({ lang = 'zh-Hans', storage = null } = {}) {
+  const dom = installDom();
+  setLang(lang);
+  state.load({ storage: null });
+  state.applyRemote(demoState());
+  const env = { ...dom, toasts: [], navs: [], confirms: [], answer: true, handle: null, guard: null, onDiscard: null, storage: storage || fakeStorage() };
+  const ctx = env.ctx = {
+    t, lang: () => lang, layout: () => 'phone', today: () => DEMO_DAY,
+    get state() { return S(); }, get local() { return state.getLocal(); },
+    mutate: (fn, o) => state.mutate(fn, o),
+    remove(c, id, o) { const prev = S().data[c][id]; if (!prev || prev.deleted) return null; state.mutate(s => { s.data[c][id] = deletedRecord(prev); }, o); env.removed = { c, id, ...o }; return prev; },
+    toast: (msg, o = {}) => env.toasts.push({ msg, ...o }),
+    confirm: async (o) => { env.confirms.push(o); return env.answer; },
+    navigate: (p, o) => env.navs.push(o && o.replace ? 'replace:' + p : p), back: (p) => env.navs.push('back:' + p),
+    guard: (fn, onDiscard) => { env.guard = fn; env.onDiscard = onDiscard; },
+    sheet() { throw new Error('编辑账户不开面板'); },
+  };
+  const off = state.subscribe(() => queueMicrotask(() => { if (env.handle && env.handle.onChange) env.handle.onChange(); }));
+  env.mount = (params) => {
+    if (env.handle && env.handle.cleanup) env.handle.cleanup();
+    env.main = new Element('section');
+    const ret = editView.render(env.main, { name: 'accountEdit', query: {}, ...params }, ctx, { storage: env.storage });
+    env.handle = ret && typeof ret === 'object' ? ret : null;
+    return env.main;
+  };
+  env.done = () => { const h = env.handle; env.handle = null; if (h && h.cleanup) h.cleanup(); off(); dom.restore(); };
+  return env;
+}
+
+test('新建账户：焦点给账户名；名字、银行都空着保存 → 标在账户名下面；APY 写 3.5%、天数空着（按 180）存成数；存好换成那个账户的页面', async () => {
+  const env = setup();
+  try {
+    const main = env.mount({ sub: 'new' });
+    assert.equal(main.querySelector('h1').textContent, '添加账户');
+    assert.equal(btn(main, '取消').attrs.class, 'back text');
+    assert.equal(document.activeElement, fid(main, 'ed-name'), '新建：焦点给账户名');
+    assert.equal(fid(main, 'ed-del'), null, '新建没有删除');
+    assert.equal(fid(main, 'ed-status-open').attrs['aria-pressed'], 'true', '默认正常持有');
+    assert.deepEqual(fid(main, 'ed-kind').children.map(o => o.textContent), ['支票账户', '储蓄账户', '定期存款', '货币市场账户', '证券账户', '其他']);
+    assert.equal(fid(main, 'ed-kind').children[0].selected, true, '默认支票账户');
+    assert.equal(fid(main, 'ed-safeDays').value, '180');
+    assert.equal(env.guard(), false);
+    fid(main, 'ed-save').click();
+    await settle();
+    assert.equal(errOf(fid(main, 'ed-name')), '账户名和银行至少写一个');
+    assert.equal(document.activeElement, fid(main, 'ed-name'));
+    await type(fid(main, 'ed-name'), 'High Yield Savings');
+    await type(fid(main, 'ed-bank'), 'Marcus');
+    await choose(fid(main, 'ed-kind'), 'savings');
+    await type(fid(main, 'ed-apy'), '3.5% APY');
+    await type(fid(main, 'ed-safeDays'), '');
+    await pickDate(fid(main, 'ed-openDate'), '2026-11-01');
+    assert.deepEqual(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2027年4月30日达到。', '天数空着：按 180 天算出来的那天');
+    await type(fid(main, 'ed-bonus-amount'), '$100');
+    await type(fid(main, 'ed-bonus-req'), '存入 $10,000 保持 90 天');
+    fid(main, 'ed-status-pending').click();
+    fid(main, 'ed-save').click();
+    await settle();
+    const a = Object.values(S().data.accounts).find(x => x.name === 'High Yield Savings');
+    assert.deepEqual([a.bank, a.kind, a.status, a.apy, a.safeDays, a.openDate, a.bonus.amount, a.bonus.req],
+      ['Marcus', 'savings', 'pending', 3.5, 180, '2026-11-01', 100, '存入 $10,000 保持 90 天']);
+    assert.equal(env.navs.at(-1), 'replace:/a/' + a.id);
+    assert.equal(env.storage.getItem(DRAFT + 'new'), null);
+  } finally { env.done(); }
+});
+
+test('改账户：字段回填；关户日期只在已关户或者写了时显示；安全关户的说明跟着天数变；等待奖励的到账日期勾了才显示', async () => {
+  const env = setup();
+  try {
+    const id = 'a_demo_chase_chk';
+    const main = env.mount({ id });
+    assert.equal(main.querySelector('h1').textContent, '编辑账户');
+    assert.deepEqual(['ed-name', 'ed-bank', 'ed-ending', 'ed-openDate', 'ed-safeDays', 'ed-bonus-amount', 'ed-bonus-req', 'ed-bonus-n', 'ed-bonus-by', 'ed-bonus-payDays', 'ed-fee', 'ed-notes'].map(f => fid(main, f).value),
+      ['Total Checking', 'Chase', '7731', '2026-10-02', '180', '300', '开户 90 天内有一笔 $500 以上的直存', '90', '', '60', '每月 $15；有 $500 直存或者日均余额 $1,500 免', '直存设好了，等奖励。']);
+    assert.equal(helps(fid(main, 'ed-bonus-by'))[0], '空着按开户日期 + 90 天估：2026年12月31日', '达标截止：开户 + 90 天（不是 3 个月）');
+    assert.equal(helps(fid(main, 'ed-bonus-payBy'))[0], '空着按达标截止 + 60 天估：2027年3月1日前', '预计到账和达标截止分开');
+    assert.equal(fid(main, 'ed-bonus-paid-no').attrs['aria-pressed'], 'true', '到账：明确还没到');
+    assert.deepEqual(fid(main, 'ed-bonus-unit').children.map(o => [o.attrs.value ?? o.value, !!o.selected]), [['days', true], ['months', false]], '期限的单位：天');
+    assert.equal(fid(main, 'ed-status-pending').attrs['aria-pressed'], 'true');
+    assert.equal(rowHidden(fid(main, 'ed-closeDate')), true);
+    assert.equal(rowHidden(fid(main, 'ed-bonus-got')), true, '还没到账：不显示到账日期');
+    assert.equal(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2027年3月31日达到。');
+    await type(fid(main, 'ed-safeDays'), '90');
+    assert.equal(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2026年12月31日达到。', '改了天数：跟着变');
+    fid(main, 'ed-bonus-paid-yes').click();
+    await settle();
+    assert.equal(rowHidden(fid(main, 'ed-bonus-got')), false);
+    await pickDate(fid(main, 'ed-bonus-got'), '2026-12-02');
+    fid(main, 'ed-status-closed').click();
+    assert.equal(rowHidden(fid(main, 'ed-closeDate')), false, '已关户：显示关户日期');
+    await pickDate(fid(main, 'ed-closeDate'), '2026-12-03');
+    fid(main, 'ed-save').click();
+    await settle();
+    const a = liveAccount(S(), id);
+    assert.deepEqual([a.safeDays, a.bonus.paid, a.bonus.got, a.bonus.days, a.bonus.payDays, a.status, a.closeDate], [90, 'yes', '2026-12-02', 90, 60, 'closed', '2026-12-03']);
+    assert.equal(a.notes, '直存设好了，等奖励。', '没动的照旧');
+    assert.equal(env.navs.at(-1), 'back:/a/' + id, '改的回到上一页');
+  } finally { env.done(); }
+});
+
+test('检查：关户早于开户、APY、天数、奖励金额、日期、提醒没写日期都标在那一格下面，焦点给第一个错的；有错不存', async () => {
+  const env = setup();
+  try {
+    const id = 'a_demo_ally_sav';
+    const main = env.mount({ id });
+    const before = JSON.stringify(liveAccount(S(), id));
+    fid(main, 'ed-status-closed').click();
+    await pickDate(fid(main, 'ed-closeDate'), '2023-01-01');
+    await type(fid(main, 'ed-safeDays'), '0');
+    await type(fid(main, 'ed-apy'), '高');
+    await type(fid(main, 'ed-bonus-amount'), '-5');
+    await type(fid(main, 'rem-text-r_demo_rate'), '看一下利率有没有降（改）');
+    await pickDate(fid(main, 'rem-date-r_demo_rate'), '');
+    fid(main, 'ed-save').click();
+    await settle();
+    assert.equal(errOf(fid(main, 'ed-closeDate')), '不能早于开户日期');
+    assert.equal(errOf(fid(main, 'ed-safeDays')), '天数写 1 到 3650 之间的整数');
+    assert.equal(errOf(fid(main, 'ed-apy')), '利率写 0 到 100 之间的数，比如 3.5');
+    assert.equal(errOf(fid(main, 'ed-bonus-amount')), '金额写数字，比如 6000');
+    assert.equal(fid(main, 'rem-date-r_demo_rate').attrs['aria-invalid'], 'true');
+    assert.equal(document.activeElement, fid(main, 'ed-closeDate'));
+    assert.equal(JSON.stringify(liveAccount(S(), id)), before);
+    assert.deepEqual(env.navs, []);
+  } finally { env.done(); }
+});
+
+test('草稿、离开前问：随手另存，下次打开接着改（能放弃）；改了「取消」先问；保存后删掉', async () => {
+  const storage = fakeStorage();
+  const env = setup({ storage });
+  try {
+    const id = 'a_demo_bmo_mm', k = DRAFT + id;
+    let main = env.mount({ id });
+    await type(fid(main, 'ed-rateNote'), '前 3 个月 4.5%');
+    env.handle.flush();
+    assert.equal(JSON.parse(storage.getItem(k)).w.rateNote, '前 3 个月 4.5%');
+    env.answer = false;
+    btn(main, '取消').click();
+    await settle();
+    assert.deepEqual([env.confirms.at(-1).message, env.confirms.at(-1).danger], ['放弃没保存的修改？', true]);
+    assert.deepEqual(env.navs, []);
+    env.handle.cleanup(); env.handle = null;
+    main = env.mount({ id });
+    assert.equal(fid(main, 'ed-rateNote').value, '前 3 个月 4.5%');
+    assert.ok(byCls(main, 'ed-draft'));
+    assert.equal(env.guard(), true);
+    env.answer = true;
+    key(main, 's', { ctrlKey: true });
+    await settle();
+    assert.equal(liveAccount(S(), id).rateNote, '前 3 个月 4.5%');
+    assert.equal(storage.getItem(k), null, '存好了：草稿删掉');
+    // 新建的草稿：账户名打了一半
+    main = env.mount({ sub: 'new' });
+    await type(fid(main, 'ed-name'), '还没想好');
+    env.handle.cleanup(); env.handle = null;
+    main = env.mount({ sub: 'new' });
+    assert.equal(fid(main, 'ed-name').value, '还没想好');
+    assert.notEqual(document.activeElement, fid(main, 'ed-name'), '接着草稿改：不抢焦点');
+    btn(main, '放弃修改').click();
+    assert.equal(fid(main, 'ed-name').value, '');
+    assert.equal(storage.getItem(DRAFT + 'new'), null);
+  } finally { env.done(); }
+});
+
+test('删除这个账户：先问（danger）→ 回「银行账户」→ 软删除（能撤销）', async () => {
+  const env = setup();
+  try {
+    const id = 'a_demo_fidelity';
+    const main = env.mount({ id });
+    fid(main, 'ed-del').click();
+    await settle();
+    assert.deepEqual([env.confirms.at(-1).title, env.confirms.at(-1).danger, env.confirms.at(-1).confirmLabel], ['删除「Cash Management」？', true, '删除']);
+    assert.equal(liveAccount(S(), id), null);
+    assert.equal(S().data.accounts[id].deleted, true);
+    assert.equal(env.navs.at(-1), 'replace:/accounts');
+    assert.deepEqual([env.removed.c, env.removed.undoLabel], ['accounts', '已删除「Cash Management」']);
+  } finally { env.done(); }
+});
+
+test('别的设备：改了没改过的表单 → 换成新的；删了 → 回「银行账户」；地址里的账户不在 → 回「银行账户」', async () => {
+  const env = setup();
+  try {
+    const id = 'a_demo_cap1_cd';
+    env.mount({ id });
+    const s = structuredClone(S());
+    s.data.accounts[id] = { ...s.data.accounts[id], apy: 4.25, updatedAt: s.data.accounts[id].updatedAt + 1000 };
+    state.applyRemote(s);
+    await settle();
+    assert.equal(fid(env.main, 'ed-apy').value, '4.25');
+    state.mutate(x => { x.data.accounts[id] = deletedRecord(x.data.accounts[id]); });
+    await settle();
+    assert.deepEqual([env.navs.at(-1), env.toasts.at(-1).msg], ['replace:/accounts', '这个账户不在了']);
+    env.mount({ id: 'a_nope' });
+    await settle();
+    assert.deepEqual([env.navs.at(-1), env.toasts.at(-1).msg], ['replace:/accounts', '这个账户不在了']);
+  } finally { env.done(); }
+});
+
+test('英文、繁体：标题、状态、类型的说法（繁体照台湾：銷戶、帳戶）', async () => {
+  let env = setup({ lang: 'en' });
+  try {
+    const main = env.mount({ id: 'a_demo_wf_chk' });
+    assert.equal(main.querySelector('h1').textContent, 'Edit account');
+    assert.deepEqual(['ed-status-open', 'ed-status-pending', 'ed-status-closed'].map(f => fid(main, f).textContent), ['Open', 'Bonus pending', 'Closed']);
+    assert.equal(rowHidden(fid(main, 'ed-closeDate')), false, '已关户：显示关户日期');
+    assert.equal(fid(main, 'ed-closeDate').value, '2024-08-15');
+  } finally { env.done(); }
+  env = setup({ lang: 'zh-Hant-TW' });
+  try {
+    const main = env.mount({ sub: 'new' });
+    assert.equal(main.querySelector('h1').textContent, '新增帳戶');
+    assert.equal(fid(main, 'ed-status-closed').textContent, '已銷戶');
+    assert.equal(btn(main, '儲存').tag, 'button');
+  } finally { env.done(); }
+});
+
+test('工作副本：accountWorking / accountInput', () => {
+  const env = setup();
+  try {
+    const w = editView.accountWorking(S().data.accounts.a_demo_chase_sav);
+    assert.deepEqual([w.apy, w.safeDays, w['bonus.amount'], w['bonus.payBy'], w['bonus.paid'], w.kind], ['0.01', '180', '200', '2026-11-17', 'no', 'savings']);
+    const input = editView.accountInput({ ...w, openDate: ' 2026-10-02 ' });
+    assert.deepEqual([input.openDate, input.bonus.amount, input.bonus.payBy, input.bonus.paid, input.apy], ['2026-10-02', '200', '2026-11-17', 'no', '0.01']);
+    // 期限：一个数 + 单位，天数照天数
+    const d = editView.accountInput({ ...w, 'bonus.n': '90', 'bonus.unit': 'days' });
+    assert.deepEqual([d.bonus.days, d.bonus.months], ['90', '']);
+    const m = editView.accountInput({ ...w, 'bonus.n': '3', 'bonus.unit': 'months' });
+    assert.deepEqual([m.bonus.days, m.bonus.months], ['', '3']);
+  } finally { env.done(); }
+});

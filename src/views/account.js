@@ -1,0 +1,188 @@
+// 一个账户（#/a/<id>，README「一个账户」）：最上面银行的方块、名字（大字）、银行 · 尾号、状态；
+// 资料（银行、尾号、类型、状态、开户日期和持有多久、关户日期、利率和补充说明、达到设定的持有期限没有——持有期限是自己设的，
+// 不是银行的保证，下面说一句以条款为准；不是默认的 180 天才另写一行）；
+// 开户奖励（写了金额或要求才有：金额大字、要求原样、达标期限（开户后几天 / 几个月，照条款的单位）和截止、预计到账（和达标截止分开）、
+// 条件原文、到账没有：在等的「标记为已到账」，不知道到账没有的、旧版推断的、过了预计到账的给三种选择；笔记里写着的建议）；
+// 月费和免月费的条件、策略与笔记（原样，保留换行）、提醒（日期 + 字，做完的划掉；改提醒在编辑页）、Notion 原文（导入的才有，收着）。
+// 安全关户、开户奖励的状态都由 core/accounts.js 算（和 Notion 的公式一样），这里只管怎么画。
+// 顶栏：返回（双栏右栏里 CSS 藏起来：左栏「银行账户」就是上一页）、「编辑」（#/a/<id>/edit）；删除在编辑页最下面（和信用卡一样）。
+// 账户不在了（地址错了、别的设备删掉了、同步来的删除）→ 回「银行账户」并提示。
+// 没有输入框：数据变了由 app 整页重画（按钮带 data-fid，重画后焦点放回去）。「标记为已到账」按完按钮就没了：用键盘、读屏按的，焦点先挪到
+// 状态那一句（也带 data-fid），重画后停在「12月3日到账」上，不掉回页首。开户奖励的样子和一张卡的开卡奖励一样（css/cards.css 的 .cd-bonus）。
+import { h, icon, backText } from '../ui/dom.js';
+import { t } from '../i18n.js';
+import { liveAccount, accountName, safeInfo, bonusInfo, rateText, setBonusPaid } from '../core/accounts.js';
+import { reviewFor } from '../core/review.js';
+import { srcSec, hintRow, paidActs, termsEl } from '../ui/review.js';
+import { SAFE_DAYS } from '../core/store.js';
+import { own } from '../core/util.js';
+import { endingText } from '../core/cards.js';
+import { isDay, fmtDate, heldFor, diffDays, cmpDay } from '../core/days.js';
+import { fmtUsd } from '../core/money.js';
+import { pill, facts, sec } from '../ui/parts.js';
+import { bankTileEl } from '../ui/cardTile.js';
+
+const str = v => (typeof v === 'string' ? v.trim() : '');
+/** 状态的颜色：正常持有绿、等待奖励入账琥珀、已关户紫（照 Notion） */
+const STATUS_TONE = { open: 'ok', pending: 'warn', closed: 'done' };
+/** 删掉以后能撤销的时间（app 的撤销提示条留 10 秒） */
+const UNDO_MS = 10000;
+/** 提醒的日子：还有几天 / 今天 / 过了几天 @param {number} d 那天 − 今天 */
+const relDays = d => (d > 0 ? t('acct.daysLeft', { n: d }) : d === 0 ? t('acct.today') : t('acct.daysAgo', { n: -d }));
+/** 「Notion 原文」展开着没有：这一页数据一变就整页重画，记在这里（只在这次打开 App 里，按账户） */
+const srcOpen = new Set();
+
+export function render(main, params, ctx) {
+  const id = params.id;
+  const lang = ctx.lang(), today = ctx.today();
+  const acc = liveAccount(ctx.state, id);
+  const navbar = h('header.navbar.lp-nav', null,
+    h('button.back', { type: 'button', onclick: () => ctx.back('/accounts') }, icon('back'), backText(ctx, t('nav.accounts'))),
+    acc ? h('div.nav-acts', null, h('button.tb-btn', { type: 'button', dataset: { fid: 'acct-edit' },
+      onclick: () => ctx.navigate('/a/' + encodeURIComponent(id) + '/edit') }, icon('pencil'), t('common.edit'))) : h('span'));
+  main.append(navbar);
+  if (!acc) { gone(); return undefined; }
+
+  // 不在了：回「银行账户」、说一声。连着两次重画（同步来的几条修改）都排了「回去」时，第二次看到地址已经不是这个账户了，不再走、不再提示。
+  // 刚删掉的（还在 10 秒的撤销时间里：编辑页最下面删完退回到这一页）悄悄回去、不提示：提示条只有一条，会把带「撤销」的那条顶掉
+  function gone() {
+    const rec = own(own(ctx.state.data, 'accounts'), id);
+    const fresh = !!(rec && rec.deleted && Date.now() - Number(rec.deletedAt) < UNDO_MS);
+    queueMicrotask(() => {
+      const r = ctx.route;
+      if (r && !(r.name === 'account' && r.id === id)) return;
+      ctx.navigate('/accounts', { replace: true });
+      if (!fresh) ctx.toast(t('acct.gone'));
+    });
+  }
+
+  const name = accountName(acc) || t('acct.untitled');
+  /** 今年的日子不写年份（和一张卡的「哪天截止」一样） @param {string} d */
+  const soon = d => fmtDate(d, lang, { year: !isDay(d) || d.slice(0, 4) !== today.slice(0, 4) });
+  /** 状态的小标签（最上面、资料里各一个：和一张卡一样） */
+  const statusPill = () => pill(t('acct.status.' + acc.status), STATUS_TONE[acc.status] || 'muted');
+  const bank = str(acc.bank);
+  const ending = acc.ending ? endingText(acc.ending) : '';
+
+  // ---------- 最上面 ----------
+  const hero = h('div.acct-hero.push-head', null,
+    bankTileEl(acc.bank, { size: 'lg' }),
+    h('div.acct-hero-text', null,
+      h('h1.acct-name', { tabindex: -1, dataset: { fid: 'lp-title' } }, name),
+      bank || ending ? h('p.acct-hero-sub', null, [bank, ending].filter(Boolean).join(' · ')) : null,
+      statusPill()));
+
+  // ---------- 资料 ----------
+  const s = safeInfo(acc, today);
+  const safeEl = s.kind === 'safe' ? pill(t('acct.safe.safe', { days: acc.safeDays }), 'ok', { cls: 'wrap' })
+    : s.kind === 'wait' ? pill(t('acct.safe.wait', { date: fmtDate(s.date, lang), n: s.days }), 'warn', { cls: 'wrap' })
+    : s.kind === 'closed' ? pill(t('acct.safe.closed'), 'done', { cls: 'wrap' })
+    : pill(t('acct.safe.unknown'), 'muted', { cls: 'wrap' });
+  // 持有多久：关了的算到关户那天
+  const until = acc.status === 'closed' && isDay(acc.closeDate) ? acc.closeDate : today;
+  const held = isDay(acc.openDate) ? heldFor(acc.openDate, until) : null;
+  const rate = rateText(acc);
+  // 有 APY 时补充说明另起一行小字（没有 APY 时 rateText 写的就是补充说明，不重复）
+  const note = typeof acc.apy === 'number' ? str(acc.rateNote) : '';
+  const factsSec = sec(t('acct.secFacts'), facts([
+    [t('acct.f.bank'), bank],
+    [t('acct.f.ending'), ending],
+    [t('acct.f.kind'), t('acct.kind.' + acc.kind)],
+    [t('acct.f.status'), statusPill()],
+    [t('acct.f.opened'), acc.openDate ? [h('span.num', null, fmtDate(acc.openDate, lang)), held ? h('small', null, t('acct.held', { y: held.years, m: held.months })) : null] : ''],
+    [t('acct.f.closed'), acc.closeDate ? h('span.num', null, fmtDate(acc.closeDate, lang)) : ''],
+    [t('acct.f.rate'), rate ? [h('span.num', null, rate), note ? h('small', null, note) : null] : ''],
+    // 持有期限是自己设的（默认 180 天），不是银行的保证：下面说一句以条款为准
+    [t('acct.f.safe'), s.kind === 'closed' ? safeEl : [safeEl, h('small', null, t('acct.safeNote'))], { cls: 'acct-safe' }],
+    acc.safeDays !== SAFE_DAYS ? [t('acct.f.safeDays'), t('acct.safeDaysVal', { n: acc.safeDays })] : null,
+  ]), { id: 'acct-facts' });
+
+  // ---------- 开户奖励（写了金额或者要求才有）：和一张卡的开卡奖励同一个样子——金额（大字）、要求、期限、预计到账、条件原文、一句状态、按钮 ----------
+  /**
+   * 达标截止是怎么来的：按开户日期 + 90 天 / 3 个月估的（照条款的单位说，以银行为准）；起算日不清楚要自己填。写明的截止不用另说（状态那一句写着日子）
+   * @param {ReturnType<typeof bonusInfo>} b
+   */
+  function winText(b) {
+    if (b.byKind === 'est') return b.days != null ? t('acct.byEstDays', { n: b.days }) : t('acct.byEstMonths', { n: b.months });
+    return b.byKind === 'ask' ? t('acct.byAsk') : '';
+  }
+  /** 预计到账：写明的「预计 3月18日前到账」；按达标截止 + 几天估的「约 4月5日前到账（达标后 60 天内）」 @param {ReturnType<typeof bonusInfo>} b */
+  function payText(b) {
+    if (b.payKind === 'set') return t('acct.paySet', { date: soon(b.payBy) });
+    if (b.payKind === 'est') return t('acct.payEst', { date: soon(b.payBy), n: b.payDays });
+    return b.payDays ? t('acct.payDays', { n: b.payDays }) : '';
+  }
+  function bonusSec() {
+    const b = bonusInfo(acc, today);
+    if (b.amount == null && !b.req) return null;
+    const done = b.state === 'done';
+    // 过了达标截止（没写预计到账的）、过了预计到账：琥珀色。只写了要求、没写金额的奖励（state 是 none）也一样看截止
+    const late = !done && (b.state === 'late' || (b.daysLeft != null && b.daysLeft < 0 && !b.payBy));
+    // 到账了写哪天到的（不再数日子）；不知道到账没有的说「待确认」；在等：达标截止还有几天 / 今天 / 过了几天、或者过了预计到账的日子
+    const text = done ? (b.check ? t('acct.bonus.doneGuess') : b.got ? t('acct.bonus.done', { date: fmtDate(b.got, lang) }) : t('acct.bonus.doneNoDate'))
+      : b.state === 'unknown' ? t('acct.bonus.unknown')
+      : b.state === 'late' ? t('acct.bonus.late', { date: soon(b.payBy), n: -(/** @type {number} */ (b.payLeft)) })
+      : !b.by ? t('acct.bonus.pending')
+      : b.daysLeft === 0 ? t('acct.dueToday')
+      : b.daysLeft != null && b.daysLeft < 0 ? t('acct.bonusLate', { date: soon(b.by), n: -b.daysLeft })
+      : t('acct.bonus.by', { date: soon(b.by), n: b.daysLeft });
+    const win = winText(b), pay = payText(b);
+    const hints = reviewFor(ctx.state, today, id).filter(r => r.kind === 'hint' && r.hint);
+    // 不知道到账没有、旧版推断的：三种选择；在等的、过了预计到账的：「标记为已到账」
+    const ask = b.state === 'unknown' || b.check;
+    const cls = done && !b.check ? 'done' : late || ask ? 'late' : 'wait';
+    return sec(t('acct.secBonus'), h('div.card.acct-bonus', null, ...[
+      b.amount != null ? h('p.acct-bonus-amt.num', null, fmtUsd(b.amount)) : null,
+      b.req ? h('p.acct-bonus-req', null, b.req) : null,
+      win ? h('p.acct-bonus-req.acct-win' + (b.byKind === 'ask' ? '.warn' : ''), null, win) : null,
+      pay && !done ? h('p.acct-bonus-req.acct-pay', null, pay) : null,
+      termsEl(b.terms, [b.amount != null ? fmtUsd(b.amount) : '', b.req].filter(Boolean).join(' ')),
+      // 状态那一句带 tabindex：标记到账以后按钮没了，焦点先挪到这里，重画后 app 按 data-fid 放回同一句，读屏接着念「哪天到账」
+      h('p.acct-bonus-state.' + cls, { tabindex: -1, dataset: { fid: 'acct-bonus-state' } },
+        icon(cls === 'done' ? 'check' : cls === 'late' ? 'alert' : 'clock'), h('span', null, text)),
+      ask ? paidActs(ctx, { col: 'accounts', id, current: b.paid, guess: b.check, today: ctx.today, onDone: focusState, prefix: 'acct-paid' })
+        : done ? null : h('div.acct-bonus-acts', null,
+          h('button.btn.small.primary', { type: 'button', dataset: { fid: 'acct-bonus-done' }, onclick: () => markGot() }, t('acct.markBonus'))),
+      hints.length ? h('ul.rv-hints', { 'aria-label': t('rev.hintsH') }, hints.map(r => hintRow(ctx, r, { lang, today: ctx.today, onDone: focusState }))) : null,
+    ].filter(Boolean)), { id: 'acct-bonus' });
+  }
+  /** 按钮马上就没了：用键盘、读屏按的（焦点在这一页里），焦点先挪到状态那一句。鼠标点的（Safari 点按钮不给焦点）不用管 */
+  function focusState() {
+    const st = main.querySelector('[data-fid="acct-bonus-state"]');
+    if (st && main.contains(document.activeElement)) st.focus({ preventScroll: true });
+  }
+  function markGot() {
+    focusState();
+    ctx.mutate(s2 => setBonusPaid(s2, id, 'yes', ctx.today(), Date.now()), { undoLabel: t('acct.bonusMarked', { name }) });
+  }
+
+  // ---------- 提醒：没做完的按日子在前，做完的划掉、排在后面 ----------
+  function remindersSec() {
+    const list = (Array.isArray(acc.reminders) ? acc.reminders : []).filter(r => r && (str(r.text) || isDay(r.date)))
+      .sort((a, b) => (a.done === b.done ? 0 : a.done ? 1 : -1) || cmpDay(a.date, b.date));
+    if (!list.length) return null;
+    return sec(t('acct.secReminders'), h('ul.group.acct-rems', null, list.map(r => {
+      const text = str(r.text), d = isDay(r.date) ? diffDays(today, r.date) : null;
+      const rel = r.done || d == null ? '' : relDays(d);
+      const date = isDay(r.date) ? fmtDate(r.date, lang) : '';
+      // 字是空的提醒：日子当标题
+      const when = text ? [date, rel].filter(Boolean).join(' · ') : rel;
+      return h('li.group-row.acct-rem' + (r.done ? '.done' : d != null && d <= 0 ? '.due' : ''), null,
+        icon(r.done ? 'check' : 'bell', { cls: 'acct-rem-ic' }),
+        h('span.acct-rem-main', null,
+          h('span.acct-rem-text', null, text || date, r.done ? h('span.sr-only', null, t('acct.remDone')) : null),
+          when ? h('span.acct-rem-when.num', null, when) : null));
+    })), { id: 'acct-reminders' });
+  }
+
+  const prose = (key, text, secId) => (str(text) ? sec(t(key), h('div.card.acct-prose', null, str(text)), { id: secId }) : null);
+  // 没有的几节是 null：先 filter 掉（只有 h() 会跳过 null）
+  main.append(h('div.page.acct-page', null, ...[
+    hero, factsSec, bonusSec(),
+    prose('acct.secFee', acc.fee, 'acct-fee'),
+    prose('acct.secNotes', acc.notes, 'acct-notes'),
+    remindersSec(),
+    srcSec(acc.src, { open: srcOpen.has(id), onToggle: () => { if (srcOpen.has(id)) srcOpen.delete(id); else srcOpen.add(id); ctx.refresh(); } }),
+  ].filter(Boolean)));
+  return undefined;
+}

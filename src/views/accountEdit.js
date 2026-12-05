@@ -1,0 +1,190 @@
+// 添加 / 编辑账户（#/a/new、#/a/<id>/edit）：外壳（顶栏「取消 · 标题 · 保存」、草稿、离开前问、别的设备改了怎么办）在 ui/editPage.js，这里只管表单。
+// 从上到下：
+//   这个账户：账户名、银行、尾号、类型（支票 / 储蓄 / 定存 / 货币市场 / 证券 / 其他）
+//   状态和日期：状态（正常持有 / 等待奖励入账 / 已关户）、开户日期、关户日期（已关户或者填了才显示）、持有期限（开户满几天再关，默认 180：
+//     自己定的规矩，银行条款可能写别的天数；有开户日期时下面写着算出来是哪天：core/accounts.js 的 safeInfo）
+//   利率：APY（%，0–100）、补充说明（原样）。都是自己记的，资料库不会改它
+//   开户奖励：金额、要求、条件原文、达标期限（开户后几（天 / 个月）以内，照条款的单位）、起算日不是开户日、达标截止（空着时写按开户日期估的那天）、
+//     预计到账（写明的日子，或者达标后几天内）、到账没有（待确认 / 还没到账 / 已到账 + 到账日期）
+//   月费和免月费的条件、策略与笔记（原样）、提醒（ui/reminders.js）；已有的账户最下面「删除这个账户」
+// 检查、保存是 core/accounts.js 的 validateAccount / saveAccount；新建的存好以后换成那个账户的页面，改的回到上一页。
+import { h } from '../ui/dom.js';
+import { t } from '../i18n.js';
+import { editPage, fixWorking } from '../ui/editPage.js';
+import { remindersField, fixReminders } from '../ui/reminders.js';
+import { liveAccount, blankAccount, validateAccount, saveAccount, accountName, safeInfo, ACCOUNT_STATUS, ACCOUNT_KINDS } from '../core/accounts.js';
+import { deadlineOf } from '../core/cards.js';
+import { readNumber } from '../core/money.js';
+import { fmtDate } from '../core/days.js';
+import { str, safeKey } from '../core/util.js';
+
+export const DRAFT_PREFIX = 'billfold.draft.account.';
+const num = (/** @type {unknown} */ v) => (typeof v === 'number' && Number.isFinite(v) ? String(v) : '');
+/** 草稿里读出来的、有固定取值的字段（fixWorking 用） */
+const SPECIAL = {
+  status: (/** @type {unknown} */ v) => (ACCOUNT_STATUS.includes(/** @type {any} */ (v)) ? v : 'open'),
+  kind: (/** @type {unknown} */ v) => (ACCOUNT_KINDS.includes(/** @type {any} */ (v)) ? v : 'other'),
+  reminders: (/** @type {unknown} */ v) => fixReminders(v),
+  'bonus.unit': (/** @type {unknown} */ v) => (v === 'months' ? 'months' : 'days'),
+  'bonus.paid': (/** @type {unknown} */ v) => (v === 'yes' || v === 'no' ? v : ''),
+  check: (/** @type {unknown} */ v) => (Array.isArray(v) ? v.filter(k => safeKey(k)) : []),
+};
+/** 到账的三种（分段按钮） */
+const PAID = /** @type {const} */ ([['', 'paid.unknown'], ['no', 'paid.no'], ['yes', 'paid.yes']]);
+
+/** 账户 → 编辑页的工作副本：利率、天数、金额是输入框里的字；开户奖励拆成 'bonus.amount' 这样的键（和 validateAccount 的错误键一样） @param {any} a */
+export function accountWorking(a) {
+  const b = a.bonus || {};
+  return {
+    name: str(a.name), bank: str(a.bank), ending: str(a.ending), kind: ACCOUNT_KINDS.includes(a.kind) ? a.kind : 'other',
+    status: ACCOUNT_STATUS.includes(a.status) ? a.status : 'open', openDate: str(a.openDate), closeDate: str(a.closeDate),
+    apy: num(a.apy), rateNote: str(a.rateNote), safeDays: num(a.safeDays),
+    'bonus.amount': num(b.amount), 'bonus.req': str(b.req), 'bonus.terms': str(b.terms),
+    // 达标期限：一个数 + 单位（银行的条件多半写天数，默认天）
+    'bonus.n': typeof b.months === 'number' && b.months > 0 && !(typeof b.days === 'number' && b.days > 0) ? num(b.months) : num(b.days),
+    'bonus.unit': typeof b.months === 'number' && b.months > 0 && !(typeof b.days === 'number' && b.days > 0) ? 'months' : 'days',
+    'bonus.basis': b.basis === 'unclear', 'bonus.by': str(b.by), 'bonus.payBy': str(b.payBy), 'bonus.payDays': num(b.payDays),
+    'bonus.paid': b.paid === 'yes' || b.paid === 'no' ? b.paid : '', 'bonus.got': str(b.got),
+    fee: str(a.fee), notes: str(a.notes), reminders: fixReminders(a.reminders),
+    check: Array.isArray(a.check) ? a.check.slice() : [],
+  };
+}
+/** 工作副本 → validateAccount / saveAccount 收的样子（数还是字，core 读） @param {Record<string, any>} w */
+export function accountInput(w) {
+  return {
+    name: w.name, bank: w.bank, ending: w.ending, kind: w.kind, status: w.status,
+    openDate: str(w.openDate).trim(), closeDate: str(w.closeDate).trim(), apy: w.apy, rateNote: w.rateNote, safeDays: w.safeDays,
+    bonus: { amount: w['bonus.amount'], req: w['bonus.req'], terms: w['bonus.terms'],
+      months: w['bonus.unit'] === 'months' ? w['bonus.n'] : '', days: w['bonus.unit'] === 'months' ? '' : w['bonus.n'], basis: w['bonus.basis'] ? 'unclear' : '',
+      by: str(w['bonus.by']).trim(), payBy: str(w['bonus.payBy']).trim(), payDays: w['bonus.payDays'],
+      paid: w['bonus.paid'], got: w['bonus.paid'] === 'yes' ? str(w['bonus.got']).trim() : '' },
+    fee: w.fee, notes: w.notes, reminders: w.reminders, check: w.check,
+  };
+}
+
+/** @param {{ storage?: any }} [deps] 测试用：假的 localStorage */
+export function render(main, params, ctx, deps = {}) {
+  const isNew = params.sub === 'new';
+  const id = isNew ? null : params.id;
+  const rec = id ? liveAccount(ctx.state, id) : null;
+  if (!isNew && !rec) {
+    queueMicrotask(() => { ctx.navigate('/accounts', { replace: true }); ctx.toast(t('edit.accountGone')); });
+    return undefined;
+  }
+  const lang = ctx.lang();
+  const blank = () => accountWorking(blankAccount());
+  const current = () => { if (isNew) return blank(); const a = liveAccount(ctx.state, id); return a ? accountWorking(a) : null; };
+  const name = rec ? accountName(rec) || t('acct.untitled') : '';
+  const path = (/** @type {string} */ x) => '/a/' + encodeURIComponent(x);
+
+  function build(form) {
+    const w = form.w;
+    const field = form.field;
+    const pair = (...kids) => h('div.ed-pair', null, kids);
+    const card = (...kids) => h('div.ed-card', null, kids.filter(Boolean));
+    const sec = (title, hid, ...kids) => h('section.ed-sec', null, h('h2.group-h', { id: hid || null }, title), kids.filter(Boolean));
+
+    // ---------- 这个账户 ----------
+    const nameRow = field('name', t('edit.accName'), form.text('name', { maxlength: 200, placeholder: t('edit.accNamePh') }));
+    const bankRow = field('bank', t('edit.bank'), form.text('bank', { maxlength: 100, placeholder: t('edit.bankPh') }));
+    const endingRow = field('ending', t('edit.ending'), form.text('ending', { maxlength: 40, placeholder: t('edit.endingPh'), autocapitalize: 'off', spellcheck: 'false' }));
+    const kindRow = field('kind', t('edit.accKind'), form.select('kind', ACCOUNT_KINDS.map(k => [k, t('acct.kind.' + k)])));
+
+    // ---------- 状态和日期 ----------
+    const statusRow = field('status', t('edit.status'), form.seg('status', ACCOUNT_STATUS.map(s => [s, t('acct.status.' + s)])));
+    const openRow = field('openDate', t('edit.accOpen'), form.date('openDate'));
+    const closeRow = field('closeDate', t('edit.accClose'), form.date('closeDate'));
+    const safeOn = h('p.f-help.ed-live');
+    const safeRow = field('safeDays', t('edit.safeDays'), form.text('safeDays', { inputmode: 'numeric', maxlength: 4, placeholder: '180' }),
+      { extra: safeOn, help: t('edit.safeHelp') });
+
+    // ---------- 利率 ----------
+    const apyRow = field('apy', t('edit.apy'), form.text('apy', { inputmode: 'decimal', maxlength: 12, placeholder: t('edit.apyPh') }));
+    const noteRow = field('rateNote', t('edit.rateNote'), form.text('rateNote', { maxlength: 200, placeholder: t('edit.rateNotePh') }));
+
+    // ---------- 开户奖励 ----------
+    const amountRow = field('bonus.amount', t('edit.bonus.amount'), form.text('bonus.amount', { inputmode: 'decimal', maxlength: 20, placeholder: t('edit.bonus.amountPh') }));
+    const reqRow = field('bonus.req', t('edit.bonus.req'), form.text('bonus.req', { maxlength: 300, placeholder: t('edit.bonus.reqPh') }));
+    const termsRow = field('bonus.terms', t('edit.sub.terms'), form.area('bonus.terms', { rows: 2, placeholder: t('edit.bonus.termsPh') }), { help: t('edit.sub.termsHelp') });
+    const nIn = form.text('bonus.n', { inputmode: 'numeric', maxlength: 4, placeholder: t('edit.bonus.nPh'), 'aria-label': t('edit.bonus.window') });
+    const unitSel = form.select('bonus.unit', [['days', t('edit.sub.unitDays')], ['months', t('edit.sub.unitMonths')]], { 'aria-label': t('edit.sub.unit') });
+    const winRow = field('bonus.days', t('edit.bonus.window'), nIn, { wrap: h('div.ed-win', null, nIn, unitSel) });
+    form.register('bonus.months', winRow);
+    const basisRow = form.check('bonus.basis', t('edit.bonus.basis'), { help: t('edit.sub.basisHelp') });
+    const byHelp = h('p.f-help');
+    const byRow = field('bonus.by', t('edit.bonus.by'), form.date('bonus.by'), { extra: byHelp });
+    const payByHelp = h('p.f-help');
+    const payByRow = field('bonus.payBy', t('edit.bonus.payBy'), form.date('bonus.payBy'), { extra: payByHelp });
+    const payDaysRow = field('bonus.payDays', t('edit.bonus.payDays'), form.text('bonus.payDays', { inputmode: 'numeric', maxlength: 4, placeholder: t('edit.bonus.payDaysPh') }));
+    const paidHelp = h('p.f-help');
+    const paidRow = field('bonus.paid', t('edit.paid'), form.seg('bonus.paid', PAID.map(([v, k]) => [v, t(k)]), { label: t('edit.paid') }), { extra: paidHelp });
+    const gotRow = field('bonus.got', t('edit.receivedOn'), form.date('bonus.got'));
+
+    // ---------- 月费、策略与笔记、提醒 ----------
+    const feeH = form.sid('fee'), notesH = form.sid('notes'), remH = form.sid('rem');
+    const feeIn = form.area('fee', { rows: 2, placeholder: t('edit.accFeePh'), 'aria-labelledby': feeH });
+    const notesIn = form.area('notes', { rows: 4, placeholder: t('edit.accNotesPh'), 'aria-labelledby': notesH });
+    const rem = remindersField(w.reminders, (list) => { w.reminders = list; form.touched('reminders'); }, { toast: ctx.toast, labelledBy: remH });
+    const remErr = h('p.f-err', { role: 'alert', hidden: true });
+    form.register('reminders', { err: remErr, control: rem, mark: () => rem.check(), focusEl: () => rem.check() });
+
+    form.live((key) => {
+      const all = key === null;
+      // 只在状态变了（和画好时）决定显示不显示：正在清空日期时这一格不能在手指底下消失
+      if (all || key === 'status') closeRow.hidden = !(w.status === 'closed' || str(w.closeDate).trim());
+      if (all || key === 'bonus.paid') {
+        gotRow.hidden = w['bonus.paid'] !== 'yes';
+        // 点了到账的任何一个：就是复核过了
+        if (!all) w.check = w.check.filter(k => k !== 'paid');
+        paidHelp.textContent = w.check.includes('paid') ? t('edit.paidGuess') : t('edit.paidHelp');
+      }
+      if (all || ['openDate', 'bonus.n', 'bonus.unit', 'bonus.basis', 'bonus.by', 'bonus.payDays'].includes(/** @type {string} */ (key))) {
+        // 达标截止空着时按开户日期 + 几天 / 几个月估；预计到账空着时按达标截止 + 几天估
+        const months = w['bonus.unit'] === 'months';
+        const n = readNumber(w['bonus.n'], months ? { min: 1, max: 120, int: true } : { min: 1, max: 3650, int: true });
+        const d = n != null ? deadlineOf({ months: months ? n : null, days: months ? null : n, basis: w['bonus.basis'] ? 'unclear' : '' }, str(w.openDate).trim()) : { by: '', kind: '' };
+        byHelp.textContent = d.kind === 'est' ? t(months ? 'edit.bonus.byAutoMonths' : 'edit.bonus.byAuto', { n, date: fmtDate(d.by, lang) })
+          : d.kind === 'ask' ? t('edit.sub.byAsk') : t('edit.bonus.byHelp');
+        const by = str(w['bonus.by']).trim() || d.by;
+        const pd = readNumber(w['bonus.payDays'], { min: 1, max: 3650, int: true });
+        payByHelp.textContent = by && pd != null ? t('edit.bonus.payAuto', { n: pd, date: fmtDate(deadlineOf({ days: pd }, by).by, lang) }) : t('edit.bonus.payHelp');
+      }
+      if (all || key === 'openDate' || key === 'safeDays') {
+        // 哪天起可以安全关户：开户日期 + 天数（空着、写错了按 180 算，和保存时一样），规则在 core/accounts.js 的 safeInfo
+        const days = readNumber(w.safeDays, { min: 1, max: 3650, int: true });
+        const s = safeInfo({ openDate: str(w.openDate).trim(), safeDays: days != null ? days : 180, status: 'open' }, ctx.today());
+        safeOn.textContent = s.date ? t('edit.safeOn', { date: fmtDate(s.date, lang) }) : '';
+        safeOn.hidden = !s.date;
+      }
+    });
+
+    return [
+      sec(t('edit.sec.account'), '', card(nameRow, bankRow, pair(endingRow, kindRow))),
+      sec(t('edit.sec.status'), '', card(statusRow, pair(openRow, closeRow), safeRow)),
+      sec(t('edit.sec.rate'), '', card(apyRow, noteRow)),
+      sec(t('edit.sec.bonus'), '', card(amountRow, reqRow, termsRow, winRow, basisRow, byRow, pair(payByRow, payDaysRow), paidRow, gotRow)),
+      sec(t('edit.sec.accFee'), feeH, card(feeIn)),
+      sec(t('edit.sec.notes'), notesH, card(notesIn)),
+      sec(t('edit.sec.reminders'), remH, card(rem, remErr), h('p.group-foot', null, t('edit.rem.help'))),
+    ];
+  }
+
+  return editPage(main, ctx, {
+    title: t(isNew ? 'edit.newAccount' : 'edit.editAccount'),
+    draftKey: DRAFT_PREFIX + (isNew ? 'new' : id),
+    isNew, id, storage: deps.storage,
+    backTo: isNew ? '/accounts' : path(/** @type {string} */ (id)),
+    current,
+    fix: (raw) => fixWorking(raw, blank(), SPECIAL),
+    build,
+    validate: (w) => validateAccount(accountInput(w)),
+    save: (s, w, target, now) => saveAccount(s, { ...accountInput(w), id: target || '' }, now),
+    saved: (saved, { created }) => { if (created) ctx.navigate(path(saved.id), { replace: true }); else ctx.back(path(saved.id)); },
+    gone: () => { ctx.navigate('/accounts', { replace: true }); ctx.toast(t('edit.accountGone')); },
+    goneQ: t('edit.goneAccountQ'),
+    remove: rec ? { label: t('edit.delAccount'), title: t('edit.delQ', { name }), message: t('edit.delMsg'), undoLabel: t('edit.deleted', { name }),
+      collection: 'accounts', id, to: '/accounts' } : null,
+    // 新建：焦点给账户名（在点按里打开的，iPhone 弹得出键盘）
+    start(form) { if (isNew && !form.resumed) form.focusFid('ed-name'); },
+  });
+}

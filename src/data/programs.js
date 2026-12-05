@@ -1,0 +1,762 @@
+// @ts-check
+// 积分 / 返现：攒的是什么、默认每点值多少美分（cpp；用户在「设置 → 积分估值」里改，存在同步的设置 cpp.<键>）、怎么花最划算、转点伙伴。
+// unit：'pt' 点数（攒点规则的 rate 是每美元几点）；'cash' 返现（rate 是百分之几，每点 1¢）。
+// 键只能加，不能改名、不能删（资料库的卡、用户改过的估值都记着它）。
+// cpp 的依据：2025–2026 年几家常见估值（The Points Guy 偏高、NerdWallet 偏低、Frequent Miler 居中）里取居中偏保守的数。能转点的积分（UR、MR、TY、
+// Capital One、Bilt）按「手上有能转点的卡、也会去转」算：只有免年费卡、只换现金的人要在设置里改成 1，不然「用哪张卡」会把这些卡排得太靠前。
+// redeem 按划算程度排（好的在前）；value 只是大概（同一种用法订到的东西不同，差得很多）。partners 只写从这种积分「转出去」的伙伴和比例：
+// 卡片页「怎么花点」讲的是手上的积分能换成什么，航空、酒店积分从哪里转进来写在 tips。
+// 只凭 2026 年 6 月以前的知识写；会变、拿不准的写「以 … 为准」，每月核对（docs/CATALOG.md「定期核对」）时一起看。
+import { L } from './l.js';
+
+/** @typedef {import('./l.js').Text} Text */
+/**
+ * @typedef {{ name: Text, unit: 'pt' | 'cash', cpp: number, redeem: readonly { name: Text, note: Text, value: Text | string }[],
+ *   partners?: readonly string[], tips?: readonly Text[] }} Program
+ */
+
+// 几种积分共用的说法：同一句话三种语言只写一次，改的时候不会漏掉一处
+const VARIES = L('Varies', '看情况', '看情況');
+const UNDER_1C = L('Usually under 1¢ each.', '一般每点不到 1¢。', '通常每點不到 1¢。');
+
+/** @type {Readonly<Record<string, Program>>} */
+export const PROGRAMS = Object.freeze({
+  ur: {
+    name: L('Chase Ultimate Rewards', 'Chase 积分（UR）', 'Chase 點數（UR）'), unit: 'pt', cpp: 1.5,
+    redeem: [
+      {
+        name: L('Transfer to World of Hyatt', '转凯悦（World of Hyatt）订房', '轉凱悅（World of Hyatt）訂房'), value: '1.5–2.5¢',
+        note: L('1:1 and usually instant. Hyatt still prices free nights by an award chart, so pricier hotels often get 1.5–2.5¢ a point.',
+          '1:1，一般马上到账。凯悦还按奖励表收积分，房价贵的酒店常能换到每点 1.5–2.5¢。',
+          '1:1，通常馬上入帳。凱悅還是按獎勵表收點數，房價貴的飯店常能換到每點 1.5–2.5¢。'),
+      },
+      {
+        name: L('Transfer to airlines', '转航空公司里程', '轉航空公司哩程'), value: '1.2–2.0¢',
+        note: L("1:1 to United, Southwest, Air Canada Aeroplan, Flying Blue, British Airways, Virgin Atlantic and more. Find award seats before you transfer: transfers can't be reversed.",
+          '1:1 转 United、Southwest、加航 Aeroplan、法荷航 Flying Blue、英航、维珍等。先查到有里程票再转：转出去就退不回来。',
+          '1:1 轉 United、Southwest、加航 Aeroplan、法荷航 Flying Blue、英航、維珍等。先查到有兌換機票再轉：轉出去就退不回來。'),
+      },
+      {
+        name: L('Chase Travel with Points Boost', 'Chase Travel 订旅行（Points Boost）', 'Chase Travel 訂旅遊（Points Boost）'), value: '1–2¢',
+        note: L('Since 2025, flights and hotels marked Points Boost get up to 2¢ a point with Sapphire Reserve and up to 1.5¢ with Sapphire Preferred; everything else is 1¢. Points earned on older cards before the change keep the old fixed rate for a while (dates per Chase).',
+          '2025 年起，Chase Travel 里标着 Points Boost 的机票、酒店：Sapphire Reserve 每点最高 2¢，Sapphire Preferred 最高 1.5¢；别的都是 1¢。改版前的老卡在改版前攒的点，还能按旧的固定倍数用一段时间（日期以 Chase 为准）。',
+          '2025 年起，Chase Travel 裡標著 Points Boost 的機票、飯店：Sapphire Reserve 每點最高 2¢，Sapphire Preferred 最高 1.5¢；其他都是 1¢。改版前的舊卡在改版前累積的點數，還能按舊的固定倍數用一段時間（日期以 Chase 為準）。'),
+      },
+      {
+        name: L('Cash back or statement credit', '换现金 / 抵账单', '換現金／折抵帳單'), value: '1¢',
+        note: L('1¢ a point into a bank account or as a statement credit. Works on every UR card, even Freedom or Ink Cash on their own.',
+          '每点 1¢，存进银行账户或者抵账单；每张 UR 卡都行，只有 Freedom、Ink Cash 也可以。',
+          '每點 1¢，存入銀行帳戶或折抵帳單；每張 UR 卡都可以，只有 Freedom、Ink Cash 也行。'),
+      },
+      {
+        name: L('Gift cards', '礼品卡', '禮物卡'), value: '1¢',
+        note: L('Usually 1¢ a point; some brands go on sale now and then.', '一般每点 1¢，有的牌子偶尔打折。', '通常每點 1¢，有些品牌偶爾打折。'),
+      },
+      {
+        name: L('Amazon Shop with Points', '在亚马逊用积分付款', '在亞馬遜用點數付款'), value: '0.8¢',
+        note: L('Only 0.8¢ a point. Cash out at 1¢ and pay with the card instead.', '每点只值 0.8¢：不如换成现金、再刷卡买。', '每點只值 0.8¢：不如換成現金、再刷卡買。'),
+      },
+    ],
+    partners: ['World of Hyatt 1:1', 'United MileagePlus 1:1', 'Southwest Rapid Rewards 1:1', 'Air Canada Aeroplan 1:1', 'Air France-KLM Flying Blue 1:1',
+      'British Airways Executive Club 1:1', 'Aer Lingus AerClub 1:1', 'Iberia Plus 1:1', 'Virgin Atlantic Flying Club 1:1', 'Singapore KrisFlyer 1:1',
+      'JetBlue TrueBlue 1:1', 'IHG One Rewards 1:1', 'Marriott Bonvoy 1:1'],
+    tips: [
+      L('Freedom Flex, Freedom Unlimited, Ink Cash and Ink Unlimited points can only be transferred after you combine them (free, on chase.com) into a Sapphire Preferred, Sapphire Reserve, Sapphire Reserve for Business or Ink Preferred. With only no-fee cards, set this to 1¢ in Settings → Point values.',
+        'Freedom Flex、Freedom Unlimited、Ink Cash、Ink Unlimited 攒的点，要先合并到 Sapphire Preferred、Sapphire Reserve、Sapphire Reserve for Business 或 Ink Preferred（在 chase.com 上免费合并）才能转点；只有免年费卡的话，在「设置 → 积分估值」里改成 1¢。',
+        'Freedom Flex、Freedom Unlimited、Ink Cash、Ink Unlimited 累積的點數，要先合併到 Sapphire Preferred、Sapphire Reserve、Sapphire Reserve for Business 或 Ink Preferred（在 chase.com 上免費合併）才能轉點；只有免年費卡的話，在「設定 → 點數估值」裡改成 1¢。'),
+      L('Closing a card forfeits the points on it: move them to another UR card first (a product change keeps them). Partners and ratios occasionally change, so check chase.com before transferring.',
+        '关卡会丢掉卡上的点：先转到另一张 UR 卡（降级换卡点数会跟着走）。转点伙伴和比例偶尔会改，转之前在 chase.com 上确认。',
+        '停卡會失去卡上的點數：先轉到另一張 UR 卡（降級換卡點數會跟著走）。轉點夥伴和比例偶爾會改，轉之前在 chase.com 上確認。'),
+    ],
+  },
+
+  mr: {
+    name: L('Amex Membership Rewards', 'Amex 积分（MR）', 'Amex 點數（MR）'), unit: 'pt', cpp: 1.6,
+    redeem: [
+      {
+        name: L('Transfer to airlines', '转航空公司里程', '轉航空公司哩程'), value: '1.3–2.0¢',
+        note: L('Most partners are 1:1 (ANA, Aeroplan, Flying Blue, British Airways, Virgin Atlantic, Delta, Avianca LifeMiles…). Transfers to U.S. airlines (Delta, JetBlue) carry a small excise-tax fee (0.06¢ a point, up to $99).',
+          '大多 1:1（全日空 ANA、加航 Aeroplan、法荷航 Flying Blue、英航、维珍、达美、Avianca LifeMiles……）。转美国的航空公司（达美、JetBlue）要付一点消费税（每点 0.06¢，最多 $99）。',
+          '大多 1:1（全日空 ANA、加航 Aeroplan、法荷航 Flying Blue、英航、維珍、達美、Avianca LifeMiles……）。轉美國的航空公司（達美、JetBlue）要付一點消費稅（每點 0.06¢，最多 $99）。'),
+      },
+      {
+        name: L('Amex Travel flights', 'Amex Travel 订机票', 'Amex Travel 訂機票'), value: '1–1.5¢',
+        note: L('Flights are 1¢ a point. The Business Platinum gives back 35% of the points on business or first class on any airline, or any cabin on your chosen airline (yearly cap): about 1.5¢.',
+          '订机票每点 1¢。有 Business Platinum 的话，任何航空公司的商务 / 头等舱、或者自选航空公司的所有舱位，返还 35% 的点（每年有上限），相当于每点约 1.5¢。',
+          '訂機票每點 1¢。有 Business Platinum 的話，任何航空公司的商務／頭等艙、或自選航空公司的所有艙等，退還 35% 的點數（每年有上限），等於每點約 1.5¢。'),
+      },
+      {
+        name: L('Cash out with the Schwab Platinum', 'Schwab Platinum 卡换现金', 'Schwab Platinum 卡換現金'), value: '1.1¢',
+        note: L('With the Platinum Card for Charles Schwab, points go into a Schwab brokerage account at 1.1¢ each: the best cash option for MR.',
+          '持有 Charles Schwab 版的 Platinum 卡，点数能按每点 1.1¢ 存进 Schwab 证券账户，是 MR 换现金最好的办法。',
+          '持有 Charles Schwab 版的 Platinum 卡，點數能按每點 1.1¢ 存入 Schwab 證券帳戶，是 MR 換現金最好的方法。'),
+      },
+      {
+        name: L('Transfer to hotels', '转酒店积分', '轉飯店點數'), value: '0.8–1¢',
+        note: L('Hilton 1:2, Marriott 1:1, Choice 1:1. Usually poor value; consider it only during a transfer bonus.',
+          '希尔顿 1:2、万豪 1:1、Choice 1:1；一般不划算，有转点加成时再考虑。',
+          '希爾頓 1:2、萬豪 1:1、Choice 1:1；通常不划算，有轉點加碼時再考慮。'),
+      },
+      {
+        name: L('Statement credit, gift cards, Amazon', '抵账单、礼品卡、亚马逊', '折抵帳單、禮物卡、亞馬遜'), value: '0.5–1¢',
+        note: L('Statement credits are only 0.6¢ and Amazon about 0.7¢; some gift cards reach 1¢.',
+          '抵账单只有 0.6¢，亚马逊大约 0.7¢；部分礼品卡能到 1¢。',
+          '折抵帳單只有 0.6¢，亞馬遜大約 0.7¢；部分禮物卡能到 1¢。'),
+      },
+    ],
+    partners: ['Air Canada Aeroplan 1:1', 'Air France-KLM Flying Blue 1:1', 'ANA Mileage Club 1:1', 'Avianca LifeMiles 1:1', 'British Airways Executive Club 1:1',
+      'Aer Lingus AerClub 1:1', 'Iberia Plus 1:1', 'Cathay Pacific Asia Miles 1:1', 'Delta SkyMiles 1:1', 'Etihad Guest 1:1', 'Qantas Frequent Flyer 1:1',
+      'Singapore KrisFlyer 1:1', 'Virgin Atlantic Flying Club 1:1', 'Emirates Skywards 5:4', 'JetBlue TrueBlue 5:4', 'Aeromexico Rewards 1:1.6',
+      'Hilton Honors 1:2', 'Marriott Bonvoy 1:1', 'Choice Privileges 1:1'],
+    tips: [
+      L('Only cards that earn MR (Platinum, Gold, Green, Business Gold / Platinum, Blue Business Plus…) can transfer; the Blue Cash cards earn cash back, not MR. Close your last MR card and the points are gone: use or transfer them first.',
+        '只有攒 MR 的卡（Platinum、Gold、Green、Business Gold / Platinum、Blue Business Plus……）能转点；Blue Cash 系列攒的是返现，不是 MR。关掉最后一张 MR 卡点数就没了：先用掉或转出去。',
+        '只有累積 MR 的卡（Platinum、Gold、Green、Business Gold／Platinum、Blue Business Plus……）能轉點；Blue Cash 系列累積的是現金回饋，不是 MR。停掉最後一張 MR 卡點數就沒了：先用掉或轉出去。'),
+      L('Transfer bonuses (often 15–40% extra to British Airways, Virgin Atlantic, Hilton…) come and go; if you are not in a hurry, wait for one.',
+        '常有转点加成（比如转英航、维珍、希尔顿多给 15%–40%），不急的话等有加成再转。',
+        '常有轉點加碼（例如轉英航、維珍、希爾頓多給 15%–40%），不急的話等有加碼再轉。'),
+    ],
+  },
+
+  ty: {
+    name: L('Citi ThankYou Points', 'Citi 积分（TY）', 'Citi 點數（TY）'), unit: 'pt', cpp: 1.5,
+    redeem: [
+      {
+        name: L('Transfer to airlines', '转航空公司里程', '轉航空公司哩程'), value: '1.3–2.0¢',
+        note: L('1:1 to American AAdvantage, Turkish Miles&Smiles, Flying Blue, Virgin Atlantic, Avianca LifeMiles, Singapore, Cathay Pacific, Qatar and more. Full ratios need a Strata Premier, Strata Elite or Prestige.',
+          '1:1 转美国航空 AAdvantage、土耳其航空 Miles&Smiles、法荷航 Flying Blue、维珍、Avianca LifeMiles、新加坡航空、国泰、卡塔尔航空等；要有 Strata Premier、Strata Elite 或 Prestige 才是完整的比例。',
+          '1:1 轉美國航空 AAdvantage、土耳其航空 Miles&Smiles、法荷航 Flying Blue、維珍、Avianca LifeMiles、新加坡航空、國泰、卡達航空等；要有 Strata Premier、Strata Elite 或 Prestige 才是完整的比例。'),
+      },
+      {
+        name: L('Transfer to hotels', '转酒店积分', '轉飯店點數'), value: '0.8–1.2¢',
+        note: L('Choice 1:2 and Wyndham 1:1 can work well for budget stays; Accor is 2:1.',
+          'Choice 1:2、Wyndham 1:1，订便宜的酒店可能划算；Accor 是 2:1。',
+          'Choice 1:2、Wyndham 1:1，訂平價飯店可能划算；Accor 是 2:1。'),
+      },
+      {
+        name: L('Cash back, gift cards, Citi Travel', '换现金、礼品卡、Citi Travel', '換現金、禮物卡、Citi Travel'), value: '1¢',
+        note: L('Most other uses are 1¢ a point: statement credit, deposit to a bank account, gift cards, or booking on Citi Travel.',
+          '别的用法大多每点 1¢：抵账单、存进银行账户、礼品卡、在 Citi Travel 订旅行。',
+          '其他用法大多每點 1¢：折抵帳單、存入銀行帳戶、禮物卡、在 Citi Travel 訂旅遊。'),
+      },
+      {
+        name: L('Amazon Shop with Points', '在亚马逊用积分付款', '在亞馬遜用點數付款'), value: '0.8¢',
+        note: L('Less than 1¢ a point; skip it.', '每点不到 1¢，不划算。', '每點不到 1¢，不划算。'),
+      },
+    ],
+    partners: ['American AAdvantage 1:1', 'Turkish Miles&Smiles 1:1', 'Air France-KLM Flying Blue 1:1', 'Virgin Atlantic Flying Club 1:1', 'Avianca LifeMiles 1:1',
+      'Singapore KrisFlyer 1:1', 'Cathay Pacific Asia Miles 1:1', 'Qatar Privilege Club 1:1', 'Etihad Guest 1:1', 'EVA Air Infinity MileageLands 1:1',
+      'Thai Royal Orchid Plus 1:1', 'Qantas Frequent Flyer 1:1', 'Aeromexico Rewards 1:1', 'JetBlue TrueBlue 1:1', 'Emirates Skywards 5:4',
+      'Choice Privileges 1:2', 'Wyndham Rewards 1:1', 'Accor Live Limitless 2:1'],
+    tips: [
+      L('Double Cash, Custom Cash and Rewards+ points can be combined into a Strata Premier, Strata Elite or Prestige to transfer at full ratios; on their own they only reach a few partners (JetBlue, Wyndham, Choice) at lower ratios.',
+        'Double Cash、Custom Cash、Rewards+ 的点合并到 Strata Premier、Strata Elite 或 Prestige 以后才能按完整比例转点；单独的话只能按较低的比例转少数几家（JetBlue、Wyndham、Choice）。',
+        'Double Cash、Custom Cash、Rewards+ 的點數合併到 Strata Premier、Strata Elite 或 Prestige 之後才能按完整比例轉點；單獨的話只能按較低的比例轉少數幾家（JetBlue、Wyndham、Choice）。'),
+      L('Points move between your own ThankYou accounts for free; before closing a card, combine its points into another one so they are not lost.',
+        '自己的几个 TY 账户之间可以免费合并；关卡前先把点合并到别的 TY 卡，免得丢。',
+        '自己的幾個 TY 帳戶之間可以免費合併；停卡前先把點數合併到別的 TY 卡，以免消失。'),
+    ],
+  },
+
+  c1: {
+    name: L('Capital One Miles', 'Capital One 里程', 'Capital One 哩程'), unit: 'pt', cpp: 1.5,
+    redeem: [
+      {
+        name: L('Transfer to airlines', '转航空公司里程', '轉航空公司哩程'), value: '1.3–2.0¢',
+        note: L('Mostly 1:1: Turkish Miles&Smiles, Aeroplan, Flying Blue, British Airways, Avianca LifeMiles, Virgin Red, Singapore, Cathay Pacific, Qantas, Finnair… (Emirates and EVA 2:1.5, JetBlue 5:3). Needs a miles card such as Venture X, Venture or Spark Miles.',
+          '大多 1:1：土耳其航空、加航 Aeroplan、法荷航 Flying Blue、英航、Avianca LifeMiles、维珍（Virgin Red）、新加坡航空、国泰、澳航、芬兰航空……（阿联酋、长荣 2:1.5，JetBlue 5:3）。要有 Venture X、Venture、Spark Miles 这类攒里程的卡。',
+          '大多 1:1：土耳其航空、加航 Aeroplan、法荷航 Flying Blue、英航、Avianca LifeMiles、維珍（Virgin Red）、新加坡航空、國泰、澳航、芬蘭航空……（阿聯酋、長榮 2:1.5，JetBlue 5:3）。要有 Venture X、Venture、Spark Miles 這類累積哩程的卡。'),
+      },
+      {
+        name: L('Cover travel purchases (Purchase Eraser)', '抵旅行消费（Purchase Eraser）', '折抵旅遊消費（Purchase Eraser）'), value: '1¢',
+        note: L('1¢ a mile against travel charged to the card in the last 90 days (airfare, hotels, car rentals…), wherever you booked it.',
+          '每里程 1¢，抵 90 天内这张卡上的旅行消费（机票、酒店、租车……），在哪里订的都行。',
+          '每哩 1¢，折抵 90 天內這張卡上的旅遊消費（機票、飯店、租車……），在哪裡訂的都可以。'),
+      },
+      {
+        name: L('Capital One Travel', 'Capital One Travel 订旅行', 'Capital One Travel 訂旅遊'), value: '1¢',
+        note: L('1¢ a mile; worth it when the portal price beats booking direct, or to use the Venture X travel credit.',
+          '每里程 1¢；网站价格比官网便宜、或者要用 Venture X 的旅行额度时用。',
+          '每哩 1¢；網站價格比官網便宜、或要用 Venture X 的旅遊額度時用。'),
+      },
+      {
+        name: L('Gift cards', '礼品卡', '禮物卡'), value: '≤1¢',
+        note: L('Some gift cards are 1¢ a mile; many are less.', '部分礼品卡每里程 1¢，很多更低。', '部分禮物卡每哩 1¢，很多更低。'),
+      },
+      {
+        name: L('Cash back', '换现金', '換現金'), value: '0.5¢',
+        note: L('Only 0.5¢ a mile: the worst option.', '每里程只有 0.5¢，最不划算。', '每哩只有 0.5¢，最不划算。'),
+      },
+    ],
+    partners: ['Turkish Miles&Smiles 1:1', 'Air Canada Aeroplan 1:1', 'Air France-KLM Flying Blue 1:1', 'British Airways Executive Club 1:1', 'Avianca LifeMiles 1:1',
+      'Virgin Red 1:1', 'Singapore KrisFlyer 1:1', 'Cathay Pacific Asia Miles 1:1', 'Qantas Frequent Flyer 1:1', 'Finnair Plus 1:1', 'TAP Miles&Go 1:1',
+      'Etihad Guest 1:1', 'Aeromexico Rewards 1:1', 'Emirates Skywards 2:1.5', 'EVA Air Infinity MileageLands 2:1.5', 'JetBlue TrueBlue 5:3',
+      'Wyndham Rewards 1:1', 'Choice Privileges 1:1', 'Accor Live Limitless 2:1'],
+    tips: [
+      L('Cash back from Savor and Quicksilver can be moved into a Venture, Venture X or Spark Miles account at 1¢ = 1 mile and then transferred (details per Capital One).',
+        'Savor、Quicksilver 的返现可以按 1¢ = 1 里程换到 Venture、Venture X 或 Spark Miles 账户里再转点（细节以 Capital One 为准）。',
+        'Savor、Quicksilver 的現金回饋可以按 1¢ = 1 哩換到 Venture、Venture X 或 Spark Miles 帳戶裡再轉點（細節以 Capital One 為準）。'),
+      L("Miles can be shared with other Capital One cardholders. Most partner transfers arrive quickly but can't be reversed.",
+        '里程可以转给别的 Capital One 持卡人。转航空、酒店大多很快到账，但退不回来。',
+        '哩程可以轉給其他 Capital One 持卡人。轉航空、飯店大多很快入帳，但退不回來。'),
+    ],
+  },
+
+  hilton: {
+    name: L('Hilton Honors points', '希尔顿积分', '希爾頓點數'), unit: 'pt', cpp: 0.5,
+    redeem: [
+      {
+        name: L('Standard room reward nights', '用积分订标准房', '用點數訂標準房'), value: '0.4–0.7¢',
+        note: L('Prices move with demand (from 5,000 to well over 100,000 points a night). Hilton cards give at least Silver status, so the 5th night of a 5-night standard-room award stay is free.',
+          '价格随行情浮动（每晚从 5,000 点到十几万点）。有希尔顿联名卡至少是银卡，用积分订标准房住满五晚，第五晚免费。',
+          '價格隨行情浮動（每晚從 5,000 點到十幾萬點）。有希爾頓聯名卡至少是銀卡，用點數訂標準房住滿五晚，第五晚免費。'),
+      },
+      {
+        name: L('Points & Money', '积分 + 现金（Points & Money）', '點數＋現金（Points & Money）'), value: VARIES,
+        note: L('Pay part in points and the rest in cash when you are short; compare with the all-points and all-cash prices first.',
+          '积分不够时一部分用积分、其余付现金；先和纯积分、纯现金的价格比一比。',
+          '點數不夠時一部分用點數、其餘付現金；先和全點數、全現金的價格比一比。'),
+      },
+      {
+        name: L('Amazon and other shopping', '亚马逊等购物', '亞馬遜等購物'), value: '0.2¢',
+        note: L('Shop with Points on Amazon is about 0.2¢ a point: avoid it.', '在亚马逊用积分付款每点大约 0.2¢，不要用。', '在亞馬遜用點數付款每點大約 0.2¢，不要用。'),
+      },
+      {
+        name: L('Convert to airline miles', '换航空里程', '換航空哩程'), value: '≈0.1¢',
+        note: L('Mostly 10:1 (10,000 points → 1,000 miles): almost never worth it.', '大多 10:1（1 万点换 1,000 里程），几乎从来不划算。', '大多 10:1（1 萬點換 1,000 哩），幾乎從來不划算。'),
+      },
+    ],
+    tips: [
+      L('Points expire after 24 months with no earning or redeeming; any purchase on a Hilton card counts. Pooling points with family and friends is free.',
+        '24 个月没有攒点、用点，积分会过期；用希尔顿卡刷一笔就算。可以免费和亲友合并积分（Points Pooling）。',
+        '24 個月沒有累積、使用點數，點數會過期；用希爾頓卡刷一筆就算。可以免費和親友合併點數（Points Pooling）。'),
+      L('Amex Membership Rewards transfer in at 1:2; worth it only during a transfer bonus.', 'Amex MR 能按 1:2 转进来，有转点加成时才值得。', 'Amex MR 能按 1:2 轉進來，有轉點加碼時才值得。'),
+    ],
+  },
+
+  marriott: {
+    name: L('Marriott Bonvoy points', '万豪积分', '萬豪點數'), unit: 'pt', cpp: 0.8,
+    redeem: [
+      {
+        name: L('Award nights', '用积分订房', '用點數訂房'), value: '0.6–1.0¢',
+        note: L('Prices move with demand (no award chart). Book 5 nights on points and the 5th is free, for every member.',
+          '价格随行情浮动（没有奖励表）。用积分连住五晚第五晚免费，所有会员都有。',
+          '價格隨行情浮動（沒有獎勵表）。用點數連住五晚第五晚免費，所有會員都有。'),
+      },
+      {
+        name: L('Top off Free Night Awards', '用积分补房券差价', '用點數補住宿券差額'), value: '0.6–1.0¢',
+        note: L('A 35k / 50k / 85k Free Night Award from a card can be topped off with up to 15,000 points to book a pricier hotel.',
+          '联名卡给的 35k / 50k / 85k 房券最多能补 15,000 点，订更贵的酒店。',
+          '聯名卡給的 35k／50k／85k 住宿券最多能補 15,000 點，訂更貴的飯店。'),
+      },
+      {
+        name: L('Cash + Points', '积分 + 现金（Cash + Points）', '點數＋現金（Cash + Points）'), value: L('About the same as award nights', '和订房差不多', '和訂房差不多'),
+        note: L('Mix points and cash on an award stay when you are a little short.', '积分差一点时，订房一部分用积分、一部分付现金。', '點數差一點時，訂房一部分用點數、一部分付現金。'),
+      },
+      {
+        name: L('Transfer to airlines', '转航空里程', '轉航空哩程'), value: '0.4–0.6¢',
+        note: L('Mostly 3:1, plus 5,000 bonus miles for every 60,000 points (60,000 → 25,000 miles); United is 3:1.1. Takes a few days.',
+          '大多 3:1，每转 60,000 点多给 5,000 里程（60,000 点 → 25,000 里程）；United 是 3:1.1。一般要几天才到账。',
+          '大多 3:1，每轉 60,000 點多給 5,000 哩（60,000 點 → 25,000 哩）；United 是 3:1.1。通常要幾天才入帳。'),
+      },
+      {
+        name: L('Gift cards, Moments, shopping', '礼品卡、Moments 活动、购物', '禮物卡、Moments 活動、購物'), value: '<0.5¢',
+        note: L('Usually well under 0.5¢ a point.', '一般每点远不到 0.5¢。', '通常每點遠不到 0.5¢。'),
+      },
+    ],
+    partners: ['United MileagePlus 3:1.1', 'American AAdvantage 3:1', 'Delta SkyMiles 3:1', 'Southwest Rapid Rewards 3:1', 'Atmos Rewards 3:1',
+      'Air Canada Aeroplan 3:1', 'Air France-KLM Flying Blue 3:1', 'British Airways Executive Club 3:1', 'Emirates Skywards 3:1', 'Singapore KrisFlyer 3:1',
+      'Avianca LifeMiles 3:1', 'Turkish Miles&Smiles 3:1', 'Qatar Privilege Club 3:1', 'Japan Airlines Mileage Bank 3:1', 'Virgin Atlantic Flying Club 3:1'],
+    tips: [
+      L('Points expire after 24 months with no activity; a purchase on a Marriott card counts.', '24 个月没有活动积分会过期；用万豪卡刷一笔就算。', '24 個月沒有活動點數會過期；用萬豪卡刷一筆就算。'),
+      L('Chase, Amex and Bilt points transfer in 1:1, but that is rarely a good deal: Hyatt or airlines are usually better.',
+        'Chase、Amex、Bilt 的点都能 1:1 转进来，但一般不划算：转凯悦或航空公司通常更好。',
+        'Chase、Amex、Bilt 的點數都能 1:1 轉進來，但通常不划算：轉凱悅或航空公司通常更好。'),
+    ],
+  },
+
+  ihg: {
+    name: L('IHG One Rewards points', 'IHG 积分', 'IHG 點數'), unit: 'pt', cpp: 0.5,
+    redeem: [
+      {
+        name: L('Reward nights', '用积分订房', '用點數訂房'), value: '0.5–0.8¢',
+        note: L("Prices move with demand. With an IHG credit card (from Chase), the 4th night of a 4+ night award stay is free; members without the card don't get it.",
+          '价格随行情浮动。有 IHG 联名卡（Chase 发的）时，用积分连住四晚以上第四晚免费；没有卡的会员没有这个。',
+          '價格隨行情浮動。有 IHG 聯名卡（Chase 發的）時，用點數連住四晚以上第四晚免費；沒有卡的會員沒有這個。'),
+      },
+      {
+        name: L('Top off the anniversary free night', '用积分补周年房券差价', '用點數補週年住宿券差額'), value: '0.5–0.8¢',
+        note: L('The anniversary free night from the Premier card (hotels up to 40,000 points) can be topped off with points for a pricier hotel.',
+          'Premier 联名卡每年给的房券（40,000 点以内的酒店）可以用积分补差价，订更贵的酒店。',
+          'Premier 聯名卡每年給的住宿券（40,000 點以內的飯店）可以用點數補差額，訂更貴的飯店。'),
+      },
+      {
+        name: L('Points + Cash', '积分 + 现金', '點數＋現金'), value: VARIES,
+        note: L('Fewer points plus some cash; sometimes cheaper than all points, so compare.', '少用一些积分加一点现金；有时比纯积分划算，比一比再订。', '少用一些點數加一點現金；有時比全點數划算，比一比再訂。'),
+      },
+      {
+        name: L('Convert to airline miles', '换航空里程', '換航空哩程'), value: '0.2–0.3¢',
+        note: L('Usually 5:1 (10,000 points → 2,000 miles): poor value.', '一般 5:1（1 万点换 2,000 里程），不划算。', '通常 5:1（1 萬點換 2,000 哩），不划算。'),
+      },
+    ],
+    tips: [
+      L("IHG often sells points for about 0.5¢ each, so don't value the points you earn much higher than that.",
+        'IHG 常打折卖积分（每点大约 0.5¢），自己攒的积分不要估得比这高太多。',
+        'IHG 常打折賣點數（每點大約 0.5¢），自己累積的點數不要估得比這高太多。'),
+      L("Without Platinum or Diamond status, points can expire after 12 months with no activity (check IHG's rules); a purchase on the card counts.",
+        '没有 Platinum、Diamond 会籍的话，12 个月没有活动积分可能会过期（以 IHG 规则为准）；用联名卡刷一笔就算。',
+        '沒有 Platinum、Diamond 會籍的話，12 個月沒有活動點數可能會過期（以 IHG 規則為準）；用聯名卡刷一筆就算。'),
+    ],
+  },
+
+  hyatt: {
+    name: L('World of Hyatt points', '凯悦积分', '凱悅點數'), unit: 'pt', cpp: 1.7,
+    redeem: [
+      {
+        name: L('Free nights (award chart)', '用积分订房（按奖励表）', '用點數訂房（按獎勵表）'), value: '1.5–2.5¢',
+        note: L('Hyatt still uses an award chart: categories 1–8 with off-peak, standard and peak prices (about 3,500–45,000 points a night). Expensive hotels and busy dates give the most.',
+          '凯悦还按奖励表收积分：类别 1–8，分淡季、平季、旺季（每晚大约 3,500–45,000 点）。房价贵的酒店、热门日子最划算。',
+          '凱悅還是按獎勵表收點數：類別 1–8，分淡季、平季、旺季（每晚大約 3,500–45,000 點）。房價貴的飯店、熱門日子最划算。'),
+      },
+      {
+        name: L('All-inclusive resorts', '全包度假村', '全包式度假村'), value: '1.5–2.5¢',
+        note: L('At Inclusive Collection resorts the points price includes meals and drinks, which is often excellent value.',
+          'Inclusive Collection 的全包度假村，积分价包含吃喝，常常很划算。',
+          'Inclusive Collection 的全包式度假村，點數價包含餐飲，常常很划算。'),
+      },
+      {
+        name: L('Points + Cash', '积分 + 现金', '點數＋現金'), value: L('About the same as award nights', '和纯积分订房差不多', '和全點數訂房差不多'),
+        note: L('Standard rooms can be booked for half the points plus part of the cash rate; useful when you are short.',
+          '标准房可以用一半积分加一部分房费订；积分不够时用。',
+          '標準房可以用一半點數加一部分房價訂；點數不夠時用。'),
+      },
+      {
+        name: L('Suite upgrades', '升级套房', '升級套房'), value: VARIES,
+        note: L('Many hotels let you upgrade a paid or award stay to a standard suite with points, priced per night.',
+          '很多酒店能用积分把付费或积分订的房升级成标准套房，按晚收点。',
+          '很多飯店能用點數把付費或點數訂的房升級成標準套房，按晚收點數。'),
+      },
+      {
+        name: L('Convert to airline miles', '换航空里程', '換航空哩程'), value: '≈0.5¢',
+        note: L('Generally 5:2 (5,000 points → 2,000 miles): rarely worth it.', '一般 5:2（5,000 点换 2,000 里程），很少划算。', '通常 5:2（5,000 點換 2,000 哩），很少划算。'),
+      },
+    ],
+    tips: [
+      L('Chase Ultimate Rewards (with a Sapphire Preferred / Reserve or Ink Preferred) and Bilt transfer to Hyatt 1:1, instantly: the classic best use of both.',
+        'Chase UR（有 Sapphire Preferred / Reserve 或 Ink Preferred）和 Bilt 都能 1:1 马上转到凯悦，是这两种积分最经典的用法。',
+        'Chase UR（有 Sapphire Preferred／Reserve 或 Ink Preferred）和 Bilt 都能 1:1 馬上轉到凱悅，是這兩種點數最經典的用法。'),
+      L('Points expire after 24 months with no activity. Hotel categories are reshuffled once a year and the chart itself can change: check hyatt.com.',
+        '24 个月没有活动积分会过期。酒店的类别每年调整一次，奖励表本身也可能改，以 hyatt.com 为准。',
+        '24 個月沒有活動點數會過期。飯店的類別每年調整一次，獎勵表本身也可能改，以 hyatt.com 為準。'),
+    ],
+  },
+
+  united: {
+    name: L('United MileagePlus miles', '美联航里程', '聯合航空哩程'), unit: 'pt', cpp: 1.2,
+    redeem: [
+      {
+        name: L('Star Alliance partner awards', '星空联盟伙伴的里程票', '星空聯盟夥伴的兌換機票'), value: '1.3–2.0¢',
+        note: L("Partner flights (ANA, Lufthansa, Swiss, Air Canada…) are priced more predictably than United's own and carry no fuel surcharges.",
+          '星空联盟伙伴（全日空、汉莎、瑞士航空、加航……）的价格比 United 自己的稳定，也不收燃油附加费。',
+          '星空聯盟夥伴（全日空、漢莎、瑞士航空、加航……）的價格比 United 自己的穩定，也不收燃油附加費。'),
+      },
+      {
+        name: L('United flights', 'United 自己的航班', 'United 自己的航班'), value: '1.0–1.5¢',
+        note: L('Prices move with demand; saver economy can be a good deal, and most United cardholders see extra saver seats.',
+          '价格随行情浮动；低价经济舱很划算，大部分 United 联名卡的持卡人能看到更多低价位。',
+          '價格隨行情浮動；低價經濟艙很划算，大部分 United 聯名卡的持卡人能看到更多低價位。'),
+      },
+      {
+        name: L('Excursionist Perk', 'Excursionist Perk（多段票送一段）', 'Excursionist Perk（多段票送一段）'), value: L('A free one-way', '白送一段单程', '白送一段單程'),
+        note: L('On multi-city awards, one one-way flight within a single region can be free (rules apply).',
+          '多段里程票里，同一个区域内的一段单程可以免费（有条件）。',
+          '多段兌換機票裡，同一個區域內的一段單程可以免費（有條件）。'),
+      },
+      {
+        name: L('Miles + Money and upgrades', '里程 + 现金、升舱', '哩程＋現金、升等'), value: '≈1¢',
+        note: L('Using miles to cut the cash fare is worth about 1¢ each; upgrade awards also need a cash co-pay.',
+          '用里程抵票钱每里程大约 1¢；用里程升舱还要另付钱。',
+          '用哩程折抵票價每哩大約 1¢；用哩程升等還要另外付錢。'),
+      },
+      { name: L('Hotels, cars, gift cards', '订酒店、租车、礼品卡', '訂飯店、租車、禮物卡'), value: '<1¢', note: UNDER_1C },
+    ],
+    tips: [
+      L("Miles don't expire. Chase Ultimate Rewards and Bilt transfer in 1:1 if you are a little short.", '里程不会过期。差一点时可以从 Chase UR、Bilt 1:1 转进来。', '哩程不會過期。差一點時可以從 Chase UR、Bilt 1:1 轉進來。'),
+    ],
+  },
+
+  southwest: {
+    name: L('Southwest Rapid Rewards points', '西南航空积分', '西南航空點數'), unit: 'pt', cpp: 1.3,
+    redeem: [
+      {
+        name: L('Southwest flights', 'Southwest 机票', 'Southwest 機票'), value: '1.2–1.5¢',
+        note: L('Points prices follow the cash fare, so the value is steady (the cheapest fares give the most); taxes are just $5.60 each way.',
+          '积分价格跟着现金票价走，每点价值比较稳定（最便宜的票价最划算）；只另付每段 $5.60 的税。',
+          '點數價格跟著現金票價走，每點價值比較穩定（最便宜的票價最划算）；只另付每段 $5.60 的稅。'),
+      },
+      {
+        name: L('Companion Pass', 'Companion Pass（同伴免费坐）', 'Companion Pass（同行者免費搭）'), value: L('Up to double', '最多相当于翻倍', '最多相當於翻倍'),
+        note: L('Earn the qualifying points in a calendar year (135,000 in 2025; card spending and bonuses count) or fly 100 one-ways, and a companion flies with you for taxes only for the rest of that year and all of the next.',
+          '一个自然年攒够门槛的积分（2025 年是 135,000，刷卡和开卡奖励都算）或者飞 100 段，当年剩下的时间加下一整年，同伴只付税就能跟你坐。',
+          '一個日曆年累積到門檻的點數（2025 年是 135,000，刷卡和開卡獎勵都算）或飛 100 段，當年剩下的時間加下一整年，同行者只付稅就能跟你搭。'),
+      },
+      {
+        name: L('Hotels, cars, gift cards', '订酒店、租车、礼品卡', '訂飯店、租車、禮物卡'), value: '<1¢',
+        note: L('Well under 1¢ a point: book flights instead.', '每点远不到 1¢，还是订机票吧。', '每點遠不到 1¢，還是訂機票吧。'),
+      },
+    ],
+    tips: [
+      L("Points don't expire. Chase Ultimate Rewards transfer in 1:1, but transferred points don't count toward the Companion Pass.",
+        '积分不会过期。Chase UR 能 1:1 转进来，但转来的点不算 Companion Pass。',
+        '點數不會過期。Chase UR 能 1:1 轉進來，但轉來的點數不算 Companion Pass。'),
+      L('Southwest added bag fees, assigned seats and new fare types in 2025–2026, so check current rules (Southwest cardholders get a free first checked bag).',
+        '2025–2026 年 Southwest 开始收行李费、改成指定座位、加了新票种，以官网为准（联名卡持卡人第一件托运行李免费）。',
+        '2025–2026 年 Southwest 開始收行李費、改成指定座位、加了新票種，以官網為準（聯名卡持卡人第一件託運行李免費）。'),
+    ],
+  },
+
+  delta: {
+    name: L('Delta SkyMiles', '达美里程', '達美哩程'), unit: 'pt', cpp: 1.1,
+    redeem: [
+      {
+        name: L('Delta flights', '达美自己的航班', '達美自己的航班'), value: '1.0–1.5¢',
+        note: L('Prices move with demand, so watch for award sales. Delta Gold, Platinum and Reserve cardholders get 15% off award flights on Delta (TakeOff 15).',
+          '价格随行情浮动，留意里程票促销。持有达美 Gold、Platinum、Reserve 联名卡，订达美航班的里程票打 85 折（TakeOff 15）。',
+          '價格隨行情浮動，留意兌換機票促銷。持有達美 Gold、Platinum、Reserve 聯名卡，訂達美航班的兌換機票打 85 折（TakeOff 15）。'),
+      },
+      {
+        name: L('Partner awards', '伙伴航空的里程票', '夥伴航空的兌換機票'), value: '1.0–1.8¢',
+        note: L('Air France, KLM, Virgin Atlantic, Korean Air and other partners can be good value; surcharges vary.',
+          '法航、荷航、维珍、大韩航空等伙伴有时很划算，附加费不一定。',
+          '法航、荷航、維珍、大韓航空等夥伴有時很划算，附加費不一定。'),
+      },
+      {
+        name: L('Pay with Miles', '用里程抵票钱（Pay with Miles）', '用哩程折抵票價（Pay with Miles）'), value: '1¢',
+        note: L('A fixed 1¢ a mile toward Delta tickets: a floor for leftover miles.', '每里程固定 1¢ 抵达美机票，零散里程的保底用法。', '每哩固定 1¢ 折抵達美機票，零散哩程的保底用法。'),
+      },
+      { name: L('Upgrades and other uses', '升舱和别的用法', '升等和其他用法'), value: '<1¢', note: UNDER_1C },
+    ],
+    tips: [
+      L("Miles don't expire. Amex Membership Rewards transfer in 1:1 (plus a small excise-tax fee).", '里程不会过期。Amex MR 能 1:1 转进来（要付一点消费税）。', '哩程不會過期。Amex MR 能 1:1 轉進來（要付一點消費稅）。'),
+    ],
+  },
+
+  aa: {
+    name: L('American Airlines AAdvantage miles', '美国航空里程', '美國航空哩程'), unit: 'pt', cpp: 1.4,
+    redeem: [
+      {
+        name: L('oneworld partner awards', '寰宇一家伙伴的里程票', '寰宇一家夥伴的兌換機票'), value: '1.5–2.5¢',
+        note: L('Partner flights (Japan Airlines, Qatar, Cathay Pacific, British Airways, Iberia, Alaska…) use a fixed award chart, so business class can be excellent value.',
+          '伙伴航空（日航、卡塔尔、国泰、英航、伊比利亚、阿拉斯加……）按固定的奖励表收里程，商务舱常常很划算。',
+          '夥伴航空（日航、卡達、國泰、英航、伊比利亞、阿拉斯加……）按固定的獎勵表收哩程，商務艙常常很划算。'),
+      },
+      {
+        name: L('American Airlines flights', '美国航空自己的航班', '美國航空自己的航班'), value: '1.0–1.5¢',
+        note: L('Prices move with demand: sometimes very cheap (MileSAAver), sometimes not.', '价格随行情浮动：有时很便宜（MileSAAver），有时很贵。', '價格隨行情浮動：有時很便宜（MileSAAver），有時很貴。'),
+      },
+      {
+        name: L('Upgrades', '升舱', '升等'), value: VARIES,
+        note: L("Mileage upgrades need a cash co-pay and aren't available on the cheapest fares.", '用里程升舱要另付钱，最便宜的票价不能升。', '用哩程升等要另外付錢，最便宜的票價不能升。'),
+      },
+      { name: L('Hotels, cars, gift cards', '订酒店、租车、礼品卡', '訂飯店、租車、禮物卡'), value: '<1¢', note: UNDER_1C },
+    ],
+    tips: [
+      L('Miles from AAdvantage card spending also count as Loyalty Points toward elite status. Citi ThankYou (with a Strata Premier, Strata Elite or Prestige) transfers in 1:1.',
+        '刷联名卡攒的里程也算 Loyalty Points（升会籍用）。Citi TY（有 Strata Premier、Strata Elite 或 Prestige）能 1:1 转进来。',
+        '刷聯名卡累積的哩程也算 Loyalty Points（用來升級會籍）。Citi TY（有 Strata Premier、Strata Elite 或 Prestige）能 1:1 轉進來。'),
+      L('Miles expire after 24 months with no activity; any earning, including card purchases, resets the clock.',
+        '24 个月没有活动里程会过期；刷联名卡等任何攒里程都算活动。',
+        '24 個月沒有活動哩程會過期；刷聯名卡等任何累積哩程都算活動。'),
+    ],
+  },
+
+  aeroplan: {
+    name: L('Air Canada Aeroplan points', '加航 Aeroplan 积分', '加航 Aeroplan 點數'), unit: 'pt', cpp: 1.4,
+    redeem: [
+      {
+        name: L('Star Alliance partner awards', '星空联盟伙伴的里程票', '星空聯盟夥伴的兌換機票'), value: '1.5–2.5¢',
+        note: L('Partner flights use a distance-based chart; business class on Lufthansa, Swiss, ANA, United and others is often good value. Partner bookings carry a fee of about CA$39.',
+          '伙伴航班按飞行距离的奖励表收分，汉莎、瑞士航空、全日空、United 等的商务舱常常很划算；订伙伴航班要付大约 39 加元的手续费。',
+          '夥伴航班按飛行距離的獎勵表收點數，漢莎、瑞士航空、全日空、United 等的商務艙常常很划算；訂夥伴航班要付大約 39 加幣的手續費。'),
+      },
+      {
+        name: L('Add a stopover', '加一次停留（Stopover）', '加一次停留（Stopover）'), value: L('An extra city for 5,000', '5,000 点多一个城市', '5,000 點多一個城市'),
+        note: L('One-way international awards can add a stopover for 5,000 points.', '国际单程里程票加 5,000 点可以多停留一个城市。', '國際單程兌換機票加 5,000 點可以多停留一個城市。'),
+      },
+      {
+        name: L('Air Canada flights', '加航自己的航班', '加航自己的航班'), value: '1.0–1.5¢',
+        note: L('Prices move with demand; compare with partner flights on the same route.', '价格随行情浮动；和同一条航线的伙伴航班比一比。', '價格隨行情浮動；和同一條航線的夥伴航班比一比。'),
+      },
+      { name: L('Hotels, cars, merchandise', '订酒店、租车、换商品', '訂飯店、租車、換商品'), value: '<1¢', note: UNDER_1C },
+    ],
+    tips: [
+      L('Chase, Amex, Capital One and Bilt all transfer in 1:1, so topping up is easy. Family Sharing lets up to 8 people pool points.',
+        'Chase、Amex、Capital One、Bilt 都能 1:1 转进来，补点很方便；家庭共享（Family Sharing）最多 8 个人合并积分。',
+        'Chase、Amex、Capital One、Bilt 都能 1:1 轉進來，補點數很方便；家庭共享（Family Sharing）最多 8 個人合併點數。'),
+    ],
+  },
+
+  atmos: {
+    name: L('Atmos Rewards points (Alaska & Hawaiian)', 'Atmos 积分（阿拉斯加航空、夏威夷航空）', 'Atmos 點數（阿拉斯加航空、夏威夷航空）'), unit: 'pt', cpp: 1.3,
+    redeem: [
+      {
+        name: L('Partner awards', '伙伴航空的里程票', '夥伴航空的兌換機票'), value: '1.3–2.0¢',
+        note: L('Besides Alaska and Hawaiian, points book partners such as Japan Airlines, Qatar, Cathay Pacific, British Airways and American; partner business class is the sweet spot.',
+          '除了阿拉斯加、夏威夷航空，还能订日航、卡塔尔、国泰、英航、美国航空等伙伴；伙伴的商务舱最划算。',
+          '除了阿拉斯加、夏威夷航空，還能訂日航、卡達、國泰、英航、美國航空等夥伴；夥伴的商務艙最划算。'),
+      },
+      {
+        name: L('Alaska and Hawaiian flights', '阿拉斯加、夏威夷航空的航班', '阿拉斯加、夏威夷航空的航班'), value: '1.0–1.5¢',
+        note: L('Prices move with demand; saver fares within the U.S. and to Hawaii can be decent.', '价格随行情浮动；美国境内、飞夏威夷的低价票还不错。', '價格隨行情浮動；美國境內、飛夏威夷的低價票還不錯。'),
+      },
+      { name: L('Hotels, cars and other uses', '订酒店、租车等别的用法', '訂飯店、租車等其他用法'), value: '<1¢', note: UNDER_1C },
+    ],
+    tips: [
+      L('Alaska Mileage Plan and HawaiianMiles merged into Atmos Rewards in 2025 (1 mile = 1 point); the rules are still settling, so check the program site.',
+        '2025 年阿拉斯加航空的 Mileage Plan 和 HawaiianMiles 合并成 Atmos Rewards（1 里程 = 1 点），规则还在调整，以官网为准。',
+        '2025 年阿拉斯加航空的 Mileage Plan 和 HawaiianMiles 合併成 Atmos Rewards（1 哩 = 1 點），規則還在調整，以官網為準。'),
+    ],
+  },
+
+  wf: {
+    name: L('Wells Fargo Rewards points', 'Wells Fargo 积分', 'Wells Fargo 點數'), unit: 'pt', cpp: 1,
+    redeem: [
+      {
+        name: L('Transfer to airlines and hotels', '转航空、酒店', '轉航空、飯店'), value: '1.2–2.0¢',
+        note: L('With an Autograph or Autograph Journey: 1:1 to Flying Blue, British Airways, Aer Lingus, Iberia, Virgin Atlantic and Avianca LifeMiles, 1:2 to Choice.',
+          '有 Autograph 或 Autograph Journey 才能转：1:1 转法荷航 Flying Blue、英航、爱尔兰航空、伊比利亚、维珍、Avianca LifeMiles，1:2 转 Choice。',
+          '有 Autograph 或 Autograph Journey 才能轉：1:1 轉法荷航 Flying Blue、英航、愛爾蘭航空、伊比利亞、維珍、Avianca LifeMiles，1:2 轉 Choice。'),
+      },
+      {
+        name: L('Cash, statement credit or ATM', '换现金、抵账单、ATM 取现', '換現金、折抵帳單、ATM 提領'), value: '1¢',
+        note: L('1¢ a point as a statement credit, a deposit to a Wells Fargo account, or cash at a Wells Fargo ATM with your debit card (in $20 steps).',
+          '每点 1¢：抵账单、存进 Wells Fargo 账户，或者用 Wells Fargo 借记卡在 ATM 取现（按 $20 取）。',
+          '每點 1¢：折抵帳單、存入 Wells Fargo 帳戶，或用 Wells Fargo 金融卡在 ATM 提領（以 $20 為單位）。'),
+      },
+      {
+        name: L('Travel and gift cards', '订旅行、礼品卡', '訂旅遊、禮物卡'), value: '1¢',
+        note: L("Booking on Wells Fargo's rewards travel site or buying gift cards is also about 1¢.", '在 Wells Fargo 的旅行网站订、换礼品卡也大约 1¢。', '在 Wells Fargo 的旅遊網站訂、換禮物卡也大約 1¢。'),
+      },
+    ],
+    partners: ['Air France-KLM Flying Blue 1:1', 'British Airways Executive Club 1:1', 'Aer Lingus AerClub 1:1', 'Iberia Plus 1:1', 'Virgin Atlantic Flying Club 1:1',
+      'Avianca LifeMiles 1:1', 'Choice Privileges 1:2'],
+    tips: [
+      L('Only Autograph and Autograph Journey unlock transfers; whether rewards from other Wells Fargo cards can be combined into them, check with Wells Fargo.',
+        '只有 Autograph、Autograph Journey 能转点；别的 Wells Fargo 卡的奖励能不能合并过去，以 Wells Fargo 为准。',
+        '只有 Autograph、Autograph Journey 能轉點；其他 Wells Fargo 卡的獎勵能不能合併過去，以 Wells Fargo 為準。'),
+      L('Valued here at the 1¢ cash rate; if you transfer to airlines, raise it in Settings → Point values.',
+        '默认按换现金的 1¢ 算；常转航空的话，在「设置 → 积分估值」里调高。',
+        '預設按換現金的 1¢ 算；常轉航空的話，在「設定 → 點數估值」裡調高。'),
+    ],
+  },
+
+  boa: {
+    name: L('Bank of America points', 'Bank of America 积分', 'Bank of America 點數'), unit: 'pt', cpp: 1,
+    redeem: [
+      {
+        name: L('Statement credit for travel and dining', '抵旅行、餐饮消费', '折抵旅遊、餐飲消費'), value: '1¢',
+        note: L('1¢ a point against travel or dining charged to the card, with no portal or blackout dates.',
+          '每点 1¢，抵这张卡上的旅行或餐饮消费；不用通过旅行网站，也不限日期。',
+          '每點 1¢，折抵這張卡上的旅遊或餐飲消費；不用透過旅遊網站，也不限日期。'),
+      },
+      {
+        name: L('Bank of America Travel Center', 'Bank of America Travel Center 订旅行', 'Bank of America Travel Center 訂旅遊'), value: '1¢',
+        note: L('Booking travel with points is also 1¢ a point.', '用积分订旅行也是每点 1¢。', '用點數訂旅遊也是每點 1¢。'),
+      },
+      {
+        name: L('Cash into a BoA or Merrill account', '存进 BoA / Merrill 账户', '存入 BoA／Merrill 帳戶'), value: '≤1¢',
+        note: L('Premium Rewards points are 1¢ as cash; Travel Rewards cash redemptions may be worth less (check the terms).',
+          'Premium Rewards 换现金每点 1¢；Travel Rewards 换现金可能更低（以条款为准）。',
+          'Premium Rewards 換現金每點 1¢；Travel Rewards 換現金可能較低（以條款為準）。'),
+      },
+    ],
+    tips: [
+      L('Preferred Rewards adds 25%, 50% or 75% more points when you earn (Gold, Platinum, Platinum Honors and up, based on combined BoA and Merrill balances). Set the boost on the card and Which card counts it.',
+        'Preferred Rewards 在攒点时多给 25% / 50% / 75%（Gold / Platinum / Platinum Honors 及以上，按 BoA 加 Merrill 的存款和投资合计）；在卡上填「加成」，「用哪张卡」会算进去。',
+        'Preferred Rewards 在累積點數時多給 25%／50%／75%（Gold／Platinum／Platinum Honors 以上，按 BoA 加 Merrill 的存款和投資合計）；在卡上填「加成」，「刷哪張卡」會算進去。'),
+      L("Points can't be transferred to airlines or hotels; each one is simply worth 1¢.", 'BoA 积分不能转航空、酒店，每点就是 1¢。', 'BoA 點數不能轉航空、飯店，每點就是 1¢。'),
+    ],
+  },
+
+  usb: {
+    name: L('U.S. Bank Altitude points', 'U.S. Bank 积分', 'U.S. Bank 點數'), unit: 'pt', cpp: 1,
+    redeem: [
+      {
+        name: L('Real-Time Rewards', '实时抵扣（Real-Time Rewards）', '即時折抵（Real-Time Rewards）'), value: '1–1.5¢',
+        note: L('After an eligible purchase you get a text and can reply to pay it with points; Altitude Reserve gets 1.5¢ a point on travel, other cards about 1¢.',
+          '刷完符合条件的消费会收到短信，回复就用积分抵掉；Altitude Reserve 抵旅行每点 1.5¢，别的卡大约 1¢。',
+          '刷完符合條件的消費會收到簡訊，回覆就用點數折抵；Altitude Reserve 折抵旅遊每點 1.5¢，其他卡大約 1¢。'),
+      },
+      {
+        name: L('Travel through U.S. Bank', '在 U.S. Bank 的旅行网站订', '在 U.S. Bank 的旅遊網站訂'), value: '1–1.5¢',
+        note: L('Altitude Reserve gets 1.5¢ a point; other cards 1¢.', 'Altitude Reserve 每点 1.5¢，别的卡 1¢。', 'Altitude Reserve 每點 1.5¢，其他卡 1¢。'),
+      },
+      {
+        name: L('Cash back or statement credit', '换现金 / 抵账单', '換現金／折抵帳單'), value: '1¢',
+        note: L('1¢ a point into a U.S. Bank account or as a statement credit.', '每点 1¢，存进 U.S. Bank 账户或者抵账单。', '每點 1¢，存入 U.S. Bank 帳戶或折抵帳單。'),
+      },
+      {
+        name: L('Gift cards and merchandise', '礼品卡、商品', '禮物卡、商品'), value: '≤1¢',
+        note: L('Usually 1¢ or a little less.', '一般 1¢ 或略低。', '通常 1¢ 或略低。'),
+      },
+    ],
+    tips: [
+      L("U.S. Bank points currently can't be transferred to airline or hotel programs.", 'U.S. Bank 的积分目前不能转航空、酒店。', 'U.S. Bank 的點數目前不能轉航空、飯店。'),
+    ],
+  },
+
+  bilt: {
+    name: L('Bilt Points', 'Bilt 积分', 'Bilt 點數'), unit: 'pt', cpp: 1.5,
+    redeem: [
+      {
+        name: L('Transfer to Hyatt and airlines', '转凯悦和航空公司', '轉凱悅和航空公司'), value: '1.3–2.5¢',
+        note: L('1:1 to World of Hyatt, United, Aeroplan, Flying Blue, Turkish, British Airways, Virgin Atlantic and more. Rent Day (the 1st of each month) often brings transfer bonuses.',
+          '1:1 转凯悦、United、加航 Aeroplan、法荷航 Flying Blue、土耳其航空、英航、维珍等；每月 1 号的 Rent Day 常有转点加成。',
+          '1:1 轉凱悅、United、加航 Aeroplan、法荷航 Flying Blue、土耳其航空、英航、維珍等；每月 1 號的 Rent Day 常有轉點加碼。'),
+      },
+      {
+        name: L('Bilt Travel', 'Bilt 旅行网站', 'Bilt 旅遊網站'), value: '1–1.25¢',
+        note: L('Booking flights or hotels with points through Bilt is worth about 1–1.25¢ a point (check the current rate).',
+          '在 Bilt 网站上用积分订机票、酒店，每点大约 1–1.25¢（以 Bilt 为准）。',
+          '在 Bilt 網站上用點數訂機票、飯店，每點大約 1–1.25¢（以 Bilt 為準）。'),
+      },
+      {
+        name: L('Rent, statement credit, shopping', '付房租、抵账单、购物', '付房租、折抵帳單、購物'), value: '≈0.5¢',
+        note: L('Low value, around half a cent a point; transfer instead.', '价值很低（每点大约半美分），不如转点。', '價值很低（每點大約半美分），不如轉點。'),
+      },
+    ],
+    partners: ['World of Hyatt 1:1', 'IHG One Rewards 1:1', 'Marriott Bonvoy 1:1', 'Hilton Honors 1:1', 'Accor Live Limitless 3:2', 'United MileagePlus 1:1',
+      'Air Canada Aeroplan 1:1', 'Air France-KLM Flying Blue 1:1', 'Turkish Miles&Smiles 1:1', 'British Airways Executive Club 1:1', 'Aer Lingus AerClub 1:1',
+      'Iberia Plus 1:1', 'Virgin Atlantic Flying Club 1:1', 'Avianca LifeMiles 1:1', 'Emirates Skywards 1:1', 'Cathay Pacific Asia Miles 1:1'],
+    tips: [
+      L('In 2026 Bilt moved its card from Wells Fargo to Cardless and changed how rent and everyday spending earn points; check the Bilt app for the current rules.',
+        '2026 年 Bilt 的卡从 Wells Fargo 换成 Cardless 发卡，房租和日常消费怎么攒点也改了，以 Bilt App 为准。',
+        '2026 年 Bilt 的卡從 Wells Fargo 換成 Cardless 發卡，房租和日常消費怎麼累積點數也改了，以 Bilt App 為準。'),
+      L('Partners change often (several were added in 2024–2025), so this list may be incomplete: check the Bilt app.',
+        '转点伙伴常变（2024–2025 年加了好几家），这里列的可能不全，以 Bilt App 为准。',
+        '轉點夥伴常變（2024–2025 年加了好幾家），這裡列的可能不全，以 Bilt App 為準。'),
+    ],
+  },
+
+  cash: {
+    name: L('Cash back', '返现', '現金回饋'), unit: 'cash', cpp: 1,
+    redeem: [
+      {
+        name: L('Statement credit', '抵账单', '折抵帳單'), value: '1¢',
+        note: L('Applied to the card balance; usually any amount, though some issuers want $25 or more.',
+          '直接抵这张卡的欠款；大多没有最低金额，有的发卡行要满 $25。',
+          '直接折抵這張卡的帳款；大多沒有最低金額，有的發卡行要滿 $25。'),
+      },
+      {
+        name: L('Deposit to a bank account', '存进银行账户', '存入銀行帳戶'), value: '1¢',
+        note: L("Direct deposit to checking or savings; some cards only deposit to the issuer's own accounts.",
+          '直接存进支票或储蓄账户；有的卡只能存进发卡行自己的账户。',
+          '直接存入支票或儲蓄帳戶；有的卡只能存入發卡行自己的帳戶。'),
+      },
+      {
+        name: L('Gift cards or paying at checkout', '礼品卡、结账时直接用', '禮物卡、結帳時直接用'), value: '1¢',
+        note: L('Usually 1¢; some issuers (Discover, for one) sometimes discount partner gift cards.',
+          '一般 1¢；有的发卡行（比如 Discover）部分礼品卡有折扣。',
+          '通常 1¢；有的發卡行（例如 Discover）部分禮物卡有折扣。'),
+      },
+      {
+        name: L('Convert to travel points', '换成能转点的积分', '換成能轉點的點數'), value: L('1¢ or more', '1¢ 或更多', '1¢ 或更多'),
+        note: L('Capital One cash back can move into a Venture or Venture X account at 1¢ = 1 mile. (Chase Freedom and Citi Double Cash already earn UR / TY points.)',
+          'Capital One 的返现可以按 1¢ = 1 里程换到 Venture、Venture X 账户（Chase Freedom、Citi Double Cash 攒的本来就是 UR / TY 积分）。',
+          'Capital One 的現金回饋可以按 1¢ = 1 哩換到 Venture、Venture X 帳戶（Chase Freedom、Citi Double Cash 累積的本來就是 UR／TY 點數）。'),
+      },
+    ],
+    tips: [
+      L('Redeem before you close a card: unredeemed cash back can be lost.', '关卡前先把返现提出来，没提的可能就没了。', '停卡前先把現金回饋領出來，沒領的可能就沒了。'),
+      L('Bank of America cash back cards (Customized Cash, Unlimited Cash) also get the Preferred Rewards boost (25–75%); set it on the card.',
+        'Bank of America 的返现卡（Customized Cash、Unlimited Cash）也有 Preferred Rewards 加成（25%–75%），在卡上填「加成」。',
+        'Bank of America 的現金回饋卡（Customized Cash、Unlimited Cash）也有 Preferred Rewards 加成（25%–75%），在卡上填「加成」。'),
+    ],
+  },
+
+  apple: {
+    name: L('Apple Daily Cash', 'Apple 每日返现（Daily Cash）', 'Apple 每日現金回饋（Daily Cash）'), unit: 'cash', cpp: 1,
+    redeem: [
+      {
+        name: L('Deposit into Apple Card Savings', '存进 Apple Card 储蓄账户', '存入 Apple Card 儲蓄帳戶'), value: L('1¢ + interest', '1¢（还能赚利息）', '1¢（還能賺利息）'),
+        note: L('Daily Cash can go straight into the high-yield Savings account (set it up in Wallet) and earn interest. No fees, minimum deposit or balance requirement; transfers out to a bank usually take 1–3 business days (transfer limits apply).',
+          'Daily Cash 可以自动存进高息储蓄账户（Savings，在钱包 App 里设置），赚利息；没有费用、没有最低存款和余额要求，转出到银行一般要 1–3 个工作日（有转账限额）。',
+          'Daily Cash 可以自動存入高利儲蓄帳戶（Savings，在「錢包」App 裡設定），賺利息；沒有費用、沒有最低存款和餘額要求，轉出到銀行一般要 1–3 個工作天（有轉帳限額）。'),
+      },
+      {
+        name: L('Apple Cash balance', 'Apple Cash 余额', 'Apple Cash 餘額'), value: '1¢',
+        note: L('Spend it with Apple Pay, send it in Messages, or transfer it to a bank (free in 1–3 business days; Instant Transfer to a debit card costs 1.7%, min $0.25, max $25).',
+          '用 Apple Pay 花、在信息 App 里发给别人，或者转到银行（1–3 个工作日免费；即时转到借记卡收 1.7%，最少 $0.25、最多 $25）。',
+          '用 Apple Pay 消費、在「訊息」App 裡傳給別人，或轉到銀行（1–3 個工作天免費；即時轉到簽帳金融卡收 1.7%，最低 $0.25、最高 $25）。'),
+      },
+      {
+        name: L('Pay down Apple Card', '还 Apple Card 的欠款', '繳 Apple Card 的帳款'), value: '1¢',
+        note: L("If you haven't chosen Savings or Apple Cash for your Daily Cash, it builds up and can be applied to your Apple Card balance when you pay your bill.",
+          '没选 Daily Cash 存到哪里（储蓄账户或 Apple Cash）时先攒着，还 Apple Card 时可以拿来抵欠款。',
+          '沒選 Daily Cash 存到哪裡（儲蓄帳戶或 Apple Cash）時先累積著，繳 Apple Card 帳款時可以拿來折抵。'),
+      },
+    ],
+    tips: [
+      L("Daily Cash arrives every day, not monthly, and doesn't expire.", 'Daily Cash 每天到账（不是每月），不会过期。', 'Daily Cash 每天入帳（不是每月），不會過期。'),
+      L("Apple and Chase officially announced on January 7, 2026 that Chase will become the new Apple Card issuer (transition expected in about 24 months). Until then Goldman Sachs Bank USA is the issuer and provides Savings; watch Apple's notices for what changes, including Savings.",
+        '2026 年 1 月 7 日 Apple 和 Chase 正式宣布 Chase 将成为 Apple Card 的新发卡行（预计过渡大约 24 个月）。在那以前发卡行和储蓄账户的提供方仍是 Goldman Sachs Bank USA；储蓄账户等会怎么变，以 Apple 的通知为准。',
+        '2026 年 1 月 7 日 Apple 和 Chase 正式宣布 Chase 將成為 Apple Card 的新發卡銀行（預計過渡大約 24 個月）。在那之前發卡銀行和儲蓄帳戶的提供方仍是 Goldman Sachs Bank USA；儲蓄帳戶等會怎麼變，以 Apple 的通知為準。'),
+    ],
+  },
+
+  costco: {
+    name: L('Costco Reward Certificate', 'Costco 年度返现券', 'Costco 年度回饋券'), unit: 'cash', cpp: 1,
+    redeem: [
+      {
+        name: L('Cash at the register', '在收银台换现金', '在結帳櫃檯換現金'), value: '1¢',
+        note: L('Take the certificate to a U.S. Costco warehouse (membership required); you can take it all as cash without buying anything.',
+          '带着返现券去美国的 Costco（要有有效的会员），不买东西也能在收银台全部换成现金。',
+          '帶著回饋券去美國的 Costco 賣場（要有有效的會員），不買東西也能在結帳櫃檯全部換成現金。'),
+      },
+      {
+        name: L('Spend it in the warehouse', '在店里抵购物', '在賣場折抵購物'), value: '1¢',
+        note: L('Use it toward anything in the warehouse; if it is worth more than your purchase, you get the rest in cash.',
+          '店里买什么都能抵；券比买的东西多时，差额给现金。',
+          '賣場裡買什麼都能折抵；券比買的東西多時，差額給現金。'),
+      },
+      {
+        name: L('Letting it expire', '过期作废', '過期作廢'), value: '0¢',
+        note: L("The certificate comes with the February statement and expires December 31 that year; don't forget it.",
+          '返现券随 2 月的账单出来，当年 12 月 31 日过期，别忘了用。',
+          '回饋券隨 2 月的帳單出來，當年 12 月 31 日到期，別忘了用。'),
+      },
+    ],
+    tips: [
+      L('The Executive membership 2% reward is a separate certificate from Costco, not part of the card rewards.',
+        'Executive 会员的 2% 返现是 Costco 另外给的券，和信用卡返现不是一回事。',
+        'Executive 會員的 2% 回饋是 Costco 另外給的券，和信用卡回饋不是同一件事。'),
+    ],
+  },
+
+  macys: {
+    name: L("Macy's Star Money", "Macy's Star Money", "Macy's Star Money"), unit: 'cash', cpp: 1,
+    redeem: [
+      {
+        name: L("In Macy's stores", "在 Macy's 门店用", "在 Macy's 門市用"), value: '1¢',
+        note: L("Every 1,000 points becomes $10 in Star Money; use it at checkout with your Macy's card or Star Rewards account.",
+          "每 1,000 点变成 $10 Star Money，结账时用 Macy's 卡或者报 Star Rewards 账户就能抵。",
+          "每 1,000 點變成 $10 Star Money，結帳時用 Macy's 卡或報 Star Rewards 帳戶就能折抵。"),
+      },
+      {
+        name: L('On macys.com and the app', '在 macys.com、App 上用', '在 macys.com、App 上用'), value: '1¢',
+        note: L("Sign in and apply Star Money at checkout. It only works at Macy's.", "登录账户、结账时用 Star Money 抵；只能在 Macy's 用。", "登入帳戶、結帳時用 Star Money 折抵；只能在 Macy's 用。"),
+      },
+      {
+        name: L('Letting it expire', '过期作废', '過期作廢'), value: '0¢',
+        note: L("Star Money is only good for a short time (about a month; check the expiry date in your Macy's account).",
+          "Star Money 有效期很短（大约一个月，到期日在 Macy's 账户里看），过期就没了。",
+          "Star Money 效期很短（大約一個月，到期日在 Macy's 帳戶裡看），過期就沒了。"),
+      },
+    ],
+    tips: [
+      L("Rewards from spending elsewhere on the Macy's card also turn into Star Money that only works at Macy's; for everyday spending a regular cash back card is usually better.",
+        "Macy's 卡在别处刷攒的也变成只能在 Macy's 用的 Star Money；日常消费一般用普通返现卡更好。",
+        "Macy's 卡在別處刷累積的也變成只能在 Macy's 用的 Star Money；日常消費通常用一般現金回饋卡更好。"),
+    ],
+  },
+});

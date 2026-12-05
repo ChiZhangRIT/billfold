@@ -1,0 +1,145 @@
+# 内置的信用卡资料（`src/data/`）和怎么更新
+
+钱夹自带一份信用卡资料：每张卡的年费、福利（额度多少、多久重置）、怎么攒点、点数怎么花。用户的卡连上资料库里的一张（`cards.product`），福利追踪、「用哪张卡」、卡片页的「怎么攒点 / 怎么花点」都从这里来。
+信用卡的福利经常改：**这份资料要定期联网核对**（见最后「定期核对」）。
+
+## 文件
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/data/l.js` | `L(en, zhHans, zhHantTW)`：三种语言的一段字 |
+| `src/data/issuers.js` | `ISSUERS`：发卡行（名字、颜色、申卡规则） |
+| `src/data/programs.js` | `PROGRAMS`：积分 / 返现（默认每点值多少美分、怎么花、转点伙伴） |
+| `src/data/categories.js` | `CATEGORIES`：「用哪张卡」的消费类别和上下级（显示的字在 `src/strings/earn.js` 的 `cat.<key>`） |
+| `src/data/cards-amex.js`、`cards-chase.js`、`cards-citi-capone.js`、`cards-other.js` | `CARDS`：一张一条（other 是 Bank of America、Wells Fargo、U.S. Bank、Discover、Apple 和别的发卡行） |
+| `src/data/catalog.js` | 合起来：`CARDS`（全部）、`ISSUERS`、`PROGRAMS`、`CATEGORIES`、`CATALOG_VERSION`（资料最后一次改的日期） |
+
+查资料一律经过 `src/core/catalog.js`（`product(id)`、`text(l, lang)`、`productBenefits`……），页面不直接读 `src/data/`。
+
+## 三种语言
+
+资料里给人看的字都写成 `L('English', '简体', '繁體（台灣用語）')`。繁体照台湾的说法写（點數、現金回饋、飯店、額度、年費、停卡……），不要写成「繁体字 + 大陆用词」。
+卡名、发卡行、积分计划的官方英文名是专有名词，直接写字符串（三种语言一样）。
+
+## 一张卡
+
+```js
+{
+  id: 'amex-marriott-brilliant',   // 固定，永远不改、不删、不复用（用户的卡记着它）
+  issuer: 'amex',                  // ISSUERS 的键
+  name: 'Marriott Bonvoy Brilliant American Express Card',   // 官方英文全名
+  short: 'Marriott Brilliant',     // 短名：列表、卡面上用
+  nick: L('…', '…', '…'),          // 可选：中文社区的叫法（搜索也认）
+  aliases: ['…'],                  // 可选：可靠的别的写法（缩写 CSP、BCE，常见的拼法 Macys）：Notion 导入一字不差就自动连上
+  formerly: ['…'],                 // 可选：改名前的名字（BankAmericard Cash Rewards → Customized Cash）：同一张卡，但持卡时的权益可能和现在不一样，导入时只当候选、不自动连；搜索照样认
+  network: 'amex',                 // 'visa' | 'mastercard' | 'amex' | 'discover'
+  kind: 'personal',                // 'personal' | 'business'
+  report524: false,                // 可选：商业卡也上个人信用报告（计入 5/24）
+  fee: 650,                        // 年费（美元，整数）
+  program: 'marriott',             // PROGRAMS 的键
+  face: ['#2b3a55', '#141c2b'],    // 卡面渐变的两个颜色（近似色；不用发卡行的图片、标志）
+  earn: [ /* 攒点规则，见下 */ ],
+  benefits: [ /* 追踪的福利，见下 */ ],
+  perks: [ L(…), … ],              // 不追踪的权益：会籍、保险、休息室……
+  tips: [ L(…), … ],               // 可选：用卡、升级 / 降级、申卡的提示
+  fees: [{ fee: 450, until: '2022-09-21' }],   // 可选：以前的年费（until 那天为止），按 until 从早到晚：关掉的卡、跟着资料库的卡按那时的算
+  changes: [{ date: '2022-09-22', what: L(…) }],  // 可选：资料变动（年费、福利、攒点、兑换的重要变化），卡片页「资料变动」列出来
+  sources: ['https://…'],          // 核对用的网页（发卡行官网优先）
+  asOf: '2026-06',                 // 资料大概是什么时候的（没核对成功过时页面上写「截至 2026 年 6 月」）
+}
+```
+
+**核对的结果不写在这里**：每张卡最近一次联网核对的结果在 `src/data/checks.js`（`tools/catalog-checks.mjs apply` 写，不要手改），`src/data/catalog.js` 合进来成 `verified`（最近一次**完整**核对成功的日子）和 `check`（最近一次核对：`{ ok, at, result: 'ok' | 'partial' | 'failed', open: [{ what, why }] }`）。
+
+### 攒点规则 `earn`
+
+```js
+{ rate: 7, cats: ['dining'], note: L(…), cap: L(…), portal: false }
+```
+
+- `rate`：每美元几点（返现卡是百分之几：3 就是 3%）
+- `cats`：`CATEGORIES` 的键；一条规则可以有好几个类别。每张卡都要有一条 `other`（其他消费的基础倍数）
+- `note`：条件（「美国境内餐厅」「要用 Apple Pay」「通过 Chase Travel 订」）；`cap`：上限（「每年合计 $6,000 以内，超过的 1x」）
+- `cond: true`：有条件的倍数（Custom Cash 每期花得最多的一类 5x、Citi Nights 周五周六晚上 6x、Business Gold 每期前两类 4x）：「用哪张卡」不拿它排名，写「满足条件可得」，卡片页照样列
+- `portal: true`：只在发卡行自己的旅行网站上订、或者指定的渠道买才有。发卡行旅行网站的写 `cats: ['portal']`（「用哪张卡」只在「发卡行旅行网站」这一类排它）；别的指定渠道（aa.com 订酒店租车、Capital One Entertainment 买票）照常写类别、加 `portal: true`（那几个类别下面只写一句「在指定渠道订可得」，不排名）
+- `key`：用户的数据记着它的规则要写（有 `pick`、`limit` 的）：一张卡里不重复，**永远不改**（`tests/fixtures/catalog-keys.json` 的 `earn` 查，跑 `node tools/catalog-keys.mjs` 加进去）
+- `limit: { usd, per, key? }`：结构化的上限（`per` 是 `month` / `quarter` / `year` / `cardYear` / `statementYear`：**照条款写**，奖励协议按账单周期算「一年」的是 `statementYear`，起止由用户照账单填，不要拿卡年、自然年代替；规则写 `src` 指向奖励协议）；`cap` 照样写给人看的那句。几条共用一个上限（Customized Cash 的 3% 和 2% 合计每季度 $2,500）写同一个 `limit.key`。用户自己记这一期花了多少，用完了「用哪张卡」按下一条
+- `pick: { kind, per, n?, from?, also?, activate?, keep? }`：每期的类别由用户填的（`cats: []`）。`kind` 是 `rotating`（发卡行每期轮换：Freedom Flex、Discover it）或 `choice`（自己选：Customized Cash、Cash+）；`per` 多久一期；`n` 最多几类；`from` 能选哪些——**条款里列的每一类都要能选**，`CATEGORIES` 里没有的就加一个类别（键只能加），不要写「选不了」；`also` 发卡行一个选项含好几类的（`{ gas: ['ev'] }`：「加油和电动车充电」）；`activate: true` 每期要激活；`keep: true` 选了一直算到改（不写 = 每期重新选，上一期的不沿用）
+- 航空联名卡只在自家买机票才有的倍数用各家航空的类别（`delta`、`united`、`southwest`、`aa`、`aircanada`），不要用 `flights`（那是「直接向任何一家航空公司买」）
+
+### 福利 `benefits`
+
+```js
+{ key: 'flight', name: L(…), value: 50, period: 'quarter', note: L(…), enroll: true }
+{ key: 'fnr', name: L(…), count: 1, period: 'cardYear', worth: 400, note: L(…) }
+{ key: 'uber', name: L(…), value: 15, values: { '12': 35 }, period: 'month' }
+{ key: 'clear', name: L(…), value: 199, period: 'year', until: '2026-12-31' }
+{ key: 'clear', name: L(…), value: 209, period: 'year', from: '2027-01-01', src: ['https://…'] }
+{ key: 'airline', name: L(…), value: 50, period: 'half', who: 'promo', from: '2026-01-01', until: '2026-12-31', cond: L('要先登记，每半年消费满 $X', …) }
+```
+
+- `key`：一张卡里不重复（同一个福利改了额度时写两条、`key` 一样、用 `from` / `until` 接上）。**`key` 永远不改、不删**：用户记的每一笔都记着它。不再有的福利写 `until`（最后一天），不要删掉这一条；`tests/catalog.test.mjs` 对着 `tests/fixtures/catalog-keys.json` 查（只能多不能少：加了新卡、新福利要把新的 id / key 加进这个文件）
+- `value`（美元）和 `count`（张数：房券、休息室次数）二选一
+- `period`：`month` | `quarter` | `half` | `year` | `cardYear` | `4y` | `once`（规则见 `docs/DATA_MODEL.md`「期」）
+- `values`：某几个月的额度不一样（键是一期开始的月份 `'1'`–`'12'`）
+- `from` / `until`：生效 / 结束的日期（包含那一天）
+- `enroll: true`：要先在发卡行网站上登记（enroll）才有
+- `afterAnniv: true`：续卡以后才发的（周年房券、同伴票、周年里程），只给 `period: 'cardYear'` 的：开卡的那一个卡年里没有
+- `voucher: true`：按张数的福利是一张张的券（免费房晚、同伴票、休息室单次通行证）：每张有自己的签发日、到期日（券上写的，不一定是周年日），App 一张张记、按每张的到期日提醒；`count` 是每期**预计**发几张。周年里程这种直接进账户的不是券
+- 改版新加的福利写 `from`（改版那天），不然「以前几期」会按现在的额度列出根本没有的期
+- `worth`：按张数的福利大概值多少美元（「今年回报」用；拿不准就不写）
+- `note`：怎么用、哪些消费算（一两句）
+- 只是「每次住店」「每次消费」才有的（不是按期给额度的），写进 `perks`
+- Global Entry / TSA PreCheck 的 key 一律叫 `ge`（`period: '4y'`）
+- `who`：谁有这个福利。不写 = `'all'`（所有符合条件的持卡人都有）；`'cohort'` 某一批开户 / 升级的才有（`opened: { from, until }` 是那一批的开户日期，只拿来提示）；`'promo'` 限时活动（要写 `until`）；`'targeted'` 个人定向 offer。**不是 all 的写清楚 `cond`（资格条件：哪一批、活动期限、消费门槛、要不要登记）**；App 不自动给所有人加这个额度，要用户在卡片页「可能有的福利」里确认「我的卡有」才追踪（Boundless 那种航空返现：先查清楚是哪一批开户的、活动到哪天、要花多少，不能写成所有人都有的、永久的半年额度）
+- `src`：这一项福利的出处（官网的条款页优先；第三方网站只用来发现变化，写进去之前要对着官网核对）
+
+### 发卡行 `ISSUERS`
+
+```js
+amex: { name: 'American Express', short: 'Amex', aka: ['AmEx'], color: '#2671b9', rules: [L('…'), …] }
+```
+
+`rules`：申卡规则（5/24、一辈子一次、48 个月……），卡片页和添加卡片时显示。`aka`：别的常见写法（BoA、BofA、US Bank……），认卡时和名字、短名一样当成发卡行的名字去掉。
+
+### 积分 `PROGRAMS`
+
+```js
+hilton: {
+  name: L('Hilton Honors points', '希尔顿积分', '希爾頓點數'),
+  unit: 'pt',                      // 'pt' 点数 | 'cash' 返现（rate 是百分比、每点 1¢）
+  cpp: 0.5,                        // 默认每点值多少美分（用户在「设置 → 积分估值」里能改）
+  redeem: [ { name: L(…), note: L(…), value: L('0.4–0.6¢') }, … ],   // 怎么花点，好的在前
+  partners: [ 'Hyatt 1:1', … ],    // 可选：转点伙伴和比例（专有名词，直接写）
+  tips: [ L(…) ],                  // 可选
+}
+```
+
+## 改资料的规矩
+
+1. 只写查得到出处的；拿不准的不写进 `benefits`，写进 `tips` 并说明要核对。关键福利写 `src`、`from` / `until`，只有部分持卡人才有的写 `who` 和 `cond`
+2. 改了任何资料就把 `CATALOG_VERSION` 改成今天、补上 `sources`；年费、福利、攒点、兑换有重要变化的在 `changes` 里写一句改了什么（年费还要在 `fees` 里留下以前的数）
+3. 福利改了额度或者没了：旧的那条写 `until`，新的另起一条（同一个 `key`）写 `from`。用户以前记的每一笔照样算在当时的那一期里。`key`、卡的 `id` 不换（换周期、换额度也是同一个 key 的新的一条）
+4. **核对的结果另外记**（`tools/catalog-checks.mjs`，见下面「定期核对」）：一张卡的年费、每一项福利、攒点、花点都对着官网核对完了才算 `ok`；网页打不开、条款不明确、只看到一部分的是 `failed` / `partial`，写清楚哪几项没确认——这时「最近成功核对」的日子不动，App 照样写那一天，另外列出待确认的。「看到了官网」不等于核对完了
+5. 卡停发了（不再接受申请）：留着（有人还拿着），`tips` 里写一句。用户关掉的卡不受资料库今天的权益影响（App 不追踪关掉的卡的福利，卡片页说那是资料库现在的样子）
+6. 加了卡、加了福利以后跑 `node tools/catalog-keys.mjs`（更新 `tests/fixtures/catalog-keys.json`；它不让少 key）
+7. 手动改资料：改完跑 `node --test tests/*.test.mjs` 和 `node scripts/prepare-release.mjs`，都过了再提交；提交信息照「福利资料核对：……（改了哪几张、改了什么）」写，**不要 push**。**自动核对（执行器开的 Claude）不提交、不跑 apply**，可以跑测试看看，发布清单、提交由执行器做
+8. **没写不等于没有**：产品页、支持页、新闻首页没提到某件事（换发卡行、一项福利、不收某项费……），不足以推翻已有的正式公告或条款，不能因此把它删掉、改成「有消息说」。要去查对应的正式公告（发卡行、品牌的新闻稿，比如 Apple Newsroom）或条款（持卡人协议、奖励协议、存款协议）：查到了照它写、补进 `sources`；查不到或打不开就保留原来的写法，这一项记成待确认（`partial`，`open` 写是哪一项、`why` 写 `blocked` / `unclear`），这张卡不能写 `ok`。（2026-12-04 的自动核对就是因为产品页没提，把 Apple 2026-01-07 正式宣布的换发卡行写成了传闻，又把 Savings「没有费用」删了）
+
+`tests/catalog.test.mjs` 查的不只是格式：认不出的字段（多半是拼错了）、繁体里有简体字或大陆说法、简体里有繁体字、英文里有汉字、乱码、`verified` 晚于 `CATALOG_VERSION`、`checks.js` 里的卡资料库里没有 / 成功的还有待确认项目、不是 all 的福利没写 `cond`、限时活动没写结束日、`fees` 没按日子排、`values` 的月份不是一期开始的月份、资料库每张卡的全名 / 短名 / 可靠的别名用 `matchProduct` 认不回它自己（改名前的名字要是候选）、Delta SkyMiles Gold Business 这种容易认错的认成了别的卡。手动改资料时误报的话改测试里的那几张表；自动核对不改测试（执行器不提交改了测试的核对），写进 `docs/CATALOG_LOG.md` 留给人看
+
+## 定期核对（每月）
+
+福利改动很频繁（年费涨、额度换、新福利），所以每个月联网核对一遍：
+
+1. `node tools/catalog-checks.mjs report` 列出没核对成功过的、最近一次没成功的、有待确认项目的卡；`node tools/catalog-report.mjs` 列出每张卡最近成功核对的日期、来源。**先核对用户实际持有的产品**（只用产品名称查，不发送开户日期、尾号、笔记）
+2. 一张张打开 `sources`（没有就找发卡行官网的卡片页、条款页，再看 Doctor of Credit、US Credit Card Guide、Frequent Miler 这类网站最近的改动消息），按卡对照：年费、每一项福利的金额、使用条件、周期、要不要登记、适用人群（所有人 / 某一批 / 限时 / 定向），攒点的类别、倍数、上限、指定渠道，兑换方式和转点伙伴。资料里写着、网页上没看到的，去查对应的公告、条款，查不到就记成待确认，不要删（「改资料的规矩」第 8 条）
+3. 照上面「改资料的规矩」改
+4. 把这一次的结果写成一个 JSON（不进仓库，比如 `/tmp/billfold-checks-YYYYMMDD.json`）：`{ date, run?, cards: [{ id, result: 'ok' | 'partial' | 'failed', open: [{ what: 'page' | 'fee' | 'earn' | 'redeem' | 'benefit:<key>' | 'who:<key>', why: 'blocked' | 'unclear' | 'partial' | 'conflict' }] }] }`；`node tools/catalog-checks.mjs status 那个文件` 查格式、说这一次整体是 success / partial / failed
+5. 在 `docs/CATALOG_LOG.md` 最上面记一条：日期、成功 / 部分 / 失败各几张和原因、改了什么（哪张卡、哪一项、从多少改成多少、出处）。然后：
+   - **手动核对**（人自己做）：跑 `node tools/catalog-checks.mjs apply 那个文件`（写错了一条也不写），跑测试、发布清单，提交（不要 push）
+   - **自动核对**（`tools/benefits-run.mjs` 开的 Claude）：Claude 到这里就停，**不跑 apply、不提交**（提示词里写着，以提示词为准）；执行器校验结果以后自己 apply、跑发布清单和测试、提交
+6. 提交了不等于用户已经用上：要 Chi 在 GitHub Desktop 上推送、GitHub Pages 发布以后，设备上的 App 才会发现新版（设置 → 关于里写着「新版本已下载」，关掉再打开就用上）
+
+本机的 Claude Code 网络是受限的：要能打开发卡行和这些网站，得先在本机 Claude Code 沙盒的网络允许列表里加上它们（见 README「福利资料」）；执行器从仓库外私人目录里的 `benefits-network.json` 读这份列表在哪（见 `tools/benefits-run.mjs` 的 `readNetworkConfig`）。
+`tools/benefits-update.sh`（→ `tools/benefits-run.mjs`）是给每月跑用的：一次只跑一个、仓库有没提交的修改就不动；联网先看获准访问（本机沙盒的网络允许列表）、再用正式任务的渠道实际打开几个出处网页，读不了就记成 blocked、不开始；然后用无界面的 Claude Code 按这一节做一遍（提示词在 `tools/benefits-update.prompt.md`，这一轮的范围、预期名单、运行标识、结果文件路径都写进去，占位符没换完就不开始）。Claude 只改资料、写结果（每张卡正好一条，带 `date`、`run`），不跑 apply、不提交；执行器校验结果（日期、运行标识、重复、范围以外、漏掉）以后自己写进 `checks.js`（有卡核对成功时资料版本日期推到这一天）、跑发布清单和测试、提交。漏了卡的记成 incomplete。自动跑（macOS 的 launchd，模板 `tools/com.billfold.benefits.plist`）用 `node tools/benefits-install.mjs` 装：最近一次是全部范围、结果完整、跑通过的才装，装了要确认加载了，没装成就把 plist 删掉。要在「终端」里装（Claude Code 的沙盒不让往 launchd 里装，退出码 5）。

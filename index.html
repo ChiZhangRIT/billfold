@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f5f2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="钱夹">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=1">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=1">
+<script src="src/boot.js"></script>
+<style>
+  /* 样式表还没到时先刷底色：深色外观下不闪白。src/boot.js 先按设置写好 data-theme，app.js 启动后再定 */
+  html { background: #f7f5f2; }
+  @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) { background: #131216; } }
+  html[data-theme="dark"] { background: #131216; }
+</style>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/accounts.css">
+<link rel="stylesheet" href="css/edit.css">
+<link rel="stylesheet" href="css/benefits.css">
+<link rel="stylesheet" href="css/overview.css">
+<link rel="stylesheet" href="css/earn.css">
+<link rel="stylesheet" href="css/review.css">
+<title>钱夹</title>
+</head>
+<body>
+<div class="app">
+  <aside id="side"></aside>
+  <main id="main"></main>
+</div>
+<nav id="tabs" aria-label="主导航"></nav>
+<div id="toast" inert></div>
+<div id="toast-live" class="sr-only" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px">钱夹需要开启 JavaScript。 · Billfold needs JavaScript.</p></noscript>
+<script type="module" src="src/start.js"></script>
+</body>
+</html>

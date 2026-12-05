@@ -1,0 +1,53 @@
+// 设置页：同步、积分估值、外观、数据（备份与恢复、最近删除）的入口和每组下面的一句、关于（同步、数据、最近删除这几页自己的文案在 strings/sync.js、strings/data.js）。
+// 语言那一行的标题中英文写在一起（views/settings.js 的 LANG_ROW：繁体界面写「語言」），不在这里。
+// 叫法和别的几个 App（PickNest、Babble、房屋账本、书架）一致：「多设备同步」「备份与恢复」「上次备份：n 天前」。
+// 积分估值下面一句：没改过说这是什么（set.valuesFoot），改过说改了几种（set.valuesChanged）；关于里一句内置的信用卡资料有几张卡、
+// 最近一次联网核对是哪天（set.catalog*：还没核对过 / 全都核对过 / 有几张还没核对）。
+const plural = (n, one, many) => (Number(n) === 1 ? one : many);
+const cardsEn = n => `${n} ${plural(n, 'card', 'cards')}`;
+
+export const STRINGS = {
+  'zh-Hans': {
+    'set.syncH': '同步', 'set.sync': '多设备同步', 'set.syncRepo': '仓库：{repo}', 'set.syncOffFoot': '用你自己的 GitHub 私有仓库，在 iPhone、iPad、Mac 之间同步。',
+    'set.valuesH': '积分估值', 'set.valuesFoot': '每种积分大概值多少，「用哪张卡」按它比较。',
+    'set.valuesChanged': '改过 {n} 种积分的估值，其余用默认的。',
+    'set.lookH': '外观', 'set.theme': '外观', 'set.theme.auto': '自动', 'set.theme.light': '浅色', 'set.theme.dark': '深色',
+    'set.dataH': '数据', 'set.data': '备份与恢复',
+    'set.backupLast': '上次备份：{when}', 'set.backupNever': '还没备份过', 'set.backupToday': '今天', 'set.backupAgo': '{n} 天前',
+    'set.aboutH': '关于', 'set.aboutLine': '银行账户和信用卡：开户、福利、5/24，一个 App 里记清楚',
+    'set.about1': '数据保存在这台设备的浏览器里；开了同步时另存一份到你自己的 GitHub 私有仓库，不经过任何别的服务器。', 'set.version': '版本 {v}',
+    'set.catalogNone': '内置资料：{n} 张卡 · 还没联网核对', 'set.catalogAll': '内置资料：{n} 张卡 · 最近核对 {date}',
+    'set.catalogSome': '内置资料：{n} 张卡 · 最近核对 {date}（{m} 张没核对）',
+    'set.updateReady': '新版本已经下载好了：关掉钱夹再打开就是新版。',
+    'set.catalogPending': '；{date}核对时 {m} 张没核对成功',
+  },
+  'zh-Hant-TW': {
+    'set.syncH': '同步', 'set.sync': '多裝置同步', 'set.syncRepo': '儲存庫：{repo}', 'set.syncOffFoot': '用你自己的 GitHub 私人儲存庫，在 iPhone、iPad、Mac 之間同步。',
+    'set.valuesH': '點數估值', 'set.valuesFoot': '每種點數大概值多少，「刷哪張卡」按它比較。',
+    'set.valuesChanged': '改過 {n} 種點數的估值，其餘用預設值。',
+    'set.lookH': '外觀', 'set.theme': '外觀', 'set.theme.auto': '自動', 'set.theme.light': '淺色', 'set.theme.dark': '深色',
+    'set.dataH': '資料', 'set.data': '備份與還原',
+    'set.backupLast': '上次備份：{when}', 'set.backupNever': '還沒備份過', 'set.backupToday': '今天', 'set.backupAgo': '{n} 天前',
+    'set.aboutH': '關於', 'set.aboutLine': '銀行帳戶和信用卡：開戶、福利、5/24，一個 App 裡記清楚',
+    'set.about1': '資料儲存在這臺裝置的瀏覽器裡；開了同步時另存一份到你自己的 GitHub 私人儲存庫，不經過任何其他伺服器。', 'set.version': '版本 {v}',
+    'set.catalogNone': '內建資料：{n} 張卡 · 還沒連網核對', 'set.catalogAll': '內建資料：{n} 張卡 · 最近核對 {date}',
+    'set.catalogSome': '內建資料：{n} 張卡 · 最近核對 {date}（{m} 張還沒核對）',
+    'set.updateReady': '新版本已經下載好了：關掉錢夾再開啟就是新版。',
+    'set.catalogPending': '；{date}核對時 {m} 張沒核對成功',
+  },
+  en: {
+    'set.syncH': 'Sync', 'set.sync': 'Multi-device sync', 'set.syncRepo': 'Repository: {repo}', 'set.syncOffFoot': 'Sync between your iPhone, iPad and Mac through your own private GitHub repository.',
+    'set.valuesH': 'Point values', 'set.valuesFoot': 'Roughly what each kind of point is worth. Which card compares cards with these values.',
+    'set.valuesChanged': v => `${v.n} ${plural(v.n, 'value', 'values')} changed; the rest use the defaults.`,
+    'set.lookH': 'Appearance', 'set.theme': 'Appearance', 'set.theme.auto': 'Auto', 'set.theme.light': 'Light', 'set.theme.dark': 'Dark',
+    'set.dataH': 'Data', 'set.data': 'Backup & Restore',
+    'set.backupLast': 'Last backup: {when}', 'set.backupNever': 'never', 'set.backupToday': 'today', 'set.backupAgo': v => `${v.n} ${plural(v.n, 'day', 'days')} ago`,
+    'set.aboutH': 'About', 'set.aboutLine': 'Bank accounts and credit cards: bonuses, benefits and 5/24 in one app',
+    'set.about1': "Your data is stored in this device's browser. With sync on, a copy also goes to your own private GitHub repository, never through any other server.", 'set.version': 'Version {v}',
+    'set.catalogNone': v => `Built-in card data: ${cardsEn(v.n)} · not checked online yet`,
+    'set.catalogAll': v => `Built-in card data: ${cardsEn(v.n)} · last checked ${v.date}`,
+    'set.catalogSome': v => `Built-in card data: ${cardsEn(v.n)} · last checked ${v.date} (${v.m} not checked yet)`,
+    'set.updateReady': 'A new version has been downloaded. Close Billfold and open it again to use it.',
+    'set.catalogPending': v => `; ${v.m} ${Number(v.m) === 1 ? 'card was' : 'cards were'} not checked successfully on ${v.date}`,
+  },
+};

@@ -1,0 +1,65 @@
+// @ts-check
+// 内置资料合在一起（格式、改资料的规矩、每月核对见 docs/CATALOG.md）。页面不直接读这里，经过 core/catalog.js。
+import { CARDS as AMEX } from './cards-amex.js';
+import { CARDS as CHASE } from './cards-chase.js';
+import { CARDS as CITI } from './cards-citi-capone.js';
+import { CARDS as OTHER } from './cards-other.js';
+import { ISSUERS } from './issuers.js';
+import { PROGRAMS } from './programs.js';
+import { CATEGORIES, QUICK_CATS } from './categories.js';
+import { CHECKS } from './checks.js';
+
+export { ISSUERS, PROGRAMS, CATEGORIES, QUICK_CATS };
+
+/** 资料最后一次改的日期：改了任何一张卡、积分、发卡行就改成那天（关于里显示、每月核对时更新） */
+export const CATALOG_VERSION = '2026-12-04';
+
+/** @typedef {import('./l.js').Text} Text */
+/**
+ * @typedef {{ key: string, name: Text | string, value?: number, count?: number, values?: Readonly<Record<string, number>>,
+ *   period: import('../core/store.js').Period, from?: string, until?: string, note?: Text | string, enroll?: boolean, worth?: number, afterAnniv?: boolean, voucher?: boolean,
+ *   who?: 'all' | 'cohort' | 'promo' | 'targeted', cond?: Text | string, opened?: { from?: string, until?: string }, src?: readonly string[] }} BenefitDef
+ * who：谁有这个福利（默认 all：所有符合条件的持卡人都有）；cohort 某一批开户 / 升级的才有；promo 限时活动；targeted 个人定向 offer。
+ * 不是 all 的要用户在卡片页确认「我的卡有」才追踪（core/benefits.js）。cond 资格条件（给人看的一句）；opened 那一批的开户日期范围（只用来提示）；
+ * src 这一条的出处（官网条款优先）。voucher：按张数的福利是一张张的券（免费房晚、同伴票、休息室通行证：每张有自己的到期日，core/vouchers.js 一张张记）
+ */
+/** @typedef {{ fee: number, until: string }} FeeWas 以前的年费：until 那天为止是这个数 */
+/** @typedef {{ date: string, what: Text | string }} CatalogChange 资料变动：哪天、改了什么（年费、福利、攒点、兑换的重要变化，卡片页列出来） */
+/**
+ * @typedef {{ usd: number, per: 'month' | 'quarter' | 'year' | 'cardYear' | 'statementYear', key?: string }} EarnLimit
+ * 上限：每月 / 季 / 自然年 / 卡年 / 账单年度 usd 美元以内（超过的按下一条，多半是基础倍数）；几条规则共用一个上限的写同一个 key（不写 = 这条规则的 key）。
+ * 账单年度（statementYear）：奖励协议按账单周期算的「一年」，起止 App 算不出来，用户照账单填（core/earn.js）；不要拿卡年、自然年代替
+ */
+/**
+ * @typedef {{ kind: 'rotating' | 'choice', per: 'month' | 'quarter' | 'year', n?: number, from?: readonly string[], also?: Readonly<Record<string, readonly string[]>>,
+ *   activate?: boolean, keep?: boolean }} EarnPick
+ * 每期的类别由用户填的（cats 是空的）：rotating 发卡行每期轮换（用户照着日历填）、choice 自己选；per 多久一期（keep 的是多久能改一次）；
+ * n 最多选几类；from 能选哪些（不写 = 都能选）；also 选了某一类也算的别的类别（发卡行的一个选项含好几类：「加油和电动车充电」）；
+ * activate 每期要激活（已激活才算）；keep 选了一直算到改（不写 = 每期要重新选，不沿用上一期）
+ */
+/**
+ * @typedef {{ rate: number, cats: readonly string[], note?: Text | string, cap?: Text | string, portal?: boolean, cond?: boolean,
+ *   key?: string, limit?: EarnLimit, pick?: EarnPick, src?: readonly string[] }} EarnRule
+ * portal：只在指定渠道（发卡行旅行网站、aa.com 订酒店……）才有；cond：有条件的倍数（每期花得最多的一类、某几个晚上），「用哪张卡」写「满足条件可得」不拿去排名；
+ * key：用户的数据记着它的（pick、limit 的规则要写，一张卡里不重复，永远不改）；limit 结构化的上限（cap 是给人看的那句）；pick 每期自己填的类别；
+ * src 这一条的出处（奖励协议、条款页）
+ */
+/**
+ * @typedef {{ id: string, issuer: string, name: string, short: string, nick?: Text, aliases?: readonly string[], formerly?: readonly string[], network: 'visa' | 'mastercard' | 'amex' | 'discover',
+ *   kind: 'personal' | 'business', report524?: boolean, fee: number, program: string, face: readonly [string, string],
+ *   earn: readonly EarnRule[], benefits: readonly BenefitDef[], perks: readonly (Text | string)[], tips?: readonly (Text | string)[],
+ *   fees?: readonly FeeWas[], changes?: readonly CatalogChange[],
+ *   sources: readonly string[], verified: string, check?: import('./checks.js').Check | null, asOf: string }} Product
+ * fees：以前的年费（按 until 从早到晚）：关掉的卡、跟着资料库的卡按那时的年费算，不跟着今天的变
+ */
+
+/**
+ * 核对的结果另外存在 checks.js（工具写的）：verified 是最近一次完整核对成功的日子（没成功过是 ''），check 是最近一次核对（没核对过 → null）。
+ * 卡片资料里不手写 verified：只核对了一部分、网页打不开的不能写成「已核对」
+ * @param {any} c @returns {Product}
+ */
+const withCheck = c => ({ ...c, verified: (CHECKS[c.id] && CHECKS[c.id].ok) || '', check: CHECKS[c.id] || null });
+
+/** 全部的卡：按发卡行的名字、卡的短名排（选卡面板里就是这个顺序） @type {readonly Product[]} */
+export const CARDS = Object.freeze([...AMEX, ...CHASE, ...CITI, ...OTHER].map(withCheck)
+  .sort((a, b) => (ISSUERS[a.issuer]?.name || a.issuer).localeCompare(ISSUERS[b.issuer]?.name || b.issuer, 'en') || a.short.localeCompare(b.short, 'en')));

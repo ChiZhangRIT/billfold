@@ -1,0 +1,239 @@
+// @ts-check
+// 银行账户的规则：可以安全关户的日子（和 Notion 的公式一样：开户 + 180 天，天数能改）、开户奖励、利率怎么写、
+// 列表的分组和排序、编辑页的默认值、检查、保存，「标记为已到账」。规则见 docs/DATA_MODEL.md「accounts」「算出来的」。
+// 写法和 cards.js 一样：改数据的函数直接改传进来的 state（页面在 ctx.mutate 里调），记录经过 writeRecord；「今天」由调用的地方传进来。
+import { ACCOUNT_STATUS, ACCOUNT_KINDS, SAFE_DAYS, live, writeRecord, newId, normName, normalizeAccBonus } from './store.js';
+import { own, isObj, str } from './util.js';
+import { isDay, dayNum, addDays, diffDays, cmpDay } from './days.js';
+import { fmtRate, readNumber } from './money.js';
+import { collator, byId, moneyIn, numIn, dayOk, checkDates, remindersError, cleanReminders, deadlineOf, paidIn, checksAfter } from './cards.js';
+
+export { ACCOUNT_STATUS, ACCOUNT_KINDS };
+
+/** @typedef {import('./store.js').State} State */
+/** @typedef {import('./store.js').Account} Account */
+/** @typedef {import('./store.js').AccBonus} AccBonus */
+
+// ---------- 取账户 ----------
+/** 没删除的账户（数组，无序） @param {State} state @returns {Account[]} */
+export const liveAccounts = state => /** @type {Account[]} */ (live(state, 'accounts'));
+/** 没删除的一个账户；没有 → null @param {State} state @param {unknown} id @returns {Account | null} */
+export function liveAccount(state, id) {
+  const accs = state && state.data && isObj(state.data.accounts) ? state.data.accounts : {};
+  const a = typeof id === 'string' && id ? own(accs, id) : null;
+  return a && !a.deleted ? a : null;
+}
+/** 名字：自己起的 → ''（页面写「未命名账户」） @param {Account | null | undefined} acc */
+export const accountName = acc => str(acc && acc.name).trim();
+
+// ---------- 持有期限（安全关户） ----------
+/**
+ * @typedef {{ kind: 'closed' | 'safe' | 'wait' | 'unknown', date: string, days: number | null }} SafeInfo
+ * kind：closed 已关户；safe 达到了自己设的持有期限（safeDays，默认 180 天：这只是自己定的规矩，银行条款可能写别的天数，页面上照这么说，
+ * 不说「银行保证可以关」）；wait 还没到；unknown 没填开户日期。
+ * date 哪天起可以安全关户（开户 + safeDays 天；没填开户日期是 ''）；days = date − 今天：wait 是还差几天（> 0），
+ * safe 是 0 或负数（过了几天，概览用它判断「到了不到 30 天」）；closed、unknown 是 null
+ */
+/**
+ * 能不能安全关户（和 Notion 的公式一样）：今天 ≥ 开户 + safeDays 天 → safe。2026-12-03 时 2026-09-10 开户的是 2027-03-09 起、还差 96 天
+ * @param {Account} acc @param {string} day @returns {SafeInfo}
+ */
+export function safeInfo(acc, day) {
+  const sd = Number.isInteger(acc.safeDays) && acc.safeDays >= 1 ? acc.safeDays : SAFE_DAYS;
+  const date = isDay(acc.openDate) ? addDays(acc.openDate, sd) : '';
+  if (acc.status === 'closed') return { kind: 'closed', date, days: null };
+  if (!date || !isDay(day)) return { kind: 'unknown', date: '', days: null };
+  const days = diffDays(day, date);
+  return { kind: days <= 0 ? 'safe' : 'wait', date, days };
+}
+
+// ---------- 开户奖励 ----------
+/**
+ * @typedef {{ state: 'none' | 'pending' | 'late' | 'done' | 'unknown', amount: number | null, req: string, terms: string, months: number | null, days: number | null,
+ *   by: string, byKind: 'set' | 'est' | 'ask' | '', daysLeft: number | null, payBy: string, payKind: 'set' | 'est' | '', payDays: number | null, payLeft: number | null,
+ *   paid: import('./store.js').Paid, got: string, check: boolean }} BonusInfo
+ * state：done 已到账；pending 在等（状态是「等待奖励入账」，或者明确记了还没到）；late 过了预计到账的日子还没到；
+ * unknown 写了奖励、到账没有不知道（「正常持有」不说明到账了：待确认，不当成到账，也不催）；none 没有。
+ * by / byKind 达标截止（写明的 → 开户 + 几天 / 几个月，见 cards.js 的 deadlineOf）；daysLeft 今天到达标截止还有几天（过了是负数；没有 → null）；
+ * payBy / payKind 预计哪天前到账（写明的 → 达标截止 + payDays 天）和达标截止分开；payLeft 今天到它还有几天；check 到账那一项是旧版推断的、要复核
+ */
+/**
+ * 开户奖励的样子。关掉的账户照规则算：概览只看还开着的
+ * @param {Account} acc @param {string} day @returns {BonusInfo}
+ */
+export function bonusInfo(acc, day) {
+  const b = normalizeAccBonus(acc && acc.bonus);
+  const dl = deadlineOf(b, acc && acc.openDate);
+  const payBy = isDay(b.payBy) ? b.payBy : dl.by && b.payDays != null ? addDays(dl.by, b.payDays) : '';
+  const payKind = isDay(b.payBy) ? 'set' : payBy ? 'est' : '';
+  const has = b.amount != null || (acc && acc.status === 'pending');
+  /** @type {BonusInfo['state']} */
+  let state;
+  if (b.paid === 'yes') state = 'done';
+  else if (!has) state = 'none';
+  else if (b.paid === 'no' || acc.status === 'pending') state = payBy && isDay(day) && dayNum(day) > dayNum(payBy) ? 'late' : 'pending';
+  else state = 'unknown';
+  return {
+    state, amount: b.amount, req: b.req, terms: b.terms, months: b.months, days: b.days, by: dl.by, byKind: dl.kind,
+    daysLeft: dl.by && isDay(day) ? diffDays(day, dl.by) : null, payBy, payKind: /** @type {BonusInfo['payKind']} */ (payKind), payDays: b.payDays,
+    payLeft: payBy && isDay(day) ? diffDays(day, payBy) : null, paid: b.paid, got: b.got, check: Array.isArray(acc && acc.check) && acc.check.includes('paid'),
+  };
+}
+
+/** 利率：「3.50% APY」（写法照 Notion）；没有 APY 用补充说明原样（「1% Debit 返现……」）；都没有 → '' @param {Account} acc */
+export function rateText(acc) {
+  if (acc && typeof acc.apy === 'number' && Number.isFinite(acc.apy)) return fmtRate(acc.apy) + ' APY';
+  return str(acc && acc.rateNote).trim();
+}
+
+// ---------- 列表 ----------
+/** 日期新的在前，没填的在最后 @param {string} a @param {string} b */
+function newestFirst(a, b) {
+  const x = isDay(a), y = isDay(b);
+  if (x !== y) return x ? -1 : 1;
+  return x ? dayNum(b) - dayNum(a) : 0;
+}
+/** @param {Account} a @param {Account} b */
+const byName = (a, b) => collator.compare(accountName(a), accountName(b)) || byId(a, b);
+
+/**
+ * @typedef {{ key: string, title: string, accounts: Account[] }} AccountSection
+ * 一家银行：key 是 normName(bank)（大小写、全角半角、简繁不同的写法分在一组），title 是第一个账户上写的银行；没写银行的 key、title 都是 ''，排在最后
+ */
+/**
+ * 账户列表：pending「等待奖励」的在最上面（达标截止早的在前，没写截止的在后，再按开户早的）；open 正常持有的按银行分组
+ * （银行按名字排，组里开户早的在前）；closed 已关户的（关得晚的在前，没写关户日期的按开户日期），收在最下面。删掉的不列
+ * @param {State} state @returns {{ pending: Account[], open: AccountSection[], closed: Account[] }}
+ */
+export function accountSections(state) {
+  const all = liveAccounts(state);
+  const pending = all.filter(a => a.status === 'pending')
+    .sort((a, b) => cmpDay(a.bonus.by, b.bonus.by) || cmpDay(a.openDate, b.openDate) || byName(a, b));
+  const closed = all.filter(a => a.status === 'closed')
+    .sort((a, b) => newestFirst(a.closeDate, b.closeDate) || newestFirst(a.openDate, b.openDate) || byName(a, b));
+  /** @type {Map<string, Account[]>} */
+  const groups = new Map();
+  for (const a of all.filter(x => x.status === 'open').sort((a, b) => cmpDay(a.openDate, b.openDate) || byName(a, b))) {
+    const k = normName(a.bank);
+    if (!groups.has(k)) groups.set(k, []);
+    /** @type {Account[]} */ (groups.get(k)).push(a);
+  }
+  const open = [...groups].map(([key, accounts]) => ({ key, title: key ? str(accounts[0].bank).trim() : '', accounts }));
+  open.sort((a, b) => (!a.key !== !b.key ? (a.key ? -1 : 1) : collator.compare(a.title, b.title) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)));
+  return { pending, open, closed };
+}
+
+/** 各种状态各有几个（没删除的） @param {State} state @returns {{ open: number, pending: number, closed: number }} */
+export function accountTotals(state) {
+  const out = { open: 0, pending: 0, closed: 0 };
+  for (const a of liveAccounts(state)) out[a.status] = (out[a.status] || 0) + 1;
+  return out;
+}
+
+// ---------- 新建、改 ----------
+/** 新账户的默认值（编辑页「添加账户」的起点）：支票账户、正常持有、安全关户 180 天。没有 id：saveAccount 新建时才给 */
+export function blankAccount() {
+  return {
+    name: '', bank: '', ending: '', kind: /** @type {import('./store.js').AccountKind} */ ('checking'),
+    status: /** @type {import('./store.js').AccountStatus} */ ('open'), openDate: '', closeDate: '',
+    apy: /** @type {number | null} */ (null), rateNote: '', safeDays: SAFE_DAYS,
+    bonus: /** @type {AccBonus} */ ({ amount: null, req: '', terms: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '' }),
+    fee: '', notes: '', reminders: /** @type {import('./store.js').Reminder[]} */ ([]),
+    src: null, check: /** @type {string[]} */ ([]), hintsOff: /** @type {string[]} */ ([]),
+  };
+}
+
+/** 利率框：认 3.5、'3.50'、'3.50%'、'3.50% APY'；空的 → null；读不出来、不在 0–100 → NaN @param {unknown} v @returns {number | null} */
+function apyIn(v) {
+  if (typeof v === 'string') {
+    const s = v.replace(/\s*apy\s*$/i, '');
+    if (!s.trim()) return v.trim() ? NaN : null;
+    const n = readNumber(s, { min: 0, max: 100 });
+    return n == null ? NaN : n;
+  }
+  return numIn(v, { min: 0, max: 100 });
+}
+const SAFE_RANGE = { min: 1, max: 3650, int: true };
+
+/**
+ * @typedef {Record<string, any>} AccountInput
+ * 编辑页交来的：blankAccount() 或者一个账户的样子，数字可以是输入框里的字（'3.50%'、'$300'、'180'）。
+ * 认的字段：name bank ending kind status openDate closeDate apy rateNote safeDays fee notes reminders check，
+ * bonus 里的 amount req terms months days basis by payBy payDays paid got；id 有 = 改那个账户，没有 = 新建
+ */
+/**
+ * 检查编辑页交来的账户：{ 字段: 文案键 }，没问题是 {}：
+ *   name 'edit.err.accName'（账户名和银行至少写一个）；openDate / closeDate / bonus.by / bonus.got 'edit.err.date'；
+ *   closeDate 'edit.err.accCloseBefore'（关户日期早于开户日期）；apy 'edit.err.apy'（0–100 的数）；
+ *   safeDays 'edit.err.safeDays'（1–3650 的整数；空着就是 180）；bonus.amount 'edit.err.money'；reminders 'edit.err.remDate'
+ * @param {AccountInput} input @returns {Record<string, string>}
+ */
+export function validateAccount(input) {
+  const f = isObj(input) ? input : {};
+  /** @type {Record<string, string>} */
+  const err = {};
+  if (!str(f.name).trim() && !str(f.bank).trim()) err.name = 'edit.err.accName';
+  checkDates(err, f.openDate, f.closeDate, 'edit.err.accCloseBefore');
+  if (Number.isNaN(apyIn(f.apy))) err.apy = 'edit.err.apy';
+  if (Number.isNaN(numIn(f.safeDays, SAFE_RANGE))) err.safeDays = 'edit.err.safeDays';
+  const b = isObj(f.bonus) ? f.bonus : {};
+  if (Number.isNaN(moneyIn(b.amount))) err['bonus.amount'] = 'edit.err.money';
+  if (Number.isNaN(numIn(b.months, { min: 1, max: 120, int: true }))) err['bonus.months'] = 'edit.err.months';
+  if (Number.isNaN(numIn(b.days, { min: 1, max: 3650, int: true }))) err['bonus.days'] = 'edit.err.days';
+  if (Number.isNaN(numIn(b.payDays, { min: 1, max: 3650, int: true }))) err['bonus.payDays'] = 'edit.err.days';
+  if (!dayOk(b.by)) err['bonus.by'] = 'edit.err.date';
+  if (!dayOk(b.payBy)) err['bonus.payBy'] = 'edit.err.date';
+  if (!dayOk(b.got)) err['bonus.got'] = 'edit.err.date';
+  const r = remindersError(f.reminders);
+  if (r) err.reminders = r;
+  return err;
+}
+
+/** 编辑页能改的字段，整理成存的样子（已经 validate 过）。一行的字去掉首尾空格；月费、笔记原样 @param {AccountInput} f @param {Account | null} prev */
+function cleanAccount(f, prev) {
+  const b = isObj(f.bonus) ? f.bonus : {};
+  return {
+    name: str(f.name).trim(), bank: str(f.bank).trim(), ending: str(f.ending).trim(),
+    kind: ACCOUNT_KINDS.includes(f.kind) ? f.kind : 'other', status: ACCOUNT_STATUS.includes(f.status) ? f.status : 'open',
+    openDate: str(f.openDate).trim(), closeDate: str(f.closeDate).trim(),
+    apy: apyIn(f.apy), rateNote: str(f.rateNote).trim(), safeDays: numIn(f.safeDays, SAFE_RANGE) ?? SAFE_DAYS,
+    bonus: { amount: moneyIn(b.amount), req: str(b.req).trim(), terms: str(b.terms),
+      months: numIn(b.days, { min: 1, max: 3650, int: true }) != null ? null : numIn(b.months, { min: 1, max: 120, int: true }),
+      days: numIn(b.days, { min: 1, max: 3650, int: true }), basis: b.basis === 'unclear' ? 'unclear' : '',
+      by: str(b.by).trim(), payBy: str(b.payBy).trim(), payDays: numIn(b.payDays, { min: 1, max: 3650, int: true }), paid: paidIn(b), got: str(b.got).trim() },
+    fee: str(f.fee), notes: str(f.notes),
+    reminders: cleanReminders(f.reminders, prev ? prev.reminders : []),
+  };
+}
+
+/**
+ * 保存编辑页的账户：没有 id 就新建（newId('a_')）；有 id 就改那个（createdAt 不变；内容和原来一样不盖新时间；原来不认识的字段照样留着）。
+ * 有错（先用 validateAccount 查）、要改的账户不在了 → 什么也不改，返回 null；不然返回存好的账户
+ * @param {State} state @param {AccountInput} input @param {number} [now] @returns {Account | null}
+ */
+export function saveAccount(state, input, now = Date.now()) {
+  if (!isObj(input) || Object.keys(validateAccount(input)).length) return null;
+  const id = str(input.id);
+  const prev = id ? liveAccount(state, id) : null;
+  if (id && !prev) return null;
+  const clean = cleanAccount(input, prev);
+  if (!prev) return /** @type {Account} */ (writeRecord(state, 'accounts', { id: newId('a_'), createdAt: now, ...clean, check: [], hintsOff: [] }, now));
+  const check = checksAfter(input.check, prev.check || [], { paid: clean.bonus.paid !== prev.bonus.paid || clean.bonus.got !== prev.bonus.got });
+  return /** @type {Account} */ (writeRecord(state, 'accounts', { ...prev, ...clean, bonus: { ...prev.bonus, ...clean.bonus }, check }, now));
+}
+
+/**
+ * 记下开户奖励到账没有（和开卡奖励的 setSubPaid 一样）：'yes' 到账了（日期记成 day，原来记过的不改；「等待奖励入账」的账户顺便改成正常持有，
+ * 和 Notion 里的用法一样）、'no' 还没到、'' 不知道。复核项 'paid' 一起去掉。账户不在了 → null
+ * @param {State} state @param {string} id @param {import('./store.js').Paid} paid @param {string} day @param {number} [now] @returns {Account | null}
+ */
+export function setBonusPaid(state, id, paid, day, now = Date.now()) {
+  const a = liveAccount(state, id);
+  if (!a || !['yes', 'no', ''].includes(paid)) return null;
+  const b = normalizeAccBonus(a.bonus);
+  const got = paid === 'yes' ? b.got || (isDay(day) ? day : '') : '';
+  const status = paid === 'yes' && a.status === 'pending' ? 'open' : a.status;
+  return /** @type {Account} */ (writeRecord(state, 'accounts', { ...a, status, bonus: { ...b, paid, got }, check: (a.check || []).filter(k => k !== 'paid') }, now));
+}
+/** 「标记为已到账」（今天）：setBonusPaid 的 'yes' @param {State} state @param {string} id @param {string} day @param {number} [now] */
+export const markBonusDone = (state, id, day, now = Date.now()) => setBonusPaid(state, id, 'yes', day, now);

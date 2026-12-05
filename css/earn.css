@@ -1,0 +1,53 @@
+/* 用哪张卡（#/earn，views/earn.js）和设置 → 积分估值（#/settings/values，views/values.js）。
+   类别是 styles.css 的 .chips / .chip（aria-pressed 是选中的）；一行一张卡照 .group-row / .rec-row。只用 styles.css 的变量（深色模式自动对）。 */
+
+/* ---------- 用哪张卡 ---------- */
+.earn { padding-top: 4px; }
+.earn-cats { margin: 4px 0 2px; gap: 8px 6px; }
+.earn-results { margin-top: 18px; }
+.earn-results > .group-h { margin-top: 0; }
+.earn-row { gap: 10px; min-height: 66px; padding: 10px 12px 10px 12px; }
+/* 分隔线从卡名开始（名次、卡面下面不画）：12 + 24 + 10 + 46 + 10 */
+.earn-list > .earn-row + .earn-row::before { left: 102px; }
+/* 名次：小圆里一个数；第一名（并列的也是）实心主色，右边的数也是主色 */
+.earn-rank { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--fill); color: var(--ink-2);
+  font-size: 13px; font-weight: 700; }
+.earn-row.top .earn-rank { background: var(--accent); color: var(--on-accent); }
+.earn-row.top .earn-cents { color: var(--accent-text); }
+.earn-rate { font-size: 13.5px; line-height: 1.4; color: var(--ink-2); }
+.earn-rate b { font-weight: 650; color: var(--ink); }
+/* 条件、上限：资料库里写得长的折行，不截断（截断了就不知道条件是什么了） */
+.earn-note { font-size: 12.5px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+.earn-val { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; text-align: right; }
+.earn-cents { font-size: 17px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.earn-per { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.earn-empty { color: var(--muted); font-size: 15px; line-height: 1.55; }
+.earn-results > .group-foot + .group-foot { margin-top: 4px; }
+.earn-foot { margin-top: 22px; line-height: 1.6; }
+.earn-foot a { font-weight: 600; }
+@media (max-width: 379px) {
+  .earn-row { gap: 8px; padding-left: 10px; padding-right: 10px; }
+  .earn-list > .earn-row + .earn-row::before { left: 96px; }
+  .earn-cents { font-size: 16px; }
+}
+
+/* ---------- 设置 → 积分估值 ---------- */
+.vals { padding-top: 4px; }
+.val-lead { margin: 4px 4px 0; color: var(--ink-2); font-size: 15px; line-height: 1.6; }
+.vals .set-sec { margin-top: 20px; }
+.val-row { flex-wrap: wrap; gap: 4px 12px; min-height: 64px; padding: 10px 12px 10px 16px; }
+.val-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.val-name { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.val-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+/* 「恢复默认」：字小、贴着默认值，点按区域用 ::after 放大到 44px，不把这一行撑高 */
+.val-reset { position: relative; min-height: 0; padding: 0; font-size: 13px; line-height: 1.4; }
+.val-reset::after { content: ""; position: absolute; inset: -12px -8px; }
+.val-field { flex: none; display: flex; align-items: center; gap: 6px; }
+.val-in { width: 76px; padding: 8px 10px; text-align: right; font-variant-numeric: tabular-nums; }
+.val-row.custom .val-in { color: var(--accent-text); font-weight: 600; }
+.val-unit { color: var(--muted); font-size: 15px; }
+.val-err { flex-basis: 100%; margin: 0 0 2px; }
+.val-foot { margin-top: 18px; line-height: 1.6; }
+
+/* 排名以外的几句（上限还剩多少、满足条件 / 激活以后才有的、指定渠道的、这一期用不上的）：比条件那一句深一点，一句一行 */
+.earn-more { color: var(--ink-2); }

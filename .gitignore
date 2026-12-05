@@ -1,0 +1,12 @@
+# 账户、卡、备份、同步下来的数据、Notion 导出的表都是私人内容：只放在自己的设备和私有同步仓库（billfold-data）里，这个仓库是公开的，不要提交
+billfold*.json
+Billfold*.json
+*.private.*
+/private/
+*.csv
+.DS_Store
+node_modules/
+# 图标生成时留下的本地设计草稿，正式图标在 icons/
+generated_images/
+# Claude Code 的工作目录（并行开发的 worktree 放在这里）
+.claude/

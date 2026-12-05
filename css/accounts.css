@@ -1,0 +1,99 @@
+/* 银行账户：列表（#/accounts，views/accounts.js）、一个账户（#/a/<id>，views/account.js）。只用 styles.css 的变量，深色模式自动对。
+   通用的样子（.group .group-row .rec-row .pill .facts .sec .btile .sec-toggle .empty）在 styles.css，这里只写账户自己的。 */
+
+/* ================= 列表 ================= */
+/* 大标题下面那一句（在用几个、几个在等开户奖励） */
+.acct-lead { margin-top: 4px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.accts > .sec:first-child { margin-top: 8px; }
+
+/* 最窄的手机（375 及以下）：右上角只留「＋」，字在 aria-label 里（和推入页的「+ 新增……」一样） */
+@media (max-width: 379px) {
+  .acct-new .tb-label { display: none; }
+  .acct-new { min-width: 44px; justify-content: center; }
+}
+
+/* 一行：<li> 里放链接，分隔线自己画，从名字那里开始（14 边距 + 38 方块 + 12 间距），和 iOS 一样不穿过左边的方块 */
+.acct-list > li { position: relative; }
+.acct-list > li + li > .acct-row::before { content: ""; position: absolute; top: 0; left: 64px; right: 0; height: .5px; background: var(--line); }
+.acct-row .rec-main { gap: 3px; }
+/* 名字最多两行：右边有「等奖励 $300」时中间只剩一百多像素，「Checking & Savings」一行放不下，省略掉一半就认不出是哪个户了 */
+.acct-row .rec-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: break-word; }
+/* 关了的户：方块褪色（和关掉的卡面一样），名字淡一点（.rec-row.dim） */
+.acct-row-closed .btile { filter: grayscale(.85); opacity: .6; }
+
+/* 名字下面一行小字（尾号 · 类型 · 开户年月）：窄的时候整段折到下一行，不在一段中间断开。
+   每段前面自带一个「·」，整行往左挪一个「·」的宽度、外面 overflow: hidden：每一行（包括折下来的那行）开头的「·」都在框外看不见。
+   「·」只是分隔，读屏不念（content 的 / "" 是替代文字；不认识这种写法的浏览器用前一句，照样画得出来） */
+.acct-meta { display: flex; min-width: 0; overflow: hidden; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.acct-meta-in { display: flex; flex-wrap: wrap; flex: 1 1 auto; min-width: 0; margin-left: -1.1em; }
+.acct-meta-in > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-meta-in > span::before { content: "·"; content: "·" / ""; display: inline-block; width: 1.1em; text-align: center; }
+/* 等待奖励的一行：达标截止 / 等入账 */
+.acct-due { color: var(--ink-2); font-size: 13px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-due.past { color: var(--warn); }
+
+/* 右边：利率（只写数）、等奖励 / 还要等几天的小标签 */
+.acct-side { gap: 4px; }
+.acct-rate { font-size: 15px; }
+/* 没有 APY 的补充说明：只露开头几个字 */
+.acct-note { max-width: 6em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
+
+/* 「已关户（N）」：收起时贴着上面那组，展开后列表在下面 */
+.acct-closed { margin-top: 18px; }
+.acct-closed .sec-toggle { margin: 0 4px; }
+.acct-closed .acct-list { margin-top: 2px; }
+
+/* 一个账户也没有 */
+.acct-empty > .ic { width: 40px; height: 40px; margin: 0 auto 12px; color: var(--faint); stroke-width: 1.5; }
+.acct-empty b { color: var(--ink-2); font-size: 17px; font-weight: 600; }
+.acct-empty p + p { max-width: 22em; margin: 8px auto 0; line-height: 1.6; }
+/* 中文只在标点处折行（「…开户奖励到 / 账没有」这种断在词中间的不好看）；一段太长放不下时照样断开 */
+.acct-empty p { word-break: keep-all; overflow-wrap: anywhere; }
+.acct-empty-acts { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 22px; }
+.acct-empty-acts .btn { min-width: min(240px, 100%); }
+.acct-empty-acts .btn .ic { width: 20px; height: 20px; }
+
+/* ================= 一个账户 ================= */
+.acct-page { padding-bottom: 8px; }
+/* 最上面：方块在左，名字（大字）、银行 · 尾号、状态在右。方块和名字的第一行对齐：名字长得折成几行时方块不悬在中间 */
+.acct-hero { display: flex; align-items: flex-start; gap: 14px; margin: 4px 4px 0; }
+.acct-hero > .btile { margin-top: 3px; }
+.acct-hero-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.acct-name { font-size: 26px; font-weight: 700; line-height: 1.25; letter-spacing: .01em; overflow-wrap: anywhere; }
+.acct-name:focus { outline: none; }
+.acct-hero-sub { color: var(--muted); font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.acct-hero-text .pill { margin-top: 4px; }
+@media (min-width: 720px) { .acct-name { font-size: 28px; } }
+
+/* 资料里安全关户那一句可能很长（「2027年3月18日 起可以安全关户（还有 105 天）」）：和标签一行放不下时整句换到下一行（靠右），
+   不在标签旁边挤成两行的一大块；下一行也放不下（英文、更窄的屏）才在标签里折行（.pill.wrap） */
+.acct-safe { flex-wrap: wrap; row-gap: 6px; }
+.acct-safe dd { flex: 1 0 auto; max-width: 100%; }
+.acct-safe dd .pill { text-align: left; }
+
+/* 开户奖励：和一张卡的开卡奖励（css/cards.css 的 .cd-bonus）一个样子——金额大字、要求原样、一句状态（图标 + 字）、按钮 */
+.acct-bonus-amt { font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: .01em; }
+.acct-bonus-req { margin-top: 4px; color: var(--ink-2); font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.acct-bonus > :first-child { margin-top: 0; }
+.acct-bonus-state { display: flex; align-items: flex-start; gap: 6px; margin-top: 10px; font-size: 14.5px; line-height: 1.5; }
+.acct-bonus-state:focus { outline: none; }
+.acct-bonus-state .ic { width: 18px; height: 18px; margin-top: 2px; }
+.acct-bonus-state.wait { color: var(--ink-2); }
+.acct-bonus-state.wait .ic { color: var(--muted); }
+.acct-bonus-state.done { color: var(--ok); font-weight: 550; }
+.acct-bonus-state.late { color: var(--warn); font-weight: 550; }
+.acct-bonus-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+/* 月费、策略与笔记：原样（保留换行），长的网址、尾号能断开 */
+.acct-prose { font-size: 15px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* 提醒：铃 + 字 + 日子；过了 / 今天的日子琥珀色；做完的划掉、淡一点 */
+.acct-rems > .group-row { align-items: flex-start; }
+.acct-rems > .group-row + .group-row::before { left: 50px; }
+.acct-rem-ic { margin-top: 1px; color: var(--accent-text); }
+.acct-rem-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.acct-rem-text { font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.acct-rem-when { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.acct-rem.due .acct-rem-when { color: var(--warn); }
+.acct-rem.done .acct-rem-ic { color: var(--faint); }
+.acct-rem.done .acct-rem-text { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }

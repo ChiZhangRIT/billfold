@@ -1,0 +1,674 @@
+// @ts-check
+// 内置资料：Bank of America、Wells Fargo、U.S. Bank、Discover、Apple 和别的发卡行的卡（格式见 docs/CATALOG.md）。
+// 凭 2026 年 6 月以前的知识写，还没联网核对（verified 都是 ''）；额度、重置方式拿不准的没进 benefits，写在 tips 里等核对；
+// 拿不准是不是最新的（U.S. Bank 几张卡、BoA 的两张 Premium、Capital One 收购后的 Discover），asOf 写得早一些。
+// 自选类别（Customized Cash 的 3%、Cash+ 的 5% 和 2%）、每季度轮换的类别（Discover it 的 5%）写成 pick（cats 是空的）：资料里不知道
+// 用户选了哪个、这一季是什么，由用户在卡片页按期填（core/earn.js），没填的不算——写死成高倍数会让「用哪张卡」在每个能选的类别都推荐这张卡。
+// 只在发卡行旅行网站订才有的倍数写 cats: ['portal'] + portal: true（和 cards-citi-capone.js 一样），不挂在 hotels、carRental 上。
+import { L } from './l.js';
+
+// 几张卡共用的字（整句抄来抄去容易改漏一张）
+// Preferred Rewards 的加成看的是用户在 BoA / Merrill 存了多少，资料里定不了：只写提示，用户在卡上填 boost，「用哪张卡」按它算
+const PREFERRED = L(
+  'Bank of America Preferred Rewards members earn 25% / 50% / 75% more (Gold / Platinum / Platinum Honors: a 3-month average combined balance of $20k / $50k / $100k+ in Bank of America deposit and Merrill investment accounts, plus a BoA checking account). Enter 25 / 50 / 75 as the boost when editing this card.',
+  'Bank of America Preferred Rewards 会员多拿 25% / 50% / 75%（Gold / Platinum / Platinum Honors：BoA 存款账户和 Merrill 投资账户的合计余额三个月平均 $2 万 / $5 万 / $10 万以上，还要有 BoA 的支票账户）。在编辑里把加成填成 25 / 50 / 75。',
+  'Bank of America Preferred Rewards 會員多拿 25% / 50% / 75%（Gold / Platinum / Platinum Honors：BoA 存款帳戶和 Merrill 投資帳戶的合計餘額三個月平均 $2 萬 / $5 萬 / $10 萬以上，還要有 BoA 的支票帳戶）。在編輯裡把加成填成 25 / 50 / 75。');
+const PREFERRED_BIZ = L(
+  'Preferred Rewards for Business members earn 25% / 50% / 75% more (Gold / Platinum / Platinum Honors: a 3-month average combined balance of $20k / $50k / $100k+ in Bank of America business deposit and Merrill business investment accounts). Enter 25 / 50 / 75 as the boost when editing this card.',
+  'Preferred Rewards for Business 会员多拿 25% / 50% / 75%（Gold / Platinum / Platinum Honors：BoA 商业存款账户和 Merrill 商业投资账户的合计余额三个月平均 $2 万 / $5 万 / $10 万以上）。在编辑里把加成填成 25 / 50 / 75。',
+  'Preferred Rewards for Business 會員多拿 25% / 50% / 75%（Gold / Platinum / Platinum Honors：BoA 商業存款帳戶和 Merrill 商業投資帳戶的合計餘額三個月平均 $2 萬 / $5 萬 / $10 萬以上）。在編輯裡把加成填成 25 / 50 / 75。');
+// 不计入 5/24 是 core 按 kind: 'business' 算的；这里只是告诉用户为什么
+const BIZ_524 = L(
+  'Bank of America business cards do not show up on your personal credit report, so they do not count toward Chase 5/24 (applying is still a hard pull).',
+  'Bank of America 的商业卡不上个人信用报告，不计入 Chase 5/24（申请时照样有一次硬查询）。',
+  'Bank of America 的商務卡不會出現在個人信用報告上，不計入 Chase 5/24（申請時照樣有一次硬查詢）。');
+const BOA_POINTS = L(
+  'Points are worth 1¢ each as cash back (statement credit, or a deposit into a Bank of America or Merrill account) or toward travel; there are no transfer partners. Points do not expire while the account is open.',
+  '积分每点 1 美分：返现（抵账单，或存进 BoA、Merrill 账户）或订旅行都一样；没有转点伙伴。账户开着积分就不过期。',
+  '點數每點 1 美分：換現金回饋（折抵帳單，或存進 BoA、Merrill 帳戶）或訂旅遊都一樣；沒有轉點夥伴。帳戶沒停點數就不會過期。');
+const BOA_PREMIUM_BOOST = L(
+  'With Preferred Rewards Platinum Honors (75%): 3.5x on travel and dining and 2.625x on everything else, at 1¢ a point.',
+  '有 Preferred Rewards Platinum Honors（75%）时：旅行和餐饮 3.5x，其他 2.625x，每点 1 美分。',
+  '有 Preferred Rewards Platinum Honors（75%）時：旅遊和餐飲 3.5x，其他 2.625x，每點 1 美分。');
+const BOA_DOWNGRADE = L(
+  'To drop the annual fee you can usually product change to a no-fee Bank of America card (Travel Rewards, Unlimited Cash, Customized Cash) and keep the account history.',
+  '不想付年费时一般能转成 BoA 的无年费卡（Travel Rewards、Unlimited Cash、Customized Cash），账龄保留。',
+  '不想付年費時通常能轉成 BoA 的免年費卡（Travel Rewards、Unlimited Cash、Customized Cash），帳齡保留。');
+const ALL_PURCHASES = L('All purchases, no cap', '所有消费，不封顶', '所有消費，無上限');
+const NO_FTF = L('No foreign transaction fees', '没有外币交易手续费', '沒有海外交易手續費');
+const FTF3 = L('3% foreign transaction fee: use another card abroad.', '有 3% 外币交易手续费：出国刷别的卡。', '有 3% 海外交易手續費：出國改刷別張卡。');
+const TRIP = L('Trip cancellation / interruption, trip delay, baggage delay and lost luggage protection', '行程取消 / 中断、行程延误、行李延误、行李丢失的保险', '行程取消 / 中斷、行程延誤、行李延誤、行李遺失的保險');
+const CELL_600 = L('Cell phone protection up to $600 per claim ($25 deductible) when you pay your monthly phone bill with the card',
+  '手机保险：用这张卡付每月话费，手机损坏、被盗每次最多赔 $600（自付 $25）',
+  '手機保險：用這張卡付每月電信費，手機損壞、失竊每次最多賠 $600（自付額 $25）');
+const USB_PORTAL = L('Prepaid hotels and car rentals booked directly in the Altitude Rewards Center', '在 U.S. Bank 的 Altitude Rewards Center 预付订的酒店、租车', '在 U.S. Bank 的 Altitude Rewards Center 預付訂的飯店、租車');
+const USB_POINTS = L('Points are worth 1¢ each toward travel, cash back or gift cards; there are no transfer partners.',
+  '积分每点 1 美分：订旅行、返现、换礼品卡都一样；没有转点伙伴。',
+  '點數每點 1 美分：訂旅遊、換現金回饋、換禮品卡都一樣；沒有轉點夥伴。');
+// Capital One 2025 年 5 月收购了 Discover：以后卡的条款、发卡方都可能跟着改
+const CAPONE = L('Capital One completed its acquisition of Discover in May 2025; card terms may change — to be verified online.',
+  'Capital One 已在 2025 年 5 月完成收购 Discover，卡的条款可能会变，待联网核对。',
+  'Capital One 已在 2025 年 5 月完成收購 Discover，卡片條款可能會變，待連網核對。');
+// Global Entry 每张卡各写一条（额度各家改的时间不一样，核对时只改那一张）；名字和 note 里不写金额，所以能共用
+const GE_NAME = L('Global Entry / TSA PreCheck credit', 'Global Entry / TSA PreCheck 额度', 'Global Entry / TSA PreCheck 額度');
+const GE_NOTE = L('Pay the Global Entry or TSA PreCheck application fee with the card and get it back, once every 4 years.',
+  '每 4 年一次：用这张卡付 Global Entry 或 TSA PreCheck 的申请费，返还申请费。',
+  '每 4 年一次：用這張卡付 Global Entry 或 TSA PreCheck 的申請費，回饋申請費。');
+// Global Entry 2024 年 10 月起涨到 $120；这几张卡知道的额度是 $100，先照 $100 写（宁可少算），调没调等核对
+const GE_100 = L('Global Entry now costs $120, but the credit listed here is $100, the last known amount; whether the issuer raised it is to be verified online.',
+  'Global Entry 现在是 $120，这里的额度按已知的 $100 写；发卡行有没有调高待联网核对。',
+  'Global Entry 現在是 $120，這裡的額度按已知的 $100 寫；發卡銀行有沒有調高待連網核對。');
+
+/** @type {readonly import('./catalog.js').Product[]} */
+export const CARDS = Object.freeze([
+  // ---------- Bank of America ----------
+  {
+    id: 'boa-customized-cash',
+    issuer: 'boa',
+    name: 'Bank of America Customized Cash Rewards Credit Card',
+    short: 'Customized Cash',
+    nick: L('BoA CCR', '美银 CCR', '美銀 CCR'),
+    // 2017–2021 年的名字 Bank of America Cash Rewards 先不写：现在的认卡规则里它只剩一个 cash（Cash+ 的 + 也被去掉），
+    // 两张卡会互相认错（U.S. Bank Cash+ 被认成这张）。core/catalog.js 把 + 读成 plus 以后可以加回来
+    formerly: ['BankAmericard Cash Rewards'],
+    network: 'visa',
+    kind: 'personal',
+    fee: 0,
+    program: 'cash',
+    face: ['#c8203a', '#6e0e1d'],
+    // 3% 自选类别写成 pick：选了一直算到改（keep），每个自然月能改一次；和 2% 共用每季度 $2,500 的上限（limit.key 一样）。
+    // 六个能选的一个对一个：「加油和电动车充电」是一类（also：选加油电动车充电也算）；「网购」含有线电视、网费、话费、流媒体；「家装和家居用品」含家具店（also）
+    earn: [
+      { key: 'choice3', rate: 3, cats: [], pick: { kind: 'choice', per: 'month', n: 1, keep: true, from: ['gas', 'online', 'dining', 'travel', 'drugstores', 'homeImprovement'],
+        also: { gas: ['ev'], online: ['phone', 'streaming'], homeImprovement: ['furniture'] } },
+        limit: { key: 'ccr', usd: 2500, per: 'quarter' },
+        note: L('The one category you choose (you can change it once a month)', '自选的一个类别（每个自然月能改一次）', '自選的一個類別（每個月能改一次）'),
+        cap: L('First $2,500 each quarter, shared with the 2% grocery and wholesale club purchases; 1% after that', '和 2% 的超市、会员店合计每季度 $2,500 以内，超过的 1%', '和 2% 的超市、會員制量販店合計每季 $2,500 以內，超過的 1%') },
+      {
+        rate: 2, cats: ['groceries', 'wholesale'],
+        note: L("Grocery stores and wholesale clubs (Costco, Sam's Club, BJ's)", "超市和会员店（Costco、Sam's Club、BJ's）", "超市和會員制量販店（Costco、Sam's Club、BJ's）"),
+        key: 'grocery2', limit: { key: 'ccr', usd: 2500, per: 'quarter' }, cap: L('First $2,500 each quarter, shared with the 3% choice category; 1% after that', '和 3% 自选类别合计每季度 $2,500 以内，超过的 1%', '和 3% 自選類別合計每季 $2,500 以內，超過的 1%'),
+      },
+      { rate: 1, cats: ['other'] },
+    ],
+    benefits: [],
+    perks: [],
+    tips: [
+      L('3% in one category you choose: gas & EV charging, online shopping (including cable, internet, phone plans and streaming), dining, travel, drugstores & pharmacies, or home improvement & furnishings. You can change it once each calendar month; it shares the $2,500 quarterly cap with the 2%.',
+        '3% 自选一个类别：加油和电动车充电、网购（含有线电视、网费、话费、流媒体）、餐饮、旅行、药店、家装和家居用品。每个自然月能改一次；和 2% 合计每季度 $2,500 封顶。',
+        '3% 自選一個類別：加油和電動車充電、網購（含有線電視、網路、電信費、串流影音）、餐飲、旅遊、藥局、居家修繕與家具。每個月能改一次；和 2% 合計每季 $2,500 封頂。'),
+      L('With Preferred Rewards Platinum Honors (75%): 5.25% in the choice category, 3.5% at grocery stores and wholesale clubs, 1.75% on everything else.',
+        '有 Preferred Rewards Platinum Honors（75%）时：自选类别 5.25%，超市和会员店 3.5%，其他 1.75%。',
+        '有 Preferred Rewards Platinum Honors（75%）時：自選類別 5.25%，超市和會員制量販店 3.5%，其他 1.75%。'),
+      PREFERRED,
+      FTF3,
+    ],
+    sources: ['https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/'],
+    asOf: '2026-06',
+  },
+  {
+    id: 'boa-unlimited-cash',
+    issuer: 'boa',
+    name: 'Bank of America Unlimited Cash Rewards Credit Card',
+    short: 'Unlimited Cash',
+    nick: L('BoA Unlimited Cash', '美银 Unlimited Cash', '美銀 Unlimited Cash'),
+    network: 'visa',
+    kind: 'personal',
+    fee: 0,
+    program: 'cash',
+    face: ['#6b7079', '#2b2e33'],
+    earn: [
+      { rate: 1.5, cats: ['other'], note: ALL_PURCHASES },
+    ],
+    benefits: [],
+    perks: [],
+    tips: [
+      L('With Preferred Rewards Platinum Honors (75%) this is 2.625% on everything, one of the highest flat rates around.',
+        '有 Preferred Rewards Platinum Honors（75%）时所有消费 2.625%，是最高的固定比例返现之一。',
+        '有 Preferred Rewards Platinum Honors（75%）時所有消費 2.625%，是最高的固定比例現金回饋之一。'),
+      PREFERRED,
+      FTF3,
+    ],
+    sources: ['https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-credit-card/'],
+    asOf: '2026-06',
+  },
+  {
+    id: 'boa-travel-rewards',
+    issuer: 'boa',
+    name: 'Bank of America Travel Rewards Credit Card',
+    short: 'Travel Rewards',
+    nick: L('BoA Travel Rewards', '美银 Travel Rewards', '美銀 Travel Rewards'),
+    formerly: ['BankAmericard Travel Rewards'],
+    network: 'visa',
+    kind: 'personal',
+    fee: 0,
+    program: 'boa',
+    face: ['#1f64b3', '#0c3264'],
+    earn: [
+      { rate: 1.5, cats: ['other'], note: ALL_PURCHASES },
+    ],
+    benefits: [],
+    perks: [NO_FTF],
+    tips: [
+      L('Points are worth 1¢ each as a statement credit against travel or dining purchases from the past 12 months; they do not expire while the account is open.',
+        '积分每点 1 美分：抵过去 12 个月内的旅行、餐饮消费（账单返还）；账户开着就不过期。',
+        '點數每點 1 美分：折抵過去 12 個月內的旅遊、餐飲消費（帳單回饋）；帳戶沒停就不會過期。'),
+      L('With Preferred Rewards Platinum Honors (75%) this is 2.625x on everything.', '有 Preferred Rewards Platinum Honors（75%）时所有消费 2.625x。', '有 Preferred Rewards Platinum Honors（75%）時所有消費 2.625x。'),
+      PREFERRED,
+      L('There may also be 3 points per $1 on travel booked through the Bank of America Travel Center — to be verified online.',
+        '可能还有：在 Bank of America Travel Center 订的旅行每美元 3 点，待联网核对。',
+        '可能還有：在 Bank of America Travel Center 訂的旅遊每美元 3 點，待連網核對。'),
+    ],
+    sources: ['https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/'],
+    asOf: '2026-06',
+  },
+  {
+    id: 'boa-premium-rewards',
+    issuer: 'boa',
+    name: 'Bank of America Premium Rewards Credit Card',
+    short: 'Premium Rewards',
+    nick: L('BoA PR', '美银 Premium Rewards（PR）', '美銀 Premium Rewards（PR）'),
+    network: 'visa',
+    kind: 'personal',
+    fee: 95,
+    program: 'boa',
+    face: ['#1e2c50', '#0b1328'],
+    earn: [
+      { rate: 2, cats: ['travel', 'dining'], note: L('Travel and dining', '旅行和餐饮', '旅遊和餐飲') },
+      { rate: 1.5, cats: ['other'] },
+    ],
+    benefits: [
+      {
+        key: 'airline', name: L('Airline incidental credit', '航空杂费额度', '航空雜費額度'), value: 100, period: 'year',
+        note: L('Up to $100 back each calendar year on airline incidentals with any airline: seat upgrades, checked bags, in-flight purchases, lounge fees. Airfare itself does not count.',
+          '每个自然年最多 $100：任何航空公司的杂费（选座 / 升舱、托运行李、机上消费、休息室费用）返还，不用先选航空公司；机票本身不算。',
+          '每個日曆年最多 $100：任何航空公司的雜費（選位 / 升等、託運行李、機上消費、貴賓室費用）回饋，不用先選航空公司；機票本身不算。'),
+      },
+      { key: 'ge', name: GE_NAME, value: 100, period: '4y', note: GE_NOTE },
+    ],
+    perks: [TRIP, NO_FTF],
+    tips: [BOA_PREMIUM_BOOST, PREFERRED, BOA_POINTS, BOA_DOWNGRADE, GE_100],
+    sources: ['https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/'],
+    asOf: '2025-12',
+  },
+  {
+    id: 'boa-premium-rewards-elite',
+    issuer: 'boa',
+    name: 'Bank of America Premium Rewards Elite Credit Card',
+    short: 'Premium Rewards Elite',
+    nick: L('BoA PRE', '美银 Premium Rewards Elite（PRE）', '美銀 Premium Rewards Elite（PRE）'),
+    network: 'visa',
+    kind: 'personal',
+    fee: 550,
+    program: 'boa',
+    face: ['#4a4d53', '#16171a'],
+    earn: [
+      { rate: 2, cats: ['travel', 'dining'], note: L('Travel and dining', '旅行和餐饮', '旅遊和餐飲') },
+      { rate: 1.5, cats: ['other'] },
+    ],
+    benefits: [
+      {
+        key: 'airline', name: L('Airline incidental credit', '航空杂费额度', '航空雜費額度'), value: 300, period: 'year',
+        note: L('Up to $300 back each calendar year on airline incidentals with any airline: seat upgrades, checked bags, in-flight purchases, lounge fees. Airfare itself does not count.',
+          '每个自然年最多 $300：任何航空公司的杂费（选座 / 升舱、托运行李、机上消费、休息室费用）返还，不用先选航空公司；机票本身不算。',
+          '每個日曆年最多 $300：任何航空公司的雜費（選位 / 升等、託運行李、機上消費、貴賓室費用）回饋，不用先選航空公司；機票本身不算。'),
+      },
+      {
+        key: 'lifestyle', name: L('Lifestyle credit', '生活消费额度', '生活消費額度'), value: 150, period: 'year',
+        note: L('Up to $150 back each calendar year on video streaming, food delivery, fitness subscriptions and rideshare.',
+          '每个自然年最多 $150：视频流媒体、外卖、健身订阅、网约车（Uber、Lyft）这几类消费返还。',
+          '每個日曆年最多 $150：影音串流、外送、健身訂閱、叫車服務（Uber、Lyft）這幾類消費回饋。'),
+      },
+      { key: 'ge', name: GE_NAME, value: 100, period: '4y', note: GE_NOTE },
+    ],
+    perks: [
+      L('Priority Pass Select airport lounge membership', 'Priority Pass Select 机场休息室会籍', 'Priority Pass Select 機場貴賓室會籍'),
+      L('20% off airfare when you pay with points through the Bank of America Travel Center', '在 Bank of America Travel Center 用积分订机票省 20%', '在 Bank of America Travel Center 用點數訂機票省 20%'),
+      TRIP,
+      NO_FTF,
+    ],
+    tips: [BOA_PREMIUM_BOOST, PREFERRED, BOA_POINTS, BOA_DOWNGRADE, GE_100],
+    sources: ['https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/'],
+    asOf: '2025-12',
+  },
+  {
+    id: 'boa-business-unlimited-cash',
+    issuer: 'boa',
+    name: 'Bank of America Business Advantage Unlimited Cash Rewards Mastercard',
+    short: 'Business Unlimited Cash',
+    nick: L('BoA Business Unlimited Cash', '美银商业卡 Unlimited Cash', '美銀商務卡 Unlimited Cash'),
+    network: 'mastercard',
+    kind: 'business',
+    fee: 0,
+    program: 'cash',
+    face: ['#2f3742', '#11151b'],
+    earn: [
+      { rate: 1.5, cats: ['other'], note: ALL_PURCHASES },
+    ],
+    benefits: [],
+    perks: [],
+    tips: [
+      L('With Preferred Rewards for Business Platinum Honors (75%) this is 2.625% on everything.',
+        '有 Preferred Rewards for Business Platinum Honors（75%）时所有消费 2.625%。',
+        '有 Preferred Rewards for Business Platinum Honors（75%）時所有消費 2.625%。'),
+      PREFERRED_BIZ,
+      BIZ_524,
+    ],
+    sources: ['https://www.bankofamerica.com/smallbusiness/credit-cards/products/unlimited-cash-back-business-credit-card/'],
+    asOf: '2026-06',
+  },
+  {
+    id: 'boa-business-customized-cash',
+    issuer: 'boa',
+    name: 'Bank of America Business Advantage Customized Cash Rewards Mastercard',
+    short: 'Business Customized Cash',
+    nick: L('BoA Business Customized Cash', '美银商业卡 Customized Cash', '美銀商務卡 Customized Cash'),
+    // 改名前叫 Business Advantage Cash Rewards：Notion 里写旧名字的也认得出（名字里没有 Customized，光靠正式名字对不上）
+    formerly: ['Bank of America Business Advantage Cash Rewards Mastercard'],
+    network: 'mastercard',
+    kind: 'business',
+    fee: 0,
+    program: 'cash',
+    face: ['#9e1c31', '#440a15'],
+    // 3% 自选类别写成 pick（和个人版一样）：加油站（默认）、办公用品、旅行、电视 / 电信和无线通讯（phone）、电脑服务、商业咨询，六个都能选
+    earn: [
+      { key: 'choice3', rate: 3, cats: [], pick: { kind: 'choice', per: 'month', n: 1, keep: true, from: ['gas', 'office', 'travel', 'phone', 'computerServices', 'consulting'] },
+        limit: { key: 'bcc', usd: 50000, per: 'year' },
+        note: L('The one category you choose (gas stations by default; you can change it once a month)', '自选的一个类别（默认加油站；每个自然月能改一次）', '自選的一個類別（預設加油站；每個月能改一次）'),
+        cap: L('First $50,000 each calendar year, shared with the 2% dining; 1% after that', '和 2% 的餐饮合计每个自然年 $50,000 以内，超过的 1%', '和 2% 的餐飲合計每個日曆年 $50,000 以內，超過的 1%') },
+      {
+        rate: 2, cats: ['dining'], note: L('Dining', '餐饮', '餐飲'),
+        key: 'dining2', limit: { key: 'bcc', usd: 50000, per: 'year' }, cap: L('First $50,000 each calendar year, shared with the 3% choice category; 1% after that', '和 3% 自选类别合计每个自然年 $50,000 以内，超过的 1%', '和 3% 自選類別合計每個日曆年 $50,000 以內，超過的 1%'),
+      },
+      { rate: 1, cats: ['other'] },
+    ],
+    benefits: [],
+    perks: [],
+    tips: [
+      L('3% in one category you choose: gas stations (the default), office supply stores, travel, TV / telecom & wireless, computer services, or business consulting services. You can change it once each calendar month; it shares the $50,000 yearly cap with the 2%.',
+        '3% 自选一个类别：加油站（默认）、办公用品店、旅行、电视 / 电信和无线通讯、电脑服务、商业咨询服务。每个自然月能改一次；和 2% 合计每个自然年 $50,000 封顶。',
+        '3% 自選一個類別：加油站（預設）、辦公用品店、旅遊、電視 / 電信與行動通訊、電腦服務、商業顧問服務。每個月能改一次；和 2% 合計每個日曆年 $50,000 封頂。'),
+      L('With Preferred Rewards for Business Platinum Honors (75%): 5.25% in the choice category, 3.5% on dining, 1.75% on everything else.',
+        '有 Preferred Rewards for Business Platinum Honors（75%）时：自选类别 5.25%，餐饮 3.5%，其他 1.75%。',
+        '有 Preferred Rewards for Business Platinum Honors（75%）時：自選類別 5.25%，餐飲 3.5%，其他 1.75%。'),
+      PREFERRED_BIZ,
+      BIZ_524,
+    ],
+    sources: ['https://www.bankofamerica.com/smallbusiness/credit-cards/products/cash-back-business-credit-card/'],
+    asOf: '2026-06',
+  },
+
+  // ---------- Wells Fargo ----------
+  {
+    id: 'wf-active-cash',
+    issuer: 'wf',
+    name: 'Wells Fargo Active Cash Card',
+    short: 'Active Cash',
+    nick: L('WF Active Cash', '富国 Active Cash', '富國 Active Cash'),
+    network: 'visa',
+    kind: 'personal',
+    fee: 0,
+    program: 'cash',
+    face: ['#d23b3b', '#84191c'],
+    earn: [
+      { rate: 2, cats: ['other'], note: ALL_PURCHASES },
+    ],
+    benefits: [],
+    perks: [CELL_600],
+    tips: [
+      FTF3,
+      L('Wells Fargo lets you combine rewards across your Wells Fargo cards; moving Active Cash rewards into an Autograph Journey may let you transfer them to airline partners — to be verified online.',
+        '富国名下几张卡的奖励能合并；把 Active Cash 的返现并到 Autograph Journey，也许就能转给航空公司，待联网核对。',
+        '富國名下幾張卡的回饋能合併；把 Active Cash 的回饋併到 Autograph Journey，也許就能轉給航空公司，待連網核對。'),
+    ],
+    sources: ['https://creditcards.wellsfargo.com/active-cash-credit-card/'],
+    asOf: '2026-06',
+  },
+  {
+    id: 'wf-autograph',
+    issuer: 'wf',
+    name: 'Wells Fargo Autograph Card',
+    short: 'Autograph',
+    nick: L('WF Autograph', '富国 Autograph', '富國 Autograph'),
+    network: 'visa',
+    kind: 'personal',
+    fee: 0,
+    program: 'wf',
+    face: ['#2f2b3b', '#111017'],
+    earn: [
+      {
+        // 电话套餐只是手机和座机（不含网费、有线电视）：用手机话费（cellPhone），座机没有类别、写在条件里
+        rate: 3, cats: ['dining', 'travel', 'gas', 'transit', 'streaming', 'cellPhone'],
+        note: L('Restaurants, travel, gas stations, transit, popular streaming services and phone plans (cell phone and landline)',
+          '餐厅、旅行、加油站、公共交通、主流流媒体、电话套餐（手机和座机）',
+          '餐廳、旅遊、加油站、大眾運輸、主流串流影音、電信方案（手機和市話）'),
+      },
+      { rate: 1, cats: ['other'] },
+    ],
+    benefits: [],
+    perks: [CELL_600, NO_FTF],
+    tips: [
+      L('The 3x covers most everyday spending except groceries; pair it with a 2% card (such as Active Cash) for the rest.',
+        '3x 涵盖了超市以外的大部分日常消费；其他消费配一张 2% 的卡（比如 Active Cash）。',
+        '3x 涵蓋了超市以外的大部分日常消費；其他消費搭一張 2% 的卡（例如 Active Cash）。'),
+    ],
+    sources: ['https://creditcards.wellsfargo.com/autograph-visa-credit-card/'],
+    asOf: '2026-06',
+  },
+  {
+    id: 'wf-autograph-journey',
+    issuer: 'wf',
+    name: 'Wells Fargo Autograph Journey Visa Card',
+    short: 'Autograph Journey',
+    nick: L('WF Autograph Journey', '富国 Autograph Journey', '富國 Autograph Journey'),
+    network: 'visa',
+    kind: 'personal',
+    fee: 95,
+    program: 'wf',
+    face: ['#3e4b46', '#141b18'],
+    earn: [
+      { rate: 5, cats: ['hotels'], note: L('Hotels', '酒店', '飯店') },
+      { rate: 4, cats: ['flights'], note: L('Airlines', '航空公司', '航空公司') },
+      { rate: 3, cats: ['travel', 'dining'], note: L('Other travel (car rentals, cruises, travel agencies…) and restaurants', '其他旅行（租车、邮轮、旅行社等）和餐厅', '其他旅遊（租車、郵輪、旅行社等）和餐廳') },
+      { rate: 1, cats: ['other'] },
+    ],
+    benefits: [],
+    perks: [
+      L('Cell phone protection up to $1,000 per claim ($25 deductible) when you pay your monthly phone bill with the card',
+        '手机保险：用这张卡付每月话费，手机损坏、被盗每次最多赔 $1,000（自付 $25）',
+        '手機保險：用這張卡付每月電信費，手機損壞、失竊每次最多賠 $1,000（自付額 $25）'),
+      L('Trip cancellation / interruption and lost baggage protection; auto rental collision damage waiver', '行程取消 / 中断、行李丢失的保险；租车碰撞险', '行程取消 / 中斷、行李遺失的保險；租車碰撞險'),
+      NO_FTF,
+    ],
+    tips: [
+      // 额度知道，按自然年还是卡年重置拿不准：写错了「这一期」就算错，所以不进 benefits，让用户先自己加一项
+      L('$50 back once a year after a $50+ airline purchase. Whether it resets by calendar year or card year is to be verified online; until then you can track it as a custom benefit.',
+        '每年一次：买满 $50 的机票返还 $50。按自然年还是卡年重置待联网核对，可以先自己加一项自定义福利来追踪。',
+        '每年一次：買滿 $50 的機票回饋 $50。按日曆年還是持卡年度重置待連網核對，可以先自己加一項自訂福利來追蹤。'),
+      L('Points transfer to airline and hotel partners such as Air France-KLM Flying Blue, British Airways, Avianca LifeMiles and Choice Privileges (check the current list), or are worth 1¢ each as cash back.',
+        '积分能转给航空、酒店伙伴（比如 Air France-KLM Flying Blue、British Airways、Avianca LifeMiles、Choice Privileges，以官网现在的名单为准），或者每点 1 美分返现。',
+        '點數能轉給航空、飯店夥伴（例如 Air France-KLM Flying Blue、British Airways、Avianca LifeMiles、Choice Privileges，以官網現在的名單為準），或每點 1 美分換現金回饋。'),
+      L('To drop the annual fee you can usually product change to the no-fee Autograph or Active Cash.', '不想付年费时一般能转成无年费的 Autograph 或 Active Cash。', '不想付年費時通常能轉成免年費的 Autograph 或 Active Cash。'),
+    ],
+    sources: ['https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card/'],
+    asOf: '2026-06',
+  },
+
+  // ---------- U.S. Bank ----------
+  // nick 里写「US Bank」：发卡行名字「U.S. Bank」搜索时拆成 u、s 两个字母，搜「US Bank」「USB」对不上
+  {
+    id: 'usbank-altitude-connect',
+    issuer: 'usbank',
+    name: 'U.S. Bank Altitude Connect Visa Signature Card',
+    short: 'Altitude Connect',
+    nick: L('USB Altitude Connect', 'US Bank Altitude Connect', 'US Bank Altitude Connect'),
+    network: 'visa',
+    kind: 'personal',
+    fee: 0,
+    program: 'usb',
+    face: ['#2187a6', '#0d4355'],
+    earn: [
+      { rate: 5, cats: ['portal'], portal: true, note: USB_PORTAL },
+      { rate: 4, cats: ['travel', 'gas', 'ev'], note: L('Travel, gas stations and EV charging stations', '旅行、加油站、电动车充电站', '旅遊、加油站、電動車充電站') },
+      { rate: 2, cats: ['groceries', 'dining', 'streaming'], note: L('Grocery stores and grocery delivery, dining, streaming services', '超市和生鲜配送、餐饮、流媒体', '超市和生鮮外送、餐飲、串流影音') },
+      { rate: 1, cats: ['other'] },
+    ],
+    benefits: [
+      { key: 'ge', name: GE_NAME, value: 100, period: '4y', note: GE_NOTE },
+    ],
+    perks: [NO_FTF],
+    tips: [
+      USB_POINTS,
+      L('U.S. Bank has added quarterly caps to bonus categories on some of its cards; whether the 4x and 2x here are capped is to be verified online.',
+        'U.S. Bank 给自家几张卡的加倍类别加过每季度上限；这里的 4x、2x 有没有上限待联网核对。',
+        'U.S. Bank 替幾張卡的加倍類別加過每季上限；這裡的 4x、2x 有沒有上限待連網核對。'),
+      GE_100,
+    ],
+    sources: ['https://www.usbank.com/credit-cards/altitude-connect-visa-signature-credit-card.html'],
+    asOf: '2025-06',
+  },
+  {
+    id: 'usbank-altitude-go',
+    issuer: 'usbank',
+    name: 'U.S. Bank Altitude Go Visa Signature Card',
+    short: 'Altitude Go',
+    nick: L('USB Altitude Go', 'US Bank Altitude Go', 'US Bank Altitude Go'),
+    network: 'visa',
+    kind: 'personal',
+    fee: 0,
+    program: 'usb',
+    face: ['#2b3a4a', '#121a23'],
+    earn: [
+      {
+        rate: 4, cats: ['dining'], note: L('Dining, takeout and restaurant delivery', '餐饮（含外带、外卖）', '餐飲（含外帶、外送）'),
+        key: 'dining4', limit: { usd: 2000, per: 'quarter' }, cap: L('First $2,000 each quarter, then 1x', '每季度前 $2,000，超过的 1x', '每季前 $2,000，超過的 1x'),
+      },
+      { rate: 2, cats: ['groceries', 'streaming', 'gas', 'ev'], note: L('Grocery stores and grocery delivery, streaming services, gas stations and EV charging stations', '超市和生鲜配送、流媒体、加油站、电动车充电站', '超市和生鮮外送、串流影音、加油站、電動車充電站') },
+      { rate: 1, cats: ['other'] },
+    ],
+    benefits: [],
+    perks: [NO_FTF],
+    tips: [
+      // 要连续 11 个月有流媒体消费才给，不是按日历的期：就算还有也追踪不了，只写提示
+      L('There may be a $15 credit each year after 11 consecutive months of streaming purchases on the card — to be verified online.',
+        '可能有：连续 11 个月用这张卡付流媒体，每年返还 $15，待联网核对。',
+        '可能有：連續 11 個月用這張卡付串流影音，每年回饋 $15，待連網核對。'),
+      USB_POINTS,
+    ],
+    sources: ['https://www.usbank.com/credit-cards/altitude-go-visa-signature-credit-card.html'],
+    asOf: '2025-06',
+  },
+  {
+    id: 'usbank-altitude-reserve',
+    issuer: 'usbank',
+    name: 'U.S. Bank Altitude Reserve Visa Infinite Card',
+    short: 'Altitude Reserve',
+    nick: L('USB AR', 'US Bank Altitude Reserve（AR）', 'US Bank Altitude Reserve（AR）'),
+    network: 'visa',
+    kind: 'personal',
+    fee: 400,
+    program: 'usb',
+    face: ['#3b3e44', '#0f1013'],
+    earn: [
+      { rate: 5, cats: ['portal'], portal: true, note: USB_PORTAL },
+      { rate: 3, cats: ['travel'], note: L('Travel', '旅行', '旅遊') },
+      { rate: 1, cats: ['other'] },
+    ],
+    benefits: [
+      {
+        key: 'travel', name: L('Annual travel credit', '每年旅行额度', '年度旅遊額度'), value: 325, period: 'cardYear',
+        note: L('Up to $325 back each cardmember year, applied automatically to travel and dining purchases (including takeout and delivery).',
+          '每个卡年最多 $325：旅行和餐饮（含外带、外卖）消费自动返还，不用登记。',
+          '每個持卡年度最多 $325：旅遊和餐飲（含外帶、外送）消費自動回饋，不用登錄。'),
+      },
+      { key: 'ge', name: GE_NAME, value: 100, period: '4y', note: GE_NOTE },
+    ],
+    perks: [
+      L('Priority Pass Select airport lounge membership (a limited number of free visits each year)', 'Priority Pass Select 机场休息室会籍（每年免费次数有限）', 'Priority Pass Select 機場貴賓室會籍（每年免費次數有限）'),
+      L('Trip cancellation / interruption, trip delay and lost luggage protection', '行程取消 / 中断、行程延误、行李丢失的保险', '行程取消 / 中斷、行程延誤、行李遺失的保險'),
+      NO_FTF,
+    ],
+    tips: [
+      L('U.S. Bank stopped taking new applications for this card; existing cardholders can keep it.', 'U.S. Bank 已经不接受这张卡的新申请；已经有卡的可以继续用。', 'U.S. Bank 已經不接受這張卡的新申請；已經有卡的可以繼續使用。'),
+      // 积分的默认估值跟着 usb 走（1¢），这张卡订旅行其实值 1.5¢：提醒用户在积分估值里自己调
+      L('Points are worth 1.5¢ each toward travel: book in the Altitude Rewards Center, or use Real-Time Rewards to cover a travel purchase with points right after you make it. The default value for U.S. Bank points here is 1¢; raise it in point values if this is your main U.S. Bank card.',
+        '积分订旅行每点 1.5 美分：在 Altitude Rewards Center 订，或者刷完旅行消费后用 Real-Time Rewards 拿积分抵。这里 U.S. Bank 积分默认按 1 美分算，这是你主要的 U.S. Bank 卡的话，在积分估值里调高。',
+        '點數訂旅遊每點 1.5 美分：在 Altitude Rewards Center 訂，或刷完旅遊消費後用 Real-Time Rewards 拿點數折抵。這裡 U.S. Bank 點數預設按 1 美分算，這是你主要的 U.S. Bank 卡的話，在點數估值裡調高。'),
+      L('3x on mobile wallet purchases (Apple Pay, Google Pay, Samsung Pay), about 4.5% toward travel; whether this is still offered is to be verified online.',
+        '用手机钱包（Apple Pay、Google Pay、Samsung Pay）付的消费 3x，订旅行约合 4.5%；现在还有没有待联网核对。',
+        '用行動支付（Apple Pay、Google Pay、Samsung Pay）付的消費 3x，訂旅遊約合 4.5%；現在還有沒有待連網核對。'),
+      GE_100,
+    ],
+    sources: ['https://www.usbank.com/credit-cards/altitude-reserve-visa-infinite-credit-card.html'],
+    asOf: '2025-12',
+  },
+  {
+    id: 'usbank-cash-plus',
+    issuer: 'usbank',
+    name: 'U.S. Bank Cash+ Visa Signature Card',
+    short: 'Cash+',
+    nick: L('USB Cash+', 'US Bank Cash+', 'US Bank Cash+'),
+    aliases: ['U.S. Bank Cash Plus'],
+    network: 'visa',
+    kind: 'personal',
+    fee: 0,
+    program: 'cash',
+    face: ['#1b7f70', '#0a3d36'],
+    // 5% 两类、2% 一类都是每季度自己选（不选就只有 1%，不会沿用上一季：keep 不写）。5% 的十二类一个对一个：「电视 / 网络 / 流媒体」
+    // 是流媒体加上网费和有线电视（also），「手机话费」单独一类，电影院不是所有娱乐；2% 的「加油和电动车充电」是一类，「超市和生鲜配送」含网上买菜（下级类别）
+    earn: [
+      { key: 'choice5', rate: 5, cats: [], pick: { kind: 'choice', per: 'quarter', n: 2,
+        from: ['fastFood', 'utilities', 'streaming', 'cellPhone', 'department', 'electronics', 'transit', 'gym', 'movies', 'sportingGoods', 'furniture', 'clothing'],
+        also: { streaming: ['tvInternet'] } },
+        limit: { usd: 2000, per: 'quarter' },
+        note: L('The two categories you choose each quarter', '每季度自选的两个类别', '每季自選的兩個類別'),
+        cap: L('First $2,000 in combined purchases each quarter, then 1%', '每季度合计前 $2,000，超过的 1%', '每季合計前 $2,000，超過的 1%') },
+      { key: 'choice2', rate: 2, cats: [], pick: { kind: 'choice', per: 'quarter', n: 1, from: ['gas', 'groceries', 'dining'], also: { gas: ['ev'] } },
+        note: L('The one everyday category you choose each quarter', '每季度自选的一个日常类别', '每季自選的一個日常類別') },
+      { rate: 5, cats: ['portal'], portal: true, note: L('Prepaid air, hotel and car reservations booked directly in the U.S. Bank Rewards Center', '在 U.S. Bank 的 Rewards Center 预付订的机票、酒店、租车', '在 U.S. Bank 的 Rewards Center 預付訂的機票、飯店、租車') },
+      { rate: 1, cats: ['other'] },
+    ],
+    benefits: [],
+    perks: [],
+    tips: [
+      L('5% on two categories you choose each quarter, on the first $2,000 in combined purchases (then 1%). The list includes fast food, home utilities, TV / internet / streaming, cell phone providers, department stores, electronics stores, ground transportation, gyms, movie theaters, sporting goods, furniture and select clothing stores.',
+        '每季度自选两个 5% 类别，合计每季度前 $2,000（超过的 1%）。能选的有快餐、水电燃气、电视 / 网络 / 流媒体、手机话费、百货商店、电子产品店、地面交通、健身房、电影院、体育用品店、家具店、指定服装店等。',
+        '每季自選兩個 5% 類別，合計每季前 $2,000（超過的 1%）。能選的有速食、水電瓦斯、電視 / 網路 / 串流、手機電信費、百貨公司、3C 賣場、地面交通、健身房、電影院、運動用品店、家具店、指定服飾店等。'),
+      L('Plus 2% on one everyday category you choose: gas & EV charging, grocery stores & grocery delivery, or restaurants.',
+        '另外自选一个 2% 的日常类别：加油和电动车充电、超市和生鲜配送、餐厅三选一。',
+        '另外自選一個 2% 的日常類別：加油和電動車充電、超市和生鮮外送、餐廳三選一。'),
+      L('Pick again every quarter in the app or online; if you do not, those purchases earn only 1%.', '每季度都要在 App 或网站上重新选，不选就只有 1%。', '每季都要在 App 或網站上重新選，沒選就只有 1%。'),
+    ],
+    sources: ['https://www.usbank.com/credit-cards/cash-plus-visa-signature-credit-card.html'],
+    asOf: '2026-06',
+  },
+  {
+    id: 'usbank-smartly',
+    issuer: 'usbank',
+    name: 'U.S. Bank Smartly Visa Signature Card',
+    short: 'Smartly',
+    nick: L('USB Smartly', 'US Bank Smartly', 'US Bank Smartly'),
+    network: 'visa',
+    kind: 'personal',
+    fee: 0,
+    program: 'cash',
+    face: ['#2b307a', '#13163d'],
+    earn: [
+      { rate: 2, cats: ['other'], note: L('All purchases; higher with a Smartly Savings balance (see tips)', '所有消费；有 Smartly 储蓄余额时更高（见提示）', '所有消費；有 Smartly 儲蓄餘額時更高（見提示）') },
+    ],
+    benefits: [],
+    perks: [],
+    tips: [
+      L('The rate goes up with your U.S. Bank Smartly Savings balance, up to 4% at the top tier, on a limited amount of spending each billing cycle. The tiers and requirements are to be verified online.',
+        '返现比例和 U.S. Bank Smartly 储蓄账户的余额挂钩：余额越高越多，最高一档 4%，每个账单周期计入加成的消费有上限。档位和条件待联网核对。',
+        '回饋比例和 U.S. Bank Smartly 儲蓄帳戶的餘額掛鉤：餘額越高越多，最高一級 4%，每個帳單週期計入加成的消費有上限。級距和條件待連網核對。'),
+      // boost 是「多拿百分之几」，按 2% 的基础倍数换算
+      L('Enter your tier as a boost when editing this card, as a percentage of the 2%: 3% is 50, 4% is 100.',
+        '在编辑里把你那一档填成加成，按 2% 的百分比算：3% 填 50，4% 填 100。',
+        '在編輯裡把你那一級填成加成，按 2% 的百分比算：3% 填 50，4% 填 100。'),
+    ],
+    sources: ['https://www.usbank.com/credit-cards/smartly-visa-signature-credit-card.html'],
+    asOf: '2025-06',
+  },
+
+  // ---------- Discover ----------
+  {
+    id: 'discover-it-cash',
+    issuer: 'discover',
+    name: 'Discover it Cash Back',
+    short: 'Discover it',
+    nick: L('Discover it', 'Discover it（发现卡）', 'Discover it（發現卡）'),
+    aliases: ['Discover it'],
+    network: 'discover',
+    kind: 'personal',
+    fee: 0,
+    program: 'cash',
+    face: ['#f28a24', '#b4470d'],
+    earn: [
+      { key: 'rotating', rate: 5, cats: [], pick: { kind: 'rotating', per: 'quarter', activate: true }, limit: { usd: 1500, per: 'quarter' },
+        note: L("Categories that rotate every quarter (see Discover's calendar); activate each quarter", '每季度轮换的类别（看 Discover 的日历），每个季度都要激活', '每季輪替的類別（看 Discover 的行事曆），每一季都要登錄啟用'),
+        cap: L('First $1,500 in purchases each quarter, then 1%', '每季度前 $1,500，超过的 1%', '每季前 $1,500，超過的 1%') },
+      { rate: 1, cats: ['other'] },
+    ],
+    benefits: [],
+    perks: [NO_FTF],
+    tips: [
+      L("5% in categories that rotate every quarter, on up to $1,500 in purchases per quarter (then 1%). Activate each quarter in the app or online, and check Discover's calendar for this quarter's categories.",
+        '每季度轮换的 5% 类别，每季度消费 $1,500 以内（超过的 1%）：每季度都要在 App 或网站上激活，这季度是什么看 Discover 的日历。',
+        '每季輪替的 5% 類別，每季消費 $1,500 以內（超過的 1%）：每季都要在 App 或網站上登錄啟用，這一季是什麼看 Discover 的行事曆。'),
+      L('Cashback Match: new cardmembers get all the cash back from the first year matched at the end of that year.',
+        'Cashback Match：新户第一年结束时，Discover 把第一年的返现再给一倍。',
+        'Cashback Match：新戶第一年結束時，Discover 把第一年的現金回饋再給一倍。'),
+      CAPONE,
+    ],
+    sources: ['https://www.discover.com/credit-cards/cash-back/it-card.html'],
+    asOf: '2025-12',
+  },
+  {
+    id: 'discover-it-miles',
+    issuer: 'discover',
+    name: 'Discover it Miles',
+    short: 'Discover it Miles',
+    nick: L('Discover it Miles', 'Discover it Miles（发现卡）', 'Discover it Miles（發現卡）'),
+    network: 'discover',
+    kind: 'personal',
+    fee: 0,
+    // Miles 每个固定 1 美分（换现金、抵旅行都一样），所以按返现算：每美元 1.5 Miles 就是 1.5%
+    program: 'cash',
+    face: ['#2b5f91', '#122b44'],
+    earn: [
+      { rate: 1.5, cats: ['other'], note: L('1.5 Miles per $1 on all purchases; each Mile is worth 1¢ as cash or a travel statement credit', '所有消费每美元 1.5 Miles；每个 Mile 固定 1 美分（换现金或抵旅行消费）', '所有消費每美元 1.5 Miles；每個 Mile 固定 1 美分（換現金或折抵旅遊消費）') },
+    ],
+    benefits: [],
+    perks: [NO_FTF],
+    tips: [
+      L('Miles Match: new cardmembers get all the Miles from the first year matched at the end of that year, so 3% in year one.',
+        'Miles Match：新户第一年结束时把第一年的 Miles 再给一倍，第一年相当于 3%。',
+        'Miles Match：新戶第一年結束時把第一年的 Miles 再給一倍，第一年相當於 3%。'),
+      CAPONE,
+    ],
+    sources: ['https://www.discover.com/credit-cards/travel/'],
+    asOf: '2025-12',
+  },
+
+  // ---------- Apple ----------
+  {
+    id: 'apple-card',
+    issuer: 'apple',
+    name: 'Apple Card',
+    short: 'Apple Card',
+    nick: L('Apple Card', '苹果卡', '蘋果卡'),
+    network: 'mastercard',
+    kind: 'personal',
+    fee: 0,
+    program: 'apple',
+    face: ['#f4f4f6', '#c8c8cd'],
+    earn: [
+      { rate: 3, cats: ['apple'], note: L('Purchases made directly with Apple: Apple Store, apple.com, App Store, Apple services and subscriptions', '直接向 Apple 买的：Apple Store、apple.com、App Store、Apple 的服务和订阅', '直接向 Apple 買的：Apple Store、apple.com、App Store、Apple 的服務和訂閱') },
+      // 「用哪张卡」取倍数最大的那条：拿 Apple Card 的人大多用 Apple Pay 付，按 2% 算；实体卡的 1% 另写一条，卡片页上看得到
+      { rate: 2, cats: ['other'], note: L('With Apple Pay (in stores, in apps and online)', '要用 Apple Pay（店里、App 里、网上都算）', '要用 Apple Pay（店裡、App 裡、網路上都算）') },
+      { rate: 1, cats: ['other'], note: L('With the titanium card, or where Apple Pay is not accepted', '用钛金属实体卡，或者不能用 Apple Pay 的地方', '用鈦金屬實體卡，或不能用 Apple Pay 的地方') },
+    ],
+    benefits: [],
+    perks: [
+      L('No fees: no annual, foreign transaction or late fees', '没有任何费用：没有年费、外币交易手续费、滞纳金', '沒有任何費用：沒有年費、海外交易手續費、逾期違約金'),
+      L('0% APR monthly installments on iPhone, Mac and other products bought from Apple', '向 Apple 买 iPhone、Mac 等可以 0 利息分期', '向 Apple 買 iPhone、Mac 等可以零利率分期'),
+      L('Daily Cash arrives every day and can go into an Apple Card Savings account', '每日返现每天到账，可以存进 Apple Card 储蓄账户（Savings）', '每日現金回饋每天入帳，可以存進 Apple Card 儲蓄帳戶（Savings）'),
+    ],
+    tips: [
+      L('3% also when you pay with Apple Pay at Ace Hardware, Booking.com (prepaid stays and car rentals booked through the exclusive link), ChargePoint, Duane Reade (New York and New Jersey stores), Exxon & Mobil, Hertz (booked on Hertz.com or the app, picked up at U.S. corporate locations), Nike, Uber & Uber Eats, and Walgreens; not with the titanium card or the virtual card number. The list changes (T-Mobile is no longer on it), so check the Wallet app.',
+        '用 Apple Pay 在这些商家付也是 3%：Ace Hardware、Booking.com（要从专属链接订、预付的住宿和租车）、ChargePoint、Duane Reade（纽约和新泽西的门店）、Exxon 和 Mobil 加油站、Hertz（在 Hertz.com 或 App 上订、美国直营门店取车）、Nike、Uber 和 Uber Eats、Walgreens；用实体卡、虚拟卡号付不算。名单会变（T-Mobile 已经不在上面了），以「钱包」App 里的为准。',
+        '用 Apple Pay 在這些商家付款也是 3%：Ace Hardware、Booking.com（要從專屬連結訂、預付的住宿和租車）、ChargePoint、Duane Reade（紐約和紐澤西的門市）、Exxon 和 Mobil 加油站、Hertz（在 Hertz.com 或 App 上訂、美國直營據點取車）、Nike、Uber 和 Uber Eats、Walgreens；用實體卡、虛擬卡號付款不算。名單會變（T-Mobile 已經不在上面了），以「錢包」App 裡的為準。'),
+      L('On January 7, 2026, Apple and Chase officially announced that Chase will become the new issuer of Apple Card, with the transition expected in about 24 months; Mastercard stays the network. Until then Goldman Sachs Bank USA is still the issuer and you keep using the card as usual; Apple will share details as the transition date approaches.',
+        '2026 年 1 月 7 日 Apple 和 Chase 正式宣布：Chase 将成为 Apple Card 的新发卡行，预计过渡大约 24 个月，卡组织还是 Mastercard。过渡完成以前发卡行仍是 Goldman Sachs Bank USA，卡照常用；具体安排 Apple 会在临近时通知。',
+        '2026 年 1 月 7 日 Apple 和 Chase 正式宣布：Chase 將成為 Apple Card 的新發卡銀行，預計過渡大約 24 個月，發卡組織還是 Mastercard。過渡完成以前發卡銀行仍是 Goldman Sachs Bank USA，卡照常用；詳細安排 Apple 會在接近時通知。'),
+    ],
+    changes: [
+      { date: '2026-01-07', what: L('Apple and Chase announced that Chase will become the new issuer (transition expected in about 24 months; Goldman Sachs remains the issuer until then)',
+        'Apple 和 Chase 宣布 Chase 将成为新发卡行（预计过渡大约 24 个月，在那以前仍由 Goldman Sachs 发卡）',
+        'Apple 和 Chase 宣布 Chase 將成為新發卡銀行（預計過渡大約 24 個月，在那之前仍由 Goldman Sachs 發卡）') },
+    ],
+    sources: ['https://www.apple.com/apple-card/', 'https://www.apple.com/newsroom/2026/01/chase-to-become-new-issuer-of-apple-card/', 'https://www.apple.com/apple-card/financial-health/', 'https://support.apple.com/en-us/120400', 'https://support.apple.com/en-us/119575'],
+    asOf: '2026-12',
+  },
+]);

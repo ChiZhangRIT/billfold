@@ -1,0 +1,478 @@
+/* 钱夹的基础样式：变量、基础、外壳、通用组件、深色 → 设置 → 同步、数据、最近删除 → 恢复页 → 共用的小部件（状态标签、进度条、资料、卡面、银行方块、一行记录）。
+   各页面自己的样式在 css/*.css（cards、accounts、edit、benefits、overview、earn）。外壳、通用组件照 PickNest 的 styles.css。
+   页面样式请只用下面的变量，深色模式就自动对了：
+     --bg 底色  --card 卡片 / 分组底  --ink 正文  --ink-2 次要正文  --muted 说明文字  --faint 占位 / 最淡
+     --line 分隔线  --fill 浅填充（分段控件底、输入框底）  --seg-on 分段控件选中的那段  --side-bg 侧栏底
+     --accent 主色（按钮底）  --accent-text 主色文字和线条图标（深色下更亮）  --on-accent 主色上的文字
+     --accent-soft 浅主色底  --accent-line 输入框聚焦边  --accent-ring 聚焦光圈
+     --danger / --danger-soft  --warn / --warn-soft 提醒（琥珀）  --ok / --ok-soft 正常（绿）  --hot / --hot-soft 计入 5/24（红）  --done / --done-soft 已关户（紫）
+     --tabbar-bg 底栏（半透明，后面模糊）  --toast-* 提示条  --scrim 面板后面的遮罩
+     --shadow-card 卡片阴影  --shadow-pop 浮层阴影  --pop 浮层底  --radius 12px  --radius-btn 10px  --sans 系统字体（苹方）  --num 数字（等宽数字）
+     --sel 双栏时左栏选中的那一行的底色  --meter-bg 进度条的底
+   外壳给的钩子：body[data-layout=phone|side|two]、body[data-route=<页面名>]、body[data-tabs=1|0]、#main[data-panes=1|2]；
+   页面容器 section.pane.view.view-<名字>（双栏时 .pane-list / .pane-detail，一栏 .pane-main）。
+   通用组件：.navbar .back .push-nav .nb-title .lp-nav（推入的页面：返回 · 标题 · 操作）| .top-bar .toolbar .tb-btn（顶层页面吸顶的第一行）.page-head .lt .lt-row | .page .row
+             .btn(.primary .ghost .danger .danger-fill .small .block) .icon-btn .link-btn | .card .group .group-row(.go .sel) .group-h .group-foot | .seg | .chips .chip | .tag
+             .sec-toggle .sec-chev（折叠的一组）| .empty .detail-empty | .sync-badge(.ok .wait .warn .err .off) | dialog.sheet | .form .f-row .f-label .f-help .f-err（ui/form.js）| #toast | .ic
+             共用的小部件（ui/parts.js、ui/cardTile.js）：.pill(.pill-ok .pill-warn .pill-hot .pill-done .pill-muted) | .meter .meter-fill | .facts .fact | .sec .sec-head
+             .cface(.cface-mini .cface-hero)（卡面）| .btile(.btile-sm .btile-lg)（银行的小方块）| .rec-row .rec-main .rec-title .rec-sub .rec-side .rec-val（列表里的一行卡 / 账户 / 福利） */
+
+:root {
+  --bg: #f7f5f2; --card: #ffffff; --ink: #211f26; --ink-2: #3f3b47; --muted: #6d6875; --faint: #a6a1ad;
+  --line: #e6e2e8; --fill: #efecf1; --seg-on: #ffffff; --side-bg: #f0edf1;
+  --accent: #6d3fb5; --accent-text: #6a3cb0; --on-accent: #fff; --accent-soft: #efe7f8;
+  --accent-line: #c9b2ec; --accent-ring: rgba(109, 63, 181, .16);
+  --danger: #b3261e; --danger-soft: #fbe7e5; --warn: #9a5b00; --warn-soft: #fbf1df;
+  --ok: #2b7a47; --ok-soft: #e3f0e5; --hot: #b4322a; --hot-soft: #fbe6e3; --done: #7a4ab8; --done-soft: #efe6f8;
+  --tabbar-bg: rgba(250, 249, 251, .86); --toast-bg: #211f26; --toast-ink: #f7f5f2; --toast-action: #c3b2f7; --scrim: rgba(22, 18, 28, .36);
+  --shadow-card: 0 0 0 .5px rgba(33, 31, 38, .07), 0 1px 2px rgba(33, 31, 38, .04), 0 6px 16px -12px rgba(33, 31, 38, .16);
+  --shadow-pop: 0 0 0 .5px rgba(33, 31, 38, .10), 0 10px 26px -10px rgba(33, 31, 38, .28); --pop: #ffffff;
+  --hl: #fbe38e; --sel: #efe7f8; --meter-bg: #ebe8ee;
+  --radius: 12px; --radius-btn: 10px;
+  /* 顶上让开多少：状态栏 / 刘海（安全区）。页面、顶栏、侧栏、面板、滚动定位一律用 --top-inset，不要再直接写 env(safe-area-inset-top)。
+     主屏幕 App 里状态栏下面那条模糊不靠这里空出一截来躲：每个画面最上面一行是吸顶的栏（.top-bar、.lp-nav），见下面「顶层页面」 */
+  --top-inset: env(safe-area-inset-top, 0px);
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "PingFang TC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", "Segoe UI", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #131216; --card: #1d1b21; --ink: #ebe8ef; --ink-2: #cac5d1; --muted: #9a94a3; --faint: #686270;
+  --line: #2d2a33; --fill: #27242c; --seg-on: #3e3a45; --side-bg: #17151a;
+  --accent: #7a4cc4; --accent-text: #c6a9f6; --on-accent: #fff; --accent-soft: #2d2341;
+  --accent-line: #533e82; --accent-ring: rgba(198, 169, 246, .2);
+  --danger: #ff8a80; --danger-soft: #3d1f1c; --warn: #f0b860; --warn-soft: #3a2c14;
+  --ok: #7fcf98; --ok-soft: #1e3326; --hot: #ff9a8f; --hot-soft: #3d201d; --done: #c9a6f5; --done-soft: #2f2440;
+  --tabbar-bg: rgba(29, 27, 33, .86); --toast-bg: #302d36; --toast-ink: #efecf2; --toast-action: #c3b2f7; --scrim: rgba(0, 0, 0, .55);
+  --shadow-card: 0 0 0 .5px rgba(255, 255, 255, .06), 0 6px 16px -10px rgba(0, 0, 0, .6);
+  --shadow-pop: 0 0 0 .5px rgba(255, 255, 255, .08), 0 12px 30px -10px rgba(0, 0, 0, .7); --pop: #29262e;
+  --hl: rgba(240, 184, 96, .38); --sel: #2d2341; --meter-bg: #2c2932;
+  color-scheme: dark;
+}
+
+/* ---------- 基础 ---------- */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; font: 16px/1.5 var(--sans); color: var(--ink); background: var(--bg);
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+a { color: var(--accent-text); text-decoration: none; }
+/* :where() 不加权重：不然这条会盖过下面表单那条 16px（iPhone 上输入框字小于 16px，一点就放大页面） */
+:where(button, input, select, textarea) { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding-left: 1.3em; }
+img, svg { display: block; }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 6px; }
+.pane:focus, .pane:focus-visible { outline: none; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.err { color: var(--danger); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ic { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- 外壳：手机（<720）单栏 + 底栏；页面跟着整页滚动（点状态栏能回到顶部） ---------- */
+#side { display: none; }
+.pane { position: relative; min-height: 100vh; min-height: 100dvh; padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+body[data-tabs="1"] .pane { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.page { max-width: 720px; margin: 0 auto; padding: 0 16px; }
+
+/* 底栏：和 iOS 自带的一样铺满底部、半透明、后面模糊；按钮至少 44px 高，下面让出 Home 条 */
+#tabs { display: none; }
+body[data-layout="phone"][data-tabs="1"] #tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left));
+  background: var(--tabbar-bg); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+  border-top: .5px solid var(--line);
+}
+.tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding-top: 4px;
+  font-size: 10.5px; font-weight: 500; color: var(--muted); }
+.tab .ic { width: 26px; height: 26px; }
+.tab.on { color: var(--accent-text); }
+
+/* ---------- 宽屏（≥720，iPad、Mac）：侧栏 + 内容栏，各自滚动；≥1000 时「信用卡」/「银行账户」和选中的那一张 / 那一个并排（照 PickNest） ---------- */
+@media (min-width: 720px) {
+  .app { display: grid; grid-template-columns: 228px minmax(0, 1fr); height: 100vh; height: 100dvh; }
+  /* 侧栏整个吸在顶上（position: sticky; top: 0，整页本来就不滚，位置不变）：最上面这一截也是吸顶、底色不透明的，
+     iOS 26 主屏幕上的 App 才不在侧栏上面画状态栏下面那条模糊（见「顶层页面」的 .top-bar） */
+  #side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 6px; padding: calc(18px + var(--top-inset)) 12px calc(16px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    background: var(--side-bg); border-right: 1px solid var(--line); min-height: 0; overflow-y: auto; }
+  #side > * { flex-shrink: 0; }
+  #main { display: flex; min-width: 0; min-height: 0; height: 100%; }
+  .pane, body[data-tabs="1"] .pane { flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; overflow-y: auto; overscroll-behavior: contain;
+    padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 1000px) {
+  #main[data-panes="2"] .pane-list { flex: 0 0 clamp(330px, 32vw, 400px); border-right: 1px solid var(--line); }
+  #main[data-panes="2"] .pane-detail { flex: 1 1 auto; }
+}
+/* 双栏右边还没选的时候：上面一行空的吸顶栏（app.js），图标和那句话在下面剩的地方居中，不多出一截能滚 */
+.detail-empty { min-height: calc(100% - 44px - var(--top-inset)); display: grid; place-content: center; justify-items: center; gap: 14px; padding: 40px 24px; color: var(--muted); text-align: center; }
+.detail-empty img { width: 96px; height: 96px; border-radius: 22.37%; box-shadow: var(--shadow-card); }   /* 图标的圆角和系统一样（22.37%） */
+.detail-empty p { max-width: 20em; line-height: 1.6; }
+/* 双栏左边：窄一点，标题收一点 */
+.pane-list .page-head { padding-left: 18px; padding-right: 18px; }
+.pane-list .toolbar { padding-left: 12px; padding-right: 12px; }
+.pane-list .lt { font-size: 30px; }
+.pane-list .page { padding-left: 14px; padding-right: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; }
+.brand img { border-radius: 8px; }
+.brand b { font-size: 18px; font-weight: 650; letter-spacing: .01em; }
+#side nav { display: flex; flex-direction: column; gap: 2px; }
+.nav-item { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px; border-radius: 10px; color: var(--ink-2); font-weight: 520; }
+.nav-item .ic { color: var(--muted); }
+.nav-item:hover { background: var(--fill); }
+.nav-item.on { background: var(--card); color: var(--ink); box-shadow: var(--shadow-card); }
+.nav-item.on .ic { color: var(--accent-text); }
+.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.side-foot > .sync-badge { align-self: flex-start; margin: 0 10px; white-space: normal; }
+
+/* ---------- 顶层页面（概览、信用卡、账户、福利、设置）：最上面一行吸顶的栏（.top-bar > .toolbar，ui/dom.js 的 topBar），下面是大标题 ---------- */
+/* 每个画面最上面一行都是吸顶的栏，从 top: 0 贴着最上面、底色不透明（推入的页面是 .lp-nav）：iOS 26 装到主屏幕的 App 看到最上面有吸顶 / 固定的栏，
+   就不在状态栏下面画那条渐变的模糊（不然第一行的字被糊掉；照 house-ledger 的 .topbar）。以前在主屏幕 App 里把第一行往下推一截来躲，用户嫌难看（2026-11-29）。
+   栏是这一栏（.pane）的直接子元素、铺满它的宽，才一直吸得住（双栏时在左栏里吸）；自己从最上面铺到按钮下面（padding-top 是 --top-inset），
+   滚上去的内容从它下面过。不能指望安全区不是 0（主屏幕 App 的网页可能从状态栏下面才开始），所以栏自己就有 44px 高；没有按钮的设置也有这一行，大标题和别的页面一样高 */
+.top-bar { position: sticky; top: 0; z-index: 16; padding-top: var(--top-inset); background: var(--bg); }
+/* 按钮限宽居中、和下面的大标题对齐：.page-head 左右留 20px，按钮自己左右各有 6px 的点按区，所以这里留 14px */
+.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 4px; min-height: 44px; max-width: 720px; margin: 0 auto; padding: 0 14px; }
+/* 大标题紧接着吸顶的栏：滚到它（日历点「今天」回到顶上）时让开上面的栏 */
+.page-head { max-width: 720px; margin: 0 auto; padding: 0 20px 10px; scroll-margin-top: calc(44px + var(--top-inset)); }
+.tb-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--accent-text); font-size: 16px; font-weight: 500; }
+.tb-btn .ic { width: 20px; height: 20px; }
+.lt { font-size: 34px; font-weight: 700; letter-spacing: .04em; line-height: 1.2; }
+/* 概览大标题右边是同步状态（一行放不下时标签掉到下面） */
+.lt-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; }
+.lt-row .sync-badge { margin-top: 4px; }
+
+/* ---------- 推入的页面的顶栏：返回 · 操作（只有双栏的右栏不要返回，见下面）---------- */
+/* 和 Babble 的 .navbar 一样不限宽：宽屏时返回贴着内容栏的左边、操作贴着右边，内容照样限宽居中（.page） */
+.navbar { display: flex; justify-content: space-between; align-items: center;
+  min-height: calc(48px + var(--top-inset)); padding: var(--top-inset) max(6px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left)); }
+.back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px 0 2px; border: 0; background: none; color: var(--accent-text); font-size: 17px; }
+.back .ic { width: 24px; height: 24px; stroke-width: 2.2; }
+.back { min-width: 0; max-width: 55%; }
+.back-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* 写的是回去的那一页，可能是一张卡的长名字 */
+/* 双栏右栏（一张卡、一个账户）不要返回：左栏就是上一页。别的推入的页面（设置的子页面、最近删除、用哪张卡……）不管多宽都有返回 */
+.pane-detail .navbar .back { visibility: hidden; }
+.nav-acts { display: flex; align-items: center; gap: 2px; }
+/* 推入的页面（ui/dom.js 的 pushFrame）：和 Babble 一样「返回 · 标题 · 操作」三栏，标题在正中间、长了省略 */
+.push-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.push-nav > :first-child { justify-self: start; max-width: 100%; }
+.push-nav > :last-child { justify-self: end; }
+.nb-title { min-width: 0; margin: 0; padding: 0 6px; font-size: 17px; font-weight: 600; line-height: 1.3; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nb-title:focus { outline: none; }
+/* iPhone mini / SE（375 宽）以下：右边的「+ 新增……」只留 +，不然英文的字折成两行、贴着标题（按钮有 aria-label，读屏照样念全） */
+@media (max-width: 379px) { .push-nav .tb-label, .top-bar .tb-label { display: none; } .push-nav .tb-btn, .top-bar .tb-btn:has(.tb-label) { min-width: 44px; justify-content: center; } }
+/* iPhone 横过来时刘海那一侧要让开：右边总要；左边只在单栏时（宽屏时侧栏已经让开了） */
+.page { padding-right: max(16px, env(safe-area-inset-right)); }
+.page-head { padding-right: max(20px, env(safe-area-inset-right)); }
+.toolbar { padding-right: max(14px, calc(env(safe-area-inset-right) - 6px)); }   /* 按钮的字和大标题一样让到刘海外面 */
+body[data-layout="phone"] .page { padding-left: max(16px, env(safe-area-inset-left)); }
+body[data-layout="phone"] .page-head { padding-left: max(20px, env(safe-area-inset-left)); }
+body[data-layout="phone"] .toolbar { padding-left: max(14px, calc(env(safe-area-inset-left) - 6px)); }
+
+/* ---------- 按钮 ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 16px; border-radius: var(--radius-btn);
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 16px; font-weight: 550; line-height: 1.25; text-decoration: none; }
+.btn:hover { border-color: var(--accent-line); }
+.btn.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.ghost { background: none; border-color: transparent; color: var(--accent-text); }
+.btn.danger { color: var(--danger); }
+.btn.danger-fill { background: var(--danger); border-color: transparent; color: #fff; }
+.btn.small { position: relative; min-height: 34px; padding: 4px 12px; font-size: 14px; }
+.btn.small::after { content: ""; position: absolute; inset: -5px -2px; }   /* 点按区域 44px */
+.btn.block { display: flex; width: 100%; }
+:root[data-theme="dark"] .btn.danger-fill { color: #2a0d0a; }
+.btn:disabled { opacity: .5; cursor: default; pointer-events: none; }
+/* 点了也不做的按钮用 aria-disabled（不用 disabled：焦点不丢，读屏照样念得到），看上去也要是灰的 */
+.btn[aria-disabled="true"] { opacity: .5; cursor: default; }
+.btn[aria-disabled="true"]:hover { border-color: var(--line); filter: none; }
+.btn.primary[aria-disabled="true"]:hover { border-color: transparent; }
+.icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--accent-text); }
+.icon-btn:hover { background: var(--fill); }
+.icon-btn[aria-disabled="true"] { opacity: .3; cursor: default; }
+.icon-btn[aria-disabled="true"]:hover { background: none; }
+.link-btn { min-height: 44px; padding: 6px 4px; border: 0; background: none; color: var(--accent-text); font-size: 15px; font-weight: 550; }
+
+/* ---------- 卡片、分组列表（iOS 的「圆角分组」） ---------- */
+.card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow-card); padding: 14px 16px; }
+.group { margin: 0; padding: 0; list-style: none; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow-card); overflow: hidden; }
+.group-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 10px 16px; border: 0; background: none; color: var(--ink); text-align: left; }
+.group-row + .group-row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: .5px; background: var(--line); }
+a.group-row { color: var(--ink); }
+.group-row.go::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 0 2px; border: solid var(--faint); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+a.group-row:hover, button.group-row:hover { background: var(--fill); }
+/* 双栏时左栏里右边正在看的那一行 */
+a.group-row.sel, a.group-row.sel:hover { background: var(--sel); }
+.group-h { margin: 24px 4px 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.group-foot { margin: 6px 4px 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+
+/* ---------- 表单 ---------- */
+:where(input:not([type=checkbox]):not([type=radio]), textarea) { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--card); color: var(--ink); font-size: 16px; }
+:where(textarea) { line-height: 1.5; resize: vertical; }
+:where(input, textarea):focus { outline: none; border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-ring); }
+::placeholder { color: var(--muted); opacity: 1; }
+:where(select) { min-height: 44px; padding: 8px 34px 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background-color: var(--card); color: var(--ink); font-size: 16px;
+  appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 52%, calc(100% - 13px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
+:where(select):focus { outline: none; border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-ring); }
+/* 分段控件：每段至少 44px 高的点按区域（按钮本身 34px，四周用 ::after 放大） */
+.seg { display: inline-flex; padding: 2px; border-radius: 10px; background: var(--fill); }
+.seg > button { position: relative; min-height: 34px; padding: 5px 14px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 14px; font-weight: 600; }
+.seg > button::after { content: ""; position: absolute; inset: -5px -1px; }
+.seg > button.on { background: var(--seg-on); color: var(--accent-text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }   /* 深色下选中的那段比底亮（和 iOS 一样），不能直接用 --card */
+/* 小标签按钮（类别、快捷选项）：32px 高，点按区域放大到 44px */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { position: relative; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); font-size: 14px; }
+.chip::after { content: ""; position: absolute; inset: -6px -2px; }
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: transparent; color: var(--accent-text); font-weight: 600; }
+/* 折叠的一组的标题（已关卡、已关户、已隐藏）：箭头朝右是收着，朝下是展开 */
+.sec-toggle { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px 0 0; border: 0; background: none; color: var(--ink-2);
+  font-size: 13px; font-weight: 600; }
+.sec-chev { width: 18px; height: 18px; transition: transform .18s; }
+.sec-toggle[aria-expanded="true"] .sec-chev { transform: rotate(90deg); }
+
+/* 同步状态的小标签：圆点 + 一句话。绿点已同步，灰点在路上（同步中、离线、待同步、稍后再试），黄点令牌快到期，红色出错，空心没开 */
+.sync-badge { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+a.sync-badge { position: relative; }
+a.sync-badge::after { content: ""; position: absolute; inset: -8px -6px; }   /* 点按区域 44px */
+.sync-badge .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.sync-badge.ok .dot { background: var(--accent-text); }
+.sync-badge.warn { color: var(--warn); }
+.sync-badge.warn .dot { background: var(--warn); }
+.sync-badge.err { color: var(--danger); }
+.sync-badge.err .dot { background: var(--danger); }
+.sync-badge.off .dot { background: none; border: 1.5px solid var(--faint); }
+
+/* 行里的小标记（「已归档」）：灰底小字，不抢名字的位置 */
+.tag { flex: none; padding: 1px 7px; border-radius: 6px; background: var(--fill); color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.5; }
+
+/* ---------- 空状态、出错 ---------- */
+.empty { padding: 48px 24px; text-align: center; color: var(--muted); }
+.safe-mode { margin-top: 8px; }   /* 上面是一行空的吸顶栏（app.js 的 safeMode），已经让开了状态栏 */
+.safe-mode > * + * { margin-top: 10px; }
+.safe-mode .row { margin-top: 14px; }
+
+/* ---------- 面板（手机上从底部弹出，宽屏居中） ---------- */
+dialog.sheet { display: flex; flex-direction: column; width: min(560px, calc(100vw - 24px)); max-height: min(88vh, 900px); max-height: min(88dvh, 900px); padding: 0; border: 0; border-radius: 16px;
+  overflow: hidden; background: var(--card); color: var(--ink); box-shadow: 0 20px 60px rgba(0, 0, 0, .25); }
+dialog.sheet:not([open]) { display: none; }
+dialog.sheet.wide { width: min(820px, calc(100vw - 24px)); }
+dialog.sheet.confirm { width: min(400px, calc(100vw - 24px)); }
+dialog.sheet::backdrop { background: var(--scrim); }
+.sheet-head { display: flex; align-items: center; gap: 8px; padding: 8px 6px 4px 20px; }
+.sheet-head h2 { flex: 1; min-width: 0; font-size: 17px; font-weight: 600; }
+.sheet-head .icon-btn { color: var(--muted); }
+.sheet-body { padding: 4px 20px 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.sheet-foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+/* 不写 :last-child：提示条开着时会挪进面板、排在最后（ui/dom.js 的 homeToast），底部的留白不能跟着变 */
+.sheet-body:not(:has(~ .sheet-foot)) { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+.confirm-msg { font-size: 16px; line-height: 1.6; white-space: pre-line; }
+.sheet-actions { display: grid; gap: 8px; margin-top: 24px; }
+.sheet-actions .f-help { margin-top: -2px; }
+dialog.confirm .sheet-foot { border-top: 0; padding-top: 0; }
+dialog.confirm .sheet-head:has(> h2:empty) { display: none; }
+dialog.confirm .sheet-body { padding-top: 22px; }
+@media (max-width: 719px) {
+  /* dvh：Safari 标签页里工具栏露出来时 vh 比看得见的高，高的面板会把顶上的 ✕ 顶到状态栏下面 */
+  /* 高的面板顶上的标题、✕ 不进状态栏 / 刘海：最高到 --top-inset 下面（一般 92dvh 本来就更矮） */
+  dialog.sheet, dialog.sheet.wide, dialog.sheet.confirm { width: 100vw; max-width: 100vw; max-height: 92vh; max-height: min(92dvh, calc(100dvh - var(--top-inset))); margin: auto 0 0; border-radius: 16px 16px 0 0; }
+  .sheet-foot .btn { flex: 1; }
+}
+
+/* ---------- 提示条 ---------- */
+/* width: max-content：left 50% 的定位元素按「右半边」收缩宽度，不写的话最宽只有半屏，max-width 用不上，长一点的提示折成两三行、从名字中间断开 */
+#toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 200; display: flex; align-items: center; gap: 10px;
+  width: max-content; max-width: min(560px, calc(100vw - 24px)); padding: 8px 8px 8px 16px; min-height: 48px; border-radius: 14px; background: var(--toast-bg); color: var(--toast-ink);
+  font-size: 15px; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); white-space: pre-line; opacity: 0; pointer-events: none; transform: translate(-50%, 16px); transition: opacity .2s, transform .2s; }
+#toast.on { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+#toast:empty { display: none; }
+#toast .toast-msg { padding: 6px 0; }
+#toast button { flex: none; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 9px; background: none; color: var(--toast-action); font-weight: 650; }
+body[data-layout="phone"][data-tabs="1"] #toast { bottom: calc(68px + env(safe-area-inset-bottom)); }
+/* 下面放不下时提示条放到顶上（ui/dom.js 的 placeToast 算位置），从上面滑下来 */
+#toast.at-top { transform: translate(-50%, -16px); }
+#toast.at-top.on { transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+
+
+/* 推入的页面吸顶的顶栏（ui/dom.js 的 pushFrame、一张卡、一个账户、编辑页）：底色不透明、从 top: 0 铺到按钮下面，滚上去的内容不会从那一截透出来 */
+.lp-nav { position: sticky; top: 0; z-index: 16; height: calc(48px + var(--top-inset)); background: var(--bg); }
+.lp-nav .nav-acts { min-width: 0; }
+
+/* ================= 表单（面板里、编辑页里） ================= */
+.form .f-row + .f-row { margin-top: 16px; }
+.f-label { display: block; margin: 0 2px 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.f-help { margin: 6px 2px 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.f-err { margin: 6px 2px 0; font-size: 13px; color: var(--danger); }
+select.f-in { width: 100%; }
+[aria-invalid="true"] { border-color: var(--danger); }
+.kind-pick { display: grid; gap: 8px; }
+.kind-opt { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.kind-opt:has(input:checked) { border-color: var(--accent-line); background: var(--accent-soft); }
+.kind-opt input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+.kind-text b { display: block; font-weight: 600; }
+.kind-text small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.status-seg { display: flex; }
+.status-seg > button { flex: 1; }
+
+/* ================= 设置（#/settings） ================= */
+.set .set-sec:first-child { margin-top: 4px; }
+.set-sec + .set-sec { margin-top: 20px; }
+.set-sec > .group-h { margin-top: 0; }
+.set-row { justify-content: space-between; }
+.set-label { flex: 1 1 auto; min-width: 0; }
+.set-row:has(> .set-seg) { flex-wrap: wrap; }
+.set-seg { flex: none; margin-left: auto; max-width: 100%; }
+/* 行里的下拉框（语言）：和 Babble 一样浅底、没有边框，字靠左 */
+.set-in { flex: none; min-height: 36px; padding: 6px 34px 6px 10px; border: 0; border-radius: 9px; background-color: var(--fill); font-size: 16px; }
+.set-in:focus { box-shadow: 0 0 0 3px var(--accent-ring); }
+.set-select { width: auto; max-width: 62%; text-align: left; }
+/* 「上次备份」还没备份过、30 天以上没备份：琥珀色（和 Babble 一样） */
+.set-warn, .group-foot.set-warn { color: var(--warn); }
+.set-about > * + * { margin-top: 10px; }
+.set-about-top { display: flex; align-items: center; gap: 12px; }
+.set-about-top img { border-radius: 11px; box-shadow: var(--shadow-card); }
+.set-about-top b { font-size: 18px; font-weight: 650; }
+.set-about .small { line-height: 1.6; }
+.set-version { font-variant-numeric: tabular-nums; }
+
+/* 推入的页面里的大标题（一张卡、一个账户）；设置的子页面、最近删除的标题在顶栏中间（.nb-title） */
+.push-head { padding-top: 2px; }
+
+/* ================= 设置 → 多设备同步（#/settings/sync）、备份与恢复（#/settings/data）、最近删除（#/deleted） ================= */
+.set-row .sync-badge { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.set-row .sync-text { overflow: hidden; text-overflow: ellipsis; }
+.set-count { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sync, .data, .deleted { margin-top: 12px; }
+.sy-lead, .del-lead { margin: 0 4px 4px; color: var(--ink-2); font-size: 15px; line-height: 1.6; }
+.sync .set-sec, .data .set-sec, .deleted .set-sec { margin-top: 20px; }
+.sync .set-sec > .group-h, .data .set-sec > .group-h, .deleted .set-sec > .group-h { margin-top: 0; }
+.sy-card > * + *, .sy-status > * + *, .data-card > * + * { margin-top: 12px; }
+.sy-card .small, .sy-status .small, .data-card .small { line-height: 1.6; }
+.sy-status { margin-top: 4px; }
+.sync > .card + .card { margin-top: 12px; }        /* 状态、补填到期日、换令牌：几张卡片不贴在一起 */
+.sy-repo b { font-size: 17px; font-weight: 650; overflow-wrap: anywhere; }
+.sy-status > .sync-badge { margin-top: 4px; }
+.sy-warn { color: var(--warn); }
+.sy-btns { margin-top: 16px; }
+.sy-exp { max-width: 220px; }
+.sy-howto summary { min-height: 44px; display: flex; align-items: center; gap: 10px; color: var(--accent-text); font-weight: 600; cursor: pointer; list-style: none; }
+.sy-howto summary::-webkit-details-marker { display: none; }
+/* 换成 flex 以后自带的三角没了：画一个和 .sec-toggle 一样的箭头，展开时朝下 */
+.sy-howto summary::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 2px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); transition: transform .18s; }
+.sy-howto[open] summary::before { transform: rotate(135deg); }
+.sy-steps { margin: 4px 0 10px; padding-left: 1.4em; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.sy-steps li + li { margin-top: 8px; }
+.sy-howto p { font-size: 14px; }
+.sy-filled { color: var(--accent-text); }
+.sy-notes { margin: 0 4px; padding-left: 1.2em; }
+.sy-notes li + li { margin-top: 6px; }
+.sy-stop { margin: 28px 0 8px; }
+.del-row { padding: 10px 12px 10px 16px; }
+.del-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.del-name { font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+.del-sub { flex-wrap: wrap; }
+.del-at { white-space: nowrap; }
+.del-row .btn { flex: none; }
+.del-more { margin: 4px 0 0 4px; }
+/* 什么都没删过：淡淡的垃圾桶 + 一句话（和 Babble 一样） */
+.del-empty .ic { width: 40px; height: 40px; margin: 0 auto 12px; color: var(--faint); stroke-width: 1.5; }
+.del-empty p + p { max-width: 22em; margin: 8px auto 0; line-height: 1.6; }
+
+
+/* ================= 本机数据坏了：恢复页盖在整个 App 上；启动失败的提示 ================= */
+/* 最上面也是一行空的吸顶栏（ui/recovery.js 的 topBar，见「顶层页面」的 .top-bar），卡片和安全模式一样在它下面 8px（.safe-mode）。
+   栏要从这个滚动的容器最上面开始、铺满它的宽，所以容器自己不留上边和左右的边（吸顶的 top: 0 从容器的 padding 里面算；
+   左右留了边，栏就窄一截，滚上去的字从两边露出来）：边距、刘海、底下的横条都放在下面的 .page 上 */
+.recovery-screen { position: fixed; inset: 0; z-index: 200; overflow: auto; background: var(--bg); color: var(--ink); }
+body .recovery-screen .page { padding: 0 max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }   /* 横屏时左右也避开刘海；前面加 body 才盖得过手机布局给 .page 的左边距 */
+.recovery-screen .row { flex-wrap: wrap; gap: 10px; }
+.recovery-screen h1 { font-size: 24px; }
+.boot-error { position: fixed; inset: 0; z-index: 210; display: grid; place-content: center; gap: 16px; padding: 24px; text-align: center; background: var(--bg, Canvas); color: var(--ink, CanvasText); }
+
+/* 首页：在浏览器标签页里打开时的提醒（views/lists.js 的 tabNote） */
+.tab-note { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.tab-note p { flex: 1; min-width: 0; line-height: 1.5; }
+/* 设置 → 关于：新版本下载好了 */
+.set-update { margin-top: 6px; color: var(--accent-text); }
+/* 在浏览器标签页里打开时的提醒（照 PickNest：主屏幕上的 App 和标签页不是同一份数据） */
+.tab-note { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.tab-note p { flex: 1; min-width: 0; line-height: 1.5; }
+.tab-note .btn { flex: none; }
+
+
+/* ================= 共用的小部件（ui/parts.js、ui/cardTile.js），各页面都用 ================= */
+/* 数字：等宽（金额、天数一列对得齐） */
+.num { font-variant-numeric: tabular-nums; }
+
+/* 状态的小标签：照 Notion 的颜色习惯。字本身说清楚是什么，颜色只是辅助 */
+.pill { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 1px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600; line-height: 1.55;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--fill); color: var(--muted); }
+.pill-ok { background: var(--ok-soft); color: var(--ok); }
+.pill-warn { background: var(--warn-soft); color: var(--warn); }
+.pill-hot { background: var(--hot-soft); color: var(--hot); }
+.pill-done { background: var(--done-soft); color: var(--done); }
+.pill-muted { background: var(--fill); color: var(--muted); }
+/* 长的一句（5/24 的说明）可以折行 */
+.pill.wrap { white-space: normal; border-radius: 10px; }
+
+/* 进度条：福利用了多少、开卡奖励花了多少 */
+.meter { position: relative; height: 6px; border-radius: 999px; background: var(--meter-bg); overflow: hidden; }
+.meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent); transition: width .25s; }
+.meter-ok .meter-fill { background: var(--ok); }
+.meter-warn .meter-fill { background: var(--warn); }
+
+/* 资料：左边标签、右边值（<dl class="facts">，一行一项，像 iOS 的设置） */
+.facts { margin: 0; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow-card); overflow: hidden; }
+.fact { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 46px; padding: 11px 16px; }
+.fact + .fact::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: .5px; background: var(--line); }
+.fact dt { flex: none; max-width: 42%; color: var(--ink-2); font-size: 15px; }
+.fact dd { flex: 1; min-width: 0; margin: 0; text-align: right; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.fact dd .pill { vertical-align: 1px; }
+.fact dd small { display: block; color: var(--muted); font-size: 13px; }
+
+/* 一节：组名 + 右边一个小按钮（「全部福利 ›」），下面是内容 */
+.sec { margin-top: 22px; }
+.sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 0 4px 8px; }
+.sec-head .group-h { margin: 0; }
+.sec-head .link-btn { min-height: 32px; padding: 0 2px; font-size: 14px; }
+.sec-head .link-btn { position: relative; }
+.sec-head .link-btn::after { content: ""; position: absolute; inset: -6px -4px; }   /* 组名旁边的小按钮：看着 32px，点按区域 44px */
+
+/* 卡面：近似那张卡的颜色（不用发卡行的图），比例和真的卡一样（85.6 × 54 mm）。--face-a / --face-b 由 ui/cardTile.js 写 */
+.cface { position: relative; flex: none; aspect-ratio: 1.586; border-radius: 9%/14%; overflow: hidden; color: #fff;
+  background: linear-gradient(135deg, var(--face-a, #6d6875), var(--face-b, #3f3b47)); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .18), 0 1px 2px rgba(0, 0, 0, .12); }
+.cface.ink-dark { color: #1f1d24; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .1); }
+/* 一点光泽：左上亮一点，像塑料 / 金属卡 */
+.cface::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 45%); pointer-events: none; }
+.cface.closed { filter: grayscale(.85); opacity: .65; }
+.cface-mini { width: 46px; border-radius: 5px; }
+.cface-mini .cface-chip { position: absolute; left: 14%; top: 34%; width: 20%; height: 22%; border-radius: 2px; background: rgba(255, 255, 255, .55); }
+.cface.ink-dark .cface-chip { background: rgba(0, 0, 0, .22); }
+.cface-hero { width: min(100%, 340px); padding: 6% 7%; display: flex; flex-direction: column; justify-content: space-between; }
+.cface-hero .cface-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-size: 13px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; opacity: .9; }
+.cface-hero .cface-chip { width: 15%; aspect-ratio: 1.3; border-radius: 4px; background: linear-gradient(135deg, #e9d79d, #b99a4b); box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .25); }
+.cface-hero .cface-name { font-size: 17px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.cface-hero .cface-end { margin-top: 2px; font-size: 14px; font-variant-numeric: tabular-nums; letter-spacing: .08em; opacity: .9; }
+
+/* 银行的小方块：名字的头一两个字，颜色按银行名算（ui/cardTile.js 写 --tile） */
+.btile { flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--tile, #6d6875); color: #fff; font-weight: 700; letter-spacing: .01em; }
+.btile-sm { width: 38px; height: 38px; font-size: 13px; }
+.btile-lg { width: 56px; height: 56px; border-radius: 14px; font-size: 18px; }
+
+/* 列表里的一行（卡、账户、福利、待办）：左边卡面 / 方块 / 图标，中间名字和一行小字，右边数和小标签 */
+.rec-row { gap: 12px; min-height: 60px; padding: 10px 14px 10px 14px; }
+.rec-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rec-title { font-size: 16px; font-weight: 550; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-sub { color: var(--muted); font-size: 13px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; max-width: 46%; }
+.rec-val { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rec-row.dim .rec-title { color: var(--ink-2); }
+.rec-row .meter { margin-top: 6px; }
