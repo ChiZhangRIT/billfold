@@ -24,7 +24,8 @@ import { cardFaceEl } from '../ui/cardTile.js';
 import { openUsage, benefitName, leftText, hasLeft, usageMeter, dayText, amountText, rangeText } from '../ui/usageSheet.js';
 import { liveCard, cardName, cardIssuer, cardFee, feeSource, isBusiness, issuerKeyOf, endingText, status524, nextFee, subInfo, setSpent, setSubPaid } from '../core/cards.js';
 import { reviewFor, resolveFee, resolveLink, acceptHint, dismissHint } from '../core/review.js';
-import { srcSec, hintRow, paidActs, termsEl } from '../ui/review.js';
+import { hintRow, paidActs } from '../ui/review.js';
+import { reqBody } from '../core/util.js';
 import { vouchersOf, voucherState, voucherPeriod } from '../core/vouchers.js';
 import { cardStatuses, endedStatuses, optStatuses, setOpt, isVoucherDef, benefitDefs, usesOf, setHidden, validateExtra, addExtra, updateExtra, removeExtra } from '../core/benefits.js';
 import { earnRows, cppOf, programOf, setProgram } from '../core/earn.js';
@@ -64,7 +65,7 @@ export function render(main, params, ctx, deps = {}) {
   if (!card()) { gone(); return undefined; }
 
   // 这一页自己的开关：「管理」（隐藏 / 改 / 删福利）开着没有、「已隐藏」展开没有。重画时留着，换一张卡就是新的
-  const ui = { manage: false, hiddenOpen: false, endedOpen: false, srcOpen: false, noOpen: false };
+  const ui = { manage: false, hiddenOpen: false, endedOpen: false, noOpen: false };
   // 改完数据以后焦点要去的地方（刚点的按钮会跟着那一行一起没了）：下一次重画时用
   let pendingFocus = null;
 
@@ -165,10 +166,11 @@ export function render(main, params, ctx, deps = {}) {
   }
   function subSec(c) {
     const s = subInfo(c, today());
-    if (!s.offer.trim() && s.spend == null) return null;
+    if (!s.offer.trim() && s.spend == null && !reqBody(s.req)) return null;
     const done = s.state === 'done';
     // 到账了：截止是怎么估的不用再说
-    const req = reqText(s), by = done ? '' : byText(s);
+    // 自己写了「要求」的照写（一句话里可能还有别的条件）；没写的按消费多少、几个月以内拼一句
+    const req = reqBody(s.req) ? t('card.subReqText', { req: reqBody(s.req) }) : reqText(s), by = done ? '' : byText(s);
     const spent = s.spent || 0;
     const showSpend = !done && (s.spend != null || s.spent != null);
     const stateIc = done && !s.check ? 'check' : s.state === 'missed' || s.check || s.state === 'unknown' ? 'alert' : 'clock';
@@ -183,7 +185,6 @@ export function render(main, params, ctx, deps = {}) {
       req ? h('p.cd-req', null, req) : null,
       by ? h('p.cd-req.cd-by' + (s.byKind === 'ask' ? '.warn' : ''), null, by,
         s.byKind === 'ask' ? [' ', h('a.cd-fill-by', { href: '#' + path + '/edit', onclick: linkTo(ctx, path + '/edit'), dataset: { fid: 'cd-fill-by' } }, t('card.fillBy'))] : null) : null,
-      termsEl(s.terms, s.offer),
       showSpend && s.spend != null ? meter(spent, s.spend, { tone: s.left === 0 ? 'ok' : 'accent',
         label: t('card.subMeter', { spent: fmtUsd(spent), spend: fmtUsd(s.spend) }) }) : null,
       showSpend ? h('p.cd-spent.num', null, s.spend != null ? t('card.subSpent', { spent: fmtUsd(spent), spend: fmtUsd(s.spend) }) : t('card.subSpentOnly', { spent: fmtUsd(spent) })) : null,
@@ -744,7 +745,6 @@ export function render(main, params, ctx, deps = {}) {
       notesSec(c),
       remSec(c),
       catChangesSec(prod),
-      srcSec(c.src, { open: ui.srcOpen, onToggle: () => { ui.srcOpen = !ui.srcOpen; redraw('src-toggle'); } }),
       footSec(prod),
     ].filter(Boolean));
   }

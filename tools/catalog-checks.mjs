@@ -1,5 +1,5 @@
 // 资料库的联网核对结果：node tools/catalog-checks.mjs <命令>
-//   apply 结果.json [--dry-run]   把一次核对的结果写进 src/data/checks.js（每月核对的最后一步；--dry-run 只说会怎么改）
+//   apply 结果.json [--dry-run]   把一次核对的结果写进 src/data/checks.js（每周核对的最后一步；--dry-run 只说会怎么改）
 //   status 结果.json              这一次核对整体怎么样：success（每张都核对成功）/ partial（有的成功、有的没成功）/ failed（一张也没成功），退出码 0 / 3 / 4
 //   report [--today YYYY-MM-DD]   列出没核对成功过的、最近一次没成功的、有待确认项目的卡
 // 结果.json（核对的人 / Claude 写）：{ date: 'YYYY-MM-DD', cards: [{ id, result: 'ok' | 'partial' | 'failed', open: [{ what, why }] }] }

@@ -1,8 +1,7 @@
 // @ts-check
 // 从 Notion 导入（设置 → 数据 → 从 Notion 导入）：Notion 导出的两张表（Bank Accounts、Credit Cards，「Export → Markdown & CSV」）→ 账户、信用卡。
-// 只把 CSV 当文字读，按表头认列（列的顺序、多出来的列都不管）。用户写的字一个都不丢：
-//   - 每一行原来的样子整行存在记录的 src 里（列名 → 字，连 Notion 用公式算的 Safe to Close、Chase 5/24 也留着，卡片页、账户页能看「Notion 原文」）；
-//   - 奖励的条件拆出消费多少、几个月 / 几天以内以后，原文照样存在 terms 里；拆不开、没认出来的部分在预览里列出来，不悄悄扔掉；
+// 只把 CSV 当文字读，按表头认列（列的顺序、多出来的列都不管）。导入只做一次，所以不另外存整行原文、条件原文（以前存的 src、terms 原样留着，只是不显示）：
+//   - 奖励的条件（「(要求: …)」括号里的）拆出消费多少、几个月 / 几天以内以后，整句写进「要求」（req，不带「要求：」这几个字）；拆不开、没认出来的部分在预览里列出来，不悄悄扔掉；
 //   - 年费写了多少就存多少（0 也是自己写的），不因为刚好和资料库一样就改成「跟着资料库」；
 //   - 奖励到账没有：有到账那一列（Bonus Received）按它，没有的话只有状态写着「刚开卡消费中」「等待奖励入账」的是没到，别的一律「待确认」——
 //     「正常持卡」「已关卡」不说明奖励到账了；笔记里写的「已到账」「已消费满」只在页面上当建议（core/review.js），不写进去。
@@ -26,7 +25,7 @@ import { str, own, isObj } from './util.js';
  * 一行里要人看一下的（预览里逐条列出来）：field 哪一项，kind 怎么了，value 原来写的字（或者算出来的）
  *   bad       认不出（状态、日期、年费、已花、到账），按默认处理（状态按默认、日期空着……）
  *   raw       奖励的条件拆不开：整段原样存着
- *   rest      奖励拆出了一部分，value 是没认出来的那些字（原文照样存在 terms 里）
+ *   rest      奖励拆出了一部分，value 是没认出来的那些字（整句照样写在「要求」里）
  *   basis     条件里写的是从批准、激活、账单日起算：不估截止日，导入后要自己填
  *   dates     条件里有没写年份的日期（12/15、03/31）：不知道是哪一年，要自己填截止
  *   note      利率不是「x% APY」的写法：整段存进利率的补充说明
@@ -312,18 +311,18 @@ function readReq(body) {
 
 /**
  * 卡的「Bonus & Requirements」→ 开卡奖励：「90k Bonus Points (要求: Spend $6000 in first 6 months)」→ offer '90k Bonus Points'、spend 6000、months 6，
- * terms 整格原文。拆不开的（连要花多少都读不出来）offer 是整格原文。notes 里记下拆不开、没认出来的部分
+ * req 'Spend $6000 in first 6 months'（括号里的整句）。没有「(要求: …)」括号的，offer 是整格。notes 里记下拆不开、没认出来的部分
  * @param {string} text @param {Note[]} notes
  */
 function readSub(text, notes) {
   const s = text.trim();
-  const blank = { offer: '', terms: '', spend: null, months: null, days: null, basis: /** @type {'' | 'unclear'} */ (''), by: '' };
+  const blank = { offer: '', req: '', spend: null, months: null, days: null, basis: /** @type {'' | 'unclear'} */ (''), by: '' };
   if (isNone(s)) return blank;
   const g = lastReq(s);
   if (!g) {
-    // 没有「(要求: …)」这种括号：分不出哪些是奖励、哪些是条件，整段当奖励（原文也在 terms 里）
+    // 没有「(要求: …)」这种括号：分不出哪些是奖励、哪些是条件，整段当奖励（预览里提醒一声）
     if (/\$\s?\d/.test(s) && /\d+\s*(?:months?|days?|个月|個月|天)/i.test(s)) notes.push({ field: 'bonus', kind: 'raw', value: s });
-    return { ...blank, offer: s, terms: s };
+    return { ...blank, offer: s };
   }
   const r = readReq(g.body);
   const outside = (s.slice(0, g.start).trim() + ' ' + s.slice(g.end).trim()).trim();
@@ -331,20 +330,20 @@ function readSub(text, notes) {
   else if (r.rest) notes.push({ field: 'bonus', kind: 'rest', value: r.rest });
   if (r.basis && !r.by) notes.push({ field: 'bonus', kind: 'basis', value: g.body });
   if (r.dates.length && !r.by) notes.push({ field: 'bonus', kind: 'dates', value: r.dates.join('、') });
-  return { offer: outside || s, terms: s, spend: r.spend, months: r.months, days: r.days, basis: r.basis, by: r.by };
+  return { offer: outside || s, req: g.body.trim(), spend: r.spend, months: r.months, days: r.days, basis: r.basis, by: r.by };
 }
 
-/** 「(要求: …)」→「要求：…」（开户奖励的要求原样存，只把括号拆开好读） @param {string} s */
-const unwrapReq = s => s.replace(REQ_GROUP, (_, label, body) => `${label}${/[a-z]/i.test(label) ? ': ' : '：'}${body}`);
+/** 「(要求: …)」→「…」（开户奖励的要求原样存，只拆掉括号和「要求：」这几个字：页面上自己会写「要求：」） @param {string} s */
+const unwrapReq = s => s.replace(REQ_GROUP, (_, label, body) => body).replace(/\s{2,}/g, ' ');
 
 /**
- * 账户的「Bonus & Requirements」→ 开户奖励：开头的「$325」→ amount，其余的字进 req（「(要求: …)」拆成「要求：…」），整格原文进 terms；
+ * 账户的「Bonus & Requirements」→ 开户奖励：开头的「$325」→ amount，其余的字进 req（「(要求: …)」只留括号里的字）；
  * 要求里的「90天内」「开户 3 个月内」→ days / months（达标期限，从开户日期算）。开头不是钱数的（「50,000 points …」「两晚免房 Hotel」）amount 是 null
  * @param {string} text @param {Note[]} notes
  */
 function readAccBonus(text, notes) {
   const s = text.trim();
-  const blank = { amount: null, req: '', terms: '', months: null, days: null, basis: /** @type {'' | 'unclear'} */ (''), by: '' };
+  const blank = { amount: null, req: '', months: null, days: null, basis: /** @type {'' | 'unclear'} */ (''), by: '' };
   if (isNone(s)) return blank;
   const m = /^(?:us)?\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k)?(?![a-z\d])/i.exec(s);
   const amount = m ? Math.round(Number(m[1].replace(/,/g, '')) * (m[2] ? 1000 : 1) * 100) / 100 : null;
@@ -353,7 +352,7 @@ function readAccBonus(text, notes) {
   const r = readReq(g ? g.body : rest);
   if (r.basis && !r.by) notes.push({ field: 'bonus', kind: 'basis', value: g ? g.body : rest.trim() });
   if (r.dates.length && !r.by) notes.push({ field: 'bonus', kind: 'dates', value: r.dates.join('、') });
-  return { amount, req: unwrapReq(rest).trim(), terms: s, months: r.months, days: r.days, basis: r.basis, by: r.by };
+  return { amount, req: unwrapReq(rest).trim(), months: r.months, days: r.days, basis: r.basis, by: r.by };
 }
 
 // ---------- Notion 用公式算的两列：和钱夹算的对一下 ----------
@@ -431,7 +430,7 @@ const BUSINESS = /\bbusiness\b|商业|商务/;
 
 /**
  * 读 Notion 导出的 CSV：files = [{ name, text }]（一起选的几个文件）。按表头认是账户表还是卡表，认不出的文件名进 unknown；
- * 每一行变成一个 Item（rec 是要写进去的样子，还没有 id；整行原文在 rec.src.row 里），有内容却没有名字的行进 skipped（不导入）。
+ * 每一行变成一个 Item（rec 是要写进去的样子，还没有 id），有内容却没有名字的行进 skipped（不导入）。
  * day 是今天：拿来和 Notion 用公式算的 Chase 5/24、Safe to Close 对一下（不一样的在 notes 里说；不传就不对）
  * @param {{ name?: string, text?: string }[]} files @param {string} [day] @returns {Parsed}
  */
@@ -461,15 +460,6 @@ export function readNotion(files, day = '') {
         if (cells.some((c, j) => j !== cols[nameCol] && j !== cols.status && str(c).trim())) out.skipped.push({ file, line, notes: [{ field: 'name', kind: 'bad', value: raw }] });
         return;
       }
-      // 整行原样：列名 → 字（列名重了的后面加 #2；空的列名用「第几列」）
-      /** @type {Record<string, string>} */
-      const row = {};
-      head.forEach((hd, j) => {
-        let k = str(hd).trim() || '#' + (j + 1);
-        for (let n = 2; own(row, k) !== undefined; n++) k = (str(hd).trim() || '#' + (j + 1)) + ' #' + n;
-        row[k] = str(cells[j]);
-      });
-      const src = { from: 'notion', file, line, row };
       /** @param {'openDate' | 'closeDate'} key */
       const date = key => {
         const v = get(key), d = parseDate(v);
@@ -500,7 +490,7 @@ export function readNotion(files, day = '') {
         const rec = {
           name, bank: get('bank'), ending, kind, status, openDate, closeDate, apy, rateNote, safeDays: SAFE_DAYS,
           bonus: { ...b, payBy: '', payDays: null, paid, got: received ? received.got : '' },
-          fee: get('fee'), notes: notesText, reminders: [], src, check: [], hintsOff: [],
+          fee: get('fee'), notes: notesText, reminders: [], src: null, check: [], hintsOff: [],
         };
         if (day && 'safe' in cols) {
           const n = notionSafe(get('safe')), mine = safeInfo(/** @type {any} */ (rec), day).kind;
@@ -534,12 +524,12 @@ export function readNotion(files, day = '') {
       const paid = received && received.paid ? received.paid : status === 'spending' && (sub.offer || sub.spend != null) ? 'no' : '';
       const rec = {
         product: match.id,
-        // 名字就是资料库这张卡的全名或短名：存成空的，列表上显示资料库的短名（Notion 原来的名字在 src 里）
+        // 名字就是资料库这张卡的全名或短名：存成空的，列表上显示资料库的短名
         name: match.how === 'name' ? '' : name,
         issuer, ending, status, openDate, closeDate, fee: fee.usd, business, count524: null,
         au: au || n524 === 'au', auNote, anniv: '', boost: null,
         sub: { ...sub, spent, paid, got: received ? received.got : '' },
-        notes: notesText, hidden: [], extra: [], reminders: [], changes: [], src, check: [], hintsOff: [],
+        notes: notesText, hidden: [], extra: [], reminders: [], changes: [], src: null, check: [], hintsOff: [],
       };
       if (day && n524) {
         const mine = status524(/** @type {any} */ (rec), day).kind;
@@ -574,7 +564,7 @@ export function readNotion(files, day = '') {
 /** 两份是不是一样（数组、对象按内容比） @param {any} a @param {any} b */
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /**
- * 钱夹里已有的这一条，能从 Notion 补上的：原文（src）、条件原文、AU 后面写的字、年费（空着 → 写的数）、v1 把「90 天」换算成的「3 个月」改回天数、
+ * 钱夹里已有的这一条，能从 Notion 补上的：要求（空着的）、AU 后面写的字、年费（空着 → 写的数）、v1 把「90 天」换算成的「3 个月」改回天数、
  * 要消费多少、开户奖励的金额。都是钱夹里空着、Notion 里有的，不盖掉钱夹里写过的东西（两边都写了又不一样的不动）
  * @param {'cards' | 'accounts'} kind @param {any} have @param {any} rec @returns {Fill[]}
  */
@@ -584,10 +574,9 @@ function fillsOf(kind, have, rec) {
   /** @param {string} field @param {any} from @param {any} to */
   const add = (field, from, to) => { if (!eq(from, to)) out.push({ field, from, to }); };
   const blank = (/** @type {any} */ v) => v == null || (typeof v === 'string' && !v.trim());
-  if (!have.src && rec.src) add('src', null, rec.src);
   const hb = kind === 'cards' ? have.sub : have.bonus, rb = kind === 'cards' ? rec.sub : rec.bonus;
   const pre = kind === 'cards' ? 'sub.' : 'bonus.';
-  if (blank(hb.terms) && !blank(rb.terms)) add(pre + 'terms', hb.terms, rb.terms);
+  if (blank(hb.req) && !blank(rb.req)) add(pre + 'req', hb.req, rb.req);
   // v1 的导入把「90 days」换算成了 3 个月：天数是条款里的原话，换回来
   if (rb.days != null && hb.days == null && (hb.months == null || hb.months === Math.max(1, Math.round(rb.days / 30)))) {
     add(pre + 'days', hb.days, rb.days);
@@ -608,7 +597,7 @@ function fillsOf(kind, have, rec) {
   if (blank(have.notes) && !blank(rec.notes)) add('notes', have.notes, rec.notes);
   return out;
 }
-/** 把补上的几项写到记录上（'sub.terms' 这种写进奖励里）；补了年费、到账的，check 里对应的复核项一起去掉 @param {any} rec @param {Fill[]} fills */
+/** 把补上的几项写到记录上（'sub.req' 这种写进奖励里）；补了年费、到账的，check 里对应的复核项一起去掉 @param {any} rec @param {Fill[]} fills */
 function withFills(rec, fills) {
   const next = { ...rec, sub: rec.sub ? { ...rec.sub } : rec.sub, bonus: rec.bonus ? { ...rec.bonus } : rec.bonus };
   let check = Array.isArray(rec.check) ? rec.check.slice() : [];

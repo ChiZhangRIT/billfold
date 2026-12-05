@@ -25,9 +25,9 @@ import { toSimplified } from './hanzi.js';
  * @typedef {'yes' | 'no' | ''} Paid
  */
 /**
- * @typedef {{ offer: string, terms: string, spend: number | null, months: number | null, days: number | null, basis: '' | 'unclear', by: string,
+ * @typedef {{ offer: string, req: string, terms?: string, spend: number | null, months: number | null, days: number | null, basis: '' | 'unclear', by: string,
  *   spent: number | null, paid: Paid, got: string }} Sub
- * 开卡奖励：offer 奖励（「90k Bonus Points」）；terms 条件的原文（Notion 那一格原样，拆出了几项也留着，方便核对）；
+ * 开卡奖励：offer 奖励（「90k Bonus Points」）；req 要求（自己写的一句话，像开户奖励的要求那样）；terms 以前导入时存的条件原文（不再显示、不再写，读到了原样留着）；
  * spend 要消费多少；months / days 开卡后几个月 / 几天以内（二选一：90 天和 3 个月不一样，不互相换算）；
  * basis '' = 从开卡日期算，'unclear' = 条件里写的是批准、激活、账单日这些（不知道从哪天算：不估截止日，要自己填 by）；
  * by 明确的截止日（'' = 按开卡日期 + months / days 估算，不存）；spent 已经花了多少；paid / got 到账没有、哪天到的
@@ -65,9 +65,9 @@ import { toSimplified } from './hanzi.js';
  * picks 每期自己填的类别；caps 上限这一期自己记的花了多少（键是资料库规则的上限 key）；earn / program 没连资料库的卡自己写的攒点规则、攒的是哪种积分
  */
 /**
- * @typedef {{ amount: number | null, req: string, terms: string, months: number | null, days: number | null, basis: '' | 'unclear', by: string,
+ * @typedef {{ amount: number | null, req: string, terms?: string, months: number | null, days: number | null, basis: '' | 'unclear', by: string,
  *   payBy: string, payDays: number | null, paid: Paid, got: string }} AccBonus
- * 开户奖励：amount 多少钱；req 要求（原样）；terms 条件的原文；months / days 开户后几个月 / 几天以内达标（basis 同开卡奖励）；by 明确的达标截止；
+ * 开户奖励：amount 多少钱；req 要求（不带「要求：」这几个字，显示时再加）；terms 以前导入时存的条件原文（不再显示、不再写，读到了原样留着）；months / days 开户后几个月 / 几天以内达标（basis 同开卡奖励）；by 明确的达标截止；
  * payBy 预计哪天前到账、payDays 达标后几天内到账（和达标截止分开）；paid / got 到账没有、哪天到的
  */
 /**
@@ -230,7 +230,7 @@ export function normalizeSub(v) {
   const offer = str(s.offer), spend = usdOrNull(s.spend);
   const days = posInt(s.days), months = days == null ? intOrNull(s.months) : null;
   const paid = legacy ? (s.done === true ? 'yes' : offer.trim() || spend != null ? 'no' : '') : paidOf(s.paid);
-  const out = { ...s, offer, terms: str(s.terms), spend, months, days, basis: s.basis === 'unclear' ? 'unclear' : '', by: str(s.by), spent: usdOrNull(s.spent), paid, got: str(s.got) };
+  const out = { ...s, offer, req: str(s.req), spend, months, days, basis: s.basis === 'unclear' ? 'unclear' : '', by: str(s.by), spent: usdOrNull(s.spent), paid, got: str(s.got) };
   delete out.done;
   return /** @type {Sub} */ (out);
 }
@@ -241,7 +241,7 @@ export function normalizeAccBonus(v) {
   const amount = usdOrNull(b.amount), req = str(b.req);
   const days = posInt(b.days), months = days == null ? intOrNull(b.months) : null;
   const paid = legacy ? (b.done === true ? 'yes' : amount != null || req.trim() ? 'no' : '') : paidOf(b.paid);
-  const out = { ...b, amount, req, terms: str(b.terms), months, days, basis: b.basis === 'unclear' ? 'unclear' : '', by: str(b.by),
+  const out = { ...b, amount, req, months, days, basis: b.basis === 'unclear' ? 'unclear' : '', by: str(b.by),
     payBy: str(b.payBy), payDays: posInt(b.payDays), paid, got: str(b.got) };
   delete out.done;
   return /** @type {AccBonus} */ (out);

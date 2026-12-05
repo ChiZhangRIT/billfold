@@ -257,3 +257,14 @@ test('工作副本：accountWorking / accountInput', () => {
     assert.deepEqual([m.bonus.days, m.bonus.months], ['', '3']);
   } finally { env.done(); }
 });
+
+test('开户奖励的「要求」：以前导入的带「要求：」只显示后面那句；没有「条件原文」那一格', () => {
+  const env = setup();
+  try {
+    state.mutate(s => { Object.assign(s.data.accounts.a_demo_chase_chk.bonus, { req: '要求: 开户 90 天内有一笔 $500 以上的直存', terms: '编的旧原文' }); });
+    const main = env.mount({ id: 'a_demo_chase_chk' });
+    assert.equal(fid(main, 'ed-bonus-req').value, '开户 90 天内有一笔 $500 以上的直存');
+    assert.equal(fid(main, 'ed-bonus-terms'), null);
+    assert.ok(!main.textContent.includes('编的旧原文'));
+  } finally { env.done(); }
+});

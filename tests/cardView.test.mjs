@@ -1021,3 +1021,16 @@ test('最下面：最近一次成功核对的日子照旧写；之后那一次�
       '没成功过：还是「截至几月的资料」，另外说那一次没成功');
   } finally { env2.done(); useCatalog(catalog); }
 });
+
+test('开卡奖励写了「要求」：那一行就是自己写的（以前带「要求：」的不重复），没写才按消费、期限拼一句；以前存的条件原文、Notion 原文都不显示', () => {
+  const env = setup({ seed: seedDemo(s => {
+    Object.assign(s.data.cards.c_demo_brilliant.sub, { req: '要求：开卡 6 个月内消费 $6,000，再加一笔海外消费', terms: '编的旧原文' });
+    s.data.cards.c_demo_brilliant.src = { from: 'notion', row: { 'Card Name': '编的旧整行' } };
+  }) });
+  try {
+    const main = env.mount('c_demo_brilliant');
+    assert.equal(text(byCls(secOf(main, 'sub'), 'cd-req')), '要求：开卡 6 个月内消费 $6,000，再加一笔海外消费');
+    assert.ok(!main.textContent.includes('编的旧'), '旧的原文不显示');
+    assert.equal(main.querySelector('#sec-src'), null);
+  } finally { env.done(); }
+});

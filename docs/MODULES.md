@@ -115,7 +115,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `summary524(state, day)` | `{ count, countAU, rows: [{ card, drop, au }], under5 }`：`under5` 是哪天起不算 AU 的少于 5 张（已经少于 5 → `null`） |
 | `nextFee(card, day)` | 下一次大概扣年费的日子；不扣 → `null` |
 | `deadlineOf(b, openDate)` | 达标截止 `{ by, kind: 'set' \| 'est' \| 'ask' \| '', late }`（开卡奖励、开户奖励都用；天数 `addDays`、月数 `addMonths`，不互相换算） |
-| `subInfo(card, day)` | `{ state: 'none' \| 'active' \| 'done' \| 'missed' \| 'unknown', offer, terms, spend, months, days, by, byKind, spent, left, pct, daysLeft, paid, got, check }`（unknown = 到账没有不知道；check = 到账是旧版推断的） |
+| `subInfo(card, day)` | `{ state: 'none' \| 'active' \| 'done' \| 'missed' \| 'unknown', offer, req, spend, months, days, by, byKind, spent, left, pct, daysLeft, paid, got, check }`（unknown = 到账没有不知道；check = 到账是旧版推断的） |
 | `feeSource(card)` | 年费从哪来：`'mine' \| 'catalog' \| 'au' \| 'unknown'` |
 | `cardSections(state, { group: 'issuer' \| 'opened' })` | 列表：`{ open: [{ key, title, cards }], closed: [card…] }`（按发卡行：发卡行按名字排，组里按开卡日期；按开卡时间：一组，新开的在前） |
 | `cardTotals(state, day)` | `{ open, fees, s524: summary524(...) }`（`fees` 是在用的卡年费合计） |
@@ -133,7 +133,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `liveAccounts(state)` | 没删除的 |
 | `accountName(acc)` | `name` → `''`（页面写「未命名账户」） |
 | `safeInfo(acc, day)` | `{ kind: 'closed' \| 'safe' \| 'wait' \| 'unknown', date, days }` |
-| `bonusInfo(acc, day)` | `{ state: 'none' \| 'pending' \| 'late' \| 'done' \| 'unknown', amount, req, terms, months, days, by, byKind, daysLeft, payBy, payKind, payDays, payLeft, paid, got, check }`（达标截止和预计到账分开） |
+| `bonusInfo(acc, day)` | `{ state: 'none' \| 'pending' \| 'late' \| 'done' \| 'unknown', amount, req, months, days, by, byKind, daysLeft, payBy, payKind, payDays, payLeft, paid, got, check }`（达标截止和预计到账分开） |
 | `rateText(acc)` | `3.50% APY`；没有 APY 用 `rateNote`；都没有 → `''` |
 | `accountSections(state)` | `{ pending: [acc…], open: [{ key, title, accounts }]（按银行）, closed: [acc…] }` |
 | `accountTotals(state)` | `{ open, pending, closed }` |
@@ -213,17 +213,17 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `dom.js` | `h`、`icon`、`toast`、`sheet`、`confirmDialog`、`topBar`、`pushFrame`、`backText`、`linkTo`、`download`、`copyText`（照 PickNest；图标见 `ICONS`） |
 | `form.js` | `field`、`showErr`、`onEnter`、`discardGuard`、`closeThen`、`askDiscard`（问「放弃没保存的修改？」）、`isNewKey`、`isTextField` |
 | `parts.js` | `pill(text, tone)`（`tone`: `ok` 绿、`warn` 琥珀、`hot` 红、`done` 紫、`muted` 灰）、`meter(used, cap, { label })`（进度条，`role=progressbar`）、`facts(rows)`（左边标签、右边值的一组）、`sec(title, kids, { foot, id })`（一节：组名 + 内容） |
-| `cardTile.js` | `cardFaceEl(card, { size: 'mini' \| 'hero' })`、`productFaceEl(prod, { size })`、`bankTileEl(bank, { size: 'sm' \| 'lg' })` |
+| `cardTile.js` | `cardFaceEl(card, { size: 'mini' \| 'hero' })`、`productFaceEl(prod, { size })`（小卡面左上角写发卡行的字样）、`bankTileEl(bank, { size: 'sm' \| 'lg' })`（认得出的银行：品牌色 + 名字字样，别的首字母）、`bankBrand(bank)`、`bankInitials(bank)`、`markPx(mark, width, max, min)` |
 | `usageSheet.js` | `openUsage(ctx, cardId, key)`：记一笔的面板（这一期记的、以前每一期展开到每一笔、不在任何一期里的记录；每一笔就地改、删）；券的福利转到 `voucherSheet.js` |
 | `voucherSheet.js` | `openVouchers(ctx, cardId, key)`：券的面板（可用几张、这一期预计 / 收到几张、收到一张、用掉了、就地改、用过的 / 过期的、以前按张数记的「补成券」） |
 | `earnEdit.js` | 卡片页「怎么攒点」的面板：`openPickSheet`（这一期的类别、激活了没有）、`openCapSheet`（上限这一期花了多少）、`openRuleSheet`（没连资料库的卡自己写的攒点规则） |
 | `productPicker.js` | `pickProduct(ctx, { current })` → `Promise<string \| null>`（选了 → id，「自己填」→ `''`，关掉 → `null`） |
 | `editPage.js` | 一整页编辑的外壳：`editPage(main, ctx, { title, draftKey, isNew, id, backTo, current, fix, build, validate, beforeSave, save, saved, gone, goneQ, remove, start })`（`beforeSave(input)` → `Promise<input | null>`：检查通过以后、存之前再问一句，编辑信用卡换了资料库的卡时问是改正还是产品变更；一行可以接好几个错误键，取有错的那个） → `{ onChange, flush, cleanup }`（顶栏「取消 · 标题 · 保存」、草稿、离开前问、保存时只把这一页改过的字段放到最新的记录上；见文件开头） |
 | `reminders.js` | 提醒的编辑（编辑页里用）和显示（详情页里用） |
-| `review.js` | `srcSec(src, { open, onToggle })`（Notion 原文）、`termsEl(terms, offer)`（条件原文）、`hintRow(ctx, item, opts)`（笔记里的一条建议：采用 / 忽略）、`paidActs(ctx, opts)`（到账的三个选择） |
+| `review.js` | `hintRow(ctx, item, opts)`（笔记里的一条建议：采用 / 忽略）、`paidActs(ctx, opts)`（到账的三个选择） |
 | `syncBadge.js`、`recovery.js` | 照 PickNest |
 
-## tools（开发、每月核对用的命令行工具，不进 App）
+## tools（开发、每周核对用的命令行工具，不进 App）
 
 `catalog-report.mjs`（每张卡最近成功核对的日子）、`catalog-keys.mjs`（更新 `tests/fixtures/catalog-keys.json`）、`catalog-checks.mjs`（`apply` / `status` / `report`：一次联网核对的结果写进 `src/data/checks.js`，规矩见 CATALOG「定期核对」；`resultProblems`、`applyResults`、`checksSource`、`pendingRows` 导出给测试用）、`benefits-update.sh` → `benefits-run.mjs`（每月核对的执行器：锁、仓库干不干净、获准访问 + 实际可读的探测、范围和预期名单、运行标识、提示词的占位符、开 Claude、超时、校验结果、写核对结果、提交、判定、记录；`readNetworkConfig`、`allowTextOf`（读仓库外的本机网络设置：允许列表文件、不用列也放行的域名）、`parseArgs`、`planScope`、`promptVars`、`buildPrompt`、`dryReason`、`probeSample`、`probePrompt`、`parseProbe`、`probeFailed`、`checkResults`、`catalogShape`、`changedOutside`、`commitMessage`、`bumpCatalogVersion`、`decide`、`CHECK_TOOLS` 这些导出给测试用；`tests/benefitsRunE2E.test.mjs` 在临时仓库里用假的 Claude 整个跑一遍）、`benefits-install.mjs`（装 / 看装不装得了 / 看 / 卸 launchd 的任务：`canInstall`、`plistFor`、`parsePrint`、`install`（launchctl 传进去，没装成删掉 plist））、`snapshot.swift`、`render-icons.swift`。
 
@@ -250,4 +250,4 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 
 ## 样式文件
 
-`styles.css`（变量、外壳、通用部件、设置 / 同步 / 数据 / 最近删除、恢复页、`ui/parts.js` 和 `ui/cardTile.js` 的样子：`.pill`、`.meter`、`.facts`、`.sec`、`.cface`、`.btile`、`.rec-row`）、`css/cards.css`（信用卡列表、一张卡）、`css/edit.css`（编辑页、选卡面板、提醒）、`css/accounts.css`、`css/benefits.css`（福利页、记一笔的面板）、`css/overview.css`、`css/earn.css`（还有设置 → 积分估值）、`css/review.css`（需要复核、卡片页 / 账户页里要确认的几行、Notion 原文、导入的预览、产品变更的面板）。
+`styles.css`（变量、外壳、通用部件、设置 / 同步 / 数据 / 最近删除、恢复页、`ui/parts.js` 和 `ui/cardTile.js` 的样子：`.pill`、`.meter`、`.facts`、`.sec`、`.cface`、`.btile`、`.rec-row`）、`css/cards.css`（信用卡列表、一张卡）、`css/edit.css`（编辑页、选卡面板、提醒）、`css/accounts.css`、`css/benefits.css`（福利页、记一笔的面板）、`css/overview.css`、`css/earn.css`（还有设置 → 积分估值）、`css/review.css`（需要复核、卡片页 / 账户页里要确认的几行、导入的预览、产品变更的面板）。

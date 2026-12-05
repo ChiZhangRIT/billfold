@@ -28,18 +28,7 @@
 .rv-closed > .sec-toggle { margin-left: 2px; }
 .rv-closed .rv-list { margin-top: 8px; }
 
-/* ---------- Notion 原文：列名在上、原来写的字在下（左对齐、保留换行：原文常常很长） ---------- */
-.src-sec { margin-top: 18px; }
-.src-sec > .sec-toggle { margin-left: 2px; }
-.src-card { margin-top: 8px; }
-.src-facts .fact { display: block; }
-.src-facts .fact dt { max-width: none; color: var(--muted); font-size: 13px; }
-.src-facts .src-v { margin-top: 2px; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
-.src-foot { margin: 8px 4px 0; }
-
-/* ---------- 奖励的条件原文（卡片页、账户页） ---------- */
-.cd-terms { margin: 8px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
-.cd-terms-v { white-space: pre-wrap; }
+/* ---------- 奖励的截止（卡片页、账户页） ---------- */
 .cd-by.warn, .acct-win.warn { color: var(--warn); }
 .cd-fill-by { color: var(--accent-text); font-weight: 600; }
 

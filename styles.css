@@ -455,6 +455,8 @@ body .recovery-screen .page { padding: 0 max(16px, env(safe-area-inset-right)) m
 .cface.closed { filter: grayscale(.85); opacity: .65; }
 .cface-mini { width: 46px; border-radius: 5px; }
 .cface-mini .cface-chip { position: absolute; left: 14%; top: 34%; width: 20%; height: 22%; border-radius: 2px; background: rgba(255, 255, 255, .55); }
+.cface-mini .cface-mark { position: absolute; left: 10%; right: 8%; top: 11%; font-size: var(--mark, 7px); font-weight: 750; line-height: 1; white-space: nowrap; overflow: hidden; opacity: .92; }
+.cface-mini .cface-mark + .cface-chip { top: 46%; }
 .cface.ink-dark .cface-chip { background: rgba(0, 0, 0, .22); }
 .cface-hero { width: min(100%, 340px); padding: 6% 7%; display: flex; flex-direction: column; justify-content: space-between; }
 .cface-hero .cface-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-size: 13px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; opacity: .9; }
@@ -462,10 +464,12 @@ body .recovery-screen .page { padding: 0 max(16px, env(safe-area-inset-right)) m
 .cface-hero .cface-name { font-size: 17px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
 .cface-hero .cface-end { margin-top: 2px; font-size: 14px; font-variant-numeric: tabular-nums; letter-spacing: .08em; opacity: .9; }
 
-/* 银行的小方块：名字的头一两个字，颜色按银行名算（ui/cardTile.js 写 --tile） */
+/* 银行的小方块：认不出的银行写名字的头一两个字，颜色按银行名算（ui/cardTile.js 写 --tile） */
 .btile { flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--tile, #6d6875); color: #fff; font-weight: 700; letter-spacing: .01em; }
 .btile-sm { width: 38px; height: 38px; font-size: 13px; }
 .btile-lg { width: 56px; height: 56px; border-radius: 14px; font-size: 18px; }
+/* 认得出的银行：品牌色 + 名字字样（字号按字样的长短在 cardTile.js 里算好） */
+.btile.bmark { color: var(--tile-ink, #fff); font-size: var(--mark); font-weight: 750; line-height: 1.04; letter-spacing: 0; text-align: center; white-space: pre-line; overflow: hidden; }
 
 /* 列表里的一行（卡、账户、福利、待办）：左边卡面 / 方块 / 图标，中间名字和一行小字，右边数和小标签 */
 .rec-row { gap: 12px; min-height: 60px; padding: 10px 14px 10px 14px; }

@@ -92,17 +92,18 @@
 | `extra` | ExtraBenefit[] | 自己加的福利 |
 | `reminders` | Reminder[] | 提醒 |
 | `changes` | ProductChange[] | 产品变更（见下） |
-| `src` | Source \| null | 导入的原文（见下）；在 App 里加的是 `null` |
+| `src` | Source \| null | 以前导入时存的整行原文（见下）；现在导入、在 App 里加的都是 `null` |
 | `check` | string[] | 要复核的几项（v1 迁移时记的：`'paid'`、`'fee'`、`'link'`，见上面「版本」）；复核过（页面上点了选择、编辑页改了那一项）就去掉 |
 | `hintsOff` | string[] | 笔记里找到的建议点过「忽略」的（`'paid:2026-08-14'`、`'spent:6000'`……，见下面「需要复核」） |
 | `opt` | { [key]: boolean } | 只有部分持卡人才有的福利（资料库的 `who` 是 cohort / promo / targeted）自己确认过的：`true` 有（开始追踪）、`false` 没有；没确认的不追踪 |
 
-**Sub（开卡奖励）** `{ offer, terms, spend, months, days, basis, by, spent, paid, got }`
+**Sub（开卡奖励）** `{ offer, req, spend, months, days, basis, by, spent, paid, got }`
 
 | 字段 | 说明 |
 | --- | --- |
 | `offer` | 奖励（「90k Bonus Points」「$350 (usually $250)」）；没有开卡奖励是 `''` |
-| `terms` | 条件的原文（Notion 那一格原样：拆出了消费多少、几个月以内，原文照样留着方便核对；自己也能写） |
+| `req` | 要求（自己写的一句话，和开户奖励的 `req` 一样；不带「要求：」这几个字，页面上显示时再加。以前存的带着的，显示、编辑时去掉）。写了就照它显示，没写才按 `spend`、`months` / `days` 拼一句；进度、截止照样按这几个数算 |
+| `terms` | 以前导入时存的条件原文：**不再显示、不再写**，读到了原样留着（不认识的字段一样） |
 | `spend` | 要消费多少美元；不知道是 `null` |
 | `months` / `days` | 开卡后几个月 / 几天以内（二选一，另一个是 `null`）：**90 天和 3 个月不一样，不互相换算**；都没有 = 没写期限 |
 | `basis` | `''` = 期限从开卡日期算；`'unclear'` = 条件写的是从批准、启用、首次消费、账单日起算（开卡日期不一定是那天：不估截止日，要自己填 `by`） |
@@ -113,9 +114,9 @@
 
 **picks / caps / earn / program**（第 4 批）：每期自己填的类别、上限这一期自己记的花了多少、没连资料库的卡自己写的攒点规则和积分（见下面「用哪张卡」）。
 
-**ProductChange（产品变更）** `{ key, date, from, fromName, note }`：同一个账户换了卡种（升级 / 降级）。`key` 是 `pc_` + 随机；`date` 哪天换的；`from` 换之前连着资料库的哪张（`''` = 资料库里没有），`fromName` 换之前自己写的名字。**开卡日期不变**（5/24、卡年都按原来的开卡日期）；以前记的福利照样留在这张卡上。编辑页改了连着的资料库的卡时先问：「改正：原来连错了」（只换 `product`，不记）还是「产品变更」（记一条，写日期和备注）。导入时不凭名字推断产品变更（笔记里写着「converted to」的只当建议提醒）；更早的复杂历史（换过好几次、关了又开）记不全的，原始笔记和导入的原文都留着
+**ProductChange（产品变更）** `{ key, date, from, fromName, note }`：同一个账户换了卡种（升级 / 降级）。`key` 是 `pc_` + 随机；`date` 哪天换的；`from` 换之前连着资料库的哪张（`''` = 资料库里没有），`fromName` 换之前自己写的名字。**开卡日期不变**（5/24、卡年都按原来的开卡日期）；以前记的福利照样留在这张卡上。编辑页改了连着的资料库的卡时先问：「改正：原来连错了」（只换 `product`，不记）还是「产品变更」（记一条，写日期和备注）。导入时不凭名字推断产品变更（笔记里写着「converted to」的只当建议提醒）；更早的复杂历史（换过好几次、关了又开）记不全的，原始笔记留着
 
-**Source（导入的原文）** `{ from, file, line, row }`：`from` 是 `'notion'`；`row` 是那一行每一列原来写的字（列名 → 字，连 Notion 用公式算的 Safe to Close、Chase 5/24 也留着），一个字都不改。卡片页、账户页最下面「Notion 原文」能看
+**Source（以前导入时存的原文）** `{ from, file, line, row }`：`from` 是 `'notion'`；`row` 是那一行每一列原来写的字。Notion 只导入一次，用不上，2026-12-05 起**不再存、不再显示**（卡片页、账户页没有「Notion 原文」了）；以前存的原样留在数据里
 
 **ExtraBenefit（自己加的福利）** `{ key, name, value, count, period, note, voucher? }`：`key` 是 `x_` + 随机，一张卡里不重复；`value`（美元）和 `count`（张数，比如房券）二选一，另一个是 `null`；`period` 见下面「期」；`voucher: true`（只给按张数的）是一张张记的券（见下面「券」），不是的不写这个字段。
 
@@ -134,7 +135,7 @@
 | `apy` | number \| null | 年利率（百分数：3.5 是 3.50%）；`null` = 没写 |
 | `rateNote` | string | 利率的补充，原样显示（「1.5% 借记卡返现（每月上限 $800）」） |
 | `safeDays` | number | 自己设的持有期限：开户满几天再关（默认 180，范围 1–3650）。这只是自己定的规矩，银行条款可能写别的天数，页面上说「达到设定的持有期限」，不说银行保证可以关 |
-| `bonus` | AccBonus | 开户奖励 `{ amount, req, terms, months, days, basis, by, payBy, payDays, paid, got }`：`amount` 美元（`null` = 没有 / 没写），`req` 要求（原样），`terms` 条件原文；`months` / `days`、`basis`、`by` 和开卡奖励一样（达标期限从开户日期算）；`payBy` 预计哪天前到账、`payDays` 达标后几天内到账（**和达标截止分开**）；`paid` / `got` 和开卡奖励一样 |
+| `bonus` | AccBonus | 开户奖励 `{ amount, req, months, days, basis, by, payBy, payDays, paid, got }`：`amount` 美元（`null` = 没有 / 没写），`req` 要求（自己写的，不带「要求：」这几个字；以前存的带着的显示时去掉），以前存的 `terms`（条件原文）不再显示、不再写；`months` / `days`、`basis`、`by` 和开卡奖励一样（达标期限从开户日期算）；`payBy` 预计哪天前到账、`payDays` 达标后几天内到账（**和达标截止分开**）；`paid` / `got` 和开卡奖励一样 |
 | `fee` | string | 月费和免月费的条件，原样 |
 | `notes` | string | 策略与笔记，原样 |
 | `reminders` | Reminder[] | 提醒 |
@@ -329,11 +330,11 @@ APY、利率说明是自己记的：资料库（信用卡的资料）更新不�
 
 ## Notion 导入（`core/notion.js`）
 
-从 Notion 导出的 CSV（Bank Accounts、Credit Cards 两张表，「Export → Markdown & CSV」）。表头按名字认，列的顺序无所谓。**原文一个字不丢**：每一行原来的样子整行存在 `src.row`（连 Notion 用公式算的 Safe to Close、Chase 5/24、多出来的列也在）。
+从 Notion 导出的 CSV（Bank Accounts、Credit Cards 两张表，「Export → Markdown & CSV」）。表头按名字认，列的顺序无所谓。只导入一次，所以不另外存整行原文、条件原文（`src` 是 `null`、不写 `terms`）：用户写的照存进各个字段（名字、笔记、要求一个字不改）。
 
 | Notion 的列 | 存到 |
 | --- | --- |
-| Account Name / Card Name | `name`，括号里的尾号拿出来放 `ending`：`(...2468)` → `2468`，`(...31000) (*0909)` → `31000 · *0909`；`[AU]` → `au: true`，`[AU: Mom]` 的 Mom → `auNote`。卡名就是资料库那张卡的全名或短名（一字不差）的，名字存成空的（列表显示资料库的短名；原来的名字在 `src` 里） |
+| Account Name / Card Name | `name`，括号里的尾号拿出来放 `ending`：`(...2468)` → `2468`，`(...31000) (*0909)` → `31000 · *0909`；`[AU]` → `au: true`，`[AU: Mom]` 的 Mom → `auNote`。卡名就是资料库那张卡的全名或短名（一字不差）的，名字存成空的（列表显示资料库的短名） |
 | Bank | `bank` / `issuer` |
 | Status | 正常持有 → `open`，等待奖励入账 → `pending`，已关户 → `closed`；正常持卡 → `active`，刚开卡消费中 → `spending`，已关卡 → `closed`（英文、繁体的写法也认） |
 | Open Date / Close Date | `openDate` / `closeDate`：「May 17, 2023」「2023/05/17」「2023-05-17」都认 |
@@ -341,7 +342,7 @@ APY、利率说明是自己记的：资料库（信用卡的资料）更新不�
 | Annual Fee ($) | `fee`：写了多少存多少（**0、和资料库一样的、关掉的卡当时的年费都照存**）；空着是 `null` |
 | Chase 5/24 | 不读进字段（钱夹自己算）；和钱夹现在算的不一样时预览里说一声（多半是卡种、关联不对）；写着「商业卡」的、没连资料库的卡当商业卡 |
 | Safe to Close | 不读进字段；和钱夹算的不一样时说一声 |
-| Bonus & Requirements | 卡：「90k Bonus Points (要求: Spend $6000 in first 6 months)」→ `offer`（括号外面的）、`spend`、`months`；「in first 90 days」→ `days: 90`（**不换成 3 个月**）；整格原文 → `terms`。写着从批准、启用、首次消费、账单日起算的 → `basis: 'unclear'`（不估截止）；写明有年份的「by 2027-02-06」「2027/02/06 前」→ `by`；没写年份的日期（12/15、03/31）不猜年份，预览里说要自己填截止；拆出来以后还剩没认出的字，预览里列出来（原文照样在 `terms`）。账户：开头的 `$325` → `amount`，其余进 `req`（「(要求: …)」拆成「要求：…」），「开户90天内」→ `days`，整格原文 → `terms`。「—」当没有 |
+| Bonus & Requirements | 卡：「90k Bonus Points (要求: Spend $6000 in first 6 months)」→ `offer`（括号外面的）、`req`（括号里「要求:」后面那句，一个字不改）、`spend`、`months`；「in first 90 days」→ `days: 90`（**不换成 3 个月**）。写着从批准、启用、首次消费、账单日起算的 → `basis: 'unclear'`（不估截止）；写明有年份的「by 2027-02-06」「2027/02/06 前」→ `by`；没写年份的日期（12/15、03/31）不猜年份，预览里说要自己填截止；拆出来以后还剩没认出的字，预览里列出来（照样在 `req` 里）。账户：开头的 `$325` → `amount`，其余进 `req`（「(要求: …)」只留后面那句，「要求：」页面上自己写），「开户90天内」→ `days`。「—」当没有 |
 | Strategy & Notes | `notes`，一个字不改（开头结尾的空行也留着） |
 | （可选）Bonus Received、Spent | `paid` + `got`、`sub.spent`（Notion 表里没有，自己加列时用） |
 
@@ -358,7 +359,7 @@ APY、利率说明是自己记的：资料库（信用卡的资料）更新不�
 
 ### 导入的计划和写入
 
-`planImport` 一行行看：钱夹里没删除的有同一条 → **已经有了**（`same`：默认补上钱夹里空着的——Notion 原文、条件原文、AU 备注、空着的年费、v1 把「90 天」换算成的「3 个月」改回天数、要消费多少、开户奖励金额；两边都写了又不一样的不动）；最近删除里有同一条 → **最近删除里有**（`deleted`：默认恢复原来那一条并补上空着的，不加第二份）；可能是同一条 → `maybe`；这次选的文件里重复的行（「….csv」和「…_all.csv」都选了）→ `dup`（只算一次）；都不是 → 新的。
+`planImport` 一行行看：钱夹里没删除的有同一条 → **已经有了**（`same`：默认补上钱夹里空着的——要求、AU 备注、空着的年费、v1 把「90 天」换算成的「3 个月」改回天数、要消费多少、开户奖励金额；两边都写了又不一样的不动）；最近删除里有同一条 → **最近删除里有**（`deleted`：默认恢复原来那一条并补上空着的，不加第二份）；可能是同一条 → `maybe`；这次选的文件里重复的行（「….csv」和「…_all.csv」都选了）→ `dup`（只算一次）；都不是 → 新的。
 `applyImport(state, parsed, choices)` 照预览里的选择写（每一行能选：导入 / 不导入、恢复 / 加成新的、补上 / 不动；新加的卡能换连哪张资料库的卡），写之前按现在的数据再算一遍（确认那一会儿别的设备同步来了同样的记录不重复加）。整次导入是一次修改，10 秒内能撤销。
 
 「导入 → 撤销 → 再导入 → 从最近删除恢复」：再导入时认出最近删除里的那几条，默认恢复它们；如果选了「加成新的」，再去最近删除恢复旧的那一条时（`deleted.js` 的 `restoreDup`）先问「现在已经有一条一样的，恢复以后会有两份」。

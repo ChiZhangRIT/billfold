@@ -31,7 +31,7 @@ export const STRINGS = {
     'acct.f.opened': '开户日期', 'acct.f.closed': '关户日期', 'acct.f.rate': '利率', 'acct.f.safe': '持有期限', 'acct.f.safeDays': '设定的持有期限',
     'acct.safeDaysVal': '开户满 {n} 天',
     'acct.held': v => { const [y, m] = heldParts(v); return !y && !m ? '持有不到 1 个月' : '持有 ' + [y ? `${y} 年` : '', m ? `${m} 个月` : ''].filter(Boolean).join(' '); },
-    'acct.secBonus': '开户奖励', 'acct.bonusLate': '{date}截止，已经过了 {n} 天', 'acct.markBonus': '标记为已到账', 'acct.bonusMarked': '已标记到账：{name}',
+    'acct.secBonus': '开户奖励', 'acct.bonus.reqLine': '要求：{req}', 'acct.bonusLate': '{date}截止，已经过了 {n} 天', 'acct.markBonus': '标记为已到账', 'acct.bonusMarked': '已标记到账：{name}',
     'acct.daysLeft': '还有 {n} 天', 'acct.daysAgo': '过了 {n} 天', 'acct.dueToday': '今天截止', 'acct.today': '今天',
     'acct.secFee': '月费', 'acct.secNotes': '策略与笔记', 'acct.secReminders': '提醒', 'acct.remDone': '（已完成）',
 
@@ -62,7 +62,7 @@ export const STRINGS = {
     'acct.f.opened': '開戶日期', 'acct.f.closed': '銷戶日期', 'acct.f.rate': '利率', 'acct.f.safe': '持有期限', 'acct.f.safeDays': '設定的持有期限',
     'acct.safeDaysVal': '開戶滿 {n} 天',
     'acct.held': v => { const [y, m] = heldParts(v); return !y && !m ? '持有不到 1 個月' : '持有 ' + [y ? `${y} 年` : '', m ? `${m} 個月` : ''].filter(Boolean).join(' '); },
-    'acct.secBonus': '開戶獎勵', 'acct.bonusLate': '{date}截止，已經過了 {n} 天', 'acct.markBonus': '標記為已入帳', 'acct.bonusMarked': '已標記入帳：{name}',
+    'acct.secBonus': '開戶獎勵', 'acct.bonus.reqLine': '條件：{req}', 'acct.bonusLate': '{date}截止，已經過了 {n} 天', 'acct.markBonus': '標記為已入帳', 'acct.bonusMarked': '已標記入帳：{name}',
     'acct.daysLeft': '還有 {n} 天', 'acct.daysAgo': '過了 {n} 天', 'acct.dueToday': '今天截止', 'acct.today': '今天',
     'acct.secFee': '月費', 'acct.secNotes': '策略與筆記', 'acct.secReminders': '提醒', 'acct.remDone': '（已完成）',
 
@@ -95,7 +95,7 @@ export const STRINGS = {
       const [y, m] = heldParts(v);
       return !y && !m ? 'Held less than a month' : 'Held ' + [y ? `${y} ${plural(y, 'year', 'years')}` : '', m ? `${m} ${plural(m, 'month', 'months')}` : ''].filter(Boolean).join(', ');
     },
-    'acct.secBonus': 'Opening bonus', 'acct.bonusLate': v => `Was due ${v.date} (${v.n} ${plural(v.n, 'day', 'days')} ago)`, 'acct.markBonus': 'Mark as received', 'acct.bonusMarked': 'Marked as received: {name}',
+    'acct.secBonus': 'Opening bonus', 'acct.bonus.reqLine': 'Requirements: {req}', 'acct.bonusLate': v => `Was due ${v.date} (${v.n} ${plural(v.n, 'day', 'days')} ago)`, 'acct.markBonus': 'Mark as received', 'acct.bonusMarked': 'Marked as received: {name}',
     'acct.daysLeft': v => `${v.n} ${plural(v.n, 'day', 'days')} left`, 'acct.daysAgo': v => `${v.n} ${plural(v.n, 'day', 'days')} ago`, 'acct.dueToday': 'Due today', 'acct.today': 'Today',
     'acct.secFee': 'Monthly fee', 'acct.secNotes': 'Strategy & notes', 'acct.secReminders': 'Reminders', 'acct.remDone': ' (done)',
 

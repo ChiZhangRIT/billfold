@@ -80,7 +80,7 @@ test('等待奖励的账户：最上面名字、银行 · 尾号、琥珀色状�
     assert.deepEqual(pillIn(main, '状态'), ['等待奖励入账', 'warn'], '资料里的状态也是小标签（和一张卡一样）');
     assert.deepEqual(pillIn(main, '持有期限'), ['2027年3月31日达到设定的持有期限（还有 118 天）', 'warn']);
     assert.equal(byCls(secOf(main, 'acct-bonus'), 'group-h').textContent, '开户奖励');
-    assert.deepEqual(bonusOf(main), { amount: '$300', req: '开户 90 天内有一笔 $500 以上的直存', state: ['12月31日前达标（还有 28 天）', 'wait'], button: '标记为已到账' },
+    assert.deepEqual(bonusOf(main), { amount: '$300', req: '要求：开户 90 天内有一笔 $500 以上的直存', state: ['12月31日前达标（还有 28 天）', 'wait'], button: '标记为已到账' },
       '今年的截止不写年份');
     assert.ok(cls(byCls(secOf(main, 'acct-bonus'), 'acct-bonus-amt'), 'num'), '数字等宽');
     assert.ok(cls(fid(main, 'acct-bonus-done'), 'primary'));
@@ -103,7 +103,7 @@ test('标记为已到账：今天到账、等待奖励入账改成正常持有�
     const a = env.state.data.accounts.a_demo_chase_chk;
     assert.deepEqual([a.status, a.bonus.paid, a.bonus.got], ['open', 'yes', DEMO_DAY]);
     main = env.mount();
-    assert.deepEqual(bonusOf(main), { amount: '$300', req: '开户 90 天内有一笔 $500 以上的直存', state: ['2026年12月3日到账', 'done'], button: null },
+    assert.deepEqual(bonusOf(main), { amount: '$300', req: '要求：开户 90 天内有一笔 $500 以上的直存', state: ['2026年12月3日到账', 'done'], button: null },
       '到账了：没有按钮，不再数日子');
     assert.equal(fid(main, 'acct-bonus-state').attrs.tabindex, '-1');
     assert.deepEqual([byCls(byCls(main, 'acct-hero'), 'pill').textContent, factsOf(main).状态], ['正常持有', '正常持有']);
@@ -129,7 +129,7 @@ test('已经达到设定的持有期限：绿色「已达到设定的持有期�
     assert.equal(f.类型, '货币市场账户');
     assert.equal(f.开户日期, '2026年5月27日持有 6 个月');
     assert.deepEqual(pillIn(main, '持有期限'), ['已达到设定的持有期限（180 天）', 'ok']);
-    assert.deepEqual(bonusOf(main), { amount: '$400', req: '存入 $25,000 保持 90 天', state: ['2026年7月30日到账', 'done'], button: null });
+    assert.deepEqual(bonusOf(main), { amount: '$400', req: '要求：存入 $25,000 保持 90 天', state: ['2026年7月30日到账', 'done'], button: null });
     assert.equal(secOf(main, 'acct-fee'), null);
     assert.equal(secOf(main, 'acct-notes'), null);
   } finally { env.done(); }
@@ -182,7 +182,7 @@ test('没写开户日期、名字：「未命名账户」，不写开户日期�
     assert.equal(f.利率, '1.25% APY前 6 个月是促销利率');
     assert.equal(f.设定的持有期限, '开户满 365 天');
     assert.deepEqual(pillIn(main, '持有期限'), ['不知道开户日期', 'muted']);
-    assert.deepEqual(bonusOf(main), { amount: null, req: '用借记卡刷满 10 笔', state: ['11月30日截止，已经过了 3 天', 'late'], button: '标记为已到账' },
+    assert.deepEqual(bonusOf(main), { amount: null, req: '要求：用借记卡刷满 10 笔', state: ['11月30日截止，已经过了 3 天', 'late'], button: '标记为已到账' },
       '没写金额：没有大字；还没到账照样能标');
   } finally { env.done(); }
 });
@@ -280,7 +280,7 @@ test('English / 繁體：标签、持有期限、奖励的说法跟着界面语�
       Bank: 'Chase', 'Ending in': '…7731', Type: 'Checking', Status: 'Bonus pending', Opened: 'Oct 2, 2026Held 2 months',
       'Holding period': "Reaches your holding period Mar 31, 2027 (118 days left)A holding period you set (180 days by default), not a promise from the bank; the account's terms are what count.",
     });
-    assert.deepEqual(bonusOf(main), { amount: '$300', req: '开户 90 天内有一笔 $500 以上的直存', state: ['Meet by Dec 31 (28 days left)', 'wait'], button: 'Mark as received' });
+    assert.deepEqual(bonusOf(main), { amount: '$300', req: 'Requirements: 开户 90 天内有一笔 $500 以上的直存', state: ['Meet by Dec 31 (28 days left)', 'wait'], button: 'Mark as received' });
     assert.equal(byCls(main, 'back').textContent, 'Bank accounts');
   } finally { env.done(); }
   env = setup({ id: 'a_demo_ally_sav', lang: 'zh-Hant-TW' });
@@ -291,5 +291,18 @@ test('English / 繁體：标签、持有期限、奖励的说法跟着界面语�
     assert.equal(f.開戶日期, '2023年4月12日持有 3 年 7 個月');
     assert.deepEqual(pillIn(main, '持有期限'), ['已達到設定的持有期限（180 天）', 'ok']);
     assert.equal(byCls(main, 'acct-rem-when').textContent, '2026年11月27日 · 過了 6 天');
+  } finally { env.done(); }
+});
+
+test('以前导入的账户：要求带着「要求：」也只写一次；以前存的条件原文、Notion 原文都不显示', () => {
+  const state = demoState();
+  Object.assign(state.data.accounts.a_demo_chase_chk.bonus, { req: '要求：开户 90 天内有一笔 $500 以上的直存', terms: '编的旧原文' });
+  state.data.accounts.a_demo_chase_chk.src = { from: 'notion', row: { Name: '编的旧整行' } };
+  const env = setup({ id: 'a_demo_chase_chk', state });
+  try {
+    const main = env.mount();
+    assert.equal(bonusOf(main).req, '要求：开户 90 天内有一笔 $500 以上的直存');
+    assert.ok(!main.textContent.includes('编的旧'), '旧的原文不显示');
+    assert.equal(main.querySelector('#sec-src'), null);
   } finally { env.done(); }
 });

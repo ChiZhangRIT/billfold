@@ -1,6 +1,7 @@
 // 把 icons/icon.svg 渲染成 App 要用的 PNG：swift tools/render-icons.swift（在仓库根目录运行；只用 macOS 自带的 AppKit，不用装东西）。
-// 普通图标直接画整张 SVG（iOS 会自己切圆角）；maskable（安卓等会切成圆形）把 #artwork 那一组缩到 80%，
-// 整组落在中间直径 80% 的安全区里，背景照样铺满。改了 icon.svg 以后重新运行，再跑 node scripts/prepare-release.mjs。
+// 普通图标和 maskable 共用同一份画面：SVG 主体本身已落在中间直径 80% 的安全圆里。
+// 桌面安装也可能使用 maskable，不能再把主体缩小一次，否则与其他 App 的视觉大小不一致。
+// 改了 icon.svg 以后重新运行，再跑 node scripts/prepare-release.mjs。
 import AppKit
 import Foundation
 
@@ -8,10 +9,7 @@ let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 let svgURL = root.appendingPathComponent("icons/icon.svg")
 guard let svg = try? String(contentsOf: svgURL, encoding: .utf8) else { fatalError("读不到 icons/icon.svg：请在仓库根目录运行") }
 
-let artwork = "<g id=\"artwork\" transform=\""
-guard svg.contains(artwork) else { fatalError("icon.svg 里要有 <g id=\"artwork\" transform=\"…\">（maskable 版靠它缩放）") }
-// 在原来的 transform 外面再套一层：以中心 (256, 256) 缩到 0.8
-let maskable = svg.replacingOccurrences(of: artwork, with: artwork + "translate(256 256) scale(0.8) translate(-256 -256) ")
+guard svg.contains("<g id=\"artwork\" transform=\"") else { fatalError("icon.svg 里要有 #artwork 和定位主体的 transform") }
 
 func render(_ source: String, size: Int, to name: String) {
     guard let image = NSImage(data: Data(source.utf8)) else { fatalError("AppKit 读不了这个 SVG") }
@@ -32,4 +30,4 @@ func render(_ source: String, size: Int, to name: String) {
 render(svg, size: 180, to: "icon-180.png")
 render(svg, size: 192, to: "icon-192.png")
 render(svg, size: 512, to: "icon-512.png")
-render(maskable, size: 512, to: "icon-maskable-512.png")
+render(svg, size: 512, to: "icon-maskable-512.png")

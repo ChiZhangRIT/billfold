@@ -278,7 +278,7 @@ export function deadlineOf(b, openDate) {
 
 // ---------- 开卡奖励 ----------
 /**
- * @typedef {{ state: 'none' | 'active' | 'done' | 'missed' | 'unknown', offer: string, terms: string, spend: number | null, months: number | null, days: number | null,
+ * @typedef {{ state: 'none' | 'active' | 'done' | 'missed' | 'unknown', offer: string, req: string, spend: number | null, months: number | null, days: number | null,
  *   by: string, byKind: 'set' | 'est' | 'ask' | '', spent: number | null, left: number | null, pct: number | null, daysLeft: number | null,
  *   paid: import('./store.js').Paid, got: string, check: boolean }} SubInfo
  * state：none 没有开卡奖励；done 到账了；active 进行中（还没到截止，截止那天也算；或者没有截止、明确还没到账、卡还在消费中）；
@@ -310,7 +310,7 @@ export function subInfo(card, day) {
   const left = s.spend == null ? null : done ? 0 : Math.max(0, round2(s.spend - spent));
   const pct = s.spend == null ? null : done || !(s.spend > 0) ? 100 : Math.min(100, Math.floor((spent / s.spend) * 100));
   const daysLeft = dl.by && isDay(day) ? diffDays(day, dl.by) : null;
-  return { state, offer: s.offer, terms: s.terms, spend: s.spend, months: s.months, days: s.days, by: dl.by, byKind: dl.kind, spent: s.spent, left, pct, daysLeft,
+  return { state, offer: s.offer, req: s.req, spend: s.spend, months: s.months, days: s.days, by: dl.by, byKind: dl.kind, spent: s.spent, left, pct, daysLeft,
     paid: s.paid, got: s.got, check: Array.isArray(card && card.check) && card.check.includes('paid') };
 }
 
@@ -438,7 +438,7 @@ export function cleanReminders(list, prev = []) {
 
 // ---------- 新建、改 ----------
 /** @returns {Sub} */
-const blankSub = () => ({ offer: '', terms: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '' });
+const blankSub = () => ({ offer: '', req: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '' });
 /**
  * 新卡的默认值（编辑页「添加信用卡」的起点）：选了资料库的卡就连上它；年费、卡种留空（null）跟着资料库；状态「正常持卡」。
  * 没有 id：saveCard 新建时才给
@@ -462,7 +462,7 @@ export function blankCard(productId = '') {
  * @typedef {Record<string, any>} CardInput
  * 编辑页交来的：blankCard() 或者一张卡的样子，数字可以是输入框里的字（'$550'、'6'、''）。
  * 认的字段：product name issuer ending status openDate closeDate fee business count524 au auNote anniv boost notes reminders check，
- * sub 里的 offer terms spend months days basis by spent paid got；id 有 = 改那张卡，没有 = 新建。
+ * sub 里的 offer req spend months days basis by spent paid got；id 有 = 改那张卡，没有 = 新建。
  * change：改了连着的资料库的卡、而且是产品变更（升级 / 降级，同一个账户）时给 { date, note }：记进 changes，开卡日期不动；
  * 不给（改正连错了的卡）就只换 product。check：页面上确认过、要去掉的复核项以外剩下的（不给就按改了什么去掉：改了到账去掉 'paid'……）
  */
@@ -520,7 +520,7 @@ function cleanCard(f, prev) {
     fee: moneyIn(f.fee), business: f.business === true ? true : f.business === false ? false : null,
     count524: f.count524 === true ? true : f.count524 === false ? false : null, au: f.au === true, auNote: str(f.auNote).trim(),
     anniv: str(f.anniv).trim(), boost: boost ? boost : null,                // 0 就是没有加成
-    sub: { offer: str(s.offer).trim(), terms: str(s.terms), spend: moneyIn(s.spend),
+    sub: { offer: str(s.offer).trim(), req: str(s.req).trim(), spend: moneyIn(s.spend),
       // 几天以内、几个月以内只留一个：页面上是一个数 + 单位
       months: days != null ? null : numIn(s.months, { min: 1, max: 120, int: true }), days, basis: s.basis === 'unclear' ? 'unclear' : '',
       by: str(s.by).trim(), spent: moneyIn(s.spent), paid: paidIn(s), got: str(s.got).trim() },

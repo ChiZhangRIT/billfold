@@ -147,7 +147,7 @@ test('splitName：尾号「(...1234)」「(... 1234)」「(…1234)」「(*1234)
 });
 
 // ---------- 读两张表 ----------
-test('readNotion 账户表：整行原文留在 src；状态、日期、APY、类型、多行笔记；开户奖励拆出金额、期限（天数照天数）、写明的截止；到账没有：只有「等待奖励入账」是没到', () => {
+test('readNotion 账户表：只导入一次，不另外存整行原文（src 是 null）；状态、日期、APY、类型、多行笔记；开户奖励拆出金额、期限（天数照天数）、写明的截止；到账没有：只有「等待奖励入账」是没到', () => {
   const r = readNotion([FILES[0]], DAY);
   assert.deepEqual(r.cards, []);
   assert.deepEqual(r.unknown, []);
@@ -155,13 +155,10 @@ test('readNotion 账户表：整行原文留在 src；状态、日期、APY、�
   const sample = byEnd(r.accounts, '0101').rec;
   assert.deepEqual([sample.name, sample.bank, sample.kind, sample.status, sample.openDate, sample.apy, sample.notes],
     ['Sample Saving', 'Maple Bank', 'savings', 'open', '2024-03-09', 4.25, 'Line one\nLine two, with comma']);
-  assert.deepEqual(sample.src, { from: 'notion', file: 'Bank Accounts 1a2b.csv', line: 1, row: {
-    'Strategy & Notes': 'Line one\nLine two, with comma', 'Account Name': 'Sample Saving (...0101)', Status: '正常持有', Bank: 'Maple Bank',
-    'Open Date': 'March 9, 2024', 'Close Date': '', 'APY / 利率': '4.25% APY', 'Safe to Close': '🟢 已满 180 天', 'Bonus & Requirements': '—', 'Created time': 'May 1, 2024 9:00 AM' } },
-    '每一列原来写的字都留着（连 Notion 用公式算的 Safe to Close 也在）');
+  assert.equal(sample.src, null, '只导入一次：不另外存整行原文');
   const waiting = byEnd(r.accounts, '0202').rec.bonus;
-  assert.deepEqual([waiting.amount, waiting.req, waiting.terms, waiting.days, waiting.months, waiting.paid],
-    [325, '($75推荐 + $250开户礼) 要求：60天内存入$3,000，有DD', '$325 ($75推荐 + $250开户礼) (要求: 60天内存入$3,000，有DD)', 60, null, 'no'], '「60天内」就是 60 天');
+  assert.deepEqual([waiting.amount, waiting.req, 'terms' in waiting, waiting.days, waiting.months, waiting.paid],
+    [325, '($75推荐 + $250开户礼) 60天内存入$3,000，有DD', false, 60, null, 'no'], '「60天内」就是 60 天；要求不带「要求：」这几个字（页面上自己写），不另外存条件原文');
   const debit = byEnd(r.accounts, '0303').rec;
   assert.deepEqual([debit.apy, debit.rateNote, debit.bonus.amount, debit.bonus.paid], [null, '1.5% 借记卡返现（每月上限 $800）', 100, ''], '已关户不说明奖励到账了：待确认');
   assert.deepEqual(notesOf(byEnd(r.accounts, '0303')), [['apy', 'note']], '非 APY 的返现说明：存进补充说明，预览里说一声');
@@ -180,14 +177,14 @@ test('readNotion 账户表：Notion 公式算的 Safe to Close 和钱夹算的�
   assert.deepEqual(readNotion([{ name: 'a.csv', text: csv }]).accounts.map(notesOf), [[], []], '没给今天就不对');
 });
 
-test('readNotion 卡表：认卡（一字不差才连）；尾号、AU 和 AU 备注；年费写了多少存多少（0、和资料库一样的、关掉的卡当时的年费都照存）；条件原文；90 天和 3 个月各是各的', () => {
+test('readNotion 卡表：认卡（一字不差才连）；尾号、AU 和 AU 备注；年费写了多少存多少（0、和资料库一样的、关掉的卡当时的年费都照存）；「(要求: …)」括号里的整句写进要求；90 天和 3 个月各是各的', () => {
   const r = readNotion([FILES[1]], DAY);
   assert.deepEqual(r.accounts, []);
   const summit = byEnd(r.cards, '31000 · *0909');
   assert.deepEqual([summit.rec.product, summit.rec.name, summit.match.how, summit.rec.fee], ['x-peak', '', 'name', 400], '官方全名：名字存成空的（显示短名），年费照写');
   assert.equal(summit.label, 'Comet Orbit American Express Peak Card', '预览里写 Notion 原来的名字');
-  assert.equal(summit.rec.src.row['Card Name'], 'Comet Orbit American Express Peak Card (...31000) (*0909)');
-  assert.deepEqual(summit.rec.sub, { offer: '120k Comet Points', terms: '120k Comet Points (要求: Spend $5000 in first 6 months)', spend: 5000, months: 6, days: null,
+  assert.equal(summit.rec.src, null);
+  assert.deepEqual(summit.rec.sub, { offer: '120k Comet Points', req: 'Spend $5000 in first 6 months', spend: 5000, months: 6, days: null,
     basis: '', by: '', spent: null, paid: '', got: '' }, '没有到账那一列：待确认（笔记里写的「已到账」只当建议，不写进去）');
   assert.equal(summit.rec.notes, '已消费满 $5,000。\n积分是第二个月入账的。');
   const au = byEnd(r.cards, '1212').rec;
@@ -202,8 +199,8 @@ test('readNotion 卡表：认卡（一字不差才连）；尾号、AU 和 AU �
   const store = byEnd(r.cards, '1414');
   assert.deepEqual([store.rec.product, store.rec.name, store.rec.status, store.rec.fee, store.match.cands], ['', 'Mystery Store Card', 'closed', 39, []], '资料库里没有：自己填的卡');
   const biz = byEnd(r.cards, '1515');
-  assert.deepEqual([biz.rec.product, biz.rec.business, biz.rec.sub.offer, biz.rec.sub.terms, biz.rec.sub.spend],
-    ['x-comet-biz', null, '100k', '100k (要求: Spend $7k in 6 months + add an employee card)', 7000], '要求里还有别的（加员工卡）：条件原文整段留着，预览里说没认出来的是哪些字');
+  assert.deepEqual([biz.rec.product, biz.rec.business, biz.rec.sub.offer, biz.rec.sub.req, biz.rec.sub.spend],
+    ['x-comet-biz', null, '100k', 'Spend $7k in 6 months + add an employee card', 7000], '要求里还有别的（加员工卡）：整句写进要求，预览里说没认出来的是哪些字');
   assert.equal(biz.notes[0].value, 'add an employee card');
   assert.deepEqual(notesOf(biz), [['bonus', 'rest']]);
   const zephyr = byEnd(r.cards, '1616');
@@ -290,8 +287,8 @@ test('readNotion：利率、年费、开户奖励的几种写法', () => {
   assert.equal(odd.rec.fee, 95, '开头的数照用');
   assert.deepEqual(odd.notes.map(n => [n.field, n.value]), [['fee', '$95 (waived first year)']], '后面的字提醒一下');
   const bonus = t => readNotion([{ name: 'a.csv', text: `Account Name,Bonus & Requirements\nX (...1),"${t}"\n` }]).accounts[0].rec.bonus;
-  assert.deepEqual([bonus('$2k (Requirement: keep $20k for 90 days)').amount, bonus('$2k (Requirement: keep $20k for 90 days)').req], [2000, 'Requirement: keep $20k for 90 days']);
-  assert.deepEqual([bonus('50,000 points').amount, bonus('50,000 points').req, bonus('50,000 points').terms], [null, '50,000 points', '50,000 points']);
+  assert.deepEqual([bonus('$2k (Requirement: keep $20k for 90 days)').amount, bonus('$2k (Requirement: keep $20k for 90 days)').req], [2000, 'keep $20k for 90 days'], '括号和「Requirement:」拆掉，只留要求本身');
+  assert.deepEqual([bonus('50,000 points').amount, bonus('50,000 points').req], [null, '50,000 points']);
   assert.deepEqual([bonus('无').amount, bonus('无').req], [null, '']);
 });
 
@@ -307,7 +304,9 @@ test('readNotion：开卡奖励——没有「(要求: …)」、读不出消费
   assert.deepEqual(pick('Free night (+ $100) (要求: Spend $3,000 in the first 3 months (incl. AU))'), ['Free night (+ $100)', 3000, 3, null, '']);
   assert.deepEqual(pick('80k (要求: Spend $3,000 by 2027-01-27)'), ['80k', 3000, null, null, '2027-01-27']);
   assert.deepEqual(pick('—'), ['', null, null, null, '']);
-  assert.equal(read('60k (要求：Spend $6k within 120 days)').rec.sub.terms, '60k (要求：Spend $6k within 120 days)', '条件原文一个字不改');
+  assert.deepEqual([read('60k (要求：Spend $6k within 120 days)').rec.sub.req, 'terms' in read('60k (要求：Spend $6k within 120 days)').rec.sub], ['Spend $6k within 120 days', false],
+    '括号里的整句一个字不改地写进要求；不另外存条件原文');
+  assert.equal(read('60k points after $4k in 3 months').rec.sub.req, '', '没有「(要求: …)」括号的：要求空着（整段在奖励里）');
 });
 
 // ---------- 导入的计划 ----------
@@ -346,14 +345,14 @@ test('planImport：一样的（名字或同一张资料库的卡 + 尾号 + 日�
   // 同一天开的两张同款卡（尾号都写了、不一样）：可能是同一条，但默认加（多半是两张）
   const twin = planImport(existing(), readNotion([{ name: 'c.csv', text: 'Card Name,Open Date\nChase Harbor Plus (...9999),2025-02-14\n' }]));
   assert.deepEqual(twin.rows.map(r => [r.status, r.why, r.action, r.other]), [['maybe', 'twin', 'add', 'c_byname']]);
-  assert.deepEqual(acc('0101').fills.map(f => f.field), ['src', 'notes'], '已经有了：只补空着的（Notion 原文、钱夹里空着的笔记）');
+  assert.deepEqual(acc('0101').fills.map(f => f.field), ['notes'], '已经有了：只补空着的（钱夹里空着的笔记；不补 Notion 原文）');
   assert.deepEqual(rowsOf(plan, 'cards').slice(0, 4), [
     ['31000 · *0909', 'same', 'fill'], ['1212', 'same', 'fill'], ['1313', 'same', 'fill'], ['1414', 'new', 'add'],
   ], '没写名字的、名字不一样但连着同一张资料库的卡：靠资料库的卡 + 尾号 + 日期认出来');
   const card = k => plan.rows.find(r => r.kind === 'cards' && r.item.rec.ending === k);
   assert.deepEqual([card('1717').status, card('1717').why, card('1717').action], ['maybe', 'ending', 'skip'], '日期一样、钱夹里那张没写尾号：多半是同一张');
   assert.deepEqual(['1818', '1919'].map(e => card(e).status), ['new', 'new'], '同款的卡拿过两张（尾号、日期都不一样）：都是新的，不算重复');
-  assert.deepEqual(card('1212').fills.map(f => f.field), ['src', 'auNote', 'fee', 'notes']);
+  assert.deepEqual(card('1212').fills.map(f => f.field), ['auNote', 'fee', 'notes']);
   assert.deepEqual(foundCounts(plan), { accounts: 9, cards: 11 });
 });
 
@@ -376,7 +375,7 @@ test('applyImport：每条一个新 id（a_ / c_），整理过、盖上时间�
   assert.deepEqual([accounts.length, cards.length], [9, 11]);
   for (const a of accounts) assert.match(a.id, /^a_[a-z0-9]+$/);
   for (const c of cards) assert.match(c.id, /^c_[a-z0-9]+$/);
-  assert.ok([...accounts, ...cards].every(r => r.createdAt === T0 + 5 && r.updatedAt === T0 + 5 && !r.deleted && r.src && r.src.from === 'notion'));
+  assert.ok([...accounts, ...cards].every(r => r.createdAt === T0 + 5 && r.updatedAt === T0 + 5 && !r.deleted && r.src === null), '不另外存 Notion 原文');
   assert.ok([...accounts, ...cards].every(r => r.check.length === 0), '新的导入不推断，没有要复核的推断项');
   const summit = cards.find(c => c.product === 'x-peak');
   assert.deepEqual([summit.fee, summit.name, summit.sub.offer, summit.sub.spend, summit.sub.months, summit.sub.paid], [400, '', '120k Comet Points', 5000, 6, '']);
@@ -411,7 +410,7 @@ test('applyImport：照预览里的选择——不导入、换连的资料库的
   assert.equal(Object.values(s.data.accounts).filter(a => a.name === 'Everyday Checking' && !a.deleted).length, 1);
   assert.ok(s.data.accounts.a_gone.deleted, '没恢复最近删除里的那一条');
   const filled = s.data.cards.c_byname;
-  assert.deepEqual([filled.auNote, filled.fee, filled.src.row['Card Name']], ['Mom', 0, 'Chase Harbor Plus (... 1212) [AU: Mom]'], '已经有的：补上空着的');
+  assert.deepEqual([filled.auNote, filled.fee, filled.src], ['Mom', 0, null], '已经有的：补上空着的（不补 Notion 原文）');
   assert.ok(n.filled >= 3 && n.added >= 1);
 });
 

@@ -23,7 +23,7 @@
     "boost": null,
     "sub": {
      "offer": "100k Marriott Bonvoy Points",
-     "terms": "100k Marriott Bonvoy Points (要求: Spend $6000 in first 6 months)",
+     "req": "",
      "spend": 6000,
      "months": 6,
      "days": null,
@@ -45,22 +45,7 @@
      }
     ],
     "changes": [],
-    "src": {
-     "from": "notion",
-     "file": "Credit Cards.csv",
-     "line": 2,
-     "row": {
-      "Card Name": "Marriott Bonvoy Brilliant American Express Card (...1008)",
-      "Bank": "American Express",
-      "Status": "正常持卡",
-      "Open Date": "January 9, 2025",
-      "Close Date": "",
-      "Annual Fee ($)": "550",
-      "Chase 5/24": "🔴 计入 5/24",
-      "Bonus & Requirements": "100k Marriott Bonvoy Points (要求: Spend $6000 in first 6 months)",
-      "Strategy & Notes": "每个月的餐饮额度记得用；周年房券别忘了在一年内用掉。"
-     }
-    },
+    "src": null,
     "check": [],
     "hintsOff": [],
     "opt": {},
@@ -89,7 +74,7 @@
     "boost": null,
     "sub": {
      "offer": "$200 statement credit",
-     "terms": "",
+     "req": "",
      "spend": 2000,
      "months": 6,
      "days": null,
@@ -133,7 +118,7 @@
     "boost": null,
     "sub": {
      "offer": "",
-     "terms": "",
+     "req": "",
      "spend": null,
      "months": null,
      "days": null,
@@ -177,7 +162,7 @@
     "boost": null,
     "sub": {
      "offer": "",
-     "terms": "",
+     "req": "",
      "spend": null,
      "months": null,
      "days": null,
@@ -229,7 +214,7 @@
     "boost": null,
     "sub": {
      "offer": "90k points",
-     "terms": "",
+     "req": "",
      "spend": 8000,
      "months": 3,
      "days": null,
@@ -273,7 +258,7 @@
     "boost": null,
     "sub": {
      "offer": "30k Hyatt Points",
-     "terms": "30k Hyatt Points (要求: Spend $3,000 in first 3 months)",
+     "req": "",
      "spend": 3000,
      "months": 3,
      "days": null,
@@ -317,7 +302,7 @@
     "boost": null,
     "sub": {
      "offer": "",
-     "terms": "",
+     "req": "",
      "spend": null,
      "months": null,
      "days": null,
@@ -361,7 +346,7 @@
     "boost": null,
     "sub": {
      "offer": "",
-     "terms": "",
+     "req": "",
      "spend": null,
      "months": null,
      "days": null,
@@ -405,7 +390,7 @@
     "boost": null,
     "sub": {
      "offer": "",
-     "terms": "",
+     "req": "",
      "spend": null,
      "months": null,
      "days": null,
@@ -449,7 +434,7 @@
     "boost": null,
     "sub": {
      "offer": "60k SkyMiles",
-     "terms": "",
+     "req": "",
      "spend": 6000,
      "months": 6,
      "days": null,
@@ -493,7 +478,7 @@
     "boost": null,
     "sub": {
      "offer": "$50 statement credit",
-     "terms": "$50 statement credit (要求: Spend $300 within 180 days of first purchase)",
+     "req": "Spend $300 within 180 days of first purchase",
      "spend": 300,
      "months": null,
      "days": 180,
@@ -554,7 +539,7 @@
     "boost": null,
     "sub": {
      "offer": "",
-     "terms": "",
+     "req": "",
      "spend": null,
      "months": null,
      "days": null,
@@ -598,7 +583,7 @@
     "boost": null,
     "sub": {
      "offer": "",
-     "terms": "",
+     "req": "",
      "spend": null,
      "months": null,
      "days": null,
@@ -642,7 +627,7 @@
     "boost": null,
     "sub": {
      "offer": "",
-     "terms": "",
+     "req": "",
      "spend": null,
      "months": null,
      "days": null,
@@ -687,7 +672,6 @@
     "bonus": {
      "amount": 300,
      "req": "开户 90 天内有一笔 $500 以上的直存",
-     "terms": "",
      "months": null,
      "days": 90,
      "basis": "",
@@ -721,7 +705,6 @@
     "bonus": {
      "amount": 200,
      "req": "存入 $15,000 新资金，保持 90 天",
-     "terms": "",
      "months": null,
      "days": null,
      "basis": "",
@@ -755,7 +738,6 @@
     "bonus": {
      "amount": null,
      "req": "",
-     "terms": "",
      "months": null,
      "days": null,
      "basis": "",
@@ -802,7 +784,6 @@
     "bonus": {
      "amount": 325,
      "req": "存入 $5,000 新资金，保持 60 天",
-     "terms": "",
      "months": null,
      "days": null,
      "basis": "",
@@ -836,7 +817,6 @@
     "bonus": {
      "amount": 400,
      "req": "存入 $25,000 保持 90 天",
-     "terms": "",
      "months": null,
      "days": null,
      "basis": "",
@@ -870,7 +850,6 @@
     "bonus": {
      "amount": null,
      "req": "",
-     "terms": "",
      "months": null,
      "days": null,
      "basis": "",
@@ -911,7 +890,6 @@
     "bonus": {
      "amount": null,
      "req": "",
-     "terms": "",
      "months": null,
      "days": null,
      "basis": "",
@@ -945,7 +923,6 @@
     "bonus": {
      "amount": 200,
      "req": "设好工资直存",
-     "terms": "",
      "months": null,
      "days": null,
      "basis": "",
@@ -979,7 +956,6 @@
     "bonus": {
      "amount": 300,
      "req": "90 天内直存合计 $1,000",
-     "terms": "",
      "months": null,
      "days": 90,
      "basis": "",
@@ -1012,8 +988,7 @@
     "safeDays": 180,
     "bonus": {
      "amount": 500,
-     "req": "要求：开户 90 天内直存合计 $1,000",
-     "terms": "$500 (要求: 开户90天内直存合计 $1,000)",
+     "req": "开户 90 天内直存合计 $1,000",
      "months": null,
      "days": 90,
      "basis": "",

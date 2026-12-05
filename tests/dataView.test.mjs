@@ -160,7 +160,7 @@ test('选了两张表：面板里逐条列出——Notion 里的名字、连上�
   } finally { env.done(); }
 });
 
-test('「导入」：写进数据（新 id；官方名字存成空的；年费写了多少存多少；Notion 原文整行留着；AU、开户奖励），撤销提示说做了什么，面板关上', async () => {
+test('「导入」：写进数据（新 id；官方名字存成空的；年费写了多少存多少；要求只存括号里那句、不另存 Notion 原文；AU、开户奖励），撤销提示说做了什么，面板关上', async () => {
   const env = setup();
   try {
     const s = await env.pick(ACCOUNTS, CARDS);
@@ -173,7 +173,8 @@ test('「导入」：写进数据（新 id；官方名字存成空的；年费�
     const by = e => cards.find(c => c.ending === e);
     assert.deepEqual([by('31000').product, by('31000').name, by('31000').fee, by('31000').sub.spend, by('31000').sub.paid], ['x-peak', '', 400, 5000, ''],
       '名字就是资料库的：存空的；年费 400 照写（不改成跟着资料库）；到账没有：待确认');
-    assert.equal(by('31000').src.row['Card Name'], 'Comet Orbit American Express Peak Card (...31000)');
+    assert.deepEqual([by('31000').sub.offer, by('31000').sub.req, by('31000').sub.terms, by('31000').src], ['120k Comet Points', 'Spend $5000 in first 6 months', undefined, null],
+      '要求不带「要求：」；导入只做一次，不另存整行、条件原文');
     assert.deepEqual([by('1212').product, by('1212').name, by('1212').au, by('1212').fee], ['x-harbor', '', true, 0]);
     assert.deepEqual([by('1414').product, by('1414').name, by('1414').status, by('1414').fee], ['', 'Mystery Store Card', 'closed', 39]);
     const pending = accounts.find(a => a.ending === '0202');
@@ -207,7 +208,7 @@ test('导入前改选择：卡换连别的资料库的卡、改成不关联，�
   } finally { env.done(); }
 });
 
-test('已经有的（名字、尾号、日期一样；连着同一张资料库的卡也算）：「已经有了」一组，只补空着的（Notion 原文、年费……）；都已经有了只剩「关闭」', async () => {
+test('已经有的（名字、尾号、日期一样；连着同一张资料库的卡也算）：「已经有了」一组，只补空着的（要求、年费……）；没什么可补的就「不导入」；都已经有了只剩「关闭」', async () => {
   const state = normalizeState({ v: 2, data: {
     accounts: { a_mine: { id: 'a_mine', name: 'sample  saving', ending: '…0101', openDate: '2024-03-09', updatedAt: T0, bonus: { paid: '' } } },
     cards: { c_mine: { id: 'c_mine', product: 'x-peak', name: '', ending: '31000', openDate: '2025-06-03', updatedAt: T0, sub: { paid: '' } } },
@@ -217,18 +218,18 @@ test('已经有的（名字、尾号、日期一样；连着同一张资料库�
     const s = await env.pick(ACCOUNTS, CARDS);
     const v = look(s);
     assert.equal(v.lead, '认出了 3 个账户、4 张信用卡。', '认出了几个按 CSV 里的算');
-    assert.deepEqual(v.facts, [['新增', '5'], ['补上空着的', '2'], ['不导入', '0']]);
+    assert.deepEqual(v.facts, [['新增', '5'], ['补上空着的', '1'], ['不导入', '1']]);
     const same = v.secs.find(x => x.h === '已经有了（2）');
     assert.deepEqual(same.rows.map(r => [r.title, r.lines, r.act]), [
-      ['Comet Orbit American Express Peak Card', ['能补上：Notion 原文、条件原文、期限（月数）、要消费多少、奖励、年费'], '补上空着的'],
-      ['Sample Saving', ['能补上：Notion 原文'], '补上空着的'],
+      ['Comet Orbit American Express Peak Card', ['能补上：要求、期限（月数）、要消费多少、奖励、年费'], '补上空着的'],
+      ['Sample Saving', ['没有要补的'], null],
     ]);
     assert.equal(same.foot, t('imp.sameFoot'));
     await s.foot[1].fire('click');
-    assert.equal(env.mutations[0].undoLabel, '从 Notion 导入：新增 5 条、补上 2 条');
+    assert.equal(env.mutations[0].undoLabel, '从 Notion 导入：新增 5 条、补上 1 条');
     assert.deepEqual([Object.keys(env.state.data.cards).length, Object.keys(env.state.data.accounts).length], [1 + 3, 1 + 2]);
     const mine = env.state.data.cards.c_mine;
-    assert.deepEqual([mine.name, mine.fee, mine.sub.offer, mine.src.from], ['', 400, '120k Comet Points', 'notion'], '补上了空着的；名字照旧');
+    assert.deepEqual([mine.name, mine.fee, mine.sub.offer, mine.sub.req, mine.src], ['', 400, '120k Comet Points', 'Spend $5000 in first 6 months', null], '补上了空着的；名字照旧');
   } finally { env.done(); }
   // 全都已经有了、也没有要补的：说一句，只有「关闭」，焦点在它上面
   const env2 = setup();

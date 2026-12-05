@@ -1,4 +1,4 @@
-// 每月的「资料联网核对」的执行器（tools/benefits-update.sh 调它；launchd 每月跑一次，也可以手动跑）：
+// 每周的「资料联网核对」的执行器（tools/benefits-update.sh 调它；launchd 每周跑一次，也可以手动跑）：
 //   node tools/benefits-run.mjs [--dry-run] [--probe] [--only id,id,…]
 // 一次只跑一个（锁）；仓库有没提交的修改、不在 main 上就不动。
 // 联网分两步：先看本机的网络允许列表里有没有出处网站的域名（只说明「获准访问」：本机网络设置里列的允许列表文件，加上沙盒不用列也放行的域名）；再用正式任务同一个渠道
@@ -187,7 +187,7 @@ const PROBE_MARK = 'BILLFOLD_PROBE';
  */
 export function probePrompt(urls, runId) {
   return [
-    '这是钱夹（Billfold）每月资料核对开始前的联网探测，不要改任何文件。',
+    '这是钱夹（Billfold）每周资料核对开始前的联网探测，不要改任何文件。',
     '用 WebFetch 依次打开下面每一个网址（每个只打开一次），看能不能读到网页正文（不是报错页、不是被拦的提示）：',
     ...urls.map(u => '- ' + u),
     `全部试完以后，只在最后单独输出一行（不要放在代码块里）：${PROBE_MARK} {"run":"${runId}","results":[{"url":"网址","ok":true 或 false,"note":"状态码或者错误，一句话"}]}`,

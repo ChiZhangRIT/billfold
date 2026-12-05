@@ -1,5 +1,5 @@
 // 资料库每张卡上次联网核对的日期：node tools/catalog-report.mjs [--stale N] [--json] [--today YYYY-MM-DD]
-//   每月核对（docs/CATALOG.md 最后一节）先跑它：没核对过的、最久没核对的排在前面，每张写着 asOf（资料大概是哪个月的）和出处（sources）。
+//   每周核对（docs/CATALOG.md 最后一节）先跑它：没核对过的、最久没核对的排在前面，每张写着 asOf（资料大概是哪个月的）和出处（sources）。
 //   --stale N：只列 N 天以上没核对的（没核对过的一定列）。「今天」是本机的日期；--today 可以指定（补记录、测试时用）。
 //   --json：输出 JSON（给脚本用：{ today, version, total, verified, stale, cards: [...] }）。
 // 算法的函数导出了，tests/catalog.test.mjs 用编的几张卡测。

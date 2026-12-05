@@ -16,7 +16,7 @@ import { liveAccount, blankAccount, validateAccount, saveAccount, accountName, s
 import { deadlineOf } from '../core/cards.js';
 import { readNumber } from '../core/money.js';
 import { fmtDate } from '../core/days.js';
-import { str, safeKey } from '../core/util.js';
+import { str, safeKey, reqBody } from '../core/util.js';
 
 export const DRAFT_PREFIX = 'billfold.draft.account.';
 const num = (/** @type {unknown} */ v) => (typeof v === 'number' && Number.isFinite(v) ? String(v) : '');
@@ -39,7 +39,7 @@ export function accountWorking(a) {
     name: str(a.name), bank: str(a.bank), ending: str(a.ending), kind: ACCOUNT_KINDS.includes(a.kind) ? a.kind : 'other',
     status: ACCOUNT_STATUS.includes(a.status) ? a.status : 'open', openDate: str(a.openDate), closeDate: str(a.closeDate),
     apy: num(a.apy), rateNote: str(a.rateNote), safeDays: num(a.safeDays),
-    'bonus.amount': num(b.amount), 'bonus.req': str(b.req), 'bonus.terms': str(b.terms),
+    'bonus.amount': num(b.amount), 'bonus.req': reqBody(b.req),
     // 达标期限：一个数 + 单位（银行的条件多半写天数，默认天）
     'bonus.n': typeof b.months === 'number' && b.months > 0 && !(typeof b.days === 'number' && b.days > 0) ? num(b.months) : num(b.days),
     'bonus.unit': typeof b.months === 'number' && b.months > 0 && !(typeof b.days === 'number' && b.days > 0) ? 'months' : 'days',
@@ -54,7 +54,7 @@ export function accountInput(w) {
   return {
     name: w.name, bank: w.bank, ending: w.ending, kind: w.kind, status: w.status,
     openDate: str(w.openDate).trim(), closeDate: str(w.closeDate).trim(), apy: w.apy, rateNote: w.rateNote, safeDays: w.safeDays,
-    bonus: { amount: w['bonus.amount'], req: w['bonus.req'], terms: w['bonus.terms'],
+    bonus: { amount: w['bonus.amount'], req: w['bonus.req'],
       months: w['bonus.unit'] === 'months' ? w['bonus.n'] : '', days: w['bonus.unit'] === 'months' ? '' : w['bonus.n'], basis: w['bonus.basis'] ? 'unclear' : '',
       by: str(w['bonus.by']).trim(), payBy: str(w['bonus.payBy']).trim(), payDays: w['bonus.payDays'],
       paid: w['bonus.paid'], got: w['bonus.paid'] === 'yes' ? str(w['bonus.got']).trim() : '' },
@@ -105,7 +105,6 @@ export function render(main, params, ctx, deps = {}) {
     // ---------- 开户奖励 ----------
     const amountRow = field('bonus.amount', t('edit.bonus.amount'), form.text('bonus.amount', { inputmode: 'decimal', maxlength: 20, placeholder: t('edit.bonus.amountPh') }));
     const reqRow = field('bonus.req', t('edit.bonus.req'), form.text('bonus.req', { maxlength: 300, placeholder: t('edit.bonus.reqPh') }));
-    const termsRow = field('bonus.terms', t('edit.sub.terms'), form.area('bonus.terms', { rows: 2, placeholder: t('edit.bonus.termsPh') }), { help: t('edit.sub.termsHelp') });
     const nIn = form.text('bonus.n', { inputmode: 'numeric', maxlength: 4, placeholder: t('edit.bonus.nPh'), 'aria-label': t('edit.bonus.window') });
     const unitSel = form.select('bonus.unit', [['days', t('edit.sub.unitDays')], ['months', t('edit.sub.unitMonths')]], { 'aria-label': t('edit.sub.unit') });
     const winRow = field('bonus.days', t('edit.bonus.window'), nIn, { wrap: h('div.ed-win', null, nIn, unitSel) });
@@ -162,7 +161,7 @@ export function render(main, params, ctx, deps = {}) {
       sec(t('edit.sec.account'), '', card(nameRow, bankRow, pair(endingRow, kindRow))),
       sec(t('edit.sec.status'), '', card(statusRow, pair(openRow, closeRow), safeRow)),
       sec(t('edit.sec.rate'), '', card(apyRow, noteRow)),
-      sec(t('edit.sec.bonus'), '', card(amountRow, reqRow, termsRow, winRow, basisRow, byRow, pair(payByRow, payDaysRow), paidRow, gotRow)),
+      sec(t('edit.sec.bonus'), '', card(amountRow, reqRow, winRow, basisRow, byRow, pair(payByRow, payDaysRow), paidRow, gotRow)),
       sec(t('edit.sec.accFee'), feeH, card(feeIn)),
       sec(t('edit.sec.notes'), notesH, card(notesIn)),
       sec(t('edit.sec.reminders'), remH, card(rem, remErr), h('p.group-foot', null, t('edit.rem.help'))),

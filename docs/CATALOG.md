@@ -128,12 +128,12 @@ hilton: {
 
 `tests/catalog.test.mjs` 查的不只是格式：认不出的字段（多半是拼错了）、繁体里有简体字或大陆说法、简体里有繁体字、英文里有汉字、乱码、`verified` 晚于 `CATALOG_VERSION`、`checks.js` 里的卡资料库里没有 / 成功的还有待确认项目、不是 all 的福利没写 `cond`、限时活动没写结束日、`fees` 没按日子排、`values` 的月份不是一期开始的月份、资料库每张卡的全名 / 短名 / 可靠的别名用 `matchProduct` 认不回它自己（改名前的名字要是候选）、Delta SkyMiles Gold Business 这种容易认错的认成了别的卡。手动改资料时误报的话改测试里的那几张表；自动核对不改测试（执行器不提交改了测试的核对），写进 `docs/CATALOG_LOG.md` 留给人看
 
-## 定期核对（每月）
+## 定期核对（每周）
 
-福利改动很频繁（年费涨、额度换、新福利），所以每个月联网核对一遍：
+福利改动很频繁（年费涨、额度换、新福利、限时的开卡奖励），所以每周联网核对一遍：
 
 1. `node tools/catalog-checks.mjs report` 列出没核对成功过的、最近一次没成功的、有待确认项目的卡；`node tools/catalog-report.mjs` 列出每张卡最近成功核对的日期、来源。**先核对用户实际持有的产品**（只用产品名称查，不发送开户日期、尾号、笔记）
-2. 一张张打开 `sources`（没有就找发卡行官网的卡片页、条款页，再看 Doctor of Credit、US Credit Card Guide、Frequent Miler 这类网站最近的改动消息），按卡对照：年费、每一项福利的金额、使用条件、周期、要不要登记、适用人群（所有人 / 某一批 / 限时 / 定向），攒点的类别、倍数、上限、指定渠道，兑换方式和转点伙伴。资料里写着、网页上没看到的，去查对应的公告、条款，查不到就记成待确认，不要删（「改资料的规矩」第 8 条）
+2. 一张张打开 `sources`（没有就找发卡行官网的卡片页、条款页，再看 Doctor of Credit、US Credit Card Guide、Frequent Miler、美卡论坛（uscardforum.com，中英文都有，最新的改动、数据点多）这类网站最近的改动消息；这些只当线索，写进资料之前对着官网、条款核对，只有论坛、博客这么说的写进 `tips` 或记成待确认），按卡对照：年费、每一项福利的金额、使用条件、周期、要不要登记、适用人群（所有人 / 某一批 / 限时 / 定向），攒点的类别、倍数、上限、指定渠道，兑换方式和转点伙伴。资料里写着、网页上没看到的，去查对应的公告、条款，查不到就记成待确认，不要删（「改资料的规矩」第 8 条）
 3. 照上面「改资料的规矩」改
 4. 把这一次的结果写成一个 JSON（不进仓库，比如 `/tmp/billfold-checks-YYYYMMDD.json`）：`{ date, run?, cards: [{ id, result: 'ok' | 'partial' | 'failed', open: [{ what: 'page' | 'fee' | 'earn' | 'redeem' | 'benefit:<key>' | 'who:<key>', why: 'blocked' | 'unclear' | 'partial' | 'conflict' }] }] }`；`node tools/catalog-checks.mjs status 那个文件` 查格式、说这一次整体是 success / partial / failed
 5. 在 `docs/CATALOG_LOG.md` 最上面记一条：日期、成功 / 部分 / 失败各几张和原因、改了什么（哪张卡、哪一项、从多少改成多少、出处）。然后：
@@ -142,4 +142,4 @@ hilton: {
 6. 提交了不等于用户已经用上：要 Chi 在 GitHub Desktop 上推送、GitHub Pages 发布以后，设备上的 App 才会发现新版（设置 → 关于里写着「新版本已下载」，关掉再打开就用上）
 
 本机的 Claude Code 网络是受限的：要能打开发卡行和这些网站，得先在本机 Claude Code 沙盒的网络允许列表里加上它们（见 README「福利资料」）；执行器从仓库外私人目录里的 `benefits-network.json` 读这份列表在哪（见 `tools/benefits-run.mjs` 的 `readNetworkConfig`）。
-`tools/benefits-update.sh`（→ `tools/benefits-run.mjs`）是给每月跑用的：一次只跑一个、仓库有没提交的修改就不动；联网先看获准访问（本机沙盒的网络允许列表）、再用正式任务的渠道实际打开几个出处网页，读不了就记成 blocked、不开始；然后用无界面的 Claude Code 按这一节做一遍（提示词在 `tools/benefits-update.prompt.md`，这一轮的范围、预期名单、运行标识、结果文件路径都写进去，占位符没换完就不开始）。Claude 只改资料、写结果（每张卡正好一条，带 `date`、`run`），不跑 apply、不提交；执行器校验结果（日期、运行标识、重复、范围以外、漏掉）以后自己写进 `checks.js`（有卡核对成功时资料版本日期推到这一天）、跑发布清单和测试、提交。漏了卡的记成 incomplete。自动跑（macOS 的 launchd，模板 `tools/com.billfold.benefits.plist`）用 `node tools/benefits-install.mjs` 装：最近一次是全部范围、结果完整、跑通过的才装，装了要确认加载了，没装成就把 plist 删掉。要在「终端」里装（Claude Code 的沙盒不让往 launchd 里装，退出码 5）。
+`tools/benefits-update.sh`（→ `tools/benefits-run.mjs`）是给每周跑用的：一次只跑一个、仓库有没提交的修改就不动；联网先看获准访问（本机沙盒的网络允许列表）、再用正式任务的渠道实际打开几个出处网页，读不了就记成 blocked、不开始；然后用无界面的 Claude Code 按这一节做一遍（提示词在 `tools/benefits-update.prompt.md`，这一轮的范围、预期名单、运行标识、结果文件路径都写进去，占位符没换完就不开始）。Claude 只改资料、写结果（每张卡正好一条，带 `date`、`run`），不跑 apply、不提交；执行器校验结果（日期、运行标识、重复、范围以外、漏掉）以后自己写进 `checks.js`（有卡核对成功时资料版本日期推到这一天）、跑发布清单和测试、提交。漏了卡的记成 incomplete。自动跑（macOS 的 launchd，模板 `tools/com.billfold.benefits.plist`）用 `node tools/benefits-install.mjs` 装：最近一次是全部范围、结果完整、跑通过的才装，装了要确认加载了，没装成就把 plist 删掉。要在「终端」里装（Claude Code 的沙盒不让往 launchd 里装，退出码 5）。

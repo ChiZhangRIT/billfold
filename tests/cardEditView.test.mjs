@@ -195,8 +195,9 @@ test('改卡：字段回填；选了资料库的卡时名字、发卡行、年�
     const main = env.mount({ id });
     assert.equal(main.querySelector('h1').textContent, '编辑信用卡');
     assert.equal(env.sheets.length, 0, '改卡不弹面板');
-    assert.deepEqual(['ed-name', 'ed-issuer', 'ed-ending', 'ed-openDate', 'ed-fee', 'ed-anniv', 'ed-sub-offer', 'ed-sub-terms', 'ed-sub-spend', 'ed-sub-n', 'ed-sub-spent', 'ed-sub-got'].map(f => fid(main, f).value),
-      ['', '', '1008', '2025-01-09', '', '', '100k Marriott Bonvoy Points', '100k Marriott Bonvoy Points (要求: Spend $6000 in first 6 months)', '6000', '6', '6000', '2025-04-02']);
+    assert.deepEqual(['ed-name', 'ed-issuer', 'ed-ending', 'ed-openDate', 'ed-fee', 'ed-anniv', 'ed-sub-offer', 'ed-sub-req', 'ed-sub-spend', 'ed-sub-n', 'ed-sub-spent', 'ed-sub-got'].map(f => fid(main, f).value),
+      ['', '', '1008', '2025-01-09', '', '', '100k Marriott Bonvoy Points', '', '6000', '6', '6000', '2025-04-02']);
+    assert.equal(fid(main, 'ed-sub-terms'), null, '没有「条件原文」那一格了');
     assert.equal(fid(main, 'ed-sub-paid-yes').attrs['aria-pressed'], 'true', '到账：已到账');
     assert.equal(fid(main, 'ed-fee-follow').hidden, true, '年费空着（跟着资料库）：不用「用资料库的年费」');
     assert.equal(fid(main, 'ed-name').placeholder, '跟着资料：Marriott Brilliant');
@@ -593,5 +594,25 @@ test('存的日期不是 YYYY-MM-DD（导入的旧写法）：先用文字框，
     await settle();
     const c = liveCard(S(), id);
     assert.deepEqual([c.openDate, c.reminders[0].date], ['2025-01-15', '2027-01-05']);
+  } finally { env.done(); }
+});
+
+test('开卡奖励的「要求」：自己写一句话（不用写「要求：」），存进 sub.req；以前导入的带「要求：」的只显示后面那句，以前存的条件原文不显示、保存时原样留着', async () => {
+  const legacy = demoState();
+  Object.assign(legacy.data.cards.c_demo_brilliant.sub, { req: '要求: 开卡 6 个月内消费 $6,000', terms: '编的旧原文 (要求: 开卡 6 个月内消费 $6,000)' });
+  const env = setup({ seed: false });
+  state.applyRemote(legacy);
+  try {
+    const id = 'c_demo_brilliant';
+    const main = env.mount({ id });
+    const req = fid(main, 'ed-sub-req');
+    assert.deepEqual([req.tag, req.value], ['textarea', '开卡 6 个月内消费 $6,000'], '去掉开头的「要求:」，页面上自己会写');
+    assert.ok(!main.textContent.includes('编的旧原文'), '条件原文不显示');
+    await type(req, '  开卡 6 个月内消费 $6,000，再加一笔海外消费  ');
+    fid(main, 'ed-save').click();
+    await settle();
+    const c = liveCard(S(), id);
+    assert.deepEqual([c.sub.req, c.sub.terms], ['开卡 6 个月内消费 $6,000，再加一笔海外消费', '编的旧原文 (要求: 开卡 6 个月内消费 $6,000)'],
+      '要求去掉两头的空格；不认识了的旧字段原样留着');
   } finally { env.done(); }
 });

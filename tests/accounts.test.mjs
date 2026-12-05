@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blankState, normalizeRecord, deletedRecord, canon, SAFE_DAYS } from '../src/core/store.js';
 import { addDays } from '../src/core/days.js';
+import { reqBody } from '../src/core/util.js';
 import {
   ACCOUNT_STATUS, ACCOUNT_KINDS, liveAccounts, liveAccount, accountName, safeInfo, bonusInfo, rateText, accountSections, accountTotals,
   blankAccount, validateAccount, saveAccount, markBonusDone,
@@ -50,7 +51,7 @@ test('safeInfo：天数能改；已关户是 closed；没填 / 填错开户日�
 // ---------- 开户奖励 ----------
 test('bonusInfo：到账了 done；状态是等待奖励、或者写了金额没到账 → pending（有截止的算还剩几天）；都没有 → none', () => {
   assert.deepEqual(bonusInfo(mkAcc({ status: 'pending', bonus: { amount: 300, req: '90 天内直存 $500', by: '2026-12-31' } }), DAY),
-    { state: 'pending', amount: 300, req: '90 天内直存 $500', terms: '', months: null, days: null, by: '2026-12-31', byKind: 'set', daysLeft: 28,
+    { state: 'pending', amount: 300, req: '90 天内直存 $500', months: null, days: null, by: '2026-12-31', byKind: 'set', daysLeft: 28,
       payBy: '', payKind: '', payDays: null, payLeft: null, paid: 'no', got: '', check: false });
   assert.equal(bonusInfo(mkAcc({ status: 'pending' }), DAY).state, 'pending', '等待奖励入账：没写金额也是在等');
   assert.equal(bonusInfo(mkAcc({ bonus: { amount: 200 } }), DAY).state, 'pending');
@@ -126,7 +127,7 @@ test('blankAccount：支票账户、正常持有、180 天；已经是整理过�
   const b = blankAccount();
   assert.deepEqual(b, {
     name: '', bank: '', ending: '', kind: 'checking', status: 'open', openDate: '', closeDate: '', apy: null, rateNote: '', safeDays: 180,
-    bonus: { amount: null, req: '', terms: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '' }, fee: '', notes: '', reminders: [],
+    bonus: { amount: null, req: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '' }, fee: '', notes: '', reminders: [],
     src: null, check: [], hintsOff: [],
   });
   assert.equal(canon(normalizeRecord('accounts', { ...b, id: 'a_x', createdAt: 1, updatedAt: 1 })), canon({ ...b, id: 'a_x', createdAt: 1, updatedAt: 1 }));
@@ -165,7 +166,7 @@ test('saveAccount 新建：id 是 a_ 开头的随机，createdAt = now；数读�
   assert.deepEqual([rec.createdAt, rec.updatedAt], [t1, t1]);
   assert.deepEqual([rec.name, rec.bank, rec.ending, rec.kind, rec.status, rec.apy, rec.safeDays, rec.fee, rec.notes],
     ['Total Checking', 'Chase', '7731', 'other', 'pending', 0.01, 180, '每月 $15\n有直存免 ', ' 原样 ']);
-  assert.deepEqual(rec.bonus, { amount: 300, req: '90 天内直存 $500', terms: '', months: null, days: null, basis: '', by: '2026-12-31', payBy: '', payDays: null, paid: 'no', got: '' },
+  assert.deepEqual(rec.bonus, { amount: 300, req: '90 天内直存 $500', months: null, days: null, basis: '', by: '2026-12-31', payBy: '', payDays: null, paid: 'no', got: '' },
     '旧的写法 done: false 读成「还没到账」');
   assert.match(rec.reminders[0].key, /^r_/);
   // 别处加了不认识的字段；编辑页从打开时的样子改
@@ -206,4 +207,9 @@ test('演示数据：三种状态、五种类型都有；等奖励的两个，�
   const safe = liveAccounts(s).map(a => [a.id, safeInfo(a, DEMO_DAY)]).filter(([, x]) => x.days != null && Math.abs(x.days) <= 30).map(([id, x]) => [id, x.days]);
   assert.deepEqual(safe.sort(), [['a_demo_bmo_mm', -10], ['a_demo_citi_chk', 4]]);
   assert.equal(safeInfo(s.data.accounts.a_demo_bmo_mm, DEMO_DAY).date, addDays('2026-05-27', 180));
+});
+
+test('reqBody：去掉开头的「要求：」「Requirements:」（以前导入时存着），别的一个字不改', () => {
+  assert.deepEqual(['要求：存入 $500', '要求: 存入 $500', ' 條件：存入 $500 ', 'Requirements: Deposit $500', 'Req. Deposit $500', '存入 $500（要求：有直存）', '', null].map(reqBody),
+    ['存入 $500', '存入 $500', '存入 $500', 'Deposit $500', 'Req. Deposit $500', '存入 $500（要求：有直存）', '', '']);
 });

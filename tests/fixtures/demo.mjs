@@ -39,9 +39,9 @@ export const demoCatalog = Object.freeze([
 let t = 0;
 /** 一条记录的时间：按写的顺序一条比一条晚一秒 */
 const at = () => { const x = T0 + (t += 1000); return { createdAt: x, updatedAt: x }; };
-// v2 的样子：到账是 paid（'yes' 到了、'no' 明确还没到、'' 不知道）；期限是 months 或 days（照条款的单位）；terms 是条件原文
-const sub = (s = {}) => ({ offer: '', terms: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '', ...s });
-const bonus = (b = {}) => ({ amount: null, req: '', terms: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '', ...b });
+// v2 的样子：到账是 paid（'yes' 到了、'no' 明确还没到、'' 不知道）；期限是 months 或 days（照条款的单位）；req 是自己写的一句要求
+const sub = (s = {}) => ({ offer: '', req: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '', ...s });
+const bonus = (b = {}) => ({ amount: null, req: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '', ...b });
 
 /** 编的一份整理过的 state（store.js 的 normalizeState），以 DEMO_DAY 为今天 */
 export function demoState() {
@@ -50,13 +50,9 @@ export function demoState() {
     count524: null, au: false, auNote: '', anniv: '', boost: null, sub: sub(), notes: '', hidden: [], extra: [], reminders: [], changes: [], src: null, check: [], hintsOff: [], opt: {}, ...f }];
   const cards = Object.fromEntries([
     // 计入 5/24（2027-01-09 出坑：从那天起降到 4 张）；年费 37 天后扣；有一个 25 天后的提醒
-    // 从 Notion 导入的（编的一行原文）：卡片页最下面「Notion 原文」能看
     card('c_demo_brilliant', { product: 'amex-marriott-brilliant', ending: '1008', openDate: '2025-01-09',
-      sub: sub({ offer: '100k Marriott Bonvoy Points', terms: '100k Marriott Bonvoy Points (要求: Spend $6000 in first 6 months)', spend: 6000, months: 6, spent: 6000, paid: 'yes', got: '2025-04-02' }),
+      sub: sub({ offer: '100k Marriott Bonvoy Points', spend: 6000, months: 6, spent: 6000, paid: 'yes', got: '2025-04-02' }),
       notes: '每个月的餐饮额度记得用；周年房券别忘了在一年内用掉。',
-      src: { from: 'notion', file: 'Credit Cards.csv', line: 2, row: { 'Card Name': 'Marriott Bonvoy Brilliant American Express Card (...1008)', Bank: 'American Express',
-        Status: '正常持卡', 'Open Date': 'January 9, 2025', 'Close Date': '', 'Annual Fee ($)': '550', 'Chase 5/24': '🔴 计入 5/24',
-        'Bonus & Requirements': '100k Marriott Bonvoy Points (要求: Spend $6000 in first 6 months)', 'Strategy & Notes': '每个月的餐饮额度记得用；周年房券别忘了在一年内用掉。' } },
       reminders: [{ key: 'r_demo_retention', date: '2026-12-28', text: '年费扣之前打电话问挽留优惠', done: false }] }),
     // 很早以前的开卡奖励，没记到账没有：待确认（进「需要复核」，不催）
     card('c_demo_bce', { product: 'amex-blue-cash-everyday', ending: '2005', openDate: '2023-08-21', fee: 0,
@@ -72,7 +68,7 @@ export function demoState() {
       sub: sub({ offer: '90k points', spend: 8000, months: 3, spent: 8000, paid: 'no' }) }),
     // 刚开卡消费中：开卡奖励还差 $1,150，2027-01-20 截止
     card('c_demo_hyatt', { product: 'chase-hyatt', status: 'spending', ending: '3172', openDate: '2026-10-20',
-      sub: sub({ offer: '30k Hyatt Points', terms: '30k Hyatt Points (要求: Spend $3,000 in first 3 months)', spend: 3000, months: 3, spent: 1850, paid: 'no' }),
+      sub: sub({ offer: '30k Hyatt Points', spend: 3000, months: 3, spent: 1850, paid: 'no' }),
       fee: 95, notes: '日常消费先刷这张，满 $3,000 再换回去。' }),
     card('c_demo_double', { product: 'citi-double-cash', ending: '6120', openDate: '2022-05-09', fee: 0 }),
     card('c_demo_active', { product: 'wf-active-cash', ending: '3391', openDate: '2025-01-15', fee: 0 }),
@@ -83,7 +79,7 @@ export function demoState() {
     // 资料库里没有的商店卡：自己填的名字、发卡行，自己加的福利
     // 开卡奖励的条件写的是从第一笔消费起算：不估截止日，概览说「截止日待填」
     card('c_demo_store', { name: 'Maple & Pine Store Card', issuer: 'Synchrony', ending: '7788', openDate: '2026-06-12', fee: 0,
-      sub: sub({ offer: '$50 statement credit', terms: '$50 statement credit (要求: Spend $300 within 180 days of first purchase)', spend: 300, days: 180, basis: 'unclear', paid: 'no' }),
+      sub: sub({ offer: '$50 statement credit', req: 'Spend $300 within 180 days of first purchase', spend: 300, days: 180, basis: 'unclear', paid: 'no' }),
       extra: [
         { key: 'x_demo_bday', name: '生日月优惠券', value: 10, count: null, period: 'year', note: '每年生日那个月发一张' },
         { key: 'x_demo_ship', name: '免运费券', value: null, count: 2, period: 'quarter', note: '' },
@@ -126,7 +122,7 @@ export function demoState() {
       bonus: bonus({ amount: 300, req: '90 天内直存合计 $1,000', days: 90, paid: 'yes', got: '2024-03-22' }), notes: '奖励到了以后又放了几个月才关。' }),
     // 正常持有、写了奖励、没记到账没有：待确认（不当成到账，也不进待办，在「需要复核」里）
     account('a_demo_river', { name: 'Smart Checking', bank: 'River Bank', ending: '2468', openDate: '2026-08-23',
-      bonus: bonus({ amount: 500, req: '要求：开户 90 天内直存合计 $1,000', terms: '$500 (要求: 开户90天内直存合计 $1,000)', days: 90 }),
+      bonus: bonus({ amount: 500, req: '开户 90 天内直存合计 $1,000', days: 90 }),
       fee: '每月 $10；直存 $500 或余额 $500 免', notes: '直存设好了。' }),
   ]);
 

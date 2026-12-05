@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- 每月 1 日上午跑一次 tools/benefits-update.sh（资料联网核对）。安装用 node tools/benefits-install.mjs（在「终端」里跑）：
+<!-- 每周一上午跑一次 tools/benefits-update.sh（资料联网核对）。安装用 node tools/benefits-install.mjs（在「终端」里跑）：
      只有最近一次手动跑通过（success / partial）才装，装好以后用 launchctl print 确认加载了；status 看、uninstall 卸。
      Mac 在那个时间睡着的话，醒来以后补跑一次（launchd 的 StartCalendarInterval 就是这样）。
      这里的 StandardOut 只是 launchd 自己的输出；每一次的结果在 ~/Library/Logs/billfold-benefits.log -->
@@ -18,7 +18,7 @@
   <string>__REPO__</string>
   <key>StartCalendarInterval</key>
   <dict>
-    <key>Day</key>
+    <key>Weekday</key>
     <integer>1</integer>
     <key>Hour</key>
     <integer>9</integer>

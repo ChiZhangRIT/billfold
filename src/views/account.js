@@ -13,9 +13,9 @@ import { h, icon, backText } from '../ui/dom.js';
 import { t } from '../i18n.js';
 import { liveAccount, accountName, safeInfo, bonusInfo, rateText, setBonusPaid } from '../core/accounts.js';
 import { reviewFor } from '../core/review.js';
-import { srcSec, hintRow, paidActs, termsEl } from '../ui/review.js';
+import { hintRow, paidActs } from '../ui/review.js';
 import { SAFE_DAYS } from '../core/store.js';
-import { own } from '../core/util.js';
+import { own, reqBody } from '../core/util.js';
 import { endingText } from '../core/cards.js';
 import { isDay, fmtDate, heldFor, diffDays, cmpDay } from '../core/days.js';
 import { fmtUsd } from '../core/money.js';
@@ -29,8 +29,6 @@ const STATUS_TONE = { open: 'ok', pending: 'warn', closed: 'done' };
 const UNDO_MS = 10000;
 /** 提醒的日子：还有几天 / 今天 / 过了几天 @param {number} d 那天 − 今天 */
 const relDays = d => (d > 0 ? t('acct.daysLeft', { n: d }) : d === 0 ? t('acct.today') : t('acct.daysAgo', { n: -d }));
-/** 「Notion 原文」展开着没有：这一页数据一变就整页重画，记在这里（只在这次打开 App 里，按账户） */
-const srcOpen = new Set();
 
 export function render(main, params, ctx) {
   const id = params.id;
@@ -133,10 +131,9 @@ export function render(main, params, ctx) {
     const cls = done && !b.check ? 'done' : late || ask ? 'late' : 'wait';
     return sec(t('acct.secBonus'), h('div.card.acct-bonus', null, ...[
       b.amount != null ? h('p.acct-bonus-amt.num', null, fmtUsd(b.amount)) : null,
-      b.req ? h('p.acct-bonus-req', null, b.req) : null,
+      reqBody(b.req) ? h('p.acct-bonus-req', null, t('acct.bonus.reqLine', { req: reqBody(b.req) })) : null,
       win ? h('p.acct-bonus-req.acct-win' + (b.byKind === 'ask' ? '.warn' : ''), null, win) : null,
       pay && !done ? h('p.acct-bonus-req.acct-pay', null, pay) : null,
-      termsEl(b.terms, [b.amount != null ? fmtUsd(b.amount) : '', b.req].filter(Boolean).join(' ')),
       // 状态那一句带 tabindex：标记到账以后按钮没了，焦点先挪到这里，重画后 app 按 data-fid 放回同一句，读屏接着念「哪天到账」
       h('p.acct-bonus-state.' + cls, { tabindex: -1, dataset: { fid: 'acct-bonus-state' } },
         icon(cls === 'done' ? 'check' : cls === 'late' ? 'alert' : 'clock'), h('span', null, text)),
@@ -182,7 +179,6 @@ export function render(main, params, ctx) {
     prose('acct.secFee', acc.fee, 'acct-fee'),
     prose('acct.secNotes', acc.notes, 'acct-notes'),
     remindersSec(),
-    srcSec(acc.src, { open: srcOpen.has(id), onToggle: () => { if (srcOpen.has(id)) srcOpen.delete(id); else srcOpen.add(id); ctx.refresh(); } }),
   ].filter(Boolean)));
   return undefined;
 }

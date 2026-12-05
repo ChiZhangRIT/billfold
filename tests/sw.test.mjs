@@ -134,7 +134,7 @@ test('manifest：名字、start_url / scope、图标都对；两种语言的 man
   assert.equal(strip(hans), strip(hant));
 });
 
-test('图标：PNG 是正方形，尺寸和文件名一致，不是空白的；SVG 有 #artwork（maskable 版靠它缩放）', () => {
+test('图标：PNG 是正方形，尺寸和文件名一致，不是空白的；SVG 有 #artwork 主体', () => {
   const pngs = filesUnder('icons', f => f.endsWith('.png'));
   assert.deepEqual(pngs.map(f => path.basename(f)).sort(), ['icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']);
   for (const f of pngs) {

@@ -1,4 +1,4 @@
-// 每月资料核对的定时任务（launchd）：node tools/benefits-install.mjs [status | check | uninstall]
+// 每周资料核对的定时任务（launchd）：node tools/benefits-install.mjs [status | check | uninstall]
 //   （不带参数）安装：只有最近一次手动跑的核对（node tools/benefits-run.mjs，记录在 ~/Library/Logs/billfold-benefits-last.json）是 success / partial、
 //     而且在 40 天以内，才装——网络被拦、没跑通过的不装，不能让人以为已经在自动核对了。装好以后用 launchctl print 确认真的加载了，没加载就说没装成、删掉 plist。
 //     要在「终端」里跑：Claude Code 的沙盒不让往 launchd 里装（bootstrap 退出码 5）。
@@ -73,7 +73,7 @@ export function install({ last, now, template, root, plist, domain, launchctl })
     return { code: 1, msg: `没装成：launchctl bootstrap 退出码 ${b.status}${b.stderr ? '：' + String(b.stderr).trim() : ''}；launchctl print 看不到它，plist 已经删掉（以前装的也停了）。`
       + '在 Claude Code 里跑会被沙盒挡住，请在「终端」里自己跑 node tools/benefits-install.mjs' };
   }
-  return { code: 0, msg: `装好了，launchd 已加载（state = ${s.state || '?'}）：每月 1 日 9:23 跑一次（Mac 睡着就醒来以后补跑）。记录在 ~/Library/Logs/billfold-benefits.log` };
+  return { code: 0, msg: `装好了，launchd 已加载（state = ${s.state || '?'}）：每周一 9:23 跑一次（Mac 睡着就醒来以后补跑）。记录在 ~/Library/Logs/billfold-benefits.log` };
 }
 
 const uid = () => String(process.getuid ? process.getuid() : '');

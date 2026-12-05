@@ -5,6 +5,11 @@
 export const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 /** @param {unknown} v */
 export const str = v => (typeof v === 'string' ? v : v == null ? '' : String(v));
+/**
+ * 奖励的「要求」去掉开头的「要求：」「Requirements:」这几个字：页面上自己写「要求：」；以前从 Notion 导入的存着这几个字，不改数据、显示时去掉
+ * @param {unknown} v
+ */
+export const reqBody = v => str(v).replace(/^\s*(?:要求|条件|條件|requirements?|reqs?\.?)\s*[:：]\s*/i, '').trim();
 /** 只取自有属性（不顺着原型链找到 toString 之类） @param {any} o @param {string} k */
 export const own = (o, k) => (o && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
 

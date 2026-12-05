@@ -182,7 +182,7 @@ test('nextFee：不扣的 → null（年费 0、不知道年费、关了、删�
 // ---------- 开卡奖励 ----------
 test('subInfo：进行中——截止 = 开卡 + months 个月，还差多少、百分比（往下取整）、还剩几天；截止那天还算进行中，过了是 missed', () => {
   const c = mkCard({ openDate: '2026-10-20', sub: { offer: '30k Hyatt Points', spend: 3000, months: 3, spent: 1850 } });
-  assert.deepEqual(subInfo(c, DAY), { state: 'active', offer: '30k Hyatt Points', terms: '', spend: 3000, months: 3, days: null, by: '2027-01-20', byKind: 'est',
+  assert.deepEqual(subInfo(c, DAY), { state: 'active', offer: '30k Hyatt Points', req: '', spend: 3000, months: 3, days: null, by: '2027-01-20', byKind: 'est',
     spent: 1850, left: 1150, pct: 61, daysLeft: 48, paid: 'no', got: '', check: false });
   assert.deepEqual([subInfo(c, '2027-01-20').state, subInfo(c, '2027-01-20').daysLeft], ['active', 0]);
   assert.deepEqual([subInfo(c, '2027-01-21').state, subInfo(c, '2027-01-21').daysLeft], ['missed', -1], '明确记着没到账、过了截止：missed');
@@ -310,7 +310,7 @@ test('blankCard：连上选的资料库卡，年费、卡种 null（跟着资料
   const b = blankCard('amex-delta-platinum');
   assert.deepEqual(b, {
     product: 'amex-delta-platinum', name: '', issuer: '', ending: '', status: 'active', openDate: '', closeDate: '', fee: null, business: null, count524: null, au: false, auNote: '', anniv: '',
-    boost: null, sub: { offer: '', terms: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '' }, notes: '', hidden: [], extra: [], reminders: [],
+    boost: null, sub: { offer: '', req: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '' }, notes: '', hidden: [], extra: [], reminders: [],
     changes: [], src: null, check: [], hintsOff: [], opt: {}, picks: [], caps: {}, earn: [], program: '',
   });
   assert.equal(canon(normalizeRecord('cards', { ...b, id: 'c_x', createdAt: 1, updatedAt: 1 })), canon({ ...b, id: 'c_x', createdAt: 1, updatedAt: 1 }), '已经是整理过的样子');
@@ -353,15 +353,15 @@ test('saveCard 新建：id 是 c_ 开头的随机，createdAt = now；一行的�
   const t1 = now();
   const rec = saveCard(s, {
     ...blankCard('amex-marriott-brilliant'), ending: ' 1008 ', openDate: '2025-01-09', fee: '$550', boost: '0', status: 'weird',
-    sub: { offer: ' 150k ', terms: ' (要求: Spend $6,000 in 6 months) ', spend: '6,000', months: '6', by: '', spent: '', paid: '', got: '' },
+    sub: { offer: ' 150k ', req: ' 6 个月内消费满 $6,000，另外加一张附卡 ', spend: '6,000', months: '6', by: '', spent: '', paid: '', got: '' },
     reminders: [{ text: ' 打电话问挽留 ', date: '2026-12-28' }, { text: '', date: '' }], notes: '  原样\n留着  ', id: '',
   }, t1);
   assert.match(rec.id, /^c_[a-z0-9]+$/);
   assert.equal(s.data.cards[rec.id], rec);
   assert.deepEqual([rec.createdAt, rec.updatedAt], [t1, t1]);
   assert.deepEqual([rec.product, rec.ending, rec.fee, rec.boost, rec.status, rec.notes], ['amex-marriott-brilliant', '1008', 550, null, 'active', '  原样\n留着  ']);
-  assert.deepEqual(rec.sub, { offer: '150k', terms: ' (要求: Spend $6,000 in 6 months) ', spend: 6000, months: 6, days: null, basis: '', by: '', spent: null, paid: '', got: '' },
-    '条件原文一个字不改（连两头的空格）');
+  assert.deepEqual(rec.sub, { offer: '150k', req: '6 个月内消费满 $6,000，另外加一张附卡', spend: 6000, months: 6, days: null, basis: '', by: '', spent: null, paid: '', got: '' },
+    '要求：自己写的一句话，只去掉两头的空格');
   assert.equal(rec.reminders.length, 1);
   assert.match(rec.reminders[0].key, /^r_/);
   assert.deepEqual({ ...rec.reminders[0], key: 'k' }, { key: 'k', date: '2026-12-28', text: '打电话问挽留', done: false });

@@ -25,7 +25,7 @@ import { liveCard, blankCard, validateCard, saveCard, cardName, deadlineOf, stat
 import { product, issuer } from '../core/catalog.js';
 import { fmtUsd, readNumber } from '../core/money.js';
 import { fmtDate, monthDayOf, isDay } from '../core/days.js';
-import { str, safeKey } from '../core/util.js';
+import { str, safeKey, reqBody } from '../core/util.js';
 
 export const DRAFT_PREFIX = 'billfold.draft.card.';
 /** 加成的几档（Bank of America Preferred Rewards）；别处写进来的别的数照样留着一项 */
@@ -54,7 +54,7 @@ export function cardWorking(c) {
     openDate: str(c.openDate), closeDate: str(c.closeDate), fee: num(c.fee), business: c.business === true ? true : c.business === false ? false : null,
     count524: c.count524 === true ? true : c.count524 === false ? false : null,
     au: c.au === true, auNote: str(c.auNote), anniv: str(c.anniv), boost: num(c.boost),
-    'sub.offer': str(s.offer), 'sub.terms': str(s.terms), 'sub.spend': num(s.spend),
+    'sub.offer': str(s.offer), 'sub.req': reqBody(s.req), 'sub.spend': num(s.spend),
     // 期限是一个数 + 单位（个月 / 天）：条款写的是天就存天
     'sub.n': days ? num(s.days) : num(s.months), 'sub.unit': days ? 'days' : 'months', 'sub.basis': s.basis === 'unclear',
     'sub.by': str(s.by), 'sub.spent': num(s.spent),
@@ -81,7 +81,7 @@ export function cardInput(w) {
     product: w.product, name: w.name, issuer: w.issuer, ending: w.ending, status: w.status,
     openDate: str(w.openDate).trim(), closeDate: str(w.closeDate).trim(), fee: w.fee, business: w.business, count524: w.count524, au: w.au,
     auNote: w.au ? w.auNote : '', anniv: annivText(w.anniv), boost: w.boost,
-    sub: { offer: w['sub.offer'], terms: w['sub.terms'], spend: w['sub.spend'], months: days ? '' : w['sub.n'], days: days ? w['sub.n'] : '',
+    sub: { offer: w['sub.offer'], req: w['sub.req'], spend: w['sub.spend'], months: days ? '' : w['sub.n'], days: days ? w['sub.n'] : '',
       basis: w['sub.basis'] ? 'unclear' : '', by: str(w['sub.by']).trim(), spent: w['sub.spent'],
       paid: w['sub.paid'], got: w['sub.paid'] === 'yes' ? str(w['sub.got']).trim() : '' },
     notes: w.notes, reminders: w.reminders, check: w.check,
@@ -225,7 +225,7 @@ export function render(main, params, ctx, deps = {}) {
 
     // ---------- 开卡奖励 ----------
     const offerRow = field('sub.offer', t('edit.sub.offer'), form.text('sub.offer', { maxlength: 200, placeholder: t('edit.sub.offerPh') }));
-    const termsRow = field('sub.terms', t('edit.sub.terms'), form.area('sub.terms', { rows: 2, placeholder: t('edit.sub.termsPh') }), { help: t('edit.sub.termsHelp') });
+    const reqRow = field('sub.req', t('edit.sub.req'), form.area('sub.req', { rows: 2, maxlength: 300, placeholder: t('edit.sub.reqPh') }));
     const spendRow = field('sub.spend', t('edit.sub.spend'), form.text('sub.spend', { inputmode: 'decimal', maxlength: 20, placeholder: t('edit.sub.spendPh') }));
     // 期限：一个数 + 单位。错误键是 core 的 sub.months / sub.days（看单位），都标在这一格
     const nIn = form.text('sub.n', { inputmode: 'numeric', maxlength: 4, placeholder: t('edit.sub.nPh'), 'aria-label': t('edit.sub.window') });
@@ -239,8 +239,8 @@ export function render(main, params, ctx, deps = {}) {
     const paidHelp = h('p.f-help');
     const paidRow = field('sub.paid', t('edit.paid'), form.seg('sub.paid', PAID.map(([v, k]) => [v, t(k)]), { label: t('edit.paid') }), { extra: paidHelp });
     const gotRow = field('sub.got', t('edit.receivedOn'), form.date('sub.got'));
-    const subMore = h('div.ed-more', null, termsRow, pair(spendRow, winRow), basisRow, byRow, spentRow, paidRow, gotRow);
-    const anySub = () => ['sub.offer', 'sub.terms', 'sub.spend', 'sub.n', 'sub.by', 'sub.spent', 'sub.got'].some(k => str(w[k]).trim()) || !!w['sub.paid'];
+    const subMore = h('div.ed-more', null, reqRow, pair(spendRow, winRow), basisRow, byRow, spentRow, paidRow, gotRow);
+    const anySub = () => ['sub.offer', 'sub.req', 'sub.spend', 'sub.n', 'sub.by', 'sub.spent', 'sub.got'].some(k => str(w[k]).trim()) || !!w['sub.paid'];
 
     // ---------- 策略与笔记、提醒 ----------
     const notesH = form.sid('notes'), remH = form.sid('rem');

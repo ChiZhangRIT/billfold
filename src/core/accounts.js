@@ -49,7 +49,7 @@ export function safeInfo(acc, day) {
 
 // ---------- 开户奖励 ----------
 /**
- * @typedef {{ state: 'none' | 'pending' | 'late' | 'done' | 'unknown', amount: number | null, req: string, terms: string, months: number | null, days: number | null,
+ * @typedef {{ state: 'none' | 'pending' | 'late' | 'done' | 'unknown', amount: number | null, req: string, months: number | null, days: number | null,
  *   by: string, byKind: 'set' | 'est' | 'ask' | '', daysLeft: number | null, payBy: string, payKind: 'set' | 'est' | '', payDays: number | null, payLeft: number | null,
  *   paid: import('./store.js').Paid, got: string, check: boolean }} BonusInfo
  * state：done 已到账；pending 在等（状态是「等待奖励入账」，或者明确记了还没到）；late 过了预计到账的日子还没到；
@@ -74,7 +74,7 @@ export function bonusInfo(acc, day) {
   else if (b.paid === 'no' || acc.status === 'pending') state = payBy && isDay(day) && dayNum(day) > dayNum(payBy) ? 'late' : 'pending';
   else state = 'unknown';
   return {
-    state, amount: b.amount, req: b.req, terms: b.terms, months: b.months, days: b.days, by: dl.by, byKind: dl.kind,
+    state, amount: b.amount, req: b.req, months: b.months, days: b.days, by: dl.by, byKind: dl.kind,
     daysLeft: dl.by && isDay(day) ? diffDays(day, dl.by) : null, payBy, payKind: /** @type {BonusInfo['payKind']} */ (payKind), payDays: b.payDays,
     payLeft: payBy && isDay(day) ? diffDays(day, payBy) : null, paid: b.paid, got: b.got, check: Array.isArray(acc && acc.check) && acc.check.includes('paid'),
   };
@@ -137,7 +137,7 @@ export function blankAccount() {
     name: '', bank: '', ending: '', kind: /** @type {import('./store.js').AccountKind} */ ('checking'),
     status: /** @type {import('./store.js').AccountStatus} */ ('open'), openDate: '', closeDate: '',
     apy: /** @type {number | null} */ (null), rateNote: '', safeDays: SAFE_DAYS,
-    bonus: /** @type {AccBonus} */ ({ amount: null, req: '', terms: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '' }),
+    bonus: /** @type {AccBonus} */ ({ amount: null, req: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '' }),
     fee: '', notes: '', reminders: /** @type {import('./store.js').Reminder[]} */ ([]),
     src: null, check: /** @type {string[]} */ ([]), hintsOff: /** @type {string[]} */ ([]),
   };
@@ -159,7 +159,7 @@ const SAFE_RANGE = { min: 1, max: 3650, int: true };
  * @typedef {Record<string, any>} AccountInput
  * 编辑页交来的：blankAccount() 或者一个账户的样子，数字可以是输入框里的字（'3.50%'、'$300'、'180'）。
  * 认的字段：name bank ending kind status openDate closeDate apy rateNote safeDays fee notes reminders check，
- * bonus 里的 amount req terms months days basis by payBy payDays paid got；id 有 = 改那个账户，没有 = 新建
+ * bonus 里的 amount req months days basis by payBy payDays paid got；id 有 = 改那个账户，没有 = 新建
  */
 /**
  * 检查编辑页交来的账户：{ 字段: 文案键 }，没问题是 {}：
@@ -197,7 +197,7 @@ function cleanAccount(f, prev) {
     kind: ACCOUNT_KINDS.includes(f.kind) ? f.kind : 'other', status: ACCOUNT_STATUS.includes(f.status) ? f.status : 'open',
     openDate: str(f.openDate).trim(), closeDate: str(f.closeDate).trim(),
     apy: apyIn(f.apy), rateNote: str(f.rateNote).trim(), safeDays: numIn(f.safeDays, SAFE_RANGE) ?? SAFE_DAYS,
-    bonus: { amount: moneyIn(b.amount), req: str(b.req).trim(), terms: str(b.terms),
+    bonus: { amount: moneyIn(b.amount), req: str(b.req).trim(),
       months: numIn(b.days, { min: 1, max: 3650, int: true }) != null ? null : numIn(b.months, { min: 1, max: 120, int: true }),
       days: numIn(b.days, { min: 1, max: 3650, int: true }), basis: b.basis === 'unclear' ? 'unclear' : '',
       by: str(b.by).trim(), payBy: str(b.payBy).trim(), payDays: numIn(b.payDays, { min: 1, max: 3650, int: true }), paid: paidIn(b), got: str(b.got).trim() },

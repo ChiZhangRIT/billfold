@@ -27,14 +27,13 @@ export const STRINGS = {
     'rev.linkQ': '名字「{name}」和连着的资料库的卡（{product}）对不上。', 'rev.linkKeep': '没连错', 'rev.linkKept': '保持连着资料库的卡',
     'rev.linkDrop': '不关联资料库', 'rev.linkDropped': '改成不关联资料库', 'rev.linkOther': '换一张…',
     'rev.hintsH': '笔记里的建议',
-    'rev.hint.q': '笔记里写着：', 'rev.hint.changeQ': '笔记里提到以前换过卡：',
+    'rev.hint.q': '笔记那一栏里写着：', 'rev.hint.changeQ': '笔记里提到以前换过卡：',
     'rev.hint.paid': '已到账', 'rev.hint.paidOn': '{date}到账', 'rev.hint.spent': '已花 {amount}', 'rev.hint.by': '截止日 {date}',
     'rev.hint.payDays': '达标后 {n} 天内到账', 'rev.hint.change': '记下产品变更',
     'rev.hint.use': '采用：{what}', 'rev.hint.used': '采用了：{what}', 'rev.hint.skip': '忽略', 'rev.hint.skipped': '忽略了这条建议',
     'rev.hint.toEdit': '去编辑里记下',
 
     // 导入的原文
-    'src.notionH': 'Notion 原文', 'src.otherH': '导入的原文', 'src.foot': '导入时 {file} 第 {line} 行原来写的，一个字没改。', 'src.terms': '条件原文：',
 
     // 产品变更（编辑页换了资料库的卡）
     'chg.title': '换了资料库的卡', 'chg.msg': '原来连着「{from}」，现在选了「{to}」。是哪一种？',
@@ -61,8 +60,7 @@ export const STRINGS = {
     'imp.actFor': '「{name}」怎么导入', 'imp.prodFor': '「{name}」连资料库的哪张卡',
     'imp.act.add': '导入', 'imp.act.skip': '不导入', 'imp.act.restore': '恢复原来那一条', 'imp.act.fill': '补上空着的',
     'imp.autoTag': '（认出来的）', 'imp.why.formerly': '（改名前的名字）', 'imp.why.several': '（同名的不止一张）', 'imp.why.similar': '（名字相近）',
-    'imp.noLink': '不关联资料库', 'imp.pickOther': '资料库里的别的卡…',
-    'imp.fill.src': 'Notion 原文', 'imp.fill.terms': '条件原文', 'imp.fill.days': '期限（天数）', 'imp.fill.months': '期限（月数）', 'imp.fill.by': '截止日',
+    'imp.noLink': '不关联资料库', 'imp.pickOther': '资料库里的别的卡…', 'imp.fill.days': '期限（天数）', 'imp.fill.req': '要求', 'imp.fill.months': '期限（月数）', 'imp.fill.by': '截止日',
     'imp.fill.basis': '起算日', 'imp.fill.spend': '要消费多少', 'imp.fill.offer': '奖励', 'imp.fill.auNote': 'AU 备注', 'imp.fill.fee': '年费',
     'imp.fill.amount': '奖励金额', 'imp.fill.paid': '到账', 'imp.fill.got': '到账日期', 'imp.fill.notes': '笔记',
     'imp.done': v => '从 Notion 导入：' + [v.added ? `新增 ${v.added} 条` : '', v.filled ? `补上 ${v.filled} 条` : '', v.restored ? `恢复 ${v.restored} 条` : ''].filter(Boolean).join('、'),
@@ -87,13 +85,11 @@ export const STRINGS = {
     'rev.linkQ': '名稱「{name}」和對應的內建資料卡片（{product}）對不上。', 'rev.linkKeep': '沒有對應錯', 'rev.linkKept': '保持對應內建資料的卡',
     'rev.linkDrop': '不對應內建資料', 'rev.linkDropped': '改成不對應內建資料', 'rev.linkOther': '換一張…',
     'rev.hintsH': '筆記裡的建議',
-    'rev.hint.q': '筆記裡寫著：', 'rev.hint.changeQ': '筆記裡提到以前換過卡：',
+    'rev.hint.q': '筆記那一欄裡寫著：', 'rev.hint.changeQ': '筆記裡提到以前換過卡：',
     'rev.hint.paid': '已入帳', 'rev.hint.paidOn': '{date}入帳', 'rev.hint.spent': '已刷 {amount}', 'rev.hint.by': '截止日 {date}',
     'rev.hint.payDays': '達標後 {n} 天內入帳', 'rev.hint.change': '記下產品轉換',
     'rev.hint.use': '採用：{what}', 'rev.hint.used': '採用了：{what}', 'rev.hint.skip': '忽略', 'rev.hint.skipped': '忽略了這條建議',
     'rev.hint.toEdit': '到編輯裡記下',
-
-    'src.notionH': 'Notion 原文', 'src.otherH': '匯入的原文', 'src.foot': '匯入時 {file} 第 {line} 列原本寫的，一個字都沒改。', 'src.terms': '條件原文：',
 
     'chg.title': '換了內建資料的卡', 'chg.msg': '原本對應「{from}」，現在選了「{to}」。是哪一種？',
     'chg.fix': '更正：原本對應錯了', 'chg.pc': '產品轉換：升級／降級（同一個帳戶）',
@@ -118,8 +114,7 @@ export const STRINGS = {
     'imp.actFor': '「{name}」怎麼匯入', 'imp.prodFor': '「{name}」對應內建資料的哪張卡',
     'imp.act.add': '匯入', 'imp.act.skip': '不匯入', 'imp.act.restore': '還原原本那一筆', 'imp.act.fill': '補上空白的',
     'imp.autoTag': '（認出來的）', 'imp.why.formerly': '（改名前的名稱）', 'imp.why.several': '（同名的不只一張）', 'imp.why.similar': '（名稱相近）',
-    'imp.noLink': '不對應內建資料', 'imp.pickOther': '內建資料裡的其他卡…',
-    'imp.fill.src': 'Notion 原文', 'imp.fill.terms': '條件原文', 'imp.fill.days': '期限（天數）', 'imp.fill.months': '期限（月數）', 'imp.fill.by': '截止日',
+    'imp.noLink': '不對應內建資料', 'imp.pickOther': '內建資料裡的其他卡…', 'imp.fill.days': '期限（天數）', 'imp.fill.req': '條件', 'imp.fill.months': '期限（月數）', 'imp.fill.by': '截止日',
     'imp.fill.basis': '起算日', 'imp.fill.spend': '要刷多少', 'imp.fill.offer': '獎勵', 'imp.fill.auNote': '附卡備註', 'imp.fill.fee': '年費',
     'imp.fill.amount': '獎勵金額', 'imp.fill.paid': '入帳', 'imp.fill.got': '入帳日期', 'imp.fill.notes': '筆記',
     'imp.done': v => '從 Notion 匯入：' + [v.added ? `新增 ${v.added} 筆` : '', v.filled ? `補上 ${v.filled} 筆` : '', v.restored ? `還原 ${v.restored} 筆` : ''].filter(Boolean).join('、'),
@@ -150,8 +145,6 @@ export const STRINGS = {
     'rev.hint.use': 'Use: {what}', 'rev.hint.used': 'Used: {what}', 'rev.hint.skip': 'Ignore', 'rev.hint.skipped': 'Suggestion ignored',
     'rev.hint.toEdit': 'Record it in Edit',
 
-    'src.notionH': 'Notion original', 'src.otherH': 'Imported original', 'src.foot': 'Exactly as written in {file}, row {line}, when it was imported.', 'src.terms': 'Original terms: ',
-
     'chg.title': 'Changed the catalog card', 'chg.msg': 'It was linked to “{from}” and now “{to}” is selected. Which is it?',
     'chg.fix': 'A correction: it was linked wrong', 'chg.pc': 'A product change: upgrade / downgrade (same account)',
     'chg.date': 'Changed on', 'chg.note': 'Note', 'chg.notePh': 'e.g. downgraded by phone, kept the open date',
@@ -175,8 +168,7 @@ export const STRINGS = {
     'imp.actFor': 'What to do with “{name}”', 'imp.prodFor': 'Catalog card for “{name}”',
     'imp.act.add': 'Import', 'imp.act.skip': "Don't import", 'imp.act.restore': 'Restore the original', 'imp.act.fill': 'Fill in blanks',
     'imp.autoTag': ' (matched)', 'imp.why.formerly': ' (former name)', 'imp.why.several': ' (more than one with this name)', 'imp.why.similar': ' (similar name)',
-    'imp.noLink': "Don't link to the catalog", 'imp.pickOther': 'Another catalog card…',
-    'imp.fill.src': 'Notion original', 'imp.fill.terms': 'original terms', 'imp.fill.days': 'time limit (days)', 'imp.fill.months': 'time limit (months)', 'imp.fill.by': 'deadline',
+    'imp.noLink': "Don't link to the catalog", 'imp.pickOther': 'Another catalog card…', 'imp.fill.days': 'time limit (days)', 'imp.fill.req': 'requirements', 'imp.fill.months': 'time limit (months)', 'imp.fill.by': 'deadline',
     'imp.fill.basis': 'start date', 'imp.fill.spend': 'spend required', 'imp.fill.offer': 'bonus', 'imp.fill.auNote': 'AU note', 'imp.fill.fee': 'annual fee',
     'imp.fill.amount': 'bonus amount', 'imp.fill.paid': 'received', 'imp.fill.got': 'date received', 'imp.fill.notes': 'notes',
     'imp.done': v => 'Imported from Notion: ' + [v.added ? `${v.added} added` : '', v.filled ? `${v.filled} filled in` : '', v.restored ? `${v.restored} restored` : ''].filter(Boolean).join(', '),
