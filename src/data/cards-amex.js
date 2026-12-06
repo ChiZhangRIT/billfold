@@ -437,11 +437,19 @@ export const CARDS = Object.freeze([
           '每年续卡后给一张免费房晚，几乎所有希尔顿酒店的标准房都能用（有效期一年）。',
           '每年續卡後給一張免費住宿券，幾乎所有希爾頓飯店的標準房都能用（效期一年）。'),
       },
+      {
+        // 每一笔合格的预订最多 $100（不是一年一次的额度）：按每笔记，不算「这一年还剩多少」。2026-12-06 从 perks 的一句话改成能记的福利；
+        // 条件照原来写的，官网还没核对成功（docs/CATALOG_LOG.md）
+        key: 'property', name: L('$100 Property Credit', '$100 酒店消费额度（Property Credit）', '$100 飯店消費額度（Property Credit）'), value: 100, period: 'perUse',
+        note: L('Up to $100 toward eligible charges on each qualifying stay of two nights or more at participating Waldorf Astoria and Conrad properties, booked at the Aspire Cardmember rate through the Aspire Card booking site. Not a yearly credit: log each qualifying booking. The terms decide which charges count.',
+          '每一笔合格的预订最多 $100：通过 Aspire 卡的订房渠道、用持卡人专属房价订参与活动的华尔道夫、康莱德，住两晚以上，抵合格的酒店消费。不是一年一次的额度，按每笔预订记；哪些消费算以条款为准。',
+          '每一筆合格的訂房最多 $100：透過 Aspire 卡的訂房管道、用持卡人專屬房價訂參與活動的華爾道夫、康萊德，住兩晚以上，抵合格的飯店消費。不是一年一次的額度，依每筆訂房記；哪些消費算以條款為準。'),
+        src: ['https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/'],
+      },
     ],
     perks: [
       L('Hilton Honors Diamond status', '希尔顿钻石会籍', '希爾頓鑽石會籍'),
       L('Another Free Night Reward after $30,000 in purchases in a calendar year, and another after $60,000', '一个自然年消费满 $30,000 再给一张免费房晚，满 $60,000 再给一张', '一個日曆年消費滿 $30,000 再給一張免費住宿券，滿 $60,000 再給一張'),
-      L('$100 property credit on 2+ night stays at Waldorf Astoria and Conrad booked through the Aspire Card site', '通过 Aspire 卡专属网站订华尔道夫、康莱德住两晚以上，给 $100 酒店消费额度', '透過 Aspire 卡專屬網站訂華爾道夫、康萊德住兩晚以上，給 $100 飯店消費額度'),
       L('National Car Rental Emerald Club Executive status', 'National 租车 Emerald Club Executive 会籍', 'National 租車 Emerald Club Executive 會籍'),
       L('Cell phone protection', '手机保险', '手機保險'),
       TXT.noFtf,

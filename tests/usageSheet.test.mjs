@@ -31,7 +31,8 @@ useCatalog([
     { key: 'promo', name: nm('Welcome promo', '新户礼', '新戶禮'), value: 100, period: 'once', until: '2027-06-30' },
     { key: 'gone', name: nm('Old credit', '没了的额度', '沒了的額度'), value: 10, period: 'month', until: '2026-06-30' },
   ]),
-  P('t-hotel', 'Hotel', 95, [{ key: 'night', name: nm('Free night', '免费房晚', '免費住宿券'), count: 1, period: 'cardYear' }]),
+  P('t-hotel', 'Hotel', 95, [{ key: 'night', name: nm('Free night', '免费房晚', '免費住宿券'), count: 1, period: 'cardYear' },
+    { key: 'stay', name: nm('Stay credit', '住宿消费额度', '住宿消費額度'), value: 100, period: 'perUse', note: nm('Each qualifying stay.', '每一笔合格的住宿。', '每一筆合格的住宿。') }]),
 ]);
 after(() => useCatalog());
 
@@ -758,5 +759,25 @@ test('不在任何一期里的记录：写为什么不算（早于开卡、记�
     assert.deepEqual(allCls(byCls(v.el, 'us-strays'), 'us-use').length, 1);
     await fid(v.el, 'us-del-u_early').click();
     assert.equal(byCls(view(env).el, 'us-strays').hidden, true);
+  } finally { env.done(); }
+});
+
+test('按每笔合格预订算的（perUse）：上面写每笔最多多少、不是一年的额度，没有「已用 / 还剩」、进度条、「全部用完」；默认金额是每笔最多的；记过的都列着', async () => {
+  const env = setup();
+  try {
+    env.open('c_hotel', 'stay');
+    let v = view(env);
+    assert.deepEqual([v.used, v.left, v.meter], [undefined, undefined, null]);
+    assert.deepEqual(v.when, ['按每一笔合格的预订记：每笔最多 $100，不是一年的额度，也不会「用完」。']);
+    assert.deepEqual([v.amount.value, v.all.hidden], ['100', true]);
+    assert.deepEqual([v.usesH, v.none], ['记过的', '还没记过']);
+    assert.ok(v.aboutText.includes('每一笔合格的预订各算一次，不是一年的额度'));
+    await type(v.amount, '85');
+    await v.add.click();
+    v = view(env);
+    assert.deepEqual(v.uses, [['12月3日', '$85', '']]);
+    assert.equal(v.amount.value, '100', '记完回到每笔最多的那个数（不是「还剩」）');
+    await v.add.click();
+    assert.equal(view(env).uses.length, 2, '同一天两笔（两次住宿）照样能记，不会「用完」');
   } finally { env.done(); }
 });

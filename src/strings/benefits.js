@@ -9,6 +9,10 @@ export const STRINGS = {
     'per.month': '每月', 'per.quarter': '每季度', 'per.half': '每半年', 'per.year': '每年', 'per.cardYear': '每个卡年', 'per.4y': '每 4 年一次', 'per.once': '一次性',
     'per.monthLong': '每月 1 日重置', 'per.quarterLong': '每季度重置（1/1、4/1、7/1、10/1）', 'per.halfLong': '每半年重置（1/1、7/1）', 'per.yearLong': '每年 1 月 1 日重置',
     'per.cardYearLong': '每年开卡周年日重置', 'per.4yLong': '用过以后 4 年才能再用', 'per.onceLong': '只有一次',
+    // 按每一笔合格的使用 / 预订算（资料库的 perUse）：不是一年的额度，没有「还剩」
+    'per.perUse': '按每笔合格预订', 'per.perUseLong': '每一笔合格的预订各算一次，不是一年的额度',
+    'ben.perUseCap': '每笔最多 {amount}', 'ben.perUseYear': '今年记了 {n} 笔，共 {amount}', 'ben.perUseNone': '今年还没记',
+    'ben.perUseHead': '按每一笔合格的预订记：每笔最多 {amount}，不是一年的额度，也不会「用完」。',
     'ben.resets': '{date}重置', 'ben.resetsIn': '{date}重置 · 还有 {n} 天', 'ben.left': '剩 {amount}', 'ben.leftCount': '剩 {n} 张', 'ben.full': '已用完',
     'ben.available': '随时可用', 'ben.cooldown': '{date}起又可以用', 'ben.needAnchor': '填了开卡日期才能按卡年算', 'ben.firstYear': '续卡以后才发：第一张在 {date}（开卡满一年）以后',
 
@@ -68,6 +72,9 @@ export const STRINGS = {
     'per.month': '每月', 'per.quarter': '每季', 'per.half': '每半年', 'per.year': '每年', 'per.cardYear': '每個卡片年度', 'per.4y': '每 4 年一次', 'per.once': '一次性',
     'per.monthLong': '每月 1 日重置', 'per.quarterLong': '每季重置（1/1、4/1、7/1、10/1）', 'per.halfLong': '每半年重置（1/1、7/1）', 'per.yearLong': '每年 1 月 1 日重置',
     'per.cardYearLong': '每年開卡週年日重置', 'per.4yLong': '用過之後 4 年才能再用', 'per.onceLong': '只有一次',
+    'per.perUse': '依每筆合格訂房', 'per.perUseLong': '每一筆合格的訂房各算一次，不是一年的額度',
+    'ben.perUseCap': '每筆最多 {amount}', 'ben.perUseYear': '今年記了 {n} 筆，共 {amount}', 'ben.perUseNone': '今年還沒記',
+    'ben.perUseHead': '依每一筆合格的訂房記：每筆最多 {amount}，不是一年的額度，也不會「用完」。',
     'ben.resets': '{date}重置', 'ben.resetsIn': '{date}重置 · 還有 {n} 天', 'ben.left': '剩 {amount}', 'ben.leftCount': '剩 {n} 張', 'ben.full': '已用完',
     'ben.available': '隨時可用', 'ben.cooldown': '{date}起又可以用', 'ben.needAnchor': '填了開卡日期才能按卡片年度算', 'ben.firstYear': '續卡後才發：第一張在 {date}（開卡滿一年）之後',
 
@@ -125,6 +132,9 @@ export const STRINGS = {
     'per.month': 'Monthly', 'per.quarter': 'Quarterly', 'per.half': 'Twice a year', 'per.year': 'Yearly', 'per.cardYear': 'Each card year', 'per.4y': 'Once every 4 years', 'per.once': 'One-time',
     'per.monthLong': 'Resets on the 1st of each month', 'per.quarterLong': 'Resets each quarter (Jan 1, Apr 1, Jul 1, Oct 1)', 'per.halfLong': 'Resets Jan 1 and Jul 1', 'per.yearLong': 'Resets every Jan 1',
     'per.cardYearLong': 'Resets on your card anniversary', 'per.4yLong': 'Available again 4 years after you use it', 'per.onceLong': 'One time only',
+    'per.perUse': 'Per qualifying booking', 'per.perUseLong': 'Each qualifying booking counts on its own; not a yearly amount',
+    'ben.perUseCap': 'Up to {amount} each', 'ben.perUseYear': v => `${v.n} ${plural(v.n, 'booking', 'bookings')} logged this year, ${v.amount} in total`, 'ben.perUseNone': 'None logged this year',
+    'ben.perUseHead': 'Log each qualifying booking: up to {amount} each. It is not a yearly amount and never runs out.',
     'ben.resets': 'Resets {date}', 'ben.resetsIn': v => `Resets ${v.date} · in ${v.n} ${plural(v.n, 'day', 'days')}`, 'ben.left': '{amount} left', 'ben.leftCount': '{n} left', 'ben.full': 'Used up',
     'ben.available': 'Available anytime', 'ben.cooldown': 'Available again {date}', 'ben.needAnchor': 'Add the open date to track card-year benefits', 'ben.firstYear': 'Comes after renewal: the first one arrives after {date} (your first anniversary)',
 

@@ -1091,3 +1091,22 @@ test('以前导入的卡、原文里的要求拿不准：开卡奖励里问一�
     assert.equal(byCls(main, 'rv-req'), undefined, '补过了不再问');
   } finally { env.done(); }
 });
+
+test('按每笔合格预订算的福利（perUse）：右边「每笔最多 $100」，下面「按每笔合格预订 · 今年记了几笔」；不画进度条、不写还剩；点了打开记一笔', async () => {
+  useCatalog(catalog.map(p => (p.id !== 'amex-marriott-brilliant' ? p : { ...p, benefits: [
+    ...p.benefits, { key: 'stay', name: L('Stay credit', '编的住宿消费额度', '編的住宿消費額度'), value: 100, period: 'perUse' },
+  ] })));
+  const env = setup({ seed: seedDemo(s => {
+    s.data.usage.u_stay1 = { id: 'u_stay1', card: 'c_demo_brilliant', benefit: 'stay', date: '2026-10-02', amount: 80, note: '', createdAt: 1, updatedAt: 1 };
+    s.data.usage.u_stay0 = { id: 'u_stay0', card: 'c_demo_brilliant', benefit: 'stay', date: '2025-08-02', amount: 100, note: '', createdAt: 1, updatedAt: 1 };
+  }) });
+  try {
+    const main = env.mount('c_demo_brilliant');
+    const row = bens(main).find(b => b[0] === '编的住宿消费额度');
+    assert.deepEqual(row, ['编的住宿消费额度', '每笔最多 $100', '按每笔合格预订 · 今年记了 1 笔，共 $80'], '去年的那一笔不算进今年');
+    const btn = fid(main, 'ben-stay');
+    assert.equal(byCls(btn, 'meter'), undefined, '不画进度条：不是一年的额度');
+    await btn.click();
+    assert.deepEqual(env.usage.at(-1).slice(1, 3), ['c_demo_brilliant', 'stay']);
+  } finally { env.done(); useCatalog(catalog); }
+});

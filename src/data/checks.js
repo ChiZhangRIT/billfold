@@ -17,7 +17,7 @@ export const CHECKS = Object.freeze({
   'amex-delta-reserve': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'amex-gold': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'amex-green': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
-  'amex-hilton-aspire': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
+  'amex-hilton-aspire': { ok: '', at: '2026-12-06', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'amex-hilton-business': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'amex-hilton-honors': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'amex-hilton-surpass': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },

@@ -15,7 +15,7 @@ import { isObj, own, str, safeKey } from './util.js';
 import { isDay, addDays, addYears, diffDays, cmpDay, maxDay, minDay } from './days.js';
 import { readMoney, readNumber } from './money.js';
 import { product, productBenefitDefs } from './catalog.js';
-import { windowOf, anchorOf } from './periods.js';
+import { windowOf, anchorOf, CATALOG_PERIODS } from './periods.js';
 
 /** @typedef {import('./store.js').State} State */
 /** @typedef {import('./store.js').Card} Card */
@@ -29,7 +29,7 @@ import { windowOf, anchorOf } from './periods.js';
  *   from?: string, until?: string, note?: any, enroll?: boolean, worth?: number, who?: string, cond?: any, src?: readonly string[], afterAnniv?: boolean }} Version
  * 一项福利的一条：资料库的 BenefitDef，或者自己加的福利变成的同样形状（name、note 是用户写的字，原样）
  */
-/** @typedef {'ok' | 'needAnchor' | 'ended' | 'notYet' | 'available' | 'cooldown' | 'firstYear' | 'optIn' | 'optOut'} BenefitState */
+/** @typedef {'ok' | 'needAnchor' | 'ended' | 'notYet' | 'available' | 'cooldown' | 'firstYear' | 'optIn' | 'optOut' | 'perUse'} BenefitState */
 /**
  * @typedef {object} Status 一项福利这一期的样子（benefitStatus）
  * @property {Def} def
@@ -47,7 +47,8 @@ import { windowOf, anchorOf } from './periods.js';
  * @property {Usage[]} uses  这一期记的每一笔（新的在前）
  * @property {BenefitState} state  ok；needAnchor 按卡年但不知道周年日（没填开卡日期）；ended 已经不提供；notYet 还没生效；
  *   4 年一次的 available（4 年内没用过）/ cooldown（用过了，resets 是能再用的那天）；firstYear 续卡以后才发的、现在是开卡那一年；
- *   optIn 只有部分持卡人才有（资料库的 who 不是 all：某一批开户 / 升级的、限时活动、个人定向），还没确认这张卡有没有；optOut 确认过没有
+ *   optIn 只有部分持卡人才有（资料库的 who 不是 all：某一批开户 / 升级的、限时活动、个人定向），还没确认这张卡有没有；optOut 确认过没有；
+ *   perUse 按每一笔合格的使用 / 预订算（period 'perUse'）：cap 是每一笔最多多少，uses 是生效期间记过的全部，left 就是 cap（不是一年的额度，没有「还剩」）
  */
 /** @typedef {{ card: Card, status: Status }} Row 福利页、概览的一行 */
 /** @typedef {{ win: Win, version: Version, cap: number, used: number, unit: 'usd' | 'count', uses: Usage[] }} PastPeriod 以前的一期 */
@@ -82,8 +83,8 @@ const fromOf = v => (isDay(v.from) ? v.from : FIRST);
 const untilOf = v => (isDay(v.until) ? v.until : LAST);
 /** @param {Def} def @returns {Version[]} */
 const versionsOf = def => (def && Array.isArray(def.versions) ? def.versions.filter(isObj) : []);
-/** 这一条按哪种期算（认不出的按 year，和整理自己加的福利一样） @param {Version} v @returns {Period} */
-const periodOf = v => (PERIODS.includes(v.period) ? v.period : 'year');
+/** 这一条按哪种期算（认不出的按 year，和整理自己加的福利一样；资料库的还有 perUse） @param {Version} v @returns {Period} */
+const periodOf = v => (CATALOG_PERIODS.includes(v.period) ? /** @type {Period} */ (v.period) : 'year');
 /**
  * 这一条实际到哪天为止：它的 until，和后面开始的那条的前一天，取早的（资料里前一条忘了写 until 的，新的一开始旧的就不算了——和 versionOn 取 from 最晚的一样）
  * @param {Def} def @param {Version} v
@@ -196,7 +197,8 @@ function nearestVersion(def, day) {
  */
 function winOf(card, def, v, day) {
   const p = periodOf(v), end = endOf(def, v);
-  if (p === 'once') return { start: fromOf(v), end };
+  // 一次性的、按每笔算的：整段生效期间就是「这一期」
+  if (p === 'once' || p === 'perUse') return { start: fromOf(v), end };
   if (p === '4y') return null;
   const w = windowOf(p, day, { anchor: anchorOf(card) });
   if (!w) return null;
@@ -210,7 +212,7 @@ function winOf(card, def, v, day) {
 function afterWin(def, v, win) {
   if (win.end === LAST) return { resets: null, ends: '' };
   const next = addDays(win.end, 1);
-  if (periodOf(v) === 'once') return { resets: null, ends: versionOn(def, next) ? '' : win.end };
+  if (periodOf(v) === 'once' || periodOf(v) === 'perUse') return { resets: null, ends: versionOn(def, next) ? '' : win.end };
   if (win.end !== endOf(def, v)) return { resets: next || null, ends: '' };
   return versionOn(def, next) ? { resets: next, ends: '' } : { resets: null, ends: win.end };
 }
@@ -232,7 +234,7 @@ function capOf(v, start) {
 function capFor(card, v, start) {
   if (!v) return 0;
   const p = periodOf(v);
-  const whole = p === 'once' || p === '4y' ? null : windowOf(p, start, { anchor: anchorOf(card) });
+  const whole = p === 'once' || p === '4y' || p === 'perUse' ? null : windowOf(p, start, { anchor: anchorOf(card) });
   return capOf(v, whole ? whole.start : start);
 }
 /** 美元还是张数：有 value 是美元；只有 count 是张数 @param {Version | null} v @returns {'usd' | 'count'} */
@@ -295,7 +297,7 @@ function make(card, def, v, win, resets, day, uses, state, { ends = '', starts =
 /** 这一条只有部分持卡人才有（资料库的 who 不是 all） @param {Version | null} v */
 export const partial = v => !!v && typeof (/** @type {any} */ (v)).who === 'string' && (/** @type {any} */ (v)).who !== 'all';
 /** 能用的几种（optIn / optOut 只看这几种：已经结束的、还没开始的照旧） */
-const LIVE = new Set(['ok', 'needAnchor', 'available', 'cooldown', 'firstYear']);
+const LIVE = new Set(['ok', 'needAnchor', 'available', 'cooldown', 'firstYear', 'perUse']);
 
 /**
  * 一项福利这一期的样子。资料库里只有部分持卡人才有的（who 是 cohort / promo / targeted：某一批开户或升级的、限时活动、个人定向 offer），
@@ -340,6 +342,12 @@ function periodStatus(state, card, def, day) {
     const [cur] = cooldowns(mine.filter(u => isDay(u.date) && u.date <= day && versionOn(def, u.date)));
     if (cur && (!cur.resets || cur.resets > day)) return make(card, def, coolVersion(def, cur) || v, cur.win, cur.resets, day, cur.uses, 'cooldown');
     return make(card, def, v, null, null, day, [], 'available');
+  }
+  if (period === 'perUse') {
+    // 按每一笔合格的使用 / 预订：每笔最多 cap，没有一段时间的额度——「还剩」就是 cap，不会用完、不重置；生效期间记过的都列出来
+    const span = /** @type {Win} */ (winOf(card, def, v, day));
+    const st = make(card, def, v, span, null, day, mine.filter(inWin(span)).sort(newestFirst), 'perUse', { ends: afterWin(def, v, span).ends });
+    return { ...st, left: st.cap, full: false };
   }
   if (period === 'cardYear' && !anchorOf(card)) return make(card, def, v, null, null, day, [], 'needAnchor');
   const win = /** @type {Win} */ (winOf(card, def, v, day));
@@ -478,6 +486,8 @@ function pastPeriods(state, card, def, day, max) {
   /** @type {PastPeriod[]} */
   const out = [];
   const now = periodStatus(state, card, def, day);
+  // 按每笔算的没有「以前几期」：记过的都在现在这一段里（已经结束的，记一笔的面板直接列全部）
+  if (now.version && periodOf(now.version) === 'perUse') return out;
   if (now.version && periodOf(now.version) === '4y') {
     const all = cooldowns(mine.filter(u => isDay(u.date) && u.date <= day && versionOn(def, u.date)));
     // 还在等的那一段是「这一期」，不算以前；福利已经结束（或者还没再开始）的没有这一期，用过的每一段都是以前
@@ -535,6 +545,9 @@ export function strayUses(state, card, def, day) {
   const placed = new Set(now.uses.map(u => u.id));
   for (const p of pastPeriods(state, card, def, day, Infinity)) for (const u of p.uses) placed.add(u.id);
   const open = isDay(card.openDate) ? card.openDate : '';
+  // 按每笔算的：生效期间里的每一笔都算（结束了的那几笔也是，不当成「不在任何一期里」）
+  const vs = versionsOf(def);
+  if (vs.some(x => periodOf(x) === 'perUse')) for (const u of usesFor(state, card.id, def.key)) if (isDay(u.date) && versionOn(def, u.date) && !(open && u.date < open)) placed.add(u.id);
   /** @param {Usage} u @returns {StrayWhy} */
   const why = u => {
     if (!isDay(u.date)) return 'date';

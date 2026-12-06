@@ -12,7 +12,7 @@ import { CHECKS } from './checks.js';
 export { ISSUERS, PROGRAMS, CATEGORIES, QUICK_CATS };
 
 /** 资料最后一次改的日期：改了任何一张卡、积分、发卡行就改成那天（关于里显示、每月核对时更新） */
-export const CATALOG_VERSION = '2026-12-04';
+export const CATALOG_VERSION = '2026-12-06';
 
 /** @typedef {import('./l.js').Text} Text */
 /**

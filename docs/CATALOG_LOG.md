@@ -2,6 +2,16 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-06（Aspire 官方核对：没有打开官网，**没核对成功**；只改了显示方式）
+
+- 用和执行器一样的渠道（WebFetch）打开 `https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/`、`https://www.hilton.com/en/hilton-honors/credit-cards/`，都是「proxy refused the connection」；curl 也连不上。官方产品页、福利条款、保险说明一个都没读到，Aspire 记成 `failed`（`page` / `blocked`），最近成功核对的日子还是空的
+- 只改了显示方式、没改任何事实：$100 Property Credit 从 perks 的一句话改成福利 `property`（新加的周期 `perUse`：按每一笔合格的预订记，每笔最多 $100，不是一年的额度、不算「这一年还剩多少」）。条件照原来写的（参与活动的华尔道夫、康莱德，持卡人专属房价，住两晚以上），以条款为准
+- 用户指出、要等能打开官网再确认的（没有照着改，资料还是原来的）：
+  - **CLEAR Plus**：资料写每个自然年 $209，用户说官方现在是 $219。要看官方写的适用条件、哪天起改的；查不到生效日期就不编，保留 $209 那一条的历史
+  - **免费房晚第一年**：资料写 `afterAnniv: true`（续卡以后才发、开卡那一年没有）。用户说开卡第一年也有。确认了就改成第一年也算（预计会发和实际收到的券照旧分开，券的到期日以收到的券为准）
+  - **Property Credit 的条件**：哪些房价、几晚、哪些酒店、哪些消费算，以条款原文为准；不照搬「每年一次」
+  - 其余福利（度假村、机票额度）、攒点倍数、钻石会籍、National 会籍、手机保险等保险说明，都要从官网完整清单反查一遍（第二批的核对清单）
+
 ## 2026-12-04（更正自动核对改错的两处，手动，只开了 apple.com）
 
 - **Apple Card 换发卡行**：Apple 2026-01-07 在 Newsroom 正式宣布 Chase 将成为 Apple Card 的新发卡行，预计过渡大约 24 个月，卡组织还是 Mastercard，过渡期间照常用卡（https://www.apple.com/newsroom/2026/01/chase-to-become-new-issuer-of-apple-card/）。现在仍由 Goldman Sachs Bank USA 发卡，和过渡安排不矛盾。下面那一轮只看了产品页、支持页和 Newsroom 首页，没找到这篇公告，就把卡、积分、发卡行三处的正式公告改写成了传闻——改错了。三处改回「正式宣布」，写明日期、约 24 个月、过渡完成以前仍是 Goldman Sachs；卡的 `changes` 记一条 2026-01-07，`sources` 加上公告

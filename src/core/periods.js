@@ -10,6 +10,12 @@ import { isDay, addDays, anniversaryOnOrBefore, anniversaryAfter, monthDayOf } f
 
 // PERIODS 定义在 store.js（整理自己加的福利要用），福利的规则都在这里，从这里再导出
 export { PERIODS };
+/**
+ * 资料库的福利还多一种 perUse：按每一笔合格的使用 / 预订算（Aspire 的 Property Credit：每次合格的住宿最多 $100），不是一段时间的额度，
+ * 没有「这一期」「还剩多少」「哪天重置」（core/benefits.js 的 perUse 状态）。只给资料库用：自己加的福利还是 PERIODS 那几种
+ * （旧版 App 读到认不出的周期会改成每年，自己加的不能用它）
+ */
+export const CATALOG_PERIODS = Object.freeze([...PERIODS, 'perUse']);
 
 /** @typedef {import('./store.js').Period} Period */
 /** @typedef {{ start: string, end: string }} Win 一期：开始、结束的日期（'YYYY-MM-DD'，两头都包含） */

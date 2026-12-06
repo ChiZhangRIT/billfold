@@ -112,7 +112,8 @@ export function openUsage(ctx, cardId, key, { onClose = null } = {}) {
   /** 日期框选的那天所在那一期的样子（「还剩的」「全部用完」按那一期算）；日期不对按默认的那天 @param {string} day */
   const statusOn = day => benefitStatus(ctx.state, cur.card, cur.def, isDay(day) ? day : baseDay(st));
   /** 金额框的默认：按张数的 1；美元是那一期还剩的（用完了、算不出是哪一期的空着）；已经结束的福利不写（没有能用的额度，补记的自己填） @param {Status} s */
-  const defaultAmount = s => (st.state === 'ended' ? '' : isCount ? '1' : known(s) && s.left > 0 ? moneyIn(s.left) : '');
+  // 按每笔算的：默认是每笔最多的那个数（不是「还剩」）
+  const defaultAmount = s => (st.state === 'ended' ? '' : isCount ? '1' : s.state === 'perUse' && s.cap > 0 ? moneyIn(s.cap) : known(s) && s.left > 0 ? moneyIn(s.left) : '');
   /** 那一笔算在哪一期（改一笔、记一笔以后说一句）：按日历分期的那一期；不是 → null @param {string} day */
   const periodOn = day => { const s = statusOn(day); return periodic(s) ? /** @type {any} */ (s.win) : null; };
 
@@ -240,6 +241,7 @@ export function openUsage(ctx, cardId, key, { onClose = null } = {}) {
       if (s.resets) return [range, t('ben.resetsIn', { date: dayText(s.resets, lang, today), n: s.daysLeft })];
       return [range, s.ends ? t('ben.endsIn', { date: dayText(s.ends, lang, today), n: s.daysLeft }) : ''].filter(Boolean);
     }
+    if (s.state === 'perUse') return [t('ben.perUseHead', { amount: amountText(s.cap, s.unit) }), s.ends ? t('ben.validUntil', { date: dayText(s.ends, lang, today) }) : ''].filter(Boolean);
     if (s.state === 'ok') return [s.ends ? t('ben.validUntil', { date: dayText(s.ends, lang, today) }) : t('ben.available')];
     if (s.state === 'available') return [t('ben.available')];
     if (s.state === 'cooldown') {
@@ -275,9 +277,11 @@ export function openUsage(ctx, cardId, key, { onClose = null } = {}) {
    */
   function drawUses() {
     const anchorless = st.state === 'needAnchor';
-    if (!(st.state === 'ok' || st.state === 'cooldown' || anchorless)) { usesBox.hidden = true; usesBox.replaceChildren(); return; }
+    // 按每笔算的：记过的全部（已经结束的也列：它没有「以前几期」）
+    const perUse = !!(st.version && st.version.period === 'perUse');
+    if (!(st.state === 'ok' || st.state === 'cooldown' || anchorless || perUse)) { usesBox.hidden = true; usesBox.replaceChildren(); return; }
     const inPeriod = periodic(st) || st.state === 'cooldown';
-    const list = anchorless ? usesOf(ctx.state, cur.card.id, key) : st.uses;
+    const list = anchorless || (perUse && st.state !== 'perUse') ? usesOf(ctx.state, cur.card.id, key) : st.uses;
     usesBox.hidden = false;
     const title = t(inPeriod ? 'ben.usesH' : 'ben.usesAllH');
     usesBox.replaceChildren(h('h3.group-h', null, title), list.length

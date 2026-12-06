@@ -35,7 +35,7 @@ import { earnRows, cppOf, programOf, setProgram } from '../core/earn.js';
 import { openPickSheet, openCapSheet, openRuleSheet } from '../ui/earnEdit.js';
 import { product, program, issuer, text, productChanges, allProducts } from '../core/catalog.js';
 import { PROGRAMS } from '../data/catalog.js';
-import { PERIODS } from '../core/periods.js';
+import { PERIODS, CATALOG_PERIODS } from '../core/periods.js';
 import { fmtDate, fmtMonth, heldFor, isDay, cmpDay } from '../core/days.js';
 import { fmtUsd, fmtNum, fmtTimes, fmtCents, readMoney } from '../core/money.js';
 
@@ -315,7 +315,7 @@ export function render(main, params, ctx, deps = {}) {
   }
   /** 多久重置 · 哪天重置（还有几天）/ 随时可用 / 哪天起又能用 / 要先填开卡日期 */
   function benWhen(st) {
-    const per = st.version && PERIODS.includes(st.version.period) ? t('per.' + st.version.period) : '';
+    const per = st.version && CATALOG_PERIODS.includes(st.version.period) ? t('per.' + st.version.period) : '';
     let when = '';
     if (st.state === 'needAnchor') when = t('ben.needAnchor');
     else if (st.state === 'firstYear') when = st.resets ? t('ben.firstYear', { date: soon(st.resets) }) : '';
@@ -333,7 +333,7 @@ export function render(main, params, ctx, deps = {}) {
   function voucherBenRow(c, st) {
     const name = benName(st), fid = 'ben-' + st.def.key, now = today();
     const open = vouchersOf(ctx.state, c.id, st.def.key, now).filter(v => voucherState(v, now) === 'open');
-    const per = st.version && PERIODS.includes(st.version.period) ? t('per.' + st.version.period) : '';
+    const per = st.version && CATALOG_PERIODS.includes(st.version.period) ? t('per.' + st.version.period) : '';
     const first = open.find(v => isDay(v.expires));
     const p = voucherPeriod(ctx.state, c, st.def, now);
     const when = open.length ? (first ? t('vch.cardOpen', { date: soon(first.expires) }) : '')
@@ -346,9 +346,26 @@ export function render(main, params, ctx, deps = {}) {
           h('span.cd-ben-left.num' + (open.length ? '' : '.done'), null, open.length ? t('vch.left', { n: open.length }) : t('vch.leftNone'))),
         h('span.cd-ben-sub', null, [per, when].filter(Boolean).join(' · ')))));
   }
+  /**
+   * 按每一笔合格预订算的一行（Aspire 的 Property Credit）：右边「每笔最多 $100」；下面「按每笔合格预订 · 今年记了几笔、共多少」。
+   * 不画进度条、不写「还剩」：不是一年的额度
+   */
+  function perUseRow(c, st) {
+    const name = benName(st), fid = 'ben-' + st.def.key, year = today().slice(0, 4);
+    const mine = st.uses.filter(u => String(u.date).slice(0, 4) === year);
+    const sum = mine.reduce((n, u) => n + (Number(u.amount) || 0), 0);
+    const used = mine.length ? t('ben.perUseYear', { n: mine.length, amount: amountText(Math.round(sum * 100) / 100, st.unit) }) : t('ben.perUseNone');
+    return h('li', null, h('button.group-row.cd-ben', { type: 'button', dataset: { fid }, onclick: () => openBen(c.id, st.def.key, fid) },
+      h('span.cd-ben-main', null,
+        h('span.cd-ben-top', null,
+          h('span.cd-ben-name', null, name),
+          h('span.cd-ben-left.num', null, t('ben.perUseCap', { amount: amountText(st.cap, st.unit) }))),
+        h('span.cd-ben-sub', null, [t('per.perUse'), used, st.ends && st.daysLeft != null ? t('ben.endsIn', { date: soon(st.ends), n: st.daysLeft }) : ''].filter(Boolean).join(' · ')))));
+  }
   /** 一行（整行是按钮）：福利名和右边还剩多少；下面多久重置 · 哪天重置；再下面进度条。不知道周年日的算不出这一期：不写还剩、不画进度条 */
   function benRow(c, st) {
     if (isVoucherDef(st.def)) return voucherBenRow(c, st);
+    if (st.state === 'perUse') return perUseRow(c, st);
     const name = benName(st), fid = 'ben-' + st.def.key, anchorless = st.state === 'needAnchor' || st.state === 'firstYear';
     return h('li', null, h('button.group-row.cd-ben', { type: 'button', dataset: { fid }, onclick: () => openBen(c.id, st.def.key, fid) },
       h('span.cd-ben-main', null,

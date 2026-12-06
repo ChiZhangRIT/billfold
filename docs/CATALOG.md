@@ -80,7 +80,7 @@
 
 - `key`：一张卡里不重复（同一个福利改了额度时写两条、`key` 一样、用 `from` / `until` 接上）。**`key` 永远不改、不删**：用户记的每一笔都记着它。不再有的福利写 `until`（最后一天），不要删掉这一条；`tests/catalog.test.mjs` 对着 `tests/fixtures/catalog-keys.json` 查（只能多不能少：加了新卡、新福利要把新的 id / key 加进这个文件）
 - `value`（美元）和 `count`（张数：房券、休息室次数）二选一
-- `period`：`month` | `quarter` | `half` | `year` | `cardYear` | `4y` | `once`（规则见 `docs/DATA_MODEL.md`「期」）
+- `period`：`month` | `quarter` | `half` | `year` | `cardYear` | `4y` | `once` | `perUse`（规则见 `docs/DATA_MODEL.md`「期」）。`perUse` 是按每一笔合格的使用 / 预订算的（Aspire 的 Property Credit：每笔合格的预订最多 $100）：`value` 是每笔最多多少，没有「这一期」「还剩」「重置」，不要写成一年一次的额度；只给资料库用（自己加的福利没有这一种）
 - `values`：某几个月的额度不一样（键是一期开始的月份 `'1'`–`'12'`）
 - `from` / `until`：生效 / 结束的日期（包含那一天）
 - `enroll: true`：要先在发卡行网站上登记（enroll）才有

@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CARDS, ISSUERS, PROGRAMS, CATEGORIES, QUICK_CATS, CATALOG_VERSION } from '../src/data/catalog.js';
-import { PERIODS } from '../src/core/store.js';
+import { CATALOG_PERIODS as PERIODS } from '../src/core/periods.js';
 import { isDay, cmpDay } from '../src/core/days.js';
 import { matchProduct, productMatch } from '../src/core/catalog.js';
 import { CHECKS } from '../src/data/checks.js';
