@@ -189,6 +189,16 @@ body[data-layout="phone"] .toolbar { padding-left: max(14px, calc(env(safe-area-
 .btn[aria-disabled="true"] { opacity: .5; cursor: default; }
 .btn[aria-disabled="true"]:hover { border-color: var(--line); filter: none; }
 .btn.primary[aria-disabled="true"]:hover { border-color: transparent; }
+/* 分体按钮（ui 里 .split）：左边 .split-main 做最常用的一步，右边 .split-more 是 ▾，里面一个看不见的原生下拉框盖住整块
+   （点了弹出系统的选单；读屏、键盘照样用）；.solo 只有右边那一块。.btn.small 的 ::after 会盖住下拉框，所以下拉框垫高一层、自己补足 44px 的点按区域 */
+.split { display: inline-flex; align-items: stretch; max-width: 100%; }
+.split > .split-main { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.split > .split-more { padding: 4px 10px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.split > .split-more.primary { border-left: 1px solid rgba(255, 255, 255, .35); }
+.split.solo > .split-more { padding: 4px 10px 4px 14px; border-radius: var(--radius-btn); }
+.split-chev { width: 18px; height: 18px; }
+.split-menu { position: absolute; inset: -5px 0; z-index: 1; width: 100%; height: calc(100% + 10px); margin: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+.split-more:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--accent-text); }
 .icon-btn:hover { background: var(--fill); }
 .icon-btn[aria-disabled="true"] { opacity: .3; cursor: default; }

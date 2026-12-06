@@ -32,6 +32,36 @@ test('已达标不再催达标截止或预计到账；能在详情直接改回�
     assert.equal(bonusOf(main).button, '标记为已达标');
   } finally { env.done(); }
 });
+
+test('奖励进度是一个分体按钮：左边紫色的做下一步，右边连着的 ▾ 是看不见的原生下拉框（选了直接改）；到账以后只剩「修改状态 ▾」，不是紫色', async () => {
+  const env = setup({ id: 'a_demo_chase_chk' });
+  try {
+    let main = env.mount();
+    const split = byCls(secOf(main, 'acct-bonus'), 'split');
+    const [left, right] = split.children;
+    assert.deepEqual([left.dataset.fid, left.textContent, cls(left, 'primary'), cls(right, 'split-more'), cls(right, 'primary')], ['acct-bonus-done', '标记为已达标', true, true, true]);
+    const sel = fid(right, 'acct-bonus-progress');
+    assert.deepEqual([sel.tag, sel.attrs['aria-label'], cls(sel, 'split-menu')], ['select', '修改状态', true]);
+    assert.deepEqual(sel.children.map(o => [o.attrs.value ?? o.value, o.textContent, !!o.selected]),
+      [['unknown', '待确认', true], ['unmet', '未达标', false], ['qualified', '已达标，待到账', false], ['received', '已到账', false]], '选单里四个状态，现在的那个选中');
+    assert.equal(byCls(main, 'acct-progress-label'), undefined, '没有另外一个「修改状态」下拉框');
+    sel.value = 'qualified'; await sel.fire('change');
+    assert.deepEqual(env.muts.at(-1), { undoLabel: '已修改奖励进度：Total Checking' });
+    main = env.mount();
+    assert.equal(fid(main, 'acct-bonus-done').textContent, '标记为已到账', '按钮上的字跟着状态变');
+    fid(main, 'acct-bonus-done').click();
+    main = env.mount();
+    const solo = byCls(secOf(main, 'acct-bonus'), 'split');
+    assert.ok(cls(solo, 'solo'));
+    assert.equal(fid(main, 'acct-bonus-done'), null, '到账了：没有下一步');
+    const only = solo.children[0];
+    assert.deepEqual([cls(only, 'primary'), only.children[0].textContent, only.children[0].attrs['aria-hidden']], [false, '修改状态', 'true']);
+    const sel2 = fid(main, 'acct-bonus-progress');
+    assert.equal(sel2.children.find(o => o.selected).textContent, '已到账');
+    sel2.value = 'qualified'; await sel2.fire('change');
+    assert.deepEqual([env.state.data.accounts.a_demo_chase_chk.bonus.met, env.state.data.accounts.a_demo_chase_chk.bonus.paid], ['yes', 'no'], '能改回上一步');
+  } finally { env.done(); }
+});
 /** 资料：「标签 → 值」（值是整格的字：日期 + 下面的小字连在一起） */
 const factsOf = main => Object.fromEntries(all(secOf(main, 'acct-facts'), x => cls(x, 'fact')).map(f => [f.children[0].textContent, f.children[1].textContent]));
 const secOf = (main, id) => main.querySelector('#sec-' + id);
