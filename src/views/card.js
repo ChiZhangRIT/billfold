@@ -173,7 +173,7 @@ export function render(main, params, ctx, deps = {}) {
     const done = s.state === 'done';
     // 到账了：截止是怎么估的不用再说
     // 自己写了「要求」的照写（一句话里可能还有别的条件）；没写的按消费多少、几个月以内拼一句
-    const req = reqBody(s.req) ? t('card.subReqText', { req: reqBody(s.req) }) : reqText(s), by = done ? '' : byText(s);
+    const own = reqBody(s.req), req = own ? '' : reqText(s), by = done ? '' : byText(s);
     const spent = s.spent || 0;
     const showSpend = !done && (s.spend != null || s.spent != null);
     const stateIc = done && !s.check ? 'check' : s.state === 'missed' || s.check || s.state === 'unknown' ? 'alert' : 'clock';
@@ -188,7 +188,8 @@ export function render(main, params, ctx, deps = {}) {
       : null;
     return sec(t('card.h.sub'), h('div.card.cd-bonus', null, [
       s.offer.trim() ? h('p.cd-offer', null, s.offer.trim()) : h('p.cd-offer.muted', null, t('card.subNoOffer')),
-      req ? h('p.cd-req', null, req) : null,
+      // 自己写的要求：小标题「要求」单独一行，下面原样（保留换行）；拼出来的那句本身就是要求，不加标题
+      own ? h('div.req-block', null, h('p.req-h', null, t('card.subReqH')), h('p.cd-req.req-text', null, own)) : req ? h('p.cd-req', null, req) : null,
       by ? h('p.cd-req.cd-by' + (s.byKind === 'ask' ? '.warn' : ''), null, by,
         s.byKind === 'ask' ? [' ', h('a.cd-fill-by', { href: '#' + path + '/edit', onclick: linkTo(ctx, path + '/edit'), dataset: { fid: 'cd-fill-by' } }, t('card.fillBy'))] : null) : null,
       ...extra,

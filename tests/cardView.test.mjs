@@ -1029,7 +1029,8 @@ test('开卡奖励写了「要求」：那一行就是自己写的（以前带�
   }) });
   try {
     const main = env.mount('c_demo_brilliant');
-    assert.equal(text(byCls(secOf(main, 'sub'), 'cd-req')), '要求：开卡 6 个月内消费 $6,000，再加一笔海外消费');
+    const sub = secOf(main, 'sub');
+    assert.deepEqual([text(byCls(sub, 'req-h')), text(byCls(sub, 'req-text'))], ['要求', '开卡 6 个月内消费 $6,000，再加一笔海外消费'], '小标题单独一行，不和自己写的字拼在一起');
     assert.ok(!main.textContent.includes('编的旧') && !main.textContent.includes('(要求:'), '旧的原文不显示');
     assert.equal(main.querySelector('#sec-src'), null);
     assert.equal(byCls(main, 'rv-req'), undefined, '自己写过「要求」、原文拿得准：不问');
@@ -1077,7 +1078,7 @@ test('以前导入的卡、原文里的要求拿不准：开卡奖励里问一�
     await fid(row, 'rq-c_demo_brilliant-use').click();
     await settle();
     main = env.main;
-    assert.equal(text(byCls(secOf(main, 'sub'), 'cd-req')), '要求：编的条件：开卡 6 个月内消费 $6,000，还要绑一张编的会员卡');
+    assert.equal(text(byCls(secOf(main, 'sub'), 'req-text')), '编的条件：开卡 6 个月内消费 $6,000，还要绑一张编的会员卡');
     assert.equal(byCls(main, 'rv-req'), undefined, '补过了不再问');
   } finally { env.done(); }
 });

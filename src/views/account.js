@@ -150,7 +150,8 @@ export function render(main, params, ctx) {
     const cls = done && !b.check ? 'done' : late || ask ? 'late' : 'wait';
     return sec(t('acct.secBonus'), h('div.card.acct-bonus', null, ...[
       b.amount != null ? h('p.acct-bonus-amt.num', null, fmtUsd(b.amount)) : null,
-      reqBody(b.req) ? h('p.acct-bonus-req', null, t('acct.bonus.reqLine', { req: reqBody(b.req) })) : null,
+      // 「要求」是页面加的小标题，单独一行；下面是自己写的字（原样、保留换行），不和它拼成一句
+      reqBody(b.req) ? h('div.req-block', null, h('p.req-h', null, t('acct.bonus.reqH')), h('p.acct-bonus-req.req-text', null, reqBody(b.req))) : null,
       win ? h('p.acct-bonus-req.acct-win' + (b.byKind === 'ask' ? '.warn' : ''), null, win) : null,
       str(acc.bonus.promo) ? h('div.acct-promo', null, h('span', null, t('acct.promo') + ': '), h('code', null, acc.bonus.promo),
         h('button.btn.small', { type: 'button', dataset: { fid: 'acct-promo-copy' }, onclick: async () => ctx.toast(t(await copyText(acc.bonus.promo) ? 'acct.promoCopied' : 'sync.copyFail')) }, t('acct.copyPromo'))) : null,

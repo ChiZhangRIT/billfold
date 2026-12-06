@@ -85,6 +85,10 @@
 .cd-offer { font-size: 20px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
 .cd-offer.muted { font-size: 17px; font-weight: 500; }
 .cd-req { margin-top: 4px; color: var(--ink-2); font-size: 14.5px; }
+/* 自己写的「要求」：页面加的小标题单独一行（账户页、卡片页共用），下面原样显示、保留换行（编号列表一行一条） */
+.req-block { margin-top: 8px; }
+.req-h { color: var(--muted); font-size: 13px; font-weight: 600; }
+.req-block > .req-text { margin-top: 2px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* offer 里自己记的几项（ui/offer.js，卡片页、账户页共用）：依据（链接新标签页打开）、条款的持有要求和原话、附带的权益 */
 .offer-ref, .offer-hold { overflow-wrap: anywhere; line-height: 1.55; }
 .offer-ref-a { display: inline-flex; align-items: baseline; gap: 2px; color: var(--accent-text); text-decoration: none; overflow-wrap: anywhere; }
