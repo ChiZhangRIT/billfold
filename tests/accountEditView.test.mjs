@@ -148,7 +148,7 @@ test('新建账户：焦点给账户名；名字、银行都空着保存 → 标
     await type(fid(main, 'ed-apy'), '3.5% APY');
     await type(fid(main, 'ed-safeDays'), '');
     await pickDate(fid(main, 'ed-openDate'), '2026-11-01');
-    assert.deepEqual(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2027年4月30日达到。', '天数空着：按 180 天算出来的那天');
+    assert.deepEqual(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2027年4月30日起可以关户。', '天数空着：按 180 天算出来的那天');
     await type(fid(main, 'ed-bonus-amount'), '$100');
     await type(fid(main, 'ed-bonus-req'), '存入 $10,000 保持 90 天');
     fid(main, 'ed-status-pending').click();
@@ -179,9 +179,9 @@ test('改账户：字段回填；关户日期只在已关户或者写了时显�
     assert.equal(fid(main, 'ed-status-pending').attrs['aria-pressed'], 'true');
     assert.equal(rowHidden(fid(main, 'ed-closeDate')), true);
     assert.equal(rowHidden(fid(main, 'ed-bonus-got')), true, '还没到账：不显示到账日期');
-    assert.equal(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2027年3月31日达到。');
+    assert.equal(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2027年3月31日起可以关户。');
     await type(fid(main, 'ed-safeDays'), '90');
-    assert.equal(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2026年12月31日达到。', '改了天数：跟着变');
+    assert.equal(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2026年12月31日起可以关户。', '改了天数：跟着变');
     await choose(fid(main, 'ed-bonus-stage'), 'received');
     await settle();
     assert.equal(rowHidden(fid(main, 'ed-bonus-got')), false);
@@ -358,14 +358,14 @@ test('利率：这个账户的 APY 和哪天确认的、官网公开利率和哪
   } finally { env.done(); }
 });
 
-test('开户奖励：条款的持有要求（和上面自己设的持有期限分开）、依据、附带的权益；?focus=notes 焦点给「策略与笔记」', async () => {
+test('开户奖励：条款的持有要求（和上面的安全关户天数分开）、依据、附带的权益；?focus=notes 焦点给「策略与笔记」', async () => {
   const env = setup();
   try {
     const id = 'a_demo_chase_chk';
     let main = env.mount({ id, query: { focus: 'notes' } });
     assert.equal(document.activeElement, fid(main, 'ed-notes'));
     assert.deepEqual(['ed-bonus-holdN', 'ed-bonus-holdNote', 'ed-bonus-ref'].map(f => fid(main, f).value), ['6', '开户 6 个月内关户，奖励会被扣回', '开户时的条款（存在自己的文件夹里）']);
-    assert.equal(fid(main, 'ed-safeDays').value, '180', '自己设的持有期限另外一格');
+    assert.equal(fid(main, 'ed-safeDays').value, '180', '安全关户天数另外一格');
     await type(fid(main, 'ed-bonus-holdN'), '200');
     const unit = fid(main, 'ed-bonus-holdUnit');
     unit.value = 'days';

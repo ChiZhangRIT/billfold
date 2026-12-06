@@ -138,8 +138,8 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `safeInfo(acc, day)` | `{ kind: 'closed' \| 'safe' \| 'wait' \| 'unknown', date, days }` |
 | `bonusInfo(acc, day)` | `{ state: 'none' \| 'pending' \| 'qualified' \| 'done' \| 'unknown', amount, req, months, days, by, byKind, daysLeft, payBy, payKind, payDays, payLeft, paid, got, check }`（pay* 为旧版兼容保留，不再决定界面、状态或提醒） |
 | `bonusStage(acc)`、`bonusProgress(stage)`、`setBonusStage(state, id, stage, day, now)` | 奖励阶段 unknown / unmet / qualified / received；对应达标、到账值；详情页一步推进或直接更正，清掉后一步的日期，支持撤销 |
-| `rateText(acc)` | `3.50% APY`；没有 APY 用 `rateNote`；都没有 → `''`（这个账户的利率；官网公开的 `pubApy` 另写） |
-| `holdVsSafe(acc, day)` | 条款的持有要求和自己设的持有期限比一下：`{ hold: holdInfo 的结果 \| null, early: 自己设的早几天（不早 → 0） }` |
+| `rateText(acc)` | `3.50% APY`；没有 APY 用 `rateNote`；都没有 → `''`（账户利率；官网公开的 `pubApy` 另写） |
+| `holdVsSafe(acc, day)` | 条款的持有要求和安全关户日期比一下：`{ hold: holdInfo 的结果 \| null, early: 安全关户日期早几天（不早 → 0） }` |
 | `accountSections(state)` | `{ pending: [acc…], open: [{ key, title, accounts }]（按银行）, closed: [acc…] }` |
 | `accountTotals(state)` | `{ open, pending, closed }` |
 | `blankAccount()`、`validateAccount(input)`、`saveAccount(state, input, now)`、`setBonusPaid(state, id, paid, day, now)`、`markBonusDone(state, id, day, now)` | 同信用卡 |

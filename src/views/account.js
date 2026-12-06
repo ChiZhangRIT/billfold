@@ -1,7 +1,7 @@
 // 一个账户（#/a/<id>，README「一个账户」）：最上面银行的方块、名字（大字）、银行 · 尾号、状态；
-// 资料（银行、尾号、类型、状态、开户日期和持有多久、关户日期、这个账户的利率（哪天确认的）和补充说明、官网公开利率（另写一行，不当成这个账户的）、
-// 达到自己设的持有期限没有——是自己设的，不是银行的保证，下面说一句以条款为准；不是默认的 180 天才另写一行；条款的持有要求另写一行，
-// 自己设的日子比它早时标出来）；
+// 资料（银行、尾号、类型、状态、开户日期和持有多久、关户日期、账户利率（哪天确认的）和补充说明、官网公开利率（另写一行，不当成这个账户的）、
+// 安全关户日期（哪天起可以关、开户满几天、还剩几天；天数是自己设的，不是银行的保证，下面说一句以条款为准）、条款的持有要求另写一行，
+// 安全关户日期比它早时标出来）；
 // 开户奖励：金额、要求、Promo Code（能复制）、达标截止（已达标后不再催）、依据、附带的权益（ui/offer.js）；
 // 一个分体按钮：左边紫色的做下一步（先达标再到账），右边连着的 ▾ 弹出四个状态、能直接改回任一步（到账以后同样的样子换成绿色「已到账 ▾」，整块点了弹出选单）；
 // 旧记录是否达标不知道的仍待确认；
@@ -76,8 +76,12 @@ export function render(main, params, ctx) {
 
   // ---------- 资料 ----------
   const s = safeInfo(acc, today);
-  const safeEl = s.kind === 'safe' ? pill(t('acct.safe.safe', { days: acc.safeDays }), 'ok', { cls: 'wrap' })
-    : s.kind === 'wait' ? pill(t('acct.safe.wait', { date: fmtDate(s.date, lang), n: s.days }), 'warn', { cls: 'wrap' })
+  // 安全关户日期：哪天起可以关（小标签），下面一行开户满几天、还剩几天，再下面说天数是自己设的
+  const safeDays = Number.isInteger(acc.safeDays) && acc.safeDays >= 1 ? acc.safeDays : SAFE_DAYS;
+  const safeDetail = s.kind === 'wait' ? t('acct.safe.detailWait', { days: safeDays, n: s.days })
+    : s.kind === 'safe' ? t('acct.safe.detailSafe', { days: safeDays }) : t('acct.safe.detailUnknown', { days: safeDays });
+  const safeEl = s.kind === 'safe' ? pill(t('acct.safe.safe', { date: fmtDate(s.date, lang) }), 'ok', { cls: 'wrap' })
+    : s.kind === 'wait' ? pill(t('acct.safe.wait', { date: fmtDate(s.date, lang) }), 'warn', { cls: 'wrap' })
     : s.kind === 'closed' ? pill(t('acct.safe.closed'), 'done', { cls: 'wrap' })
     : pill(t('acct.safe.unknown'), 'muted', { cls: 'wrap' });
   // 持有多久：关了的算到关户那天
@@ -102,9 +106,8 @@ export function render(main, params, ctx) {
     [t('acct.f.closed'), acc.closeDate ? h('span.num', null, fmtDate(acc.closeDate, lang)) : ''],
     [t('acct.f.rate'), rate ? [h('span.num', null, rate), rateAt ? h('small', null, rateAt) : null, note ? h('small', null, note) : null] : ''],
     pub ? [t('acct.f.pubRate'), [h('span.num', null, pub), pubAt ? h('small', null, pubAt) : null, h('small', null, t('acct.pubRateNote'))], { cls: 'acct-pub' }] : null,
-    // 持有期限是自己设的（默认 180 天），不是银行的保证：下面说一句以条款为准
-    [t('acct.f.safe'), s.kind === 'closed' ? safeEl : [safeEl, h('small', null, t('acct.safeNote'))], { cls: 'acct-safe' }],
-    acc.safeDays !== SAFE_DAYS ? [t('acct.f.safeDays'), t('acct.safeDaysVal', { n: acc.safeDays })] : null,
+    // 安全关户日期：天数是自己设的（默认 180 天），不是银行的保证，下面说一句以条款为准
+    [t('acct.f.safe'), s.kind === 'closed' ? safeEl : [safeEl, h('small.acct-safe-detail', null, safeDetail), h('small', null, t('acct.safeNote'))], { cls: 'acct-safe' }],
     hv.hold && (holdLine || hv.hold.note) ? [t('acct.f.hold'), [
       holdLine ? h('span', null, holdLine) : null,
       hv.hold.note ? h('small', null, hv.hold.note) : null,

@@ -102,10 +102,10 @@ test('需要处理：过了的在前，每行是那张卡 / 那个账户的链�
   const env = setup();
   try {
     assert.deepEqual(items(env.main), [
-      ['#/a/a_demo_bmo_mm', 'Premier Money Market', '已达到设定的持有期限（180 天）', '过了 10 天', 'warn'],
+      ['#/a/a_demo_bmo_mm', 'Premier Money Market', '已可以关户（开户满 180 天）', '过了 10 天', 'warn'],
       ['#/c/c_demo_ink', 'Ink Business Preferred', '已花够，90k points 还没到账（11月24日截止）', '过了 9 天', 'hot'],
       ['#/a/a_demo_ally_sav', 'Online Savings', '看一下利率有没有降', '过了 6 天', 'warn'],
-      ['#/a/a_demo_citi_chk', 'Regular Checking', '12月7日达到设定的持有期限（180 天）', '还有 4 天', ''],
+      ['#/a/a_demo_citi_chk', 'Regular Checking', '12月7日起可以关户（开户满 180 天）', '还有 4 天', ''],
       ['#/c/c_demo_hyatt', 'World of Hyatt', '前 2 个月餐饮多给 2 倍 12月20日结束', '还有 17 天', ''],
       ['#/c/c_demo_brilliant', 'Marriott Brilliant', '年费扣之前打电话问挽留优惠', '还有 25 天', ''],
       ['#/a/a_demo_chase_chk', 'Total Checking', '开户奖励 $300 · 12月31日前达标', '还有 28 天', ''],
@@ -115,7 +115,7 @@ test('需要处理：过了的在前，每行是那张卡 / 那个账户的链�
       ['#/a/a_demo_sofi', 'Checking & Savings', '开户奖励 $200 · 等入账', null, null],
       ['#/review', '2 项要复核', '到账待确认、旧版推断的、笔记里的建议……', null, null],
     ]);
-    // 左边的图标按种类：开卡奖励过期了、过了预计到账、截止日待填是感叹号，持有期限是盾牌、offer 附带的权益快结束是钟、提醒是铃、开户奖励和年费是钱，要复核的是勾
+    // 左边的图标按种类：开卡奖励过期了、过了预计到账、截止日待填是感叹号，安全关户是盾牌、offer 附带的权益快结束是钟、提醒是铃、开户奖励和年费是钱，要复核的是勾
     assert.deepEqual(allCls(env.main, 'ov-ic').map(el => /ic-(\w+)/.exec(el.children[0].attrs.class)[1]),
       ['shield', 'alert', 'bell', 'shield', 'clock', 'bell', 'coin', 'coin', 'card', 'alert', 'coin', 'check']);
     assert.ok(allCls(env.main, 'ov-ic').every(el => el.children[0].attrs['aria-hidden'] === 'true'), '图标是装饰：那行字说清楚了');
@@ -376,7 +376,7 @@ test('英文、繁体：天数和每一行的字跟着语言（日期也是）',
   try {
     const rows = items(env.main);
     assert.deepEqual(rows[1], ['#/c/c_demo_ink', 'Ink Business Preferred', 'Spend met, 90k points not posted (due Nov 24)', '9 days ago', 'hot']);
-    assert.deepEqual(rows[3].slice(2, 4), ['Reaches your 180-day holding period Dec 7', 'in 4 days']);
+    assert.deepEqual(rows[3].slice(2, 4), ['OK to close from Dec 7 (180 days after opening)', 'in 4 days']);
     assert.deepEqual(rows[4].slice(2, 4), ['前 2 个月餐饮多给 2 倍 ends Dec 20', 'in 17 days'], '权益的名字是自己写的，不翻译');
     assert.deepEqual(rows[8].slice(2, 4), ['30k Hyatt Points · $1,150 to go · due Jan 20, 2027', 'in 48 days']);
     assert.deepEqual(rows.at(-1).slice(1, 3), ['2 items to review', 'Bonuses to confirm, guesses from the old version, suggestions from notes…']);
@@ -387,7 +387,7 @@ test('英文、繁体：天数和每一行的字跟着语言（日期也是）',
   try {
     const rows = items(env.main);
     assert.deepEqual(rows[1].slice(2, 4), ['已達消費門檻，90k points 還沒入帳（11月24日截止）', '過了 9 天']);
-    assert.equal(rows[0][2], '已達到設定的持有期限（180 天）');
+    assert.equal(rows[0][2], '已可以銷戶（開戶滿 180 天）');
     assert.equal(text(byCls(secOf(env.main, 's524'), 'ov-524-now')), '目前 5/24（算上附卡是 6/24）');
   } finally { env.done(); }
 });
@@ -411,16 +411,16 @@ test('ov.item.*：按 met、date 空不空、days 正负写不同的句子（var
     assert.equal(t('ov.item.accBonus', { ...acc, amount: '', stage: 'wait', date: '', days: null, n: null }), '开户奖励 · 等入账');
     assert.equal(t('ov.item.accLate', { ...acc, date: '11月20日', days: -13, n: 13 }), '开户奖励 $300 · 预计 11月20日前到账，还没到');
     assert.equal(t('ov.item.subAsk', { ...sub, date: '', days: null, n: null }), '80k points · 截止日待填（条件不是从开卡日起算）');
-    assert.equal(t('ov.item.safe', { name: 'X', safeDays: 90, paid: 'yes', date: '12月7日', days: 4, n: 4 }), '12月7日达到设定的持有期限（90 天）');
-    assert.equal(t('ov.item.safe', { name: 'X', safeDays: 90, paid: 'yes', date: '12月3日', days: 0, n: 0 }), '已达到设定的持有期限（90 天）', '今天达到');
-    assert.equal(t('ov.item.safe', { name: 'X', safeDays: 90, paid: '', date: '12月3日', days: 0, n: 0 }), '已达到设定的持有期限（90 天）；奖励到账待确认', '持有期限和奖励到账分开说');
-    assert.equal(t('ov.item.safe', { name: 'X', safeDays: 90, paid: 'no', date: '12月3日', days: 0, n: 0 }), '已达到设定的持有期限（90 天）；奖励还没到账');
+    assert.equal(t('ov.item.safe', { name: 'X', safeDays: 90, paid: 'yes', date: '12月7日', days: 4, n: 4 }), '12月7日起可以关户（开户满 90 天）');
+    assert.equal(t('ov.item.safe', { name: 'X', safeDays: 90, paid: 'yes', date: '12月3日', days: 0, n: 0 }), '已可以关户（开户满 90 天）', '今天就到');
+    assert.equal(t('ov.item.safe', { name: 'X', safeDays: 90, paid: '', date: '12月3日', days: 0, n: 0 }), '已可以关户（开户满 90 天）；奖励到账待确认', '安全关户和奖励到账分开说');
+    assert.equal(t('ov.item.safe', { name: 'X', safeDays: 90, paid: 'no', date: '12月3日', days: 0, n: 0 }), '已可以关户（开户满 90 天）；奖励还没到账');
     assert.equal(t('ov.reviewN', { n: 3 }), '3 项要复核');
     assert.equal(t('ov.item.reminder', { name: 'X', text: '打电话 {name}', date: '12月8日', days: 5, n: 5 }), '打电话 {name}', '提醒原样（里面的大括号不当成占位符）');
     assert.equal(t('ov.item.reminder', { name: 'X', text: '', date: '12月8日', days: 5, n: 5 }), '提醒');
     setLang('en');
     assert.equal(t('ov.item.accBonus', { ...acc, date: 'Dec 31' }), '$300 account bonus · meet by Dec 31');
-    assert.equal(t('ov.item.safe', { name: 'X', safeDays: 180, paid: 'yes', date: 'Nov 23', days: -10, n: 10 }), 'Reached your 180-day holding period');
+    assert.equal(t('ov.item.safe', { name: 'X', safeDays: 180, paid: 'yes', date: 'Nov 23', days: -10, n: 10 }), 'OK to close (180 days after opening)');
     assert.deepEqual([t('ov.reviewN', { n: 1 }), t('ov.reviewN', { n: 2 })], ['1 item to review', '2 items to review']);
     assert.deepEqual([t('ov.inDays', { n: 1 }), t('ov.daysAgo', { n: 1 }), t('ov.s524Months', { n: 0 }), t('ov.s524Months', { n: 1 })], ['in 1 day', '1 day ago', 'Under a month', '1 month left']);
   } finally { setLang('zh-Hans'); dom.restore(); }

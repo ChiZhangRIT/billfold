@@ -24,8 +24,8 @@ export const STRINGS = {
       : v.stage === 'pay' ? `预计 ${v.date}前到账` : v.stage === 'past' ? `${v.date}达标截止，还没到账` : `${v.date}前达标`),
     'ov.item.accLate': v => join(v.amount ? `开户奖励 ${v.amount}` : '开户奖励', `预计 ${v.date}前到账，还没到`),
     'ov.item.subAsk': v => join(v.offer || '开卡奖励', '截止日待填（条件不是从开卡日起算）'),
-    // 持有期限是自己设的：说「达到设定的持有期限」，不说「可以安全关户」；奖励到账没有另外说
-    'ov.item.safe': v => (Number(v.days) > 0 ? `${v.date}达到设定的持有期限（${v.safeDays} 天）` : `已达到设定的持有期限（${v.safeDays} 天）`)
+    // 安全关户：哪天起可以关、开户满几天（天数是自己设的，账户页那一格说了以条款为准）；条款要求更晚的另说一句；奖励到账没有另外说
+    'ov.item.safe': v => (Number(v.days) > 0 ? `${v.date}起可以关户（开户满 ${v.safeDays} 天）` : `已可以关户（开户满 ${v.safeDays} 天）`)
       + (v.hold ? `；条款要求 ${v.hold}以后再关` : '') + (v.paid === 'no' ? '；奖励还没到账' : v.paid ? '' : '；奖励到账待确认'),
     'ov.item.perk': v => `${v.perk || '开卡 / 开户附带的权益'} ${v.date}结束`,
     'ov.item.review': '到账待确认、旧版推断的、笔记里的建议……', 'ov.reviewN': '{n} 项要复核',
@@ -62,7 +62,7 @@ export const STRINGS = {
       : v.stage === 'pay' ? `預計 ${v.date}前入帳` : v.stage === 'past' ? `${v.date}達標截止，還沒入帳` : `${v.date}前達標`),
     'ov.item.accLate': v => join(v.amount ? `開戶獎勵 ${v.amount}` : '開戶獎勵', `預計 ${v.date}前入帳，還沒入帳`),
     'ov.item.subAsk': v => join(v.offer || '首刷禮', '截止日待填（條件不是從開卡日起算）'),
-    'ov.item.safe': v => (Number(v.days) > 0 ? `${v.date}達到設定的持有期限（${v.safeDays} 天）` : `已達到設定的持有期限（${v.safeDays} 天）`)
+    'ov.item.safe': v => (Number(v.days) > 0 ? `${v.date}起可以銷戶（開戶滿 ${v.safeDays} 天）` : `已可以銷戶（開戶滿 ${v.safeDays} 天）`)
       + (v.hold ? `；條款要求 ${v.hold}以後再銷戶` : '') + (v.paid === 'no' ? '；獎勵還沒入帳' : v.paid ? '' : '；獎勵入帳待確認'),
     'ov.item.perk': v => `${v.perk || '開卡／開戶附帶的權益'} ${v.date}結束`,
     'ov.item.review': '入帳待確認、舊版推斷的、筆記裡的建議……', 'ov.reviewN': '{n} 項要複核',
@@ -93,7 +93,7 @@ export const STRINGS = {
       : v.stage === 'pay' ? `expected by ${v.date}` : v.stage === 'past' ? `was due ${v.date}, not received` : `meet by ${v.date}`),
     'ov.item.accLate': v => join(v.amount ? `${v.amount} account bonus` : 'Account bonus', `expected by ${v.date}, not posted`),
     'ov.item.subAsk': v => join(v.offer || 'Welcome bonus', "deadline to enter (the terms don't count from the open date)"),
-    'ov.item.safe': v => (Number(v.days) > 0 ? `Reaches your ${v.safeDays}-day holding period ${v.date}` : `Reached your ${v.safeDays}-day holding period`)
+    'ov.item.safe': v => (Number(v.days) > 0 ? `OK to close from ${v.date} (${v.safeDays} days after opening)` : `OK to close (${v.safeDays} days after opening)`)
       + (v.hold ? `; the terms say keep it open until ${v.hold}` : '') + (v.paid === 'no' ? '; bonus not posted yet' : v.paid ? '' : '; bonus to confirm'),
     'ov.item.perk': v => `${v.perk || 'Offer perk'} ends ${v.date}`,
     'ov.item.review': 'Bonuses to confirm, guesses from the old version, suggestions from notes…', 'ov.reviewN': v => `${v.n} ${plural(v.n, 'item', 'items')} to review`,

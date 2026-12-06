@@ -98,13 +98,13 @@ test('每一行：尾号 · 类型 · 开户年月；右边利率只写数（读
     const main = env.mount();
     assert.deepEqual(look(rowOf(main, 'a_demo_ally_sav')), { title: 'Online Savings', meta: ['…2290', '储蓄账户', '2023年4月开户'], due: null, side: ['3.60%'] },
       '开了几年早就可以关的：不写「可以关」');
-    assert.equal(byCls(rowOf(main, 'a_demo_ally_sav'), 'acct-rate').textContent, '这个账户的利率 3.60%');
+    assert.equal(byCls(rowOf(main, 'a_demo_ally_sav'), 'acct-rate').textContent, '账户利率 3.60%');
     // 2026-10-02 开户 + 180 天 = 2027-03-31，还有 118 天
     assert.deepEqual(look(rowOf(main, 'a_demo_chase_sav')).side, ['0.01%', '⏳ 118 天']);
     const wait = byCls(rowOf(main, 'a_demo_chase_sav'), 'acct-wait');
     assert.ok(cls(wait, 'pill-warn'), '琥珀色');
     assert.equal(wait.children[0].attrs['aria-hidden'], 'true', '沙漏只给眼睛看');
-    assert.equal(byCls(wait, 'sr-only').textContent, '还有 118 天达到设定的持有期限');
+    assert.equal(byCls(wait, 'sr-only').textContent, '还有 118 天到安全关户日期');
     // 2026-06-10 开户：2026-12-07 起可以关，还有 4 天；没有 APY、也没写补充说明：右边只有小标签
     assert.deepEqual(look(rowOf(main, 'a_demo_citi_chk')), { title: 'Regular Checking', meta: ['…5108', '支票账户', '2026年6月开户'], due: null, side: ['⏳ 4 天'] });
     // 已经过了安全关户的日子（2026-11-23）：不写
@@ -264,7 +264,7 @@ test('English / 繁體：组名、一句话、行里的字跟着界面语言（�
     assert.equal(allCls(main, 'group-h')[0].textContent, 'Waiting on a bonus');
     assert.deepEqual(look(rowOf(main, 'a_demo_chase_chk')), { title: 'Total Checking', meta: ['Chase', '…7731'], due: 'Meet by Dec 31', side: ['$300 pending'] });
     assert.deepEqual(look(rowOf(main, 'a_demo_chase_sav')), { title: 'Chase Savings', meta: ['…7745', 'Savings', 'Opened Oct 2026'], due: null, side: ['0.01%', '⏳ 118 days'] });
-    assert.equal(byCls(rowOf(main, 'a_demo_citi_chk'), 'sr-only').textContent, '4 days until your holding period');
+    assert.equal(byCls(rowOf(main, 'a_demo_citi_chk'), 'sr-only').textContent, '4 days until the safe-to-close date');
     assert.equal(fid(main, 'acct-closed').textContent, 'Closed (1)');
     assert.equal(fid(main, 'acct-new').attrs['aria-label'], 'Add account');
   } finally { env.done(); }

@@ -26,7 +26,7 @@ export function liveAccount(state, id) {
 /** 名字：自己起的 → ''（页面写「未命名账户」） @param {Account | null | undefined} acc */
 export const accountName = acc => str(acc && acc.name).trim();
 
-// ---------- 持有期限（安全关户） ----------
+// ---------- 安全关户日期（开户 + 自己设的天数） ----------
 /**
  * @typedef {{ kind: 'closed' | 'safe' | 'wait' | 'unknown', date: string, days: number | null }} SafeInfo
  * kind：closed 已关户；safe 达到了自己设的持有期限（safeDays，默认 180 天：这只是自己定的规矩，银行条款可能写别的天数，页面上照这么说，
