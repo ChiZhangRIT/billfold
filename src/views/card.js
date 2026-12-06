@@ -10,6 +10,7 @@
 //         「已隐藏（N）」能重新追踪；「添加自定义福利」。关掉的卡不再追踪，只淡淡地列出以前用过的
 //   权益、怎么攒点（每类几倍、每美元大概值几美分，按设置里的积分估值）、怎么花点（怎么用最划算、转点伙伴）、提示、发卡行的申卡规则、笔记、提醒；
 //   最下面资料什么时候核对的（或者截至哪个月、还没核对）、出处（新标签页打开）。
+//   资料库来的几个框（福利、权益、怎么攒点、怎么花点、提示、申卡规则）下面各写一行来源：哪里来的、核对过没有、是官方的还是经验（srcFoot）。
 //   资料库里没有的卡：攒点、花点换成一句「在编辑里选一张」。关掉的卡：权益、攒点、花点上面说一句那是资料库现在的样子（持卡时可能不一样）。
 // 顶栏：返回（双栏右栏里 CSS 藏起来：左栏「信用卡」就是上一页）、「编辑」（#/c/<id>/edit）。卡不在了（地址错了、别的设备删掉了）→ 回「信用卡」并提示。
 // 自己管更新（返回 onChange）：数据变了（记了一笔、同步来的、撤销）就地重画，焦点按 data-fid 放回；「管理」开着没有、「已隐藏」展开没有留在这一页里。
@@ -32,7 +33,7 @@ import { vouchersOf, voucherState, voucherPeriod } from '../core/vouchers.js';
 import { cardStatuses, endedStatuses, optStatuses, setOpt, isVoucherDef, benefitDefs, usesOf, setHidden, validateExtra, addExtra, updateExtra, removeExtra } from '../core/benefits.js';
 import { earnRows, cppOf, programOf, setProgram } from '../core/earn.js';
 import { openPickSheet, openCapSheet, openRuleSheet } from '../ui/earnEdit.js';
-import { product, program, issuer, text, productChanges } from '../core/catalog.js';
+import { product, program, issuer, text, productChanges, allProducts } from '../core/catalog.js';
 import { PROGRAMS } from '../data/catalog.js';
 import { PERIODS } from '../core/periods.js';
 import { fmtDate, fmtMonth, heldFor, isDay, cmpDay } from '../core/days.js';
@@ -46,6 +47,26 @@ function sourceOf(s) {
     const u = new URL(String(s));
     return /^https?:$/.test(u.protocol) ? { href: u.href, host: u.hostname.replace(/^www\./, '') } : null;
   } catch (e) { return null; }
+}
+
+/**
+ * 资料库来的那几个框下面的一行来源（给人判断靠不靠得住）：
+ *   card    这张卡的资料（福利、权益、怎么攒点）：出处网站；成功核对过的写哪天，没有的说按哪个月以前的资料、还没核对、以官网条款为准
+ *   tips    提示：多是用卡经验和社区数据点，不是发卡行的承诺
+ *   program 怎么花点：积分计划的公开规则，每点价值是估算
+ *   rules   申卡规则：条款和社区数据点混在一起，没有逐条标出处
+ * 资料库的卡没有「核对过」以外的出处记录（积分、发卡行的规则没有单独的核对），照实说
+ * @param {'card' | 'tips' | 'program' | 'rules'} kind @param {any} prod @param {string} lang @param {string} [name] 积分计划的名字
+ */
+export function srcFoot(kind, prod, lang, name = '') {
+  const asOf = (prod && prod.asOf) || (allProducts().find(p => p && p.asOf) || {}).asOf || '';
+  const month = /^\d{4}-\d{2}$/.test(String(asOf)) ? fmtMonth(asOf + '-01', lang) : '';
+  if (kind === 'tips') return t('card.src.tips');
+  if (kind === 'program') return t('card.src.program', { name, month });
+  if (kind === 'rules') return t('card.src.rules', { month });
+  const hosts = [...new Set((prod && Array.isArray(prod.sources) ? prod.sources : []).map(sourceOf).filter(Boolean).map(u => u.host))];
+  const where = hosts.length ? listJoin(hosts, lang) : t('card.src.builtin');
+  return isDay(prod && prod.verified) ? t('card.src.ok', { where, date: fmtDate(prod.verified, lang) }) : t('card.src.none', { where, month });
 }
 
 /** @param {{ openUsage?: typeof openUsage }} [deps] 测试用：假的「记一笔」面板 */
@@ -392,7 +413,7 @@ export function render(main, params, ctx, deps = {}) {
       h('ul.group.cd-list.cd-bens', { 'aria-label': t('card.h.ben') }, items),
       ended.length ? endedPart(c, ended) : null,
       hidden.length ? hiddenPart(hidden) : null,
-    ], { id: 'ben', action: manageBtn });
+    ], { id: 'ben', action: manageBtn, foot: product(c.product) ? srcFoot('card', product(c.product), lang) : null });
   }
   /** 已经结束的福利（资料库写了结束、产品变更以前那张卡的）：收着；点一项打开面板看以前每一期、改记过的，不写还剩多少 */
   function endedPart(c, ended) {
@@ -516,7 +537,7 @@ export function render(main, params, ctx, deps = {}) {
   const bullets = (list, cls = '') => h('ul.cd-bullets' + cls, null, list.map(x => h('li', null, text(x, lang))));
   function perksSec(prod) {
     const perks = prod && Array.isArray(prod.perks) ? prod.perks : [];
-    return perks.length ? sec(t('card.h.perks'), h('div.card.cd-prose', null, bullets(perks)), { id: 'perks' }) : null;
+    return perks.length ? sec(t('card.h.perks'), h('div.card.cd-prose', null, bullets(perks)), { id: 'perks', foot: srcFoot('card', prod, lang) }) : null;
   }
   /**
    * 每期自己填类别的那一条、有上限的那一条下面的一行：这一期填了什么（激活了没有）/ 还没填，这一期记了花多少 / 没记；右边「填这一期」「记一下」
@@ -581,7 +602,7 @@ export function render(main, params, ctx, deps = {}) {
           cap ? h('span.cd-earn-note', null, cap) : null,
           earnExtra(c, r))));
     }));
-    return sec(t('card.h.earn'), [lead, boost ? h('p.cd-lead.cd-boost', null, t('card.boostLine', { n: fmtNum(boost) })) : null, list], { id: 'earn' });
+    return sec(t('card.h.earn'), [lead, boost ? h('p.cd-lead.cd-boost', null, t('card.boostLine', { n: fmtNum(boost) })) : null, list], { id: 'earn', foot: srcFoot('card', prod, lang) });
   }
   /**
    * 没连资料库的卡：自己写怎么攒点（攒的是哪种积分、每一条：倍数和哪些消费，点了改），最后一行「添加攒点规则」。
@@ -631,17 +652,17 @@ export function render(main, params, ctx, deps = {}) {
       partners.length ? h('div.cd-partners-wrap', null, h('h3.cd-subh', null, t('card.h.partners')),
         h('ul.cd-partners', { 'aria-label': t('card.h.partners') }, partners.map(p => h('li.cd-partner', null, p)))) : null,
       tips.length ? h('div.card.cd-prose.cd-prog-tips', null, bullets(tips)) : null,
-    ], { id: 'redeem' });
+    ], { id: 'redeem', foot: srcFoot('program', prod, lang, text(prog.name, lang)) });
   }
   function tipsSec(prod) {
     const tips = prod && Array.isArray(prod.tips) ? prod.tips : [];
-    return tips.length ? sec(t('card.h.tips'), h('div.card.cd-prose', null, bullets(tips)), { id: 'tips' }) : null;
+    return tips.length ? sec(t('card.h.tips'), h('div.card.cd-prose', null, bullets(tips)), { id: 'tips', foot: srcFoot('tips', prod, lang) }) : null;
   }
   /** 发卡行的申卡规则：资料库里没有这张卡、但写的发卡行认得出（「Barclays」「Synchrony」）也写 */
   function rulesSec(c, prod) {
     const iss = issuer(prod ? prod.issuer : issuerKeyOf(c));
     const rules = iss && Array.isArray(iss.rules) ? iss.rules : [];
-    return rules.length ? sec(t('card.h.rules', { issuer: iss.short || iss.name }), h('div.card.cd-prose', null, bullets(rules)), { id: 'rules' }) : null;
+    return rules.length ? sec(t('card.h.rules', { issuer: iss.short || iss.name }), h('div.card.cd-prose', null, bullets(rules)), { id: 'rules', foot: srcFoot('rules', prod, lang) }) : null;
   }
   function noCatalogSec() {
     return h('section.sec.cd-nocat', { id: 'sec-nocat' }, h('div.card.cd-nocat-card', null, icon('info'),

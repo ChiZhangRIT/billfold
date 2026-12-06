@@ -609,11 +609,19 @@ test('资料库里没有的卡自己写怎么攒点：选攒的积分、添加�
   } finally { env.done(); }
 });
 
-test('资料库里有的卡：权益、怎么攒点（倍数、类别、条件、上限、只在指定渠道、每美元约几美分，按设置的估值）、怎么花点、提示、申卡规则、核对日期和出处', async () => {
+test('资料库里有的卡：权益、怎么攒点（倍数、类别、条件、上限、只在指定渠道、每美元约几美分，按设置的估值）、怎么花点、提示、申卡规则、核对日期和出处；每个框下面写来源', async () => {
   const env = setup();
   try {
     const main = env.mount('c_demo_brilliant');
-    assert.equal(text(secOf(main, 'perks')), '权益白金会籍');
+    /** 一个框下面那一行来源 @param {any} root @param {string} sid */
+    const srcOf = (root, sid) => text(byCls(secOf(root, sid), 'group-foot'));
+    assert.equal(text(byCls(secOf(main, 'perks'), 'cd-prose')), '白金会籍');
+    // 这张卡的资料（福利、权益、攒点）：出处网站、核对过的日子；花点、提示、申卡规则各说各的来源（核对没覆盖、多是经验的照实说）
+    const cardSrc = '来源：americanexpress.com；2026年11月20日联网核对过。';
+    assert.deepEqual(['ben', 'perks', 'earn'].map(sid => srcOf(main, sid)), [cardSrc, cardSrc, cardSrc]);
+    assert.equal(srcOf(main, 'redeem'), `来源：钱夹内置资料，${ltext(program('marriott').name, 'zh-Hans')}的用法、转点比例按 2026年6月以前的公开规则整理；「每点大概值多少」是估算。还没联网核对，以官网为准。`);
+    assert.equal(srcOf(main, 'tips'), t('card.src.tips'));
+    assert.equal(srcOf(main, 'rules'), '来源：钱夹内置资料，发卡行条款里写的和社区里的数据点（美卡论坛、Doctor of Credit 这类）都有，没有逐条标出处；按 2026年6月以前的资料整理，还没联网核对。以申请页和条款为准。');
     // 怎么攒点：倍数从大到小，只写着 other 的放最后
     const earn = secOf(main, 'earn');
     const prog = program('marriott');
@@ -638,7 +646,7 @@ test('资料库里有的卡：权益、怎么攒点（倍数、类别、条件�
     assert.equal(ways.length, prog.redeem.length);
     assert.equal(text(byCls(ways[0], 'cd-rd-name')), ltext(prog.redeem[0].name, 'zh-Hans'));
     assert.equal(text(byCls(ways[0], 'cd-rd-val')), ltext(prog.redeem[0].value, 'zh-Hans'));
-    assert.equal(text(secOf(main, 'tips')), '提示积分用来订房');
+    assert.equal(text(byCls(secOf(main, 'tips'), 'cd-prose')), '积分用来订房');
     const rules = secOf(main, 'rules');
     assert.equal(text(rules.querySelector('h2')), 'Amex 的申卡规则');
     assert.equal(byCls(rules, 'cd-bullets').children.length, issuer('amex').rules.length);
@@ -657,6 +665,7 @@ test('资料库里有的卡：权益、怎么攒点（倍数、类别、条件�
     // 没核对过的卡：写截至哪个月
     const m2 = env.mount('c_demo_hyatt');
     assert.equal(text(byCls(m2, 'cd-foot')), '截至 2026年6月的资料，还没联网核对');
+    assert.equal(srcOf(m2, 'ben'), '来源：钱夹内置资料。按 2026年6月以前的公开资料整理，还没联网核对成功；以发卡行官网和条款为准。', '没核对过、没写出处：照实说');
     assert.equal(secOf(m2, 'perks'), null, '没有权益不画那一节');
   } finally { env.done(); }
 });
