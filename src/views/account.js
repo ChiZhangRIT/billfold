@@ -3,7 +3,7 @@
 // 达到自己设的持有期限没有——是自己设的，不是银行的保证，下面说一句以条款为准；不是默认的 180 天才另写一行；条款的持有要求另写一行，
 // 自己设的日子比它早时标出来）；
 // 开户奖励：金额、要求、Promo Code（能复制）、达标截止（已达标后不再催）、依据、附带的权益（ui/offer.js）；
-// 一个分体按钮：左边紫色的做下一步（先达标再到账），右边连着的 ▾ 弹出四个状态、能直接改回任一步（到账以后只剩「修改状态 ▾」）；
+// 一个分体按钮：左边紫色的做下一步（先达标再到账），右边连着的 ▾ 弹出四个状态、能直接改回任一步（到账以后同样的样子换成绿色「已到账 ▾」，整块点了弹出选单）；
 // 旧记录是否达标不知道的仍待确认；
 // 以前的条件原文里还有、「要求」里没有的；笔记里写着的建议）；
 // 月费和免月费的条件、策略与笔记（原样，保留换行）、提醒（日期 + 字，做完的划掉；改提醒在编辑页）。
@@ -159,12 +159,16 @@ export function render(main, params, ctx) {
       // 状态那一句带 tabindex：标记到账以后按钮没了，焦点先挪到这里，重画后 app 按 data-fid 放回同一句，读屏接着念「哪天到账」
       h('p.acct-bonus-state.' + cls, { tabindex: -1, dataset: { fid: 'acct-bonus-state' } },
         icon(cls === 'done' ? 'check' : cls === 'late' ? 'alert' : 'clock'), h('span', null, text)),
-      // 左边一点就是下一步（按钮上的字跟着现在的状态变）；到账以后没有下一步，只剩一块「修改状态 ▾」（不再用紫色抢眼）
-      h('div.acct-bonus-acts', null, h('div.split' + (done ? '.solo' : ''), null,
-        !done ? h('button.btn.small.primary.split-main', { type: 'button', dataset: { fid: 'acct-bonus-done' },
-          onclick: () => changeStage(qualified ? 'received' : 'qualified') }, t(qualified ? 'acct.markBonus' : 'acct.markQualified')) : null,
-        h('span.btn.small.split-more' + (done ? '' : '.primary'), null,
-          done ? h('span', { 'aria-hidden': 'true' }, t('acct.changeProgress')) : null, icon('chevDown', { cls: 'split-chev' }), progress))),
+      // 左边一点就是下一步（按钮上的字跟着现在的状态变）。到账以后没有下一步：样子不变（左边字、右边 ▾），换成绿色写「已到账」，
+      // 下拉框盖住整块（点哪里都弹出选单，改回上一步）；读屏念下拉框的「修改状态」和选中的「已到账」，左边的字不重复念
+      h('div.acct-bonus-acts', null, done
+        ? h('div.split.whole', null,
+          h('span.btn.small.ok-fill.split-main', { 'aria-hidden': 'true' }, t('acct.stage.received')),
+          h('span.btn.small.ok-fill.split-more', null, icon('chevDown', { cls: 'split-chev' })), progress)
+        : h('div.split', null,
+          h('button.btn.small.primary.split-main', { type: 'button', dataset: { fid: 'acct-bonus-done' },
+            onclick: () => changeStage(qualified ? 'received' : 'qualified') }, t(qualified ? 'acct.markBonus' : 'acct.markQualified')),
+          h('span.btn.small.primary.split-more', null, icon('chevDown', { cls: 'split-chev' }), progress))),
       legacy.length ? h('ul.rv-hints', null, legacy.map(r => legacyReqRow(ctx, r, { current: b.req, onDone: focusState }))) : null,
       hints.length ? h('ul.rv-hints', { 'aria-label': t('rev.hintsH') }, hints.map(r => hintRow(ctx, r, { lang, today: ctx.today, onDone: focusState }))) : null,
     ].filter(Boolean)), { id: 'acct-bonus' });

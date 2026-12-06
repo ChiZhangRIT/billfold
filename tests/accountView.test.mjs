@@ -51,12 +51,14 @@ test('奖励进度是一个分体按钮：左边紫色的做下一步，右边�
     assert.equal(fid(main, 'acct-bonus-done').textContent, '标记为已到账', '按钮上的字跟着状态变');
     fid(main, 'acct-bonus-done').click();
     main = env.mount();
-    const solo = byCls(secOf(main, 'acct-bonus'), 'split');
-    assert.ok(cls(solo, 'solo'));
+    const whole = byCls(secOf(main, 'acct-bonus'), 'split');
     assert.equal(fid(main, 'acct-bonus-done'), null, '到账了：没有下一步');
-    const only = solo.children[0];
-    assert.deepEqual([cls(only, 'primary'), only.children[0].textContent, only.children[0].attrs['aria-hidden']], [false, '修改状态', 'true']);
-    const sel2 = fid(main, 'acct-bonus-progress');
+    const [label, more, sel2] = whole.children;
+    assert.deepEqual([cls(whole, 'whole'), cls(label, 'split-main'), cls(more, 'split-more'), cls(label, 'ok-fill'), cls(more, 'ok-fill'), cls(label, 'primary')],
+      [true, true, true, true, true, false], '还是分体按钮的样子，换成绿色');
+    assert.deepEqual([label.textContent, label.attrs['aria-hidden']], ['已到账', 'true']);
+    assert.equal(sel2.dataset.fid, 'acct-bonus-progress', '下拉框盖住整个按钮（不只是 ▾）');
+    assert.equal(byCls(main, 'acct-progress-label'), undefined);
     assert.equal(sel2.children.find(o => o.selected).textContent, '已到账');
     sel2.value = 'qualified'; await sel2.fire('change');
     assert.deepEqual([env.state.data.accounts.a_demo_chase_chk.bonus.met, env.state.data.accounts.a_demo_chase_chk.bonus.paid], ['yes', 'no'], '能改回上一步');
