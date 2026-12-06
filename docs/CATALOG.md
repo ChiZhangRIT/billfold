@@ -12,7 +12,9 @@
 | `src/data/programs.js` | `PROGRAMS`：积分 / 返现（默认每点值多少美分、怎么花、转点伙伴） |
 | `src/data/categories.js` | `CATEGORIES`：「用哪张卡」的消费类别和上下级（显示的字在 `src/strings/earn.js` 的 `cat.<key>`） |
 | `src/data/cards-amex.js`、`cards-chase.js`、`cards-citi-capone.js`、`cards-other.js` | `CARDS`：一张一条（other 是 Bank of America、Wells Fargo、U.S. Bank、Discover、Apple 和别的发卡行） |
-| `src/data/catalog.js` | 合起来：`CARDS`（全部）、`ISSUERS`、`PROGRAMS`、`CATEGORIES`、`CATALOG_VERSION`（资料最后一次改的日期） |
+| `src/data/catalog.js` | 合起来：`CARDS`（全部）、`ISSUERS`、`PROGRAMS`、`CATEGORIES`、`COVERAGE`、`CATALOG_VERSION`（资料最后一次改的日期） |
+| `src/data/checks.js` | `CHECKS`：每张卡最近一次联网核对的结果（`tools/catalog-checks.mjs apply` 写，不手改） |
+| `src/data/coverage.js` | `COVERAGE`：核对清单——官方完整清单的每一项和本地资料的对应关系（见「定期核对」的「核对清单」） |
 
 查资料一律经过 `src/core/catalog.js`（`product(id)`、`text(l, lang)`、`productBenefits`……），页面不直接读 `src/data/`。
 
@@ -121,7 +123,7 @@ hilton: {
 1. 只写查得到出处的；拿不准的不写进 `benefits`，写进 `tips` 并说明要核对。关键福利写 `src`、`from` / `until`，只有部分持卡人才有的写 `who` 和 `cond`
 2. 改了任何资料就把 `CATALOG_VERSION` 改成今天、补上 `sources`；年费、福利、攒点、兑换有重要变化的在 `changes` 里写一句改了什么（年费还要在 `fees` 里留下以前的数）
 3. 福利改了额度或者没了：旧的那条写 `until`，新的另起一条（同一个 `key`）写 `from`。用户以前记的每一笔照样算在当时的那一期里。`key`、卡的 `id` 不换（换周期、换额度也是同一个 key 的新的一条）
-4. **核对的结果另外记**（`tools/catalog-checks.mjs`，见下面「定期核对」）：一张卡的年费、每一项福利、攒点、花点都对着官网核对完了才算 `ok`；网页打不开、条款不明确、只看到一部分的是 `failed` / `partial`，写清楚哪几项没确认——这时「最近成功核对」的日子不动，App 照样写那一天，另外列出待确认的。「看到了官网」不等于核对完了
+4. **核对的结果另外记**（`tools/catalog-checks.mjs`，见下面「定期核对」）：一张卡的年费、每一项福利、攒点、花点都对着官网核对完了才算 `ok`；网页打不开、条款不明确、只看到一部分的是 `failed` / `partial`，写清楚哪几项没确认——这时「最近成功核对」的日子不动，App 照样写那一天，另外列出待确认的。「看到了官网」不等于核对完了。还要**两个方向都对照过**（下面「核对清单」）：官方完整清单没逐项对照完的，结果写 `ok` 也只算 `partial`
 5. 卡停发了（不再接受申请）：留着（有人还拿着），`tips` 里写一句。用户关掉的卡不受资料库今天的权益影响（App 不追踪关掉的卡的福利，卡片页说那是资料库现在的样子）
 6. 加了卡、加了福利以后跑 `node tools/catalog-keys.mjs`（更新 `tests/fixtures/catalog-keys.json`；它不让少 key）
 7. 手动改资料：改完跑 `node --test tests/*.test.mjs` 和 `node scripts/prepare-release.mjs`，都过了再提交；提交信息照「福利资料核对：……（改了哪几张、改了什么）」写，**不要 push**。**自动核对（执行器开的 Claude）不提交、不跑 apply**，可以跑测试看看，发布清单、提交由执行器做
@@ -150,12 +152,35 @@ hilton: {
 
 **美卡论坛、博客只用来发现变化。** 美卡论坛（uscardforum.com，中英文都有，最新的改动、数据点多）、Doctor of Credit、US Credit Card Guide、Frequent Miler 只当线索；正式修改一律对着官方来源（发卡行官网的卡片页、条款、持卡人协议、奖励协议、正式公告），只有论坛、博客这么说的写进 `tips` 或记成待确认。
 
+**核对清单：两个方向都要对照（`src/data/coverage.js`）。** 只核对资料里写着的几项，官网新加的、资料里漏写的就永远发现不了，所以每张卡两个方向都要对照：
+
+- 本地 → 官方：资料里的年费、卡名、每一项还在提供的福利、每一条攒点规则、每一条权益，都要在官方清单里找到对应的一项
+- 官方 → 本地：官网完整清单（产品页列的全部福利、福利条款、保险说明……）上的每一项都要有去处：对上了本地哪一项（`mapped`）、只作说明写在权益里（`info`）、钱夹暂不支持追踪（`untracked`，要写 `note` 说明为什么；App 在卡片页「权益」下面照样列出来）；还没处理的写 `missing`、没能确认的写 `unconfirmed`（App 里也列出来，标成待补 / 待核对）
+
+```js
+'card:amex-hilton-aspire': {        // 键：'card:<资料库的卡 id>'
+  at: '2026-12-06',                 // 哪天照官网写的；这一轮写的才算这一轮的对照
+  items: [
+    { name: '$100 Property Credit', src: 'https://…', kind: 'perUse', local: 'benefit:property', status: 'mapped' },
+    { name: 'Hilton Honors Diamond Status', src: 'https://…', kind: 'info', local: 'perk:0', status: 'info' },
+    { name: '…', src: 'https://…', kind: 'info', local: '', status: 'untracked', note: L('…', '…', '…') },
+  ],
+},
+```
+
+- `name` 照官网的叫法；`src` 是这一项的出处（https）
+- `kind`：`credit` 定期额度、`perUse` 按次 / 按预订、`spend` 消费达标、`info` 会籍 / 保险 / 其他说明、`unknown` 没能确认或暂不支持追踪
+- `local`：`fee`、`name`、`benefit:<key>`、`earn:<key，没有 key 写序号>`、`perk:<序号>`。`mapped` / `info` 一定要写，而且本地要有这一项（`src/core/coverage.js` 的 `cardRefs`；写了 `until`、已经结束的福利不要求官网还有）
+- 官方分几条写的可以对上同一个本地项目；没打开官网的卡不写清单，不要凭记忆、旧资料、论坛写
+
+**完整成功 = 两个方向都对照完**：这一张的清单 `at` 是这一天、写法对、没有 `missing` / `unconfirmed`、本地每一项都对上了（`untracked` 不挡，它在 App 里列出来了）。结果写 `ok` 但清单没对照完的，`apply`（手动的、执行器的都一样）降成 `partial`、`open` 记一项 `{ what: 'coverage', why: 'partial' }`，最近成功的日子不动。卡片页最下面写这张卡的官方清单哪天对照过、几项有去处、几项待处理，没对照过的写「官方完整清单还没逐项对照」。测试（`tests/coverage.test.mjs`）查的是写法、对应关系和判定规则，**不证明清单是照官网写的**。
+
 步骤：
 
 1. `node tools/catalog-checks.mjs report` 列出没核对成功过的、最近一次没成功的、有待确认项目的卡；`node tools/catalog-report.mjs` 列出每张卡最近成功核对的日期、来源。**先核对用户实际持有的产品**（只用产品名称查，不发送开户日期、尾号、笔记）
-2. 一张张打开 `sources`（没有就找发卡行官网的卡片页、条款页；上面那几个论坛、博客只当线索），按上面的范围对照：年费、每一项福利的金额、使用条件、周期、要不要登记、适用人群（所有人 / 某一批 / 限时 / 定向）、老持卡人从哪天生效，攒点的类别、倍数、上限、指定渠道、轮换 / 自选类别，兑换方式、比例、转点伙伴和有期限的转点活动。资料里写着、网页上没看到的，去查对应的公告、条款，查不到就记成待确认，不要删（「改资料的规矩」第 8 条）
+2. 一张张打开 `sources`（没有就找发卡行官网的卡片页、条款页；上面那几个论坛、博客只当线索），按上面的范围对照：年费、每一项福利的金额、使用条件、周期、要不要登记、适用人群（所有人 / 某一批 / 限时 / 定向）、老持卡人从哪天生效，攒点的类别、倍数、上限、指定渠道、轮换 / 自选类别，兑换方式、比例、转点伙伴和有期限的转点活动。资料里写着、网页上没看到的，去查对应的公告、条款，查不到就记成待确认，不要删（「改资料的规矩」第 8 条）。同时照官网的完整清单写这张卡的核对清单（上面「核对清单」，两个方向）
 3. 照上面「改资料的规矩」改
-4. 把这一次的结果写成一个 JSON（不进仓库，比如 `/tmp/billfold-checks-YYYYMMDD.json`）：`{ date, run?, cards: [{ id, result: 'ok' | 'partial' | 'failed', open: [{ what: 'page' | 'fee' | 'earn' | 'redeem' | 'benefit:<key>' | 'who:<key>', why: 'blocked' | 'unclear' | 'partial' | 'conflict' }] }] }`；`node tools/catalog-checks.mjs status 那个文件` 查格式、说这一次整体是 success / partial / failed
+4. 把这一次的结果写成一个 JSON（不进仓库，比如 `/tmp/billfold-checks-YYYYMMDD.json`）：`{ date, run?, cards: [{ id, result: 'ok' | 'partial' | 'failed', open: [{ what: 'page' | 'fee' | 'earn' | 'redeem' | 'coverage' | 'benefit:<key>' | 'who:<key>', why: 'blocked' | 'unclear' | 'partial' | 'conflict' }] }] }`；`node tools/catalog-checks.mjs status 那个文件` 查格式、说这一次整体是 success / partial / failed
 5. 在 `docs/CATALOG_LOG.md` 最上面记一条：日期、成功 / 部分 / 失败各几张和原因、改了什么（哪张卡、哪一项、从多少改成多少、出处）。然后：
    - **手动核对**（人自己做）：跑 `node tools/catalog-checks.mjs apply 那个文件`（写错了一条也不写），跑测试、发布清单，提交（不要 push）
    - **自动核对**（`tools/benefits-run.mjs` 开的 Claude）：Claude 到这里就停，**不跑 apply、不提交**（提示词里写着，以提示词为准）；执行器校验结果以后自己 apply、跑发布清单和测试、提交

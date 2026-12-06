@@ -7,6 +7,7 @@
 // 正式核对：这一轮要核对哪些卡（预期名单：默认资料库全部，持有的在前；--only 只核对指定的几张，明确记成「部分范围」）、运行标识、
 // 结果文件路径写进提示词（占位符全部替换，有没替换的就不开始）；Claude 只改资料、写结果，不提交（权限里没有 git commit；HEAD 动了就算没成功）。
 // 跑完执行器自己校验结果（对着改过以后的资料库：日期、运行标识、重复、多出来的、漏掉的），对得上才写进 src/data/checks.js、跑发布清单和测试、提交（不 push）；
+// 结果写 ok 的卡还要两个方向都对照过（src/data/coverage.js 的官方清单这一天写好、没有漏项、本地每一项都对上），不然只算部分成功；
 // 漏了卡的记成 incomplete，不算成功，提交信息写明不完整 / 部分范围；什么都没变的照实际结果记、不提交。
 // 每一次的结果（成功 / 部分 / 漏卡 / 失败 / 被拦 / 超时 / 跳过，和原因）追加到 ~/Library/Logs/billfold-benefits.log 的一行，最近一次另存一份 JSON：
 // 定时任务只有在「范围是全部、结果完整、成功或部分成功」的那一次之后才装（tools/benefits-install.mjs）。
@@ -361,6 +362,19 @@ export function catalogShape() {
   try { return JSON.parse(out.stdout); } catch (e) { return null; }
 }
 
+/**
+ * 资料库现在的样子（Claude 改过以后的）里，哪几张卡的官方清单这一天逐项对照完了：另开一个 node 进程读磁盘上最新的资料和清单。
+ * 读不出来 → null（当成都没对照完：只能算部分成功，不会多算成功）
+ * @param {string} day @returns {Record<string, boolean> | null}
+ */
+export function coverageDone(day) {
+  const code = `const day = ${JSON.stringify(day)}; Promise.all([import('./src/data/catalog.js'), import('./tools/catalog-checks.mjs')]).then(async ([m, cc]) => { `
+    + `const f = await cc.completeOn(m.CARDS, m.COVERAGE, day); console.log(JSON.stringify(Object.fromEntries(m.CARDS.map(c => [c.id, f(c.id)])))); })`;
+  const out = run('node', ['--input-type=module', '-e', code]);
+  if (out.status !== 0) return null;
+  try { return JSON.parse(out.stdout); } catch (e) { return null; }
+}
+
 // ---------- 跑 ----------
 /** @param {string} cmd @param {string[]} args */
 const run = (cmd, args) => spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -509,7 +523,10 @@ async function main(argv) {
     if (outside.length) return finish(decide({ claudeExit: 0, results: true, outside }));
     // 对得上：写进 checks.js（只写结果里有的卡；漏掉的不动），跑发布清单和测试，过了才提交
     const { CHECKS } = await import(pathToFileURL(path.join(ROOT, 'src/data/checks.js')).href + `?run=${runId}`);
-    const applied = applyResults(CHECKS, r);
+    // 两个方向都对照过才算完整成功：官方清单没逐项对照完的（读不出来也一样）降成部分成功
+    const done = coverageDone(day);
+    const applied = applyResults(CHECKS, r, { complete: id => !!(done && done[id]) });
+    if (applied.downgraded.length) { facts.downgraded = applied.downgraded; say(`官方清单还没逐项对照完，只算部分成功：${applied.downgraded.join('、')}`); }
     fs.writeFileSync(path.join(ROOT, 'src/data/checks.js'), checksSource(applied.checks));
     // 写进去了：临时的结果文件不用留着（对不上的那些留着给人看）
     fs.rmSync(results, { force: true });

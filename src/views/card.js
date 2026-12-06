@@ -33,7 +33,7 @@ import { vouchersOf, voucherState, voucherPeriod } from '../core/vouchers.js';
 import { cardStatuses, endedStatuses, optStatuses, setOpt, isVoucherDef, benefitDefs, usesOf, setHidden, validateExtra, addExtra, updateExtra, removeExtra } from '../core/benefits.js';
 import { earnRows, cppOf, programOf, setProgram } from '../core/earn.js';
 import { openPickSheet, openCapSheet, openRuleSheet } from '../ui/earnEdit.js';
-import { product, program, issuer, text, productChanges, allProducts } from '../core/catalog.js';
+import { product, program, issuer, text, productChanges, allProducts, productCoverage } from '../core/catalog.js';
 import { PROGRAMS } from '../data/catalog.js';
 import { PERIODS, CATALOG_PERIODS } from '../core/periods.js';
 import { fmtDate, fmtMonth, heldFor, isDay, cmpDay } from '../core/days.js';
@@ -554,7 +554,17 @@ export function render(main, params, ctx, deps = {}) {
   const bullets = (list, cls = '') => h('ul.cd-bullets' + cls, null, list.map(x => h('li', null, text(x, lang))));
   function perksSec(prod) {
     const perks = prod && Array.isArray(prod.perks) ? prod.perks : [];
-    return perks.length ? sec(t('card.h.perks'), h('div.card.cd-prose', null, bullets(perks)), { id: 'perks', foot: srcFoot('card', prod, lang) }) : null;
+    // 官方清单里有、钱夹不追踪（或者还没处理、没能确认）的：照样列出来、说明为什么，不静默漏掉
+    const cov = productCoverage(prod, today());
+    const extra = cov ? [...cov.untracked, ...cov.missing] : [];
+    if (!perks.length && !extra.length) return null;
+    const why = (/** @type {any} */ x) => (x.status === 'untracked' ? (text(x.note, lang).trim() ? t('card.cov.untracked', { why: text(x.note, lang).trim() }) : t('card.cov.untrackedNoWhy'))
+      : x.status === 'missing' ? t('card.cov.missing') : t('card.cov.unconfirmed'));
+    return sec(t('card.h.perks'), h('div.card.cd-prose', null,
+      perks.length ? bullets(perks) : null,
+      extra.length ? h('div.cd-cov', null, h('p.cd-cov-h', null, t('card.cov.h')),
+        h('ul.cd-bullets.cd-cov-list', null, extra.map(x => h('li.cd-cov-item.' + x.status, null, h('span.cd-cov-name', null, String(x.name)), h('span.cd-cov-why', null, why(x)))))) : null),
+    { id: 'perks', foot: srcFoot('card', prod, lang) });
   }
   /**
    * 每期自己填类别的那一条、有上限的那一条下面的一行：这一期填了什么（激活了没有）/ 还没填，这一期记了花多少 / 没记；右边「填这一期」「记一下」
@@ -761,9 +771,14 @@ export function render(main, params, ctx, deps = {}) {
     const open = ch && ch.result !== 'ok' && Array.isArray(ch.open) && ch.open.length ? t('card.chkOpen', { list: listJoin(ch.open.map(o => openText(prod, o)), lang) }) : '';
     const links = (Array.isArray(prod.sources) ? prod.sources : []).map(sourceOf).filter(Boolean);
     if (!when && !lastTry && !links.length) return null;
+    // 两个方向的对照：官方完整清单对照过没有、还有几项没处理（没对照过的不能算完整核对）
+    const cov = productCoverage(prod, today());
+    const todo = cov ? cov.missing.length + cov.orphans.length : 0;
+    const covLine = !cov ? t('card.cov.none') : todo ? t('card.cov.foot', { date: day(cov.at), n: cov.handled, m: todo }) : t('card.cov.footDone', { date: day(cov.at) });
     return h('footer.cd-foot', null,
       when ? h('p', null, when) : null,
       lastTry ? h('p', null, lastTry, open ? h('span.cd-chk-open', null, ' ' + open) : null) : null,
+      h('p.cd-cov-foot', null, covLine),
       links.length ? h('p.cd-src', null, h('span', null, t('card.sources')), links.map((u, i) => [i ? ' · ' : null,
         h('a.cd-src-a', { href: u.href, target: '_blank', rel: 'noopener noreferrer' }, h('span', null, u.host), icon('open', { cls: 'cd-src-ic' }))])) : null);
   }

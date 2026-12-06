@@ -303,6 +303,8 @@ test('每周核对的范围（提示词、docs/CATALOG.md、README 都写着）�
     for (const k of ['会影响已有的卡继续用下去的政策', '转点伙伴', '适用于哪些持卡人', '不一定适用于老持卡人', '保留原来的资料', 'uscardforum.com']) assert.ok(s.includes(k), `${name}：${k}`);
     assert.ok(/不要核对、不要写开卡 \/ 开户奖励|不核对、也不能改的：开卡 \/ 开户奖励/.test(s), `${name}：开卡 / 开户奖励不在核对范围里`);
     assert.ok(!s.includes('限时的开卡奖励'), `${name}：不再说「核对限时的开卡奖励」`);
+    // 两个方向的核对清单：没对照完不能写成功
+    for (const k of ['src/data/coverage.js', '两个方向', 'untracked', 'missing', 'unconfirmed', 'coverage']) assert.ok(s.includes(k), `${name}：${k}`);
   }
   assert.ok(readme.includes('**每周核对的范围**') && readme.includes('**不核对开卡 / 开户奖励**'));
   // 提示词的占位符照样只有那几个（执行器换完才开始）

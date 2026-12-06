@@ -1,7 +1,8 @@
 // @ts-check
 // 查内置的信用卡资料（src/data/）：一张卡、三种语言的字、发卡行、积分、类别的上级、这张卡的福利（按 key 合起来）、搜索、Notion 卡名认卡、资料核对的统计。
 // 页面和别的 core 模块一律经过这里读资料，不直接 import src/data/。测试可以用 useCatalog() 换成编的几张卡（不受真实资料以后改动的影响）。
-import { CARDS, ISSUERS, PROGRAMS, CATEGORIES, CATALOG_VERSION } from '../data/catalog.js';
+import { CARDS, ISSUERS, PROGRAMS, CATEGORIES, CATALOG_VERSION, COVERAGE } from '../data/catalog.js';
+import { cardRefs, coverageGaps } from './coverage.js';
 import { normName } from './store.js';
 import { isObj, own, str } from './util.js';
 import { isDay, cmpDay } from './days.js';
@@ -17,6 +18,24 @@ export { CATALOG_VERSION, CATEGORIES };
 let cards = CARDS;
 /** @type {Map<string, Product>} */
 let byId = new Map(cards.map(c => [c.id, c]));
+
+/** @type {Readonly<Record<string, any>>} */
+let coverage = COVERAGE;
+/** 测试用：换成编的核对清单（不传 = 换回真实的） @param {Readonly<Record<string, any>> | null} [map] */
+export function useCoverage(map = null) { coverage = map || COVERAGE; }
+/** 一个实体的核对清单（'card:<id>' 这种键）；没对照过 → null @param {string} key */
+export const coverageOf = key => (typeof key === 'string' ? own(coverage, key) || null : null);
+/**
+ * 一张资料库的卡和官方清单对照的结果（卡片页最下面、「官方清单里还有」用）：没对照过 → null；
+ * 不然 { at 哪天对照的, handled 处理好了几项, missing 还没处理的, orphans 本地有、清单里没对上的, untracked 暂不支持追踪的 }
+ * @param {any} prod @param {string} day
+ */
+export function productCoverage(prod, day) {
+  const cov = prod ? coverageOf('card:' + prod.id) : null;
+  if (!cov) return null;
+  const g = coverageGaps(cov, cardRefs(prod, day));
+  return { at: String(cov.at || ''), handled: g.handled, missing: g.missing || [], orphans: g.orphans || [], untracked: g.untracked };
+}
 
 /**
  * 测试用：换成编的几张卡（不传 = 换回真实资料）。真实资料以后改了福利，测试不跟着坏

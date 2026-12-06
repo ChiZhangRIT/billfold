@@ -8,6 +8,8 @@
 //   why 是 'blocked'（打不开 / 被拦）| 'unclear'（条款不明确）| 'partial'（只看到一部分）| 'conflict'（几处说法不一样）
 // 写进去的规矩：ok 才把 ok（最近一次成功核对的日子）改成这一天；partial、failed 只记 at / result / open，ok 留原来的——
 // 「看到了官网」不等于核对完了，没核对完的不能让 App 写成「已核对」。没在结果里的卡不动。
+// 完整成功还要两个方向都对照过：结果写 ok、但这一张的核对清单（src/data/coverage.js）不是这一天写的、有漏项或没确认的、本地有对不上的
+// → 只能算 partial（open 记一项 coverage / partial），最近成功的日子不推进（src/core/coverage.js 的 coverageComplete）。
 // 算法的函数导出了，tests/catalogChecks.test.mjs 用编的卡测。
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -16,7 +18,7 @@ import { isDay, cmpDay } from '../src/core/days.js';
 const CHECKS_FILE = fileURLToPath(new URL('../src/data/checks.js', import.meta.url));
 const RESULTS = ['ok', 'partial', 'failed'];
 const WHYS = ['blocked', 'unclear', 'partial', 'conflict'];
-const WHAT = /^(?:page|fee|earn|redeem|(?:benefit|who):[A-Za-z0-9_-]+)$/;
+const WHAT = /^(?:page|fee|earn|redeem|coverage|(?:benefit|who):[A-Za-z0-9_-]+)$/;
 
 /**
  * @typedef {{ what: string, why: string }} Open
@@ -56,15 +58,21 @@ export function resultProblems(r, cards) {
 
 /**
  * 把一次核对的结果合进原来的：ok → ok、at 都是这一天，open 清空；partial / failed → 只改 at、result、open（ok 不动）。
- * 没在结果里的卡不动。返回新的一份（不改传进来的）和这一次的小结
- * @param {Readonly<Record<string, Check>>} checks @param {Results} r
- * @returns {{ checks: Record<string, Check>, summary: { ok: number, partial: number, failed: number }, status: 'success' | 'partial' | 'failed' }}
+ * complete(id)：这一张的官方清单逐项对照完了没有（不给 = 不查，旧的用法）；结果写 ok 但没对照完的，当成 partial、open 记 coverage。
+ * 没在结果里的卡不动。返回新的一份（不改传进来的）和这一次的小结；downgraded 是因为清单没对照完被降成部分的几张
+ * @param {Readonly<Record<string, Check>>} checks @param {Results} r @param {{ complete?: (id: string) => boolean }} [opts]
+ * @returns {{ checks: Record<string, Check>, summary: { ok: number, partial: number, failed: number }, status: 'success' | 'partial' | 'failed', downgraded: string[] }}
  */
-export function applyResults(checks, r) {
+export function applyResults(checks, r, { complete } = {}) {
   /** @type {Record<string, Check>} */
   const next = { ...checks };
   const summary = { ok: 0, partial: 0, failed: 0 };
-  for (const c of r.cards) {
+  /** @type {string[]} */
+  const downgraded = [];
+  for (const c0 of r.cards) {
+    // 现有资料核实了、但官方清单没逐项对照完：不能算完整成功
+    const c = c0.result === 'ok' && complete && !complete(c0.id) ? { ...c0, result: 'partial', open: [{ what: 'coverage', why: 'partial' }] } : c0;
+    if (c !== c0) downgraded.push(c0.id);
     const prev = next[c.id] || { ok: '', at: '', result: 'failed', open: [] };
     const result = /** @type {Check['result']} */ (c.result);
     summary[result]++;
@@ -72,7 +80,17 @@ export function applyResults(checks, r) {
   }
   const total = summary.ok + summary.partial + summary.failed;
   const status = total && summary.ok === total ? 'success' : summary.ok || summary.partial ? 'partial' : 'failed';
-  return { checks: next, summary, status };
+  return { checks: next, summary, status, downgraded };
+}
+/**
+ * 资料库现在的样子算出来的「哪几张的官方清单这一天对照完了」（catalog-checks 的命令行、执行器另开的进程都用这一个）
+ * @param {readonly any[]} cards @param {Readonly<Record<string, any>>} coverage @param {string} day
+ * @returns {Promise<(id: string) => boolean>}
+ */
+export async function completeOn(cards, coverage, day) {
+  const { cardRefs, coverageComplete } = await import('../src/core/coverage.js');
+  const byId = new Map(cards.map(c => [c.id, c]));
+  return id => coverageComplete(coverage['card:' + id], cardRefs(byId.get(id), day), day);
 }
 
 /** src/data/checks.js 的内容：按卡 id 排好，每次写出来的一样 @param {Readonly<Record<string, Check>>} checks */
@@ -109,7 +127,7 @@ export function pendingRows(checks, cards) {
 
 async function main(argv) {
   const [cmd, file, ...rest] = argv;
-  const { CARDS } = await import('../src/data/catalog.js');
+  const { CARDS, COVERAGE } = await import('../src/data/catalog.js');
   const { CHECKS } = await import('../src/data/checks.js');
   if (cmd === 'apply' || cmd === 'status') {
     if (!file) { console.error('要给结果文件：node tools/catalog-checks.mjs ' + cmd + ' 结果.json'); return 2; }
@@ -117,8 +135,9 @@ async function main(argv) {
     try { r = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { console.error('读不了结果文件：' + e.message); return 2; }
     const problems = resultProblems(r, CARDS);
     if (problems.length) { console.error('结果文件有问题，没有写：\n- ' + problems.join('\n- ')); return 2; }
-    const out = applyResults(CHECKS, r);
+    const out = applyResults(CHECKS, r, { complete: await completeOn(CARDS, COVERAGE, r.date) });
     console.log(`${r.date}：核对成功 ${out.summary.ok} 张、部分 ${out.summary.partial} 张、没成功 ${out.summary.failed} 张 → ${out.status}`);
+    if (out.downgraded.length) console.log(`官方清单还没逐项对照完（src/data/coverage.js），只算部分成功：${out.downgraded.join('、')}`);
     if (cmd === 'status') return out.status === 'success' ? 0 : out.status === 'partial' ? 3 : 4;
     if (rest.includes('--dry-run')) return 0;
     writeFileSync(CHECKS_FILE, checksSource(out.checks));

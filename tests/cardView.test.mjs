@@ -8,7 +8,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import * as cardView from '../src/views/card.js';
 import * as state from '../src/core/state.js';
-import { useCatalog, program, issuer, text as ltext } from '../src/core/catalog.js';
+import { useCatalog, useCoverage, program, issuer, text as ltext } from '../src/core/catalog.js';
 import { deletedRecord, normalizeRecord } from '../src/core/store.js';
 import { setLang, t } from '../src/i18n.js';
 import { readFileSync } from 'node:fs';
@@ -61,7 +61,7 @@ const catalog = demoCatalog.map(p => {
   return p;
 });
 useCatalog(catalog);
-after(() => { useCatalog(); setLang('zh-Hans'); });
+after(() => { useCatalog(); useCoverage(); setLang('zh-Hans'); });
 
 const settle = async (n = 4) => { for (let i = 0; i < n; i++) await new Promise(r => setTimeout(r, 0)); };
 const cls = (el, c) => (el.className || el.attrs.class || '').split(' ').includes(c);
@@ -664,7 +664,7 @@ test('资料库里有的卡：权益、怎么攒点（倍数、类别、条件�
     assert.match(links[0].attrs.href, /^https:\/\/www\.americanexpress\.com\//);
     // 没核对过的卡：写截至哪个月
     const m2 = env.mount('c_demo_hyatt');
-    assert.equal(text(byCls(m2, 'cd-foot')), '截至 2026年6月的资料，还没联网核对');
+    assert.equal(text(byCls(m2, 'cd-foot')), '截至 2026年6月的资料，还没联网核对官方完整清单还没逐项对照', '官方清单没对照过也说一句');
     assert.equal(srcOf(m2, 'ben'), '来源：钱夹内置资料。按 2026年6月以前的公开资料整理，还没联网核对成功；以发卡行官网和条款为准。', '没核对过、没写出处：照实说');
     assert.equal(secOf(m2, 'perks'), null, '没有权益不画那一节');
   } finally { env.done(); }
@@ -1109,4 +1109,29 @@ test('按每笔合格预订算的福利（perUse）：右边「每笔最多 $100
     await btn.click();
     assert.deepEqual(env.usage.at(-1).slice(1, 3), ['c_demo_brilliant', 'stay']);
   } finally { env.done(); useCatalog(catalog); }
+});
+
+test('两个方向的核对清单：官方列了、钱夹不追踪的写在「权益」下面（说明为什么）、还没处理和没能确认的标出来；最下面写哪天对照的、几项有去处、几项待处理', () => {
+  const SRC = 'https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-brilliant/';
+  const it = (name, kind, local, status, note) => ({ name, src: SRC, kind, local, status, ...(note ? { note } : {}) });
+  useCoverage({ 'card:amex-marriott-brilliant': { at: '2026-12-01', items: [
+    it('Annual fee', 'info', 'fee', 'mapped'), it('Card name', 'info', 'name', 'mapped'), it('Dining credit', 'credit', 'benefit:dining', 'mapped'),
+    it('Free night', 'credit', 'benefit:fna', 'mapped'), it('Global Entry', 'credit', 'benefit:ge', 'mapped'),
+    it('3X', 'info', 'earn:0', 'mapped'), it('7X', 'info', 'earn:1', 'mapped'), it('14X', 'info', 'earn:2', 'mapped'), it('Platinum Elite', 'info', 'perk:0', 'info'),
+    it('Made-up booking credit', 'perUse', '', 'untracked', L('Per booking', '按每笔预订算', '按每筆預訂算')),
+    it('Made-up lounge', 'info', '', 'missing'), it('Made-up delay cover', 'unknown', '', 'unconfirmed'),
+  ] } });
+  const env = setup();
+  try {
+    const main = env.mount('c_demo_brilliant');
+    assert.deepEqual(allCls(secOf(main, 'perks'), 'cd-cov-item').map(text),
+      ['Made-up booking credit暂不追踪：按每笔预订算', 'Made-up lounge官方列了、钱夹还没写（待补）', 'Made-up delay cover没能确认（待核对）']);
+    assert.equal(text(byCls(main, 'cd-cov-foot')), '官方完整清单 2026年12月1日对照过：10 项有去处，3 项待处理', '待处理：没写的、没确认的、本地的 10X 没对上');
+    assert.deepEqual(rawKeys(main), []);
+  } finally { env.done(); useCoverage(); }
+  useCoverage({ 'card:amex-marriott-brilliant': { at: '2026-12-01', items: [] } });
+  const env2 = setup({ lang: 'en' });
+  try {
+    assert.equal(text(byCls(env2.mount('c_demo_brilliant'), 'cd-cov-foot')), 'Official full list compared Dec 1, 2026: 0 items accounted for, 10 to handle');
+  } finally { env2.done(); useCoverage(); }
 });

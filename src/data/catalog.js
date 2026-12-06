@@ -8,8 +8,9 @@ import { ISSUERS } from './issuers.js';
 import { PROGRAMS } from './programs.js';
 import { CATEGORIES, QUICK_CATS } from './categories.js';
 import { CHECKS } from './checks.js';
+import { COVERAGE } from './coverage.js';
 
-export { ISSUERS, PROGRAMS, CATEGORIES, QUICK_CATS };
+export { ISSUERS, PROGRAMS, CATEGORIES, QUICK_CATS, COVERAGE };
 
 /** 资料最后一次改的日期：改了任何一张卡、积分、发卡行就改成那天（关于里显示、每月核对时更新） */
 export const CATALOG_VERSION = '2026-12-06';

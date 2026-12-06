@@ -90,6 +90,12 @@
 .req-h { color: var(--muted); font-size: 13px; font-weight: 600; }
 .req-block > .req-text { margin-top: 2px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* offer 里自己记的几项（ui/offer.js，卡片页、账户页共用）：依据（链接新标签页打开）、条款的持有要求和原话、附带的权益 */
+/* 官方清单里有、钱夹不追踪或还没处理的（卡片页「权益」里，两个方向的核对清单） */
+.cd-cov { margin-top: 10px; padding-top: 10px; border-top: .5px solid var(--line); }
+.cd-cov-h { color: var(--muted); font-size: 13px; font-weight: 600; }
+.cd-cov-item { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.cd-cov-why { color: var(--muted); font-size: 13.5px; }
+.cd-cov-item.missing .cd-cov-why, .cd-cov-item.unconfirmed .cd-cov-why { color: var(--warn); }
 .offer-ref, .offer-hold { overflow-wrap: anywhere; line-height: 1.55; }
 .offer-ref-a { display: inline-flex; align-items: baseline; gap: 2px; color: var(--accent-text); text-decoration: none; overflow-wrap: anywhere; }
 .offer-ref-a:hover span { text-decoration: underline; }
