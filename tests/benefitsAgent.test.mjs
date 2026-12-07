@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { selectedEngine, agentBinary, agentArgs, promptFor } from '../tools/benefits-agent.mjs';
-import { probePrompt, probeFailed } from '../tools/benefits-run.mjs';
+import { selectedEngine, agentBinary, agentArgs, promptFor, usageFailure } from '../tools/benefits-agent.mjs';
+import { probePrompt, probeFailed, runChild } from '../tools/benefits-run.mjs';
 import { canInstall, plistFor } from '../tools/benefits-install.mjs';
 import fs from 'node:fs';
 
@@ -95,4 +95,31 @@ test('中断执行器时助手进程组也停止，不留下持续写入文件�
     if(fs.existsSync(pidFile))try {process.kill(-Number(fs.readFileSync(pidFile,'utf8')),'SIGKILL');}catch{}
     fs.rmSync(dir,{recursive:true,force:true});
   }
+});
+
+test('用量上限与网页失败分开：显示原始错误提示的重试时间，不因获准网址为零而误报网络被拦', () => {
+  const error = { err: 'ERROR: You’ve hit your usage limit. Visit https://example.com/account or try again at 7:40 PM.\n', out: '' };
+  const limit = usageFailure('codex', error);
+  assert.equal(limit.usageLimited, true);
+  assert.equal(limit.retryHint, '7:40 PM');
+  assert.match(limit.reason, /Codex 用量已达上限/);
+  assert.doesNotMatch(limit.reason, /https:\/\//);
+  const p = probeFailed({ known: true, open: [] }, { ...error, code: 1, timedOut: false }, 'codex');
+  assert.equal(p.status, 'failed');
+  assert.match(p.reason, /用量已达上限/);
+  assert.doesNotMatch(p.reason, /网络被拦/);
+  assert.match(usageFailure('claude', { out: "You've hit your usage limit" }).reason, /Claude 用量已达上限/);
+  assert.equal(usageFailure('codex', { err: 'HTTP 403 Forbidden' }), null);
+  assert.equal(usageFailure('codex', { err: 'Operation not permitted' }), null);
+});
+
+test('长 stderr 末尾的额度错误仍能被识别；缓存有界，不只保留日志开头', async () => {
+  const { Writable } = await import('node:stream');
+  const log = new Writable({ write(_chunk, _encoding, done) { done(); } });
+  const code = "process.stderr.write('x'.repeat(130000)); process.stderr.write(\"\\nERROR: You've hit your usage limit. Try again at 7:40 PM.\\n\"); process.exitCode=1;";
+  const result = await runChild(process.execPath, ['-e', code], 5000, log);
+  log.end();
+  assert.equal(result.code, 1);
+  assert.ok(result.err.length <= 100000);
+  assert.equal(usageFailure('codex', result).retryHint, '7:40 PM');
 });

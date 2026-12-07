@@ -301,3 +301,5 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 `styles.css`（变量、外壳、通用部件、设置 / 同步 / 数据 / 最近删除、恢复页、`ui/parts.js` 和 `ui/cardTile.js` 的样子：`.pill`、`.meter`、`.facts`、`.sec`、`.cface`、`.btile`、`.rec-row`）、`css/cards.css`（信用卡列表、一张卡）、`css/edit.css`（编辑页、选卡面板、提醒）、`css/accounts.css`、`css/benefits.css`（福利页、记一笔的面板）、`css/overview.css`、`css/earn.css`（还有设置 → 积分估值）、`css/review.css`（需要复核、卡片页 / 账户页里要确认的几行、导入的预览、产品变更的面板）。
 
 `benefits-agent.mjs`：`selectedEngine`、`agentBinary`、`agentArgs`、`promptFor` 统一 Codex / Claude 的命令适配，默认 Codex，CLI 搜索支持 App 内置位置。`benefits-run` 的结果记录 engine；`benefits-install` 校验 engine 与当前必需网站、固定 launchd 所用助手和 CLI 路径。两种助手共用锁和核对结果校验，保持不 push。
+
+`benefits-agent.usageFailure(engine, result)` 识别助手用量上限、提取重试时间；执行器保留 stderr 尾部以免长工具日志淹没最终错误，正式核对失败时在本机结果记录 usageLimited / retryHint / agentExit，不改资料核对状态。

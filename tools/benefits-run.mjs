@@ -25,7 +25,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { selectedEngine, agentBinary, agentName, agentChannel, agentArgs, promptFor } from './benefits-agent.mjs';
+import { selectedEngine, agentBinary, agentName, agentChannel, agentArgs, promptFor, usageFailure } from './benefits-agent.mjs';
 import { resultProblems, applyResults, checksSource, entitiesOf, linkedShared } from './catalog-checks.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -266,6 +266,8 @@ export function neededUrls(cat, plan) {
  * @param {{ known: boolean, open: string[] }} net @param {{ code: number, timedOut: boolean, err?: string }} p
  */
 export function probeFailed(net, p, engine = 'claude') {
+  const limited = usageFailure(engine, p);
+  if (limited) return { status: 'failed', reason: limited.reason, exit: EXIT.failed };
   if (engine === 'codex') {
     const hint = /in-process app-server|Operation not permitted|Permission denied/.test(p.err || '') ? '；Codex 进程初始化或本机权限失败，请在普通终端中验证'
       : /not logged in|unauthorized|authentication|login required|401/i.test(p.err || '') ? '；请先在普通终端运行 Codex 登录检查' : '';
@@ -453,15 +455,17 @@ const git = (/** @type {string[]} */ ...args) => run('git', args);
 export function runChild(bin, args, ms, log) {
   return new Promise(resolve => {
     const child = spawn(bin, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
-    let timedOut = false, cancelled = false, done = false, out = '', err = '';
+    let timedOut = false, cancelled = false, done = false, exited = false, exitCode = 1, out = '', err = '';
     let killTimer;
     const keep = (/** @type {Buffer} */ b) => { if (out.length < 4_000_000) out += b.toString(); };
     child.stdout.on('data', keep);
     // stderr 也留一点：Claude 根本没起来的原因在这里（比如套不上沙盒）
-    child.stderr.on('data', (/** @type {Buffer} */ b) => { if (err.length < 100_000) err += b.toString(); });
+    // 最后的错误往往在长工具日志之后；保留尾部，否则只剩退出码、丢掉真正的失败原因。
+    child.stderr.on('data', (/** @type {Buffer} */ b) => { err = (err + b.toString()).slice(-100_000); });
     child.stdout.pipe(log, { end: false });
     child.stderr.pipe(log, { end: false });
     const group = (/** @type {NodeJS.Signals} */ sig) => { try { process.kill(-(/** @type {number} */ (child.pid)), sig); } catch (e) { /* 已经没了 */ } };
+    const closePipes = () => { group('SIGKILL'); child.stdout.destroy(); child.stderr.destroy(); };
     /** @param {number} code */
     const finish = code => { if (done) return; done = true; clearTimeout(timer); clearTimeout(killTimer); process.off('SIGINT', interrupt); process.off('SIGTERM', terminate); resolve({ code, timedOut, out, err, cancelled }); };
     const stop = () => { group('SIGTERM'); if (!killTimer) killTimer = setTimeout(() => group('SIGKILL'), 30_000).unref(); };
@@ -471,10 +475,15 @@ export function runChild(bin, args, ms, log) {
     const timer = setTimeout(() => {
       timedOut = true;
       stop();
+      if (exited) { closePipes(); finish(exitCode); }
     }, ms);
     child.on('error', () => finish(127));
-    // exit 而不是 close：超时停掉以后不等还开着的管道
-    child.on('exit', code => { if (timedOut || cancelled) { group('SIGKILL'); child.stdout.destroy(); child.stderr.destroy(); } finish(cancelled ? 130 : code == null ? 1 : code); });
+    // 正常退出要等管道读完，末尾的额度错误不能丢；超时／取消仍立即结束，不等残留子进程占着管道。
+    child.on('exit', code => {
+      exited = true; exitCode = code == null ? 1 : code;
+      if (timedOut || cancelled) { closePipes(); finish(cancelled ? 130 : exitCode); }
+    });
+    child.on('close', () => finish(cancelled ? 130 : exitCode));
   });
 }
 
@@ -592,6 +601,8 @@ async function main(argv) {
     // 先看 HEAD：Claude 出错退出、超时以前也可能提交过，要说出来（不然下一次在它上面接着提交、没人发现）
     const head1 = git('rev-parse', 'HEAD').stdout.trim();
     if (head1 !== head0) return finish(decideFor({ claudeExit: 0, results: true, committed: head1.slice(0, 7) }), { claudeExit: c.code, timedOut: c.timedOut });
+    const limited = !c.timedOut && usageFailure(engine, c);
+    if (limited) return finish({ status: 'failed', reason: limited.reason, exit: EXIT.failed }, { usageLimited: true, retryHint: limited.retryHint, agentExit: c.code });
     if (c.timedOut || c.code) return finish(decideFor({ timedOut: c.timedOut, claudeExit: c.code }));
     if (!fs.existsSync(results)) return finish(decideFor({ claudeExit: 0, results: false }));
     let r;

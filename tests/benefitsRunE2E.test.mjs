@@ -45,6 +45,12 @@ const list = s => (s.startsWith('（') ? [] : s.split('、'));
 const ids = list(/卡：([^。]*)。/.exec(line)[1]);
 const sharedIds = list(/shared 里）：([^。]*)。/.exec(line)[1]);
 const mode = process.env.FAKE_MODE || 'complete';
+if (mode === 'quota') {
+  process.stderr.write('trace'.repeat(26000));
+  console.error("ERROR: You’ve hit your usage limit. Try again at 7:40 PM.");
+  await new Promise(resolve => process.stderr.write('', resolve));
+  process.exit(1);
+}
 let cards = ids.map((id, n) => (n % 2 ? { id, result: 'failed', open: [{ what: 'page', why: 'blocked' }] } : { id, result: 'ok', open: [] }));
 const shared = sharedIds.map(id => ({ id, result: 'failed', open: [{ what: 'page', why: 'blocked' }] }));
 if (mode === 'missing') cards = cards.slice(1);
@@ -223,4 +229,20 @@ test('Codex 端到端：探测和正式核对都走 Codex 参数、不套用 Cla
   assert.equal(run.last.pushed, false);
   assert.match(git('log', '-1', '--format=%s'), /部分范围/);
   clean();
+});
+
+
+test('正式 Codex 核对触发额度上限：明确写原因和重试提示、不提交、不生成核对成功记录', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  clean();
+  const head = git('rev-parse', 'HEAD');
+  const r = runner(['--only', 'amex-green'], { BILLFOLD_ENGINE: 'codex', CODEX_BIN: FAKE, FAKE_MODE: 'quota' });
+  assert.equal(r.code, 4, r.out.slice(-1500));
+  assert.equal(r.last.usageLimited, true);
+  assert.equal(r.last.retryHint, '7:40 PM');
+  assert.equal(r.last.agentExit, 1);
+  assert.match(r.last.reason, /Codex 用量已达上限/);
+  assert.equal(git('rev-parse', 'HEAD'), head);
+  assert.equal(git('status', '--porcelain'), '');
+  assert.equal(r.last.commit, undefined);
 });

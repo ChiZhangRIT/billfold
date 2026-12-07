@@ -47,3 +47,14 @@ export function promptFor(engine, prompt) {
   if (engine === 'claude') return prompt;
   return prompt.replaceAll('Claude', 'Codex').replaceAll('WebFetch', '实时网页打开（open）').replaceAll('WebSearch', '实时网页搜索（search）');
 }
+
+/** 用量上限是账户状态，不是银行网站失败；只取可读的重试时间，不把原始错误里的链接和本机信息带进摘要。
+ * @param {Engine} engine @param {{ err?: string, out?: string }} result
+ * @returns {{ reason: string, usageLimited: true, retryHint: string } | null}
+ */
+export function usageFailure(engine, result) {
+  const text = (result.err || '') + '\n' + (result.out || '');
+  if (!/you[’']ve hit your usage limit|usage_limit_reached|insufficient_quota/i.test(text)) return null;
+  const retryHint = ((/try again (?:at|after) ([^\r\n.]+)/i.exec(text) || [])[1] || '').trim().slice(0, 80);
+  return { reason: `${agentName(engine)} 用量已达上限${retryHint ? `；日志提示可在 ${retryHint} 后重试` : '；恢复时间请查看账户 Usage 页面'}；本轮没有完成，请勿立即重复运行全部范围`, usageLimited: true, retryHint };
+}
