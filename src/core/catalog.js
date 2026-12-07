@@ -1,7 +1,7 @@
 // @ts-check
 // 查内置的信用卡资料（src/data/）：一张卡、三种语言的字、发卡行、积分、类别的上级、这张卡的福利（按 key 合起来）、搜索、Notion 卡名认卡、资料核对的统计。
 // 页面和别的 core 模块一律经过这里读资料，不直接 import src/data/。测试可以用 useCatalog() 换成编的几张卡（不受真实资料以后改动的影响）。
-import { CARDS, ISSUERS, PROGRAMS, CATEGORIES, CATALOG_VERSION, COVERAGE } from '../data/catalog.js';
+import { CARDS, ISSUERS, PROGRAMS, CATEGORIES, CATALOG_VERSION, COVERAGE, SHARED_CHECKS } from '../data/catalog.js';
 import { cardRefs, coverageGaps } from './coverage.js';
 import { normName } from './store.js';
 import { isObj, own, str } from './util.js';
@@ -37,6 +37,16 @@ export function productCoverage(prod, day) {
   return { at: String(cov.at || ''), handled: g.handled, missing: g.missing || [], orphans: g.orphans || [], untracked: g.untracked };
 }
 
+/** @type {Readonly<Record<string, any>>} */
+let shared = SHARED_CHECKS;
+/** 测试用：换成编的共用实体核对记录（不传 = 换回真实的） @param {Readonly<Record<string, any>> | null} [map] */
+export function useSharedChecks(map = null) { shared = map || SHARED_CHECKS; }
+/**
+ * 共用的实体（'program:ur'、'issuer:amex'、'deposit:<id>'）最近的联网核对：{ ok 最近成功的日子, at 最近一次, result, open 待确认 }；没核对过 → null
+ * @param {string} key @returns {{ ok: string, at: string, result: string, open: readonly { what: string, why: string }[] } | null}
+ */
+export const sharedCheck = key => (typeof key === 'string' ? own(shared, key) || null : null);
+
 /**
  * 测试用：换成编的几张卡（不传 = 换回真实资料）。真实资料以后改了福利，测试不跟着坏
  * @param {readonly Product[] | null} [list]
@@ -55,8 +65,12 @@ export const allProducts = () => cards;
 export const issuer = key => (typeof key === 'string' ? own(ISSUERS, key) || null : null);
 /** 全部发卡行（键 → 发卡行）：自己填的卡写的发卡行要认成资料库的哪一家时用（core/cards.js 分组） */
 export const allIssuers = () => ISSUERS;
+/** @type {Readonly<Record<string, any>>} */
+let programs = PROGRAMS;
+/** 测试用：换成编的积分计划（不传 = 换回真实的；页面经过 program() 读的跟着换） @param {Readonly<Record<string, any>> | null} [map] */
+export function usePrograms(map = null) { programs = map || PROGRAMS; }
 /** 积分；没有 → null @param {unknown} key */
-export const program = key => (typeof key === 'string' ? own(PROGRAMS, key) || null : null);
+export const program = key => (typeof key === 'string' ? own(programs, key) || null : null);
 
 /**
  * 取一段字：L 对象按语言取（缺了退到 en、简体）；字符串原样；别的 → ''

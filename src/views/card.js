@@ -33,7 +33,7 @@ import { vouchersOf, voucherState, voucherPeriod } from '../core/vouchers.js';
 import { cardStatuses, endedStatuses, optStatuses, setOpt, isVoucherDef, benefitDefs, usesOf, setHidden, validateExtra, addExtra, updateExtra, removeExtra } from '../core/benefits.js';
 import { earnRows, cppOf, programOf, setProgram } from '../core/earn.js';
 import { openPickSheet, openCapSheet, openRuleSheet } from '../ui/earnEdit.js';
-import { product, program, issuer, text, productChanges, allProducts, productCoverage } from '../core/catalog.js';
+import { product, program, issuer, text, productChanges, allProducts, productCoverage, sharedCheck } from '../core/catalog.js';
 import { PROGRAMS } from '../data/catalog.js';
 import { PERIODS, CATALOG_PERIODS } from '../core/periods.js';
 import { fmtDate, fmtMonth, heldFor, isDay, cmpDay } from '../core/days.js';
@@ -49,25 +49,49 @@ function sourceOf(s) {
   } catch (e) { return null; }
 }
 
+/** 出处网站（去重）；没有 → 「钱夹内置资料」 @param {unknown} list @param {string} lang */
+const whereOf = (list, lang) => {
+  const hosts = [...new Set((Array.isArray(list) ? list : []).map(sourceOf).filter(Boolean).map(u => u.host))];
+  return hosts.length ? listJoin(hosts, lang) : t('card.src.builtin');
+};
+/** 共用实体待确认的一项：「过期规则（打不开）」「第 2 条规则（条款不明确）」 @param {{ what: string, why: string }} o */
+const sharedOpenText = o => {
+  const [kind, n] = String(o.what).split(':');
+  return (kind === 'rule' ? t('card.chk.rule', { n: Number(n) + 1 }) : t('card.chk.' + kind)) + t('card.chk.why', { why: t('card.chk.why.' + o.why) });
+};
+
 /**
  * 资料库来的那几个框下面的一行来源（给人判断靠不靠得住）：
  *   card    这张卡的资料（福利、权益、怎么攒点）：出处网站；成功核对过的写哪天，没有的说按哪个月以前的资料、还没核对、以官网条款为准
  *   tips    提示：多是用卡经验和社区数据点，不是发卡行的承诺
- *   program 怎么花点：积分计划的公开规则，每点价值是估算
- *   rules   申卡规则：条款和社区数据点混在一起，没有逐条标出处
- * 资料库的卡没有「核对过」以外的出处记录（积分、发卡行的规则没有单独的核对），照实说
- * @param {'card' | 'tips' | 'program' | 'rules'} kind @param {any} prod @param {string} lang @param {string} [name] 积分计划的名字
+ *   program 怎么花点：积分计划的公开规则，每点价值是估算；积分计划自己的出处和核对记录（entity 是 'program:<键>'）
+ *   rules   申卡规则：每条标了是条款、公告、经验还是估算；发卡行自己的出处和核对记录（entity 是 'issuer:<键>'）
+ * 积分计划、发卡行好几张卡共用，每周只核对一次，核对记录在 src/data/checks.js 的 SHARED_CHECKS：最近成功的日子、之后没核对完的、待确认的照实说
+ * @param {'card' | 'tips' | 'program' | 'rules'} kind @param {any} prod @param {string} lang @param {string} [name] 积分计划的名字 @param {string} [entity]
  */
-export function srcFoot(kind, prod, lang, name = '') {
+export function srcFoot(kind, prod, lang, name = '', entity = '') {
   const asOf = (prod && prod.asOf) || (allProducts().find(p => p && p.asOf) || {}).asOf || '';
   const month = /^\d{4}-\d{2}$/.test(String(asOf)) ? fmtMonth(asOf + '-01', lang) : '';
   if (kind === 'tips') return t('card.src.tips');
-  if (kind === 'program') return t('card.src.program', { name, month });
-  if (kind === 'rules') return t('card.src.rules', { month });
-  const hosts = [...new Set((prod && Array.isArray(prod.sources) ? prod.sources : []).map(sourceOf).filter(Boolean).map(u => u.host))];
-  const where = hosts.length ? listJoin(hosts, lang) : t('card.src.builtin');
+  if (kind === 'program' || kind === 'rules') {
+    const [k, id] = String(entity).split(':');
+    const ent = k === 'program' ? program(id) : k === 'issuer' ? issuer(id) : null;
+    const where = whereOf(ent && ent.sources, lang);
+    const base = kind === 'program' ? t('card.src.program', { name, where }) : t('card.src.rules', { where });
+    const ch = sharedCheck(entity);
+    const open = ch && ch.result !== 'ok' && Array.isArray(ch.open) && ch.open.length ? listJoin(ch.open.map(sharedOpenText), lang) : '';
+    const when = !ch ? t('card.src.chkNever', { month })
+      : isDay(ch.ok) && ch.result === 'ok' ? t('card.src.chkOk', { date: fmtDate(ch.ok, lang) })
+        : isDay(ch.ok) ? t('card.src.chkOkThen', { date: fmtDate(ch.ok, lang), at: fmtDate(ch.at, lang), open })
+          : t('card.src.chkTried', { date: fmtDate(ch.at, lang), open, month });
+    // 英文两句之间空一格，中文直接接上
+    return base + (lang === 'en' ? ' ' : '') + when;
+  }
+  const where = whereOf(prod && prod.sources, lang);
   return isDay(prod && prod.verified) ? t('card.src.ok', { where, date: fmtDate(prod.verified, lang) }) : t('card.src.none', { where, month });
 }
+/** 申卡规则每条是哪一种（data/issuers.js 的 kind）→ 标签的颜色：条款绿、公告紫、经验琥珀、估算灰 */
+const RULE_TONE = { terms: 'ok', notice: 'done', exp: 'warn', est: 'muted' };
 
 /** @param {{ openUsage?: typeof openUsage }} [deps] 测试用：假的「记一笔」面板 */
 export function render(main, params, ctx, deps = {}) {
@@ -671,15 +695,20 @@ export function render(main, params, ctx, deps = {}) {
     const ways = Array.isArray(prog.redeem) ? prog.redeem : [];
     const partners = Array.isArray(prog.partners) ? prog.partners : [];
     const tips = Array.isArray(prog.tips) ? prog.tips : [];
-    if (!ways.length && !partners.length && !tips.length) return null;
+    // 过期规则（写了的才有：没写 = 还没核对，不是不会过期）、写明了起止的限时活动（今天还在的）
+    const promos = (Array.isArray(prog.promos) ? prog.promos : []).filter(p => isDay(p.until) && cmpDay(p.until, today()) >= 0 && !(isDay(p.from) && cmpDay(p.from, today()) > 0));
+    if (!ways.length && !partners.length && !tips.length && !prog.expiry && !promos.length) return null;
     return sec(t('card.h.redeem'), [
       ways.length ? h('ul.group.cd-list.cd-redeem', { 'aria-label': t('card.h.redeem') }, ways.map(w => h('li', null, h('div.group-row.cd-rd', null,
         h('span.cd-rd-main', null, h('span.cd-rd-name', null, text(w.name, lang)), w.note ? h('span.cd-rd-note', null, text(w.note, lang)) : null),
         w.value ? h('span.cd-rd-val.num', null, text(w.value, lang)) : null)))) : null,
       partners.length ? h('div.cd-partners-wrap', null, h('h3.cd-subh', null, t('card.h.partners')),
         h('ul.cd-partners', { 'aria-label': t('card.h.partners') }, partners.map(p => h('li.cd-partner', null, p)))) : null,
+      promos.length ? h('div.cd-promos', null, h('h3.cd-subh', null, t('card.h.promos')),
+        h('div.card.cd-prose', null, h('ul.cd-bullets', null, promos.map(p => h('li', null, text(p.name, lang), ' ', h('span.cd-promo-until', null, t('card.promoUntil', { date: day(p.until) }))))))) : null,
+      prog.expiry ? h('div.cd-expiry', null, h('h3.cd-subh', null, t('card.h.expiry')), h('div.card.cd-prose', null, h('p.cd-expiry-text', null, text(prog.expiry, lang)))) : null,
       tips.length ? h('div.card.cd-prose.cd-prog-tips', null, bullets(tips)) : null,
-    ], { id: 'redeem', foot: srcFoot('program', prod, lang, text(prog.name, lang)) });
+    ], { id: 'redeem', foot: srcFoot('program', prod, lang, text(prog.name, lang), 'program:' + prod.program) });
   }
   function tipsSec(prod) {
     const tips = prod && Array.isArray(prod.tips) ? prod.tips : [];
@@ -687,9 +716,14 @@ export function render(main, params, ctx, deps = {}) {
   }
   /** 发卡行的申卡规则：资料库里没有这张卡、但写的发卡行认得出（「Barclays」「Synchrony」）也写 */
   function rulesSec(c, prod) {
-    const iss = issuer(prod ? prod.issuer : issuerKeyOf(c));
+    const key = prod ? prod.issuer : issuerKeyOf(c);
+    const iss = issuer(key);
     const rules = iss && Array.isArray(iss.rules) ? iss.rules : [];
-    return rules.length ? sec(t('card.h.rules', { issuer: iss.short || iss.name }), h('div.card.cd-prose', null, bullets(rules)), { id: 'rules', foot: srcFoot('rules', prod, lang) }) : null;
+    // 每条前面标是哪一种：条款、正式公告写的，和论坛经验、估算分开（经验不是发卡行的保证）
+    const items = rules.map(r => h('li.cd-rule', null, RULE_TONE[r.kind] ? pill(t('card.rule.' + r.kind), RULE_TONE[r.kind], { cls: 'cd-rule-kind' }) : null,
+      h('span.cd-rule-text', null, text(r.text, lang))));
+    return rules.length ? sec(t('card.h.rules', { issuer: iss.short || iss.name }), h('div.card.cd-prose', null, h('ul.cd-bullets.cd-rules', null, items)),
+      { id: 'rules', foot: srcFoot('rules', prod, lang, '', 'issuer:' + key) }) : null;
   }
   function noCatalogSec() {
     return h('section.sec.cd-nocat', { id: 'sec-nocat' }, h('div.card.cd-nocat-card', null, icon('info'),

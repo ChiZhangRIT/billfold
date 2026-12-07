@@ -6,13 +6,15 @@
 // Capital One、Bilt）按「手上有能转点的卡、也会去转」算：只有免年费卡、只换现金的人要在设置里改成 1，不然「用哪张卡」会把这些卡排得太靠前。
 // redeem 按划算程度排（好的在前）；value 只是大概（同一种用法订到的东西不同，差得很多）。partners 只写从这种积分「转出去」的伙伴和比例：
 // 卡片页「怎么花点」讲的是手上的积分能换成什么，航空、酒店积分从哪里转进来写在 tips。
-// 只凭 2026 年 6 月以前的知识写；会变、拿不准的写「以 … 为准」，每月核对（docs/CATALOG.md「定期核对」）时一起看。
+// expiry：积分什么时候过期（没写 = 还没核对，不是不会过期）；promos：写明了起止的限时活动（不凭记忆写，只照官网写）；sources：积分计划的官方出处（核对时补）。
+// 只凭 2026 年 6 月以前的知识写；会变、拿不准的写「以 … 为准」，每周核对（docs/CATALOG.md「定期核对」）时一起看。
 import { L } from './l.js';
 
 /** @typedef {import('./l.js').Text} Text */
+/** 限时活动（转点加成、限时比例）：写明了起止的才写，过了 until 就不显示（留着当记录） @typedef {{ name: Text, from?: string, until: string, src: string }} Promo */
 /**
  * @typedef {{ name: Text, unit: 'pt' | 'cash', cpp: number, redeem: readonly { name: Text, note: Text, value: Text | string }[],
- *   partners?: readonly string[], tips?: readonly Text[] }} Program
+ *   partners?: readonly string[], expiry?: Text, promos?: readonly Promo[], tips?: readonly Text[], sources?: readonly string[] }} Program
  */
 
 // 几种积分共用的说法：同一句话三种语言只写一次，改的时候不会漏掉一处
@@ -226,10 +228,11 @@ export const PROGRAMS = Object.freeze({
         note: L('Mostly 10:1 (10,000 points → 1,000 miles): almost never worth it.', '大多 10:1（1 万点换 1,000 里程），几乎从来不划算。', '大多 10:1（1 萬點換 1,000 哩），幾乎從來不划算。'),
       },
     ],
+    expiry: L('Points expire after 24 months with no earning or redeeming; any purchase on a Hilton card counts.',
+      '24 个月没有攒点、用点，积分会过期；用希尔顿卡刷一笔就算。',
+      '24 個月沒有累積、使用點數，點數會過期；用希爾頓卡刷一筆就算。'),
     tips: [
-      L('Points expire after 24 months with no earning or redeeming; any purchase on a Hilton card counts. Pooling points with family and friends is free.',
-        '24 个月没有攒点、用点，积分会过期；用希尔顿卡刷一笔就算。可以免费和亲友合并积分（Points Pooling）。',
-        '24 個月沒有累積、使用點數，點數會過期；用希爾頓卡刷一筆就算。可以免費和親友合併點數（Points Pooling）。'),
+      L('Pooling points with family and friends is free.', '可以免费和亲友合并积分（Points Pooling）。', '可以免費和親友合併點數（Points Pooling）。'),
       L('Amex Membership Rewards transfer in at 1:2; worth it only during a transfer bonus.', 'Amex MR 能按 1:2 转进来，有转点加成时才值得。', 'Amex MR 能按 1:2 轉進來，有轉點加碼時才值得。'),
     ],
   },
@@ -267,8 +270,8 @@ export const PROGRAMS = Object.freeze({
     partners: ['United MileagePlus 3:1.1', 'American AAdvantage 3:1', 'Delta SkyMiles 3:1', 'Southwest Rapid Rewards 3:1', 'Atmos Rewards 3:1',
       'Air Canada Aeroplan 3:1', 'Air France-KLM Flying Blue 3:1', 'British Airways Executive Club 3:1', 'Emirates Skywards 3:1', 'Singapore KrisFlyer 3:1',
       'Avianca LifeMiles 3:1', 'Turkish Miles&Smiles 3:1', 'Qatar Privilege Club 3:1', 'Japan Airlines Mileage Bank 3:1', 'Virgin Atlantic Flying Club 3:1'],
+    expiry: L('Points expire after 24 months with no activity; a purchase on a Marriott card counts.', '24 个月没有活动积分会过期；用万豪卡刷一笔就算。', '24 個月沒有活動點數會過期；用萬豪卡刷一筆就算。'),
     tips: [
-      L('Points expire after 24 months with no activity; a purchase on a Marriott card counts.', '24 个月没有活动积分会过期；用万豪卡刷一笔就算。', '24 個月沒有活動點數會過期；用萬豪卡刷一筆就算。'),
       L('Chase, Amex and Bilt points transfer in 1:1, but that is rarely a good deal: Hyatt or airlines are usually better.',
         'Chase、Amex、Bilt 的点都能 1:1 转进来，但一般不划算：转凯悦或航空公司通常更好。',
         'Chase、Amex、Bilt 的點數都能 1:1 轉進來，但通常不划算：轉凱悅或航空公司通常更好。'),
@@ -299,13 +302,13 @@ export const PROGRAMS = Object.freeze({
         note: L('Usually 5:1 (10,000 points → 2,000 miles): poor value.', '一般 5:1（1 万点换 2,000 里程），不划算。', '通常 5:1（1 萬點換 2,000 哩），不划算。'),
       },
     ],
+    expiry: L("Without Platinum or Diamond status, points can expire after 12 months with no activity (check IHG's rules); a purchase on the card counts.",
+      '没有 Platinum、Diamond 会籍的话，12 个月没有活动积分可能会过期（以 IHG 规则为准）；用联名卡刷一笔就算。',
+      '沒有 Platinum、Diamond 會籍的話，12 個月沒有活動點數可能會過期（以 IHG 規則為準）；用聯名卡刷一筆就算。'),
     tips: [
       L("IHG often sells points for about 0.5¢ each, so don't value the points you earn much higher than that.",
         'IHG 常打折卖积分（每点大约 0.5¢），自己攒的积分不要估得比这高太多。',
         'IHG 常打折賣點數（每點大約 0.5¢），自己累積的點數不要估得比這高太多。'),
-      L("Without Platinum or Diamond status, points can expire after 12 months with no activity (check IHG's rules); a purchase on the card counts.",
-        '没有 Platinum、Diamond 会籍的话，12 个月没有活动积分可能会过期（以 IHG 规则为准）；用联名卡刷一笔就算。',
-        '沒有 Platinum、Diamond 會籍的話，12 個月沒有活動點數可能會過期（以 IHG 規則為準）；用聯名卡刷一筆就算。'),
     ],
   },
 
@@ -341,13 +344,14 @@ export const PROGRAMS = Object.freeze({
         note: L('Generally 5:2 (5,000 points → 2,000 miles): rarely worth it.', '一般 5:2（5,000 点换 2,000 里程），很少划算。', '通常 5:2（5,000 點換 2,000 哩），很少划算。'),
       },
     ],
+    expiry: L('Points expire after 24 months with no activity.', '24 个月没有活动积分会过期。', '24 個月沒有活動點數會過期。'),
     tips: [
       L('Chase Ultimate Rewards (with a Sapphire Preferred / Reserve or Ink Preferred) and Bilt transfer to Hyatt 1:1, instantly: the classic best use of both.',
         'Chase UR（有 Sapphire Preferred / Reserve 或 Ink Preferred）和 Bilt 都能 1:1 马上转到凯悦，是这两种积分最经典的用法。',
         'Chase UR（有 Sapphire Preferred／Reserve 或 Ink Preferred）和 Bilt 都能 1:1 馬上轉到凱悅，是這兩種點數最經典的用法。'),
-      L('Points expire after 24 months with no activity. Hotel categories are reshuffled once a year and the chart itself can change: check hyatt.com.',
-        '24 个月没有活动积分会过期。酒店的类别每年调整一次，奖励表本身也可能改，以 hyatt.com 为准。',
-        '24 個月沒有活動點數會過期。飯店的類別每年調整一次，獎勵表本身也可能改，以 hyatt.com 為準。'),
+      L('Hotel categories are reshuffled once a year and the chart itself can change: check hyatt.com.',
+        '酒店的类别每年调整一次，奖励表本身也可能改，以 hyatt.com 为准。',
+        '飯店的類別每年調整一次，獎勵表本身也可能改，以 hyatt.com 為準。'),
     ],
   },
 
@@ -380,8 +384,9 @@ export const PROGRAMS = Object.freeze({
       },
       { name: L('Hotels, cars, gift cards', '订酒店、租车、礼品卡', '訂飯店、租車、禮物卡'), value: '<1¢', note: UNDER_1C },
     ],
+    expiry: L("Miles don't expire.", '里程不会过期。', '哩程不會過期。'),
     tips: [
-      L("Miles don't expire. Chase Ultimate Rewards and Bilt transfer in 1:1 if you are a little short.", '里程不会过期。差一点时可以从 Chase UR、Bilt 1:1 转进来。', '哩程不會過期。差一點時可以從 Chase UR、Bilt 1:1 轉進來。'),
+      L('Chase Ultimate Rewards and Bilt transfer in 1:1 if you are a little short.', '差一点时可以从 Chase UR、Bilt 1:1 转进来。', '差一點時可以從 Chase UR、Bilt 1:1 轉進來。'),
     ],
   },
 
@@ -405,10 +410,11 @@ export const PROGRAMS = Object.freeze({
         note: L('Well under 1¢ a point: book flights instead.', '每点远不到 1¢，还是订机票吧。', '每點遠不到 1¢，還是訂機票吧。'),
       },
     ],
+    expiry: L("Points don't expire.", '积分不会过期。', '點數不會過期。'),
     tips: [
-      L("Points don't expire. Chase Ultimate Rewards transfer in 1:1, but transferred points don't count toward the Companion Pass.",
-        '积分不会过期。Chase UR 能 1:1 转进来，但转来的点不算 Companion Pass。',
-        '點數不會過期。Chase UR 能 1:1 轉進來，但轉來的點數不算 Companion Pass。'),
+      L("Chase Ultimate Rewards transfer in 1:1, but transferred points don't count toward the Companion Pass.",
+        'Chase UR 能 1:1 转进来，但转来的点不算 Companion Pass。',
+        'Chase UR 能 1:1 轉進來，但轉來的點數不算 Companion Pass。'),
       L('Southwest added bag fees, assigned seats and new fare types in 2025–2026, so check current rules (Southwest cardholders get a free first checked bag).',
         '2025–2026 年 Southwest 开始收行李费、改成指定座位、加了新票种，以官网为准（联名卡持卡人第一件托运行李免费）。',
         '2025–2026 年 Southwest 開始收行李費、改成指定座位、加了新票種，以官網為準（聯名卡持卡人第一件託運行李免費）。'),
@@ -436,8 +442,9 @@ export const PROGRAMS = Object.freeze({
       },
       { name: L('Upgrades and other uses', '升舱和别的用法', '升等和其他用法'), value: '<1¢', note: UNDER_1C },
     ],
+    expiry: L("Miles don't expire.", '里程不会过期。', '哩程不會過期。'),
     tips: [
-      L("Miles don't expire. Amex Membership Rewards transfer in 1:1 (plus a small excise-tax fee).", '里程不会过期。Amex MR 能 1:1 转进来（要付一点消费税）。', '哩程不會過期。Amex MR 能 1:1 轉進來（要付一點消費稅）。'),
+      L('Amex Membership Rewards transfer in 1:1 (plus a small excise-tax fee).', 'Amex MR 能 1:1 转进来（要付一点消费税）。', 'Amex MR 能 1:1 轉進來（要付一點消費稅）。'),
     ],
   },
 
@@ -460,13 +467,13 @@ export const PROGRAMS = Object.freeze({
       },
       { name: L('Hotels, cars, gift cards', '订酒店、租车、礼品卡', '訂飯店、租車、禮物卡'), value: '<1¢', note: UNDER_1C },
     ],
+    expiry: L('Miles expire after 24 months with no activity; any earning, including card purchases, resets the clock.',
+      '24 个月没有活动里程会过期；刷联名卡等任何攒里程都算活动。',
+      '24 個月沒有活動哩程會過期；刷聯名卡等任何累積哩程都算活動。'),
     tips: [
       L('Miles from AAdvantage card spending also count as Loyalty Points toward elite status. Citi ThankYou (with a Strata Premier, Strata Elite or Prestige) transfers in 1:1.',
         '刷联名卡攒的里程也算 Loyalty Points（升会籍用）。Citi TY（有 Strata Premier、Strata Elite 或 Prestige）能 1:1 转进来。',
         '刷聯名卡累積的哩程也算 Loyalty Points（用來升級會籍）。Citi TY（有 Strata Premier、Strata Elite 或 Prestige）能 1:1 轉進來。'),
-      L('Miles expire after 24 months with no activity; any earning, including card purchases, resets the clock.',
-        '24 个月没有活动里程会过期；刷联名卡等任何攒里程都算活动。',
-        '24 個月沒有活動哩程會過期；刷聯名卡等任何累積哩程都算活動。'),
     ],
   },
 
@@ -696,8 +703,9 @@ export const PROGRAMS = Object.freeze({
           '沒選 Daily Cash 存到哪裡（儲蓄帳戶或 Apple Cash）時先累積著，繳 Apple Card 帳款時可以拿來折抵。'),
       },
     ],
+    expiry: L("Daily Cash doesn't expire.", 'Daily Cash 不会过期。', 'Daily Cash 不會過期。'),
     tips: [
-      L("Daily Cash arrives every day, not monthly, and doesn't expire.", 'Daily Cash 每天到账（不是每月），不会过期。', 'Daily Cash 每天入帳（不是每月），不會過期。'),
+      L('Daily Cash arrives every day, not monthly.', 'Daily Cash 每天到账（不是每月）。', 'Daily Cash 每天入帳（不是每月）。'),
       L("Apple and Chase officially announced on January 7, 2026 that Chase will become the new Apple Card issuer (transition expected in about 24 months). Until then Goldman Sachs Bank USA is the issuer and provides Savings; watch Apple's notices for what changes, including Savings.",
         '2026 年 1 月 7 日 Apple 和 Chase 正式宣布 Chase 将成为 Apple Card 的新发卡行（预计过渡大约 24 个月）。在那以前发卡行和储蓄账户的提供方仍是 Goldman Sachs Bank USA；储蓄账户等会怎么变，以 Apple 的通知为准。',
         '2026 年 1 月 7 日 Apple 和 Chase 正式宣布 Chase 將成為 Apple Card 的新發卡銀行（預計過渡大約 24 個月）。在那之前發卡銀行和儲蓄帳戶的提供方仍是 Goldman Sachs Bank USA；儲蓄帳戶等會怎麼變，以 Apple 的通知為準。'),

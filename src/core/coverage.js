@@ -24,24 +24,51 @@ export const ITEM_KINDS = /** @type {const} */ (['credit', 'perUse', 'spend', 'i
 export const ITEM_STATUS = /** @type {const} */ (['mapped', 'info', 'untracked', 'missing', 'unconfirmed']);
 /** 处理好了的（有去处）：对上了、只作说明、暂不追踪但会在 App 里列出来 */
 const HANDLED = new Set(['mapped', 'info', 'untracked']);
-/** 本地项目的写法：benefit:<key>、earn:<序号>、perk:<序号>、fee；积分计划的 redeem:<序号>、partner:<序号>；发卡行的 rule:<序号>；存款产品的 apy、name */
-const REF = /^(?:fee|name|bank|apy|(?:benefit|earn|perk|redeem|partner|rule):[A-Za-z0-9_-]+)$/;
+/** 本地项目的写法：卡的 fee、name、bank、benefit:<key>、earn:<key 或序号>、perk:<序号>；积分计划的 name、expiry、redeem:<序号>、partner:<序号>、promo:<序号>；
+ * 发卡行的 name、rule:<序号>；存款产品的 name、bank、apy */
+const REF = /^(?:fee|name|bank|apy|expiry|(?:benefit|earn|perk|redeem|partner|promo|rule):[A-Za-z0-9_-]+)$/;
+/** 实体的键：'card:<资料库的卡 id>'、'program:<积分>'、'issuer:<发卡行>'、'deposit:<存款产品>'（核对清单、共用实体的核对结果都用它） */
+export const ENTITY = /^(card|program|issuer|deposit):([A-Za-z0-9_-]+)$/;
+const live = (/** @type {any} */ x, /** @type {string} */ day) => !(isDay(x.until) && isDay(day) && x.until < day) && !(isDay(x.from) && isDay(day) && x.from > day);
 
 /**
- * 一张资料库的卡有哪些本地项目要在官方清单里找得到：年费、名字、每一项福利（day 那天还没结束的：已经结束的只留着历史，不要求官网还有）、每一条攒点规则、每一条权益。
- * 提示（tips）是经验和用法，不算官方项目
+ * 一张资料库的卡有哪些本地项目要在官方清单里找得到：年费、官方名称、现在的发卡行、每一项福利（day 那天还没结束的：已经结束的只留着历史，不要求官网还有）、
+ * 每一条攒点规则、每一条权益。提示（tips）是经验和用法，不算官方项目
  * @param {any} prod @param {string} day @returns {string[]}
  */
 export function cardRefs(prod, day) {
   if (!prod) return [];
-  const live = (/** @type {any} */ b) => !(isDay(b.until) && isDay(day) && b.until < day) && !(isDay(b.from) && isDay(day) && b.from > day);
-  const keys = [...new Set((prod.benefits || []).filter(live).map((/** @type {any} */ b) => b.key))];
-  return ['fee', 'name', ...keys.map(k => 'benefit:' + k), ...(prod.earn || []).map((/** @type {any} */ r, i) => 'earn:' + (r.key || i)), ...(prod.perks || []).map((/** @type {any} */ _, i) => 'perk:' + i)];
+  const keys = [...new Set((prod.benefits || []).filter((/** @type {any} */ b) => live(b, day)).map((/** @type {any} */ b) => b.key))];
+  return ['fee', 'name', 'bank', ...keys.map(k => 'benefit:' + k), ...(prod.earn || []).map((/** @type {any} */ r, i) => 'earn:' + (r.key || i)), ...(prod.perks || []).map((/** @type {any} */ _, i) => 'perk:' + i)];
 }
-/** 积分计划的本地项目：每一种兑换方式、每一个转点伙伴 @param {any} prog @returns {string[]} */
-export const programRefs = prog => (prog ? [...(prog.redeem || []).map((/** @type {any} */ _, i) => 'redeem:' + i), ...(prog.partners || []).map((/** @type {any} */ _, i) => 'partner:' + i)] : []);
-/** 发卡行的本地项目：每一条申卡规则 @param {any} iss @returns {string[]} */
-export const issuerRefs = iss => (iss ? (iss.rules || []).map((/** @type {any} */ _, i) => 'rule:' + i) : []);
+/**
+ * 积分计划的本地项目：官方名称、过期规则（写了的）、每一种兑换方式、每一个转点伙伴、day 那天还在的限时活动。
+ * 提示、「每点值多少」是经验和估算，不算官方项目
+ * @param {any} prog @param {string} [day] @returns {string[]}
+ */
+export const programRefs = (prog, day = '') => (prog ? ['name', ...(prog.expiry ? ['expiry'] : []), ...(prog.redeem || []).map((/** @type {any} */ _, i) => 'redeem:' + i),
+  ...(prog.partners || []).map((/** @type {any} */ _, i) => 'partner:' + i),
+  ...(prog.promos || []).map((/** @type {any} */ p, i) => (live(p, day) ? 'promo:' + i : '')).filter(Boolean)] : []);
+/** 发卡行的本地项目：名字、每一条申卡规则（经验、估算的也要在清单里说清楚是哪一种：官方没写的标 info / untracked） @param {any} iss @returns {string[]} */
+export const issuerRefs = iss => (iss ? ['name', ...(iss.rules || []).map((/** @type {any} */ _, i) => 'rule:' + i)] : []);
+/** 存款产品的本地项目：官方名称、现在的银行、公开 APY 和条件 @param {any} dep @returns {string[]} */
+export const depositRefs = dep => (dep ? ['name', 'bank', 'apy'] : []);
+/**
+ * 一个实体（'card:<id>' 这种键）的本地项目；资料库里没有 → null
+ * @param {string} key @param {{ cards?: readonly any[], programs?: Readonly<Record<string, any>>, issuers?: Readonly<Record<string, any>>, deposits?: readonly any[] }} cat @param {string} day
+ * @returns {string[] | null}
+ */
+export function entityRefs(key, cat, day) {
+  const m = ENTITY.exec(String(key));
+  if (!m) return null;
+  const [, kind, id] = m;
+  const own = (/** @type {any} */ o) => (o && Object.prototype.hasOwnProperty.call(o, id) ? o[id] : null);
+  if (kind === 'card') { const p = (cat.cards || []).find(c => c.id === id); return p ? cardRefs(p, day) : null; }
+  if (kind === 'program') { const p = own(cat.programs); return p ? programRefs(p, day) : null; }
+  if (kind === 'issuer') { const p = own(cat.issuers); return p ? issuerRefs(p) : null; }
+  const p = (cat.deposits || []).find(d => d.id === id);
+  return p ? depositRefs(p) : null;
+}
 
 /**
  * 清单本身写得对不对（资料库的测试、执行器都用）：→ 一句一句的问题，没问题是 []

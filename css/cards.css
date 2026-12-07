@@ -90,6 +90,11 @@
 .req-h { color: var(--muted); font-size: 13px; font-weight: 600; }
 .req-block > .req-text { margin-top: 2px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* offer 里自己记的几项（ui/offer.js，卡片页、账户页共用）：依据（链接新标签页打开）、条款的持有要求和原话、附带的权益 */
+/* 申卡规则每条前面的标签（条款 / 公告 / 经验 / 估算）；积分的过期规则、限时活动 */
+.cd-rule .cd-rule-kind { font-size: 12px; padding: 1px 7px; margin-right: 6px; vertical-align: 1px; }
+.cd-expiry, .cd-promos { margin-top: 12px; }
+.cd-expiry-text { margin: 0; }
+.cd-promo-until { color: var(--muted); font-size: 13.5px; }
 /* 官方清单里有、钱夹不追踪或还没处理的（卡片页「权益」里，两个方向的核对清单） */
 .cd-cov { margin-top: 10px; padding-top: 10px; border-top: .5px solid var(--line); }
 .cd-cov-h { color: var(--muted); font-size: 13px; font-weight: 600; }

@@ -9,7 +9,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 - `categories.js`：`CATEGORIES`（显示顺序）= `[{ key, parent }]`；`QUICK_CATS`（概览上的八个）
 - `issuers.js`：`ISSUERS`；`programs.js`：`PROGRAMS`；`cards-*.js`：各自的 `CARDS`
 - `catalog.js`：`CARDS`（全部，按发卡行、名字排；每张合上 `checks.js` 的 `verified`、`check`）、`ISSUERS`、`PROGRAMS`、`CATEGORIES`、`QUICK_CATS`、`COVERAGE`、`CATALOG_VERSION`
-- `checks.js`：`CHECKS`（卡 id → 最近一次联网核对 `{ ok, at, result, open }`；`tools/catalog-checks.mjs apply` 写，不手改）
+- `checks.js`：`CHECKS`（卡 id → 最近一次联网核对 `{ ok, at, result, open }`）、`SHARED_CHECKS`（共用的实体 `'program:<键>'`、`'issuer:<键>'`、`'deposit:<id>'` → 同样的记录）；`tools/catalog-checks.mjs apply` 写，不手改
 - `coverage.js`：`COVERAGE`（核对清单：`'card:<id>'` → `{ at, items: [{ name, src, kind, local, status, note? }] }`，官方完整清单的每一项对上本地哪一项；写法见 CATALOG「核对清单」）
 
 ## core/days.js（日期）
@@ -57,6 +57,8 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `productChanges(prod)` | 资料变动，新的在前 |
 | `useCatalog(list)` | 测试用：换成编的几张卡（不传换回真实资料）。测试不要依赖真实资料里某张卡的具体福利 |
 | `allIssuers()` | 全部发卡行（键 → 发卡行） |
+| `sharedCheck(key)` | 共用实体（`'program:ur'`、`'issuer:amex'`）最近的联网核对；没核对过 → `null` |
+| `usePrograms(map)`、`useSharedChecks(map)` | 测试用：换成编的积分计划、共用实体的核对记录（不传换回真实的） |
 | `coverageOf(key)` | 一个实体（`'card:<id>'`）的核对清单；没对照过 → `null` |
 | `productCoverage(prod, day)` | 这张卡和官方清单对照的结果：没对照过 → `null`；不然 `{ at, handled, missing, orphans, untracked }`（`missing` 官方列了还没处理 / 没能确认的，`orphans` 本地有、清单里没对上的） |
 | `useCoverage(map)` | 测试用：换成编的核对清单（不传换回真实的） |
@@ -68,8 +70,9 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | 函数 | 说明 |
 | --- | --- |
 | `ITEM_KINDS`、`ITEM_STATUS` | `credit` / `perUse` / `spend` / `info` / `unknown`；`mapped` / `info` / `untracked` / `missing` / `unconfirmed` |
-| `cardRefs(prod, day)` | 一张卡在本地要对上的项目：`fee`、`name`、`benefit:<key>`（day 那天还没结束的，同一个 key 一项）、`earn:<key 或序号>`、`perk:<序号>` |
-| `programRefs(prog)`、`issuerRefs(iss)` | 积分（`redeem:<序号>`、`partner:<序号>`）、发卡行（`rule:<序号>`）的本地项目 |
+| `cardRefs(prod, day)` | 一张卡在本地要对上的项目：`fee`、`name`、`bank`、`benefit:<key>`（day 那天还没结束的，同一个 key 一项）、`earn:<key 或序号>`、`perk:<序号>` |
+| `programRefs(prog, day)`、`issuerRefs(iss)`、`depositRefs(dep)` | 积分（`name`、写了的 `expiry`、`redeem:<序号>`、`partner:<序号>`、还在的 `promo:<序号>`）、发卡行（`name`、`rule:<序号>`）、存款产品（`name`、`bank`、`apy`）的本地项目 |
+| `entityRefs(key, cat, day)` | 实体键（`card:`、`program:`、`issuer:`、`deposit:`）→ 本地项目；资料库里没有 → `null` |
 | `coverageProblems(cov, refs)` | 写法的问题（一条一句）：`at`、名字、https 来源、`kind`、`status`、对上的本地项目要有、暂不追踪要写 `note` |
 | `coverageGaps(cov, refs)` | `{ missing, orphans, untracked, handled }`；没有清单 → `missing`、`orphans` 是 `null`（不知道） |
 | `coverageComplete(cov, refs, day)` | 两个方向都对照完：`at === day`、写法对、没有 `missing` / `unconfirmed`、本地每一项都对上 |
@@ -249,7 +252,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 
 ## tools（开发、每周核对用的命令行工具，不进 App）
 
-`catalog-report.mjs`（每张卡最近成功核对的日子）、`catalog-keys.mjs`（更新 `tests/fixtures/catalog-keys.json`）、`catalog-checks.mjs`（`apply` / `status` / `report`：一次联网核对的结果写进 `src/data/checks.js`，规矩见 CATALOG「定期核对」；结果写 ok、官方清单没对照完的降成 partial（`applyResults` 的 `complete`、`completeOn`）；`resultProblems`、`applyResults`、`completeOn`、`checksSource`、`pendingRows` 导出给测试用）、`benefits-update.sh` → `benefits-run.mjs`（每月核对的执行器：锁、仓库干不干净、获准访问 + 实际可读的探测、范围和预期名单、运行标识、提示词的占位符、开 Claude、超时、校验结果、写核对结果、提交、判定、记录；`readNetworkConfig`、`allowTextOf`（读仓库外的本机网络设置：允许列表文件、不用列也放行的域名）、`parseArgs`、`planScope`、`promptVars`、`buildPrompt`、`dryReason`、`probeSample`、`probePrompt`、`parseProbe`、`probeFailed`、`checkResults`、`catalogShape`、`changedOutside`、`commitMessage`、`bumpCatalogVersion`、`decide`、`CHECK_TOOLS` 这些导出给测试用；`tests/benefitsRunE2E.test.mjs` 在临时仓库里用假的 Claude 整个跑一遍）、`benefits-install.mjs`（装 / 看装不装得了 / 看 / 卸 launchd 的任务：`canInstall`、`plistFor`、`parsePrint`、`install`（launchctl 传进去，没装成删掉 plist））、`snapshot.swift`、`render-icons.swift`。
+`catalog-report.mjs`（每张卡最近成功核对的日子）、`catalog-keys.mjs`（更新 `tests/fixtures/catalog-keys.json`）、`catalog-checks.mjs`（`apply` / `status` / `report`：一次联网核对的结果写进 `src/data/checks.js`，规矩见 CATALOG「定期核对」；结果写 ok、官方清单没对照完的降成 partial（`applyResults` 的 `complete`、`completeOn`）；共用的实体写在结果的 `shared` 里、记进 `SHARED_CHECKS`（`entitiesOf`、`linkedShared`）；`resultProblems`、`applyResults`、`completeOn`、`entitiesOf`、`linkedShared`、`checksSource`、`pendingRows` 导出给测试用）、`benefits-update.sh` → `benefits-run.mjs`（每周核对的执行器：卡和共用实体（积分计划、发卡行、存款产品，每个只核对一次）的预期名单、锁、仓库干不干净、获准访问 + 实际可读的探测、范围和预期名单、运行标识、提示词的占位符、开 Claude、超时、校验结果、写核对结果、提交、判定、记录；`readNetworkConfig`、`allowTextOf`（读仓库外的本机网络设置：允许列表文件、不用列也放行的域名）、`parseArgs`、`planScope`、`promptVars`、`buildPrompt`、`dryReason`、`probeSample`、`probePrompt`、`parseProbe`、`probeFailed`、`checkResults`、`catalogShape`、`sharedShape`、`coverageDone`、`changedOutside`、`commitMessage`、`bumpCatalogVersion`、`decide`、`CHECK_TOOLS` 这些导出给测试用；`tests/benefitsRunE2E.test.mjs` 在临时仓库里用假的 Claude 整个跑一遍）、`benefits-install.mjs`（装 / 看装不装得了 / 看 / 卸 launchd 的任务：`canInstall`、`plistFor`、`parsePrint`、`install`（launchctl 传进去，没装成删掉 plist））、`snapshot.swift`、`render-icons.swift`。
 
 ## 页面（views）
 

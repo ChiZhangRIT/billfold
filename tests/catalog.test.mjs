@@ -256,13 +256,15 @@ test('给人看的字：L() 三种语言都有字；没有乱码；英文里没�
   for (const [k, p] of Object.entries(PROGRAMS)) {
     checkText(`PROGRAMS.${k}.name`, p.name, { allowString: false });
     (p.tips || []).forEach((t, i) => checkText(`PROGRAMS.${k}.tips[${i}]`, t, { allowString: false }));
+    if (p.expiry !== undefined) checkText(`PROGRAMS.${k}.expiry`, p.expiry, { allowString: false });
+    (p.promos || []).forEach((x, i) => checkText(`PROGRAMS.${k}.promos[${i}].name`, x.name, { allowString: false }));
     p.redeem.forEach((r, i) => {
       checkText(`PROGRAMS.${k}.redeem[${i}].name`, r.name, { allowString: false });
       checkText(`PROGRAMS.${k}.redeem[${i}].note`, r.note, { allowString: false });
       checkText(`PROGRAMS.${k}.redeem[${i}].value`, r.value);
     });
   }
-  for (const [k, iss] of Object.entries(ISSUERS)) iss.rules.forEach((r, i) => checkText(`ISSUERS.${k}.rules[${i}]`, r, { allowString: false }));
+  for (const [k, iss] of Object.entries(ISSUERS)) iss.rules.forEach((r, i) => checkText(`ISSUERS.${k}.rules[${i}].text`, r.text, { allowString: false }));
 });
 
 test('检查用的字集：简体字（照抄简体也就查出来了）、大陆用词都认得出来，台湾的正常写法不误报', () => {
@@ -293,16 +295,32 @@ test('PROGRAMS：unit 是 pt / cash；cpp 是正数（返现永远是 1）；怎
       assert.ok(Array.isArray(p.partners), `PROGRAMS.${k}.partners 是数组`);
       for (const x of p.partners) assert.ok(typeof x === 'string' && x.trim(), `PROGRAMS.${k}.partners 里有空的`);
     }
+    assert.deepEqual(Object.keys(p).filter(x => !['name', 'unit', 'cpp', 'redeem', 'partners', 'expiry', 'promos', 'tips', 'sources'].includes(x)), [], `PROGRAMS.${k} 有不认识的字段`);
+    // 限时活动：写明了起止和出处的才写（不凭记忆写）；出处、积分计划的出处都是 https
+    for (const x of p.promos || []) {
+      assert.ok(isDay(x.until) && (x.from === undefined || isDay(x.from)) && /^https:\/\//.test(x.src), `PROGRAMS.${k}.promos：要写 until、src（from 可选）`);
+      assert.deepEqual(Object.keys(x).filter(y => !['name', 'from', 'until', 'src'].includes(y)), [], `PROGRAMS.${k}.promos 有不认识的字段`);
+    }
+    for (const u of p.sources || []) assert.match(u, /^https:\/\//, `PROGRAMS.${k}.sources`);
   }
 });
 
-test('ISSUERS：名字、短名、颜色；申卡规则是数组', () => {
+test('ISSUERS：名字、短名、颜色；申卡规则每条标了是哪一种（条款 / 公告 / 经验 / 估算），经验写的不能说成条款', () => {
   for (const [k, iss] of Object.entries(ISSUERS)) {
     assert.match(k, /^[a-z0-9]+$/, `发卡行的键「${k}」`);
     assert.ok(typeof iss.name === 'string' && iss.name.trim(), `ISSUERS.${k}.name`);
     assert.ok(typeof iss.short === 'string' && iss.short.trim(), `ISSUERS.${k}.short`);
     assert.match(iss.color, /^#[0-9a-f]{6}$/i, `ISSUERS.${k}.color`);
     assert.ok(Array.isArray(iss.rules), `ISSUERS.${k}.rules`);
+    for (const u of iss.sources || []) assert.match(u, /^https:\/\//, `ISSUERS.${k}.sources`);
+    iss.rules.forEach((r, i) => {
+      const at = `ISSUERS.${k}.rules[${i}]`;
+      assert.ok(['terms', 'notice', 'exp', 'est'].includes(r.kind), `${at}：kind 要是 terms / notice / exp / est`);
+      assert.deepEqual(Object.keys(r).filter(x => !['kind', 'text', 'src'].includes(x)), [], `${at} 有不认识的字段`);
+      if (r.src !== undefined) assert.match(r.src, /^https:\/\//, `${at}.src`);
+      // 字面上说是经验的（「经验上」「by experience」）不能标成条款或公告：那是论坛的数据点，不是发卡行的保证
+      if (/经验|By experience|by experience/.test(r.text['zh-Hans'] + r.text.en)) assert.ok(r.kind === 'exp' || r.kind === 'est', `${at}：写着「经验」却标成 ${r.kind}`);
+    });
   }
 });
 
@@ -463,7 +481,7 @@ test('复查发现的：Apple Card 换发卡行照 Apple 2026-01-07 的正式公
   const card = CARDS.find(c => c.id === 'apple-card');
   assert.ok(card.sources.includes(NEWS) && card.sources.includes('https://www.apple.com/apple-card/financial-health/'));
   assert.deepEqual(card.changes.map(x => x.date), ['2026-01-07']);
-  const texts = [...card.tips, ...ISSUERS.apple.rules, ...PROGRAMS.apple.tips].map(l => [l.en, l['zh-Hans'], l['zh-Hant-TW']]).flat();
+  const texts = [...card.tips, ...ISSUERS.apple.rules.map(r => r.text), ...PROGRAMS.apple.tips].map(l => [l.en, l['zh-Hans'], l['zh-Hant-TW']]).flat();
   const issuerLines = texts.filter(s => /Chase/.test(s));
   assert.equal(issuerLines.length, 9, '卡、发卡行、积分三处，各三种语言');
   for (const s of issuerLines) {

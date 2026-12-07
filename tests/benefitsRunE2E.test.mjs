@@ -33,12 +33,17 @@ if (prompt.includes('BILLFOLD_PROBE')) {
   console.log('BILLFOLD_PROBE ' + JSON.stringify({ run, results: urls.map(url => ({ url, ok: true, note: 'fake' })) }));
   process.exit(0);
 }
-const results = /写进 \`([^\`]+)\`/.exec(prompt)[1];
+const results = /的结果写进 \`([^\`]+)\`/.exec(prompt)[1];
 const run = /运行标识是 ([^）]+)）/.exec(prompt)[1];
 const today = /今天是 (\\d{4}-\\d{2}-\\d{2})/.exec(prompt)[1];
-const ids = /一张不多、一张不少）：([^\\n]+)。/.exec(prompt)[1].split('、');
+// 预期名单：「卡：a、b。共用的实体（…shared 里）：x、y。」（没有的写「（这一轮没有）」）
+const line = /一项不多、一项不少）：([^\\n]+)/.exec(prompt)[1];
+const list = s => (s.startsWith('（') ? [] : s.split('、'));
+const ids = list(/卡：([^。]*)。/.exec(line)[1]);
+const sharedIds = list(/shared 里）：([^。]*)。/.exec(line)[1]);
 const mode = process.env.FAKE_MODE || 'complete';
 let cards = ids.map((id, n) => (n % 2 ? { id, result: 'failed', open: [{ what: 'page', why: 'blocked' }] } : { id, result: 'ok', open: [] }));
+const shared = sharedIds.map(id => ({ id, result: 'failed', open: [{ what: 'page', why: 'blocked' }] }));
 if (mode === 'missing') cards = cards.slice(1);
 if (mode === 'newbenefit') {
   const f = 'src/data/cards-amex.js';
@@ -47,7 +52,7 @@ if (mode === 'newbenefit') {
   fs.writeFileSync(f, s.slice(0, at + 11) + "\\n      { key: 'zzfake', name: 'Fake credit', value: 1, period: 'year' }," + s.slice(at + 11));
   cards = cards.map(c => (c.id === 'amex-green' ? { id: c.id, result: 'partial', open: [{ what: 'benefit:zzfake', why: 'unclear' }] } : c));
 }
-fs.writeFileSync(results, JSON.stringify({ date: today, run: mode === 'wrongrun' ? 'stale-run' : run, summary: '假的核对', cards }));
+fs.writeFileSync(results, JSON.stringify({ date: today, run: mode === 'wrongrun' ? 'stale-run' : run, summary: '假的核对', cards, shared }));
 if (mode !== 'nochange') {
   const log = 'docs/CATALOG_LOG.md';
   fs.writeFileSync(log, fs.readFileSync(log, 'utf8').replace('# 福利资料核对记录\\n', '# 福利资料核对记录\\n\\n## 试跑 ' + run + '\\n'));
@@ -125,7 +130,7 @@ test('部分范围漏了一张：不完整（退出码 8），能用的照写，
   assert.equal(m.code, 8, m.out);
   assert.deepEqual([m.last.status, m.last.scope, m.last.complete, m.last.missing], ['incomplete', 'subset', false, ['chase-aeroplan']]);
   const msg = git('log', '-1', '--format=%s');
-  assert.match(msg, /部分范围：只核对指定的 3 张；不完整：漏了 1 张/);
+  assert.match(msg, /部分范围：只核对指定的 3 张卡和 \d+ 个共用的实体；不完整：漏了 1 项/);
   assert.notEqual(git('rev-parse', 'HEAD'), head);
   const head2 = git('rev-parse', 'HEAD');
   const w = runner(ONLY3, { FAKE_MODE: 'wrongrun' });

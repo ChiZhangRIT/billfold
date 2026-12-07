@@ -48,8 +48,13 @@ test('参数和范围：默认资料库全部（持有的在前）；--only 是�
   assert.deepEqual(parseArgs(['--only']).errors.length, 1);
   assert.deepEqual(parseArgs(['--force']).errors, ['认不出的参数：--force']);
   const ids = CARDS.map(c => c.id);
-  assert.deepEqual(planScope(ids, ['c-card', 'zz-gone'], null), { scope: 'all', expected: ['c-card', 'a-card', 'b-card'], unknown: [] });
-  assert.deepEqual(planScope(ids, ['c-card'], ['b-card', 'nope']), { scope: 'subset', expected: ['b-card'], unknown: ['nope'] });
+  assert.deepEqual(planScope(ids, ['c-card', 'zz-gone'], null), { scope: 'all', expected: ['c-card', 'a-card', 'b-card'], shared: [], unknown: [] });
+  assert.deepEqual(planScope(ids, ['c-card'], ['b-card', 'nope']), { scope: 'subset', expected: ['b-card'], shared: [], unknown: ['nope'] });
+  // 共用的实体（积分计划、发卡行、存款产品）：每一轮只核对一次；全部范围时持有的卡连着的在前，指定的卡连着的一起核对，也能只指定共用的实体
+  const ent = { all: ['program:pp', 'program:qq', 'issuer:ii', 'issuer:jj'], of: (/** @type {string} */ id) => ({ 'a-card': ['issuer:ii', 'program:pp'], 'b-card': ['issuer:ii', 'program:qq'], 'c-card': ['issuer:jj', 'program:qq'] })[id] || [] };
+  assert.deepEqual(planScope(ids, ['c-card'], null, ent).shared, ['issuer:jj', 'program:qq', 'program:pp', 'issuer:ii'], '持有的卡连着的在前、不重复');
+  assert.deepEqual(planScope(ids, [], ['a-card', 'b-card'], ent), { scope: 'subset', expected: ['a-card', 'b-card'], shared: ['issuer:ii', 'program:pp', 'program:qq'], unknown: [] });
+  assert.deepEqual(planScope(ids, [], ['program:qq', 'issuer:zz'], ent), { scope: 'subset', expected: [], shared: ['program:qq'], unknown: ['issuer:zz'] });
   assert.equal(makeRunId(DAY, 4242, 'abc123'), RUN);
 });
 
@@ -63,7 +68,7 @@ test('提示词：用真的模板生成最终文本，每一处占位符都换�
   assert.ok(!/__[A-Z][A-Z0-9_]*__/.test(out.text), '最终文本里一个占位符都没有');
   const times = (/** @type {string} */ s) => out.text.split(s).length - 1;
   assert.equal(times('/tmp/billfold-checks-X.json'), (template.match(/__RESULTS__/g) || []).length, '结果路径每一处都换了（以前只换第一处）');
-  assert.ok(times(RUN) >= 3 && out.text.includes('就这些，一张不多、一张不少') && out.text.includes('a-card、b-card'));
+  assert.ok(times(RUN) >= 3 && out.text.includes('就这些，一项不多、一项不少') && out.text.includes('a-card、b-card'));
   assert.deepEqual(buildPrompt(template, { ...vars, RUN: undefined }).left, ['__RUN__'], '值是 undefined 的当没给：不写成「undefined」');
   const { RUN: _drop, ...noRun } = vars;
   assert.deepEqual(buildPrompt(template, noRun).left, ['__RUN__'], '少给一个：剩下它，不开始');
@@ -72,10 +77,12 @@ test('提示词：用真的模板生成最终文本，每一处占位符都换�
   for (const plan of [{ scope: 'all', expected: ['a-card', 'b-card', 'c-card'] }, { scope: 'subset', expected: ['b-card'] }]) {
     const real = buildPrompt(template, promptVars({ plan, held: ['b-card', 'zz-other'], day: DAY, runId: RUN, results: '/tmp/r.json' }));
     assert.deepEqual([real.left, real.unused], [[], []], plan.scope);
-    assert.ok(real.text.includes(plan.expected.join('、')) && real.text.includes(plan.scope === 'all' ? '资料库全部的卡' : '只核对指定的 1 张（部分范围）'));
+    assert.ok(real.text.includes(plan.expected.join('、')) && real.text.includes(plan.scope === 'all' ? '资料库全部的卡、积分计划、发卡行和存款产品' : '只核对指定的 1 张卡（部分范围）'));
     assert.ok(real.text.includes('用户持有的（先核对这些）：b-card'), '持有的只列这一轮范围里的');
   }
   assert.ok(buildPrompt(template, promptVars({ plan: { scope: 'subset', expected: ['a-card'] }, held: ['b-card'], day: DAY, runId: RUN, results: '/tmp/r.json' })).text.includes('（这一轮范围里没有）'));
+  const withShared = buildPrompt(template, promptVars({ plan: { scope: 'subset', expected: ['a-card'], shared: ['issuer:ii', 'program:pp'] }, held: [], day: DAY, runId: RUN, results: '/tmp/r.json' })).text;
+  assert.ok(withShared.includes('只核对指定的 1 张卡和 2 个共用的实体（部分范围）') && withShared.includes('共用的实体（每个只核对一次，结果写在 shared 里）：issuer:ii、program:pp'), '共用的实体也写进预期名单');
   assert.ok(template.includes('跑 apply、跑发布清单、提交都由执行器做'), '提示词说清楚这一轮 Claude 不提交');
   assert.ok(template.includes('用户持有哪些卡、几张不要写进任何文件'), '真实核对时 Claude 在公开的 CATALOG_LOG 里写了持有几张：提示词明确不写');
   assert.ok(template.includes('资料里写着、你看的页面上没提到的') && template.includes('不足以推翻它') && template.includes('不要删掉、不要改成「有消息说」'),
@@ -193,6 +200,14 @@ test('结果和预期名单对：日期、运行标识不对、重复、范围�
   assert.deepEqual(extra.extra, ['c-card']);
   assert.ok(extra.problems.some(p => p.includes('范围以外')));
   assert.deepEqual(checkResults([], o).problems, ['结果不是一个对象']);
+  // 共用的实体：和卡一样查漏掉的、范围以外的、重复的
+  const os = { ...o, shared: ['program:pp', 'issuer:ii'], entities: { 'program:pp': {}, 'program:qq': {}, 'issuer:ii': { rules: 2 } } };
+  const srow = (/** @type {string} */ id) => ({ id, result: 'ok', open: [] });
+  assert.deepEqual(checkResults({ date: DAY, run: RUN, cards: [row('a-card'), row('b-card')], shared: [srow('program:pp'), srow('issuer:ii')] }, os), { problems: [], missing: [], extra: [], dupes: [] });
+  assert.deepEqual(checkResults({ date: DAY, run: RUN, cards: [row('a-card'), row('b-card')], shared: [srow('program:pp')] }, os).missing, ['issuer:ii'], '漏了共用的实体也是不完整');
+  assert.deepEqual(checkResults({ date: DAY, run: RUN, cards: [row('a-card'), row('b-card')] }, os).missing, ['program:pp', 'issuer:ii'], '没写 shared');
+  const sx = checkResults({ date: DAY, run: RUN, cards: [row('a-card'), row('b-card')], shared: [srow('program:pp'), srow('issuer:ii'), srow('program:qq')] }, os);
+  assert.deepEqual(sx.extra, ['program:qq']);
 });
 
 test('判定：被拦、超时、Claude 出错、没写结果、结果对不上、改了不该改的、测试没过都是没成功；漏了卡 → incomplete（不算成功，退出码 8）；完整的按小结 → 成功 / 部分 / 失败', () => {
@@ -206,7 +221,7 @@ test('判定：被拦、超时、Claude 出错、没写结果、结果对不上�
   assert.equal(decide({ ...ok, testsOk: false }).status, 'failed');
   const inc = decide({ ...ok, missing: ['a-card', 'b-card'] });
   assert.deepEqual([inc.status, inc.exit], ['incomplete', 8], '漏卡：结果里有的都成功也不算成功');
-  assert.match(inc.reason, /漏了 2 张没核对：a-card、b-card/);
+  assert.match(inc.reason, /漏了 2 项没核对：a-card、b-card/);
   assert.deepEqual([decide(ok).status, decide(ok).exit], ['success', 0]);
   assert.deepEqual([decide({ ...ok, summary: { ok: 1, partial: 1, failed: 1 } }).status, decide({ ...ok, summary: { ok: 1, partial: 1, failed: 1 } }).exit], ['partial', 3]);
   assert.deepEqual([decide({ ...ok, summary: { ok: 0, partial: 0, failed: 3 } }).status, decide({ ...ok, summary: { ok: 0, partial: 0, failed: 3 } }).exit], ['failed', 4]);
@@ -214,8 +229,9 @@ test('判定：被拦、超时、Claude 出错、没写结果、结果对不上�
   assert.match(statusLine(new Date('2026-12-04T09:23:00Z'), decide(ok), { scope: 'all', run: RUN, commit: 'abc1234' }), / scope=all run=20261204-4242-abc123 commit=abc1234$/);
   assert.equal(commitMessage({ summary: '  Gold 的餐饮额度\n改了 ' }, DAY, RUN, { ok: 2, partial: 1, failed: 0 }), `资料核对 ${DAY}：Gold 的餐饮额度 改了；成功 2、部分 1、没成功 0（运行 ${RUN}）`);
   assert.equal(commitMessage({}, DAY, RUN, { ok: 0, partial: 0, failed: 3 }), `资料核对 ${DAY}：成功 0、部分 0、没成功 3（运行 ${RUN}）`);
-  assert.equal(commitMessage({}, DAY, RUN, { ok: 3, partial: 0, failed: 0 }, { scope: 'all', expected: 67, missing: Array(64).fill('x') }), `资料核对 ${DAY}：成功 3、部分 0、没成功 0（不完整：漏了 64 张）（运行 ${RUN}）`, '漏卡的提交信息写明不完整');
-  assert.equal(commitMessage({}, DAY, RUN, { ok: 1, partial: 0, failed: 1 }, { scope: 'subset', expected: 2, missing: [] }), `资料核对 ${DAY}：成功 1、部分 0、没成功 1（部分范围：只核对指定的 2 张）（运行 ${RUN}）`);
+  assert.equal(commitMessage({}, DAY, RUN, { ok: 3, partial: 0, failed: 0 }, { scope: 'all', expected: 67, missing: Array(64).fill('x') }), `资料核对 ${DAY}：成功 3、部分 0、没成功 0（不完整：漏了 64 项）（运行 ${RUN}）`, '漏卡的提交信息写明不完整');
+  assert.equal(commitMessage({}, DAY, RUN, { ok: 1, partial: 0, failed: 1 }, { scope: 'subset', expected: 2, missing: [] }), `资料核对 ${DAY}：成功 1、部分 0、没成功 1（部分范围：只核对指定的 2 张卡）（运行 ${RUN}）`);
+  assert.equal(commitMessage({}, DAY, RUN, { ok: 3, partial: 0, failed: 0 }, { scope: 'subset', expected: 1, shared: 2, missing: [] }), `资料核对 ${DAY}：成功 3、部分 0、没成功 0（部分范围：只核对指定的 1 张卡和 2 个共用的实体）（运行 ${RUN}）`);
   assert.match(decide({ claudeExit: 0, results: true, committed: 'abc1234' }).reason, /有了新的提交（abc1234，不该提交）/);
 });
 
@@ -305,6 +321,8 @@ test('每周核对的范围（提示词、docs/CATALOG.md、README 都写着）�
     assert.ok(!s.includes('限时的开卡奖励'), `${name}：不再说「核对限时的开卡奖励」`);
     // 两个方向的核对清单：没对照完不能写成功
     for (const k of ['src/data/coverage.js', '两个方向', 'untracked', 'missing', 'unconfirmed', 'coverage']) assert.ok(s.includes(k), `${name}：${k}`);
+    // 共用的实体每一轮只核对一次；经验不能写成保证；搜索摘要不算核对
+    for (const k of ['每一轮只核对一次', 'program:', 'issuer:', 'deposit:', 'shared', '不能写成银行保证', '搜索摘要']) assert.ok(s.includes(k), `${name}：${k}`);
   }
   assert.ok(readme.includes('**每周核对的范围**') && readme.includes('**不核对开卡 / 开户奖励**'));
   // 提示词的占位符照样只有那几个（执行器换完才开始）

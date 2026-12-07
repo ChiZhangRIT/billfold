@@ -1,11 +1,11 @@
 // @ts-check
-// 资料库每张卡最近的联网核对：tools/catalog-checks.mjs apply 写的，不要手改（规矩见 docs/CATALOG.md「定期核对」）。
+// 资料库最近的联网核对：tools/catalog-checks.mjs apply 写的，不要手改（规矩见 docs/CATALOG.md「定期核对」）。
 // ok：最近一次完整核对成功的日子（App 写「资料核对于 …」）；at / result：最近一次核对是哪天、结果（ok 成功、partial 只核对了一部分、failed 没成功）；
-// open：最近一次没能确认的几项（App 在卡片页最下面列出来）。没核对成功的卡 ok 是 ''：「看到了官网」不等于核对完了
+// open：最近一次没能确认的几项（App 在卡片页最下面、那一个框下面列出来）。没核对成功的 ok 是 ''：「看到了官网」不等于核对完了
 /** @typedef {{ what: string, why: 'blocked' | 'unclear' | 'partial' | 'conflict' }} OpenItem */
 /** @typedef {{ ok: string, at: string, result: 'ok' | 'partial' | 'failed', open: readonly OpenItem[] }} Check */
 
-/** @type {Readonly<Record<string, Check>>} */
+/** 资料库的每张卡（键是卡的 id） @type {Readonly<Record<string, Check>>} */
 export const CHECKS = Object.freeze({
   'amex-blue-business-plus': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'amex-blue-cash-everyday': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
@@ -74,4 +74,8 @@ export const CHECKS = Object.freeze({
   'wf-active-cash': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'wf-autograph': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'wf-autograph-journey': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
+});
+
+/** 共用的实体（每一轮只核对一次）：积分计划 'program:<键>'、发卡行 'issuer:<键>'、存款产品 'deposit:<id>'；没有的 = 还没核对过 @type {Readonly<Record<string, Check>>} */
+export const SHARED_CHECKS = Object.freeze({
 });

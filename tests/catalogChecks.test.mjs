@@ -50,3 +50,39 @@ test('checks.js 的写法每次一样（按 id 排）；report 列出没成功�
   assert.match(src, /'b-card': \{ ok: '', at: '2026-12-03', result: 'failed', open: \[\{ what: 'page', why: 'blocked' \}\] \},/);
   assert.deepEqual(pendingRows(out.checks, CARDS).map(r => r.id), ['c-card', 'b-card'], '没核对过的在前');
 });
+
+test('共用的实体（积分计划、发卡行、存款产品）：每一轮只核对一次，写在结果的 shared 里；和卡一样，没成功的不推进最近成功的日子，写错了一条也不写', async () => {
+  const { entitiesOf, linkedShared } = await import('../tools/catalog-checks.mjs');
+  const ent = entitiesOf({ programs: { pp: {}, qq: {} }, issuers: { ii: { rules: [{}, {}] } }, deposits: [{ id: 'dd' }] });
+  assert.deepEqual(ent, { 'program:pp': {}, 'program:qq': {}, 'issuer:ii': { rules: 2 }, 'deposit:dd': {} });
+  assert.deepEqual(linkedShared({ issuer: 'ii', program: 'pp' }, ent), ['issuer:ii', 'program:pp']);
+  assert.deepEqual(linkedShared({ issuer: 'zz', program: 'pp' }, ent), ['program:pp'], '资料库里没有的不算');
+  const r = { date: '2026-12-03', cards: [{ id: 'a-card', result: 'ok', open: [] }], shared: [
+    { id: 'program:pp', result: 'ok', open: [] },
+    { id: 'issuer:ii', result: 'partial', open: [{ what: 'rule:1', why: 'unclear' }] },
+    { id: 'deposit:dd', result: 'failed', open: [{ what: 'apy', why: 'blocked' }] },
+  ] };
+  assert.deepEqual(resultProblems(r, CARDS, ent), []);
+  const before = { 'program:pp': { ok: '', at: '2026-11-01', result: 'failed', open: [{ what: 'page', why: 'blocked' }] }, 'deposit:dd': { ok: '2026-10-01', at: '2026-10-01', result: 'ok', open: [] } };
+  const out = applyResults(BEFORE, r, { shared: before });
+  assert.deepEqual(out.shared['program:pp'], { ok: '2026-12-03', at: '2026-12-03', result: 'ok', open: [] });
+  assert.deepEqual(out.shared['issuer:ii'], { ok: '', at: '2026-12-03', result: 'partial', open: [{ what: 'rule:1', why: 'unclear' }] });
+  assert.deepEqual(out.shared['deposit:dd'], { ok: '2026-10-01', at: '2026-12-03', result: 'failed', open: [{ what: 'apy', why: 'blocked' }] }, '没成功：最近成功的日子不动');
+  assert.deepEqual([out.summary, out.status], [{ ok: 2, partial: 1, failed: 1 }, 'partial'], '卡和共用的实体一起算');
+  assert.equal(before['program:pp'].at, '2026-11-01', '不改传进来的');
+  // 官方清单没对照完的共用实体也降成部分成功
+  const down = applyResults({}, { date: '2026-12-03', cards: [], shared: [{ id: 'program:pp', result: 'ok', open: [] }] }, { complete: () => false });
+  assert.deepEqual([down.shared['program:pp'].result, down.downgraded], ['partial', ['program:pp']]);
+  const bad = { date: '2026-12-03', cards: [], shared: [
+    { id: 'program:zz', result: 'ok', open: [] }, { id: 'a-card', result: 'ok', open: [] },
+    { id: 'issuer:ii', result: 'partial', open: [{ what: 'rule:5', why: 'unclear' }, { what: 'benefit:x', why: 'unclear' }] },
+    { id: 'program:pp', result: 'ok', open: [] }, { id: 'program:pp', result: 'ok', open: [] },
+  ] };
+  assert.equal(resultProblems(bad, CARDS, ent).length, 5, resultProblems(bad, CARDS, ent).join('\n'));
+  assert.deepEqual(resultProblems({ date: '2026-12-03', cards: [], shared: [{ id: 'program:pp', result: 'ok', open: [] }] }, CARDS), ['shared[0]（program:pp）：资料库里没有这个积分计划 / 发卡行 / 存款产品'], '不给共用的实体就不认');
+  // checks.js：卡和共用的实体分开两份，每次写出来的一样
+  const src = checksSource(out.checks, out.shared);
+  assert.match(src, /export const SHARED_CHECKS = Object\.freeze\(\{\n  'deposit:dd': \{ ok: '2026-10-01', at: '2026-12-03', result: 'failed', open: \[\{ what: 'apy', why: 'blocked' \}\] \},\n  'issuer:ii'/);
+  assert.match(checksSource({}), /export const SHARED_CHECKS = Object\.freeze\(\{\n\}\);\n$/, '没有共用实体的记录也写出空的一份');
+  assert.deepEqual(pendingRows(out.shared, Object.keys(ent).map(id => ({ id }))).map(x => x.id), ['program:qq', 'deposit:dd', 'issuer:ii'], '没核对过的在前');
+});

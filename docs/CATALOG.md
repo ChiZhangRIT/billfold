@@ -99,10 +99,23 @@
 ### 发卡行 `ISSUERS`
 
 ```js
-amex: { name: 'American Express', short: 'Amex', aka: ['AmEx'], color: '#2671b9', rules: [L('…'), …] }
+amex: {
+  name: 'American Express', short: 'Amex', aka: ['AmEx'], color: '#2671b9',
+  rules: [{ kind: 'terms', text: L('…') }, { kind: 'exp', text: L('…') }, …],
+  sources: ['https://…'],          // 可选：发卡行的官方出处（核对时补；没有 = 还没核对过）
+}
 ```
 
-`rules`：申卡规则（5/24、一辈子一次、48 个月……），卡片页和添加卡片时显示。`aka`：别的常见写法（BoA、BofA、US Bank……），认卡时和名字、短名一样当成发卡行的名字去掉。
+`rules`：申卡规则（5/24、一辈子一次、48 个月……），卡片页显示，每条前面标是哪一种（`kind`）：
+
+| kind | 卡片页的标签 | 什么时候用 |
+| --- | --- | --- |
+| `terms` | 条款（绿） | 发卡行的条款、官网说明里写着的（以条款为准） |
+| `notice` | 公告（紫） | 正式公告：换发卡行、收购（可以写 `src` 指向那篇公告） |
+| `exp` | 经验（琥珀） | 论坛、博客的数据点（5/24、1/5、2/90……）：发卡行没写，**不是保证**；字面上写着「经验」的一定是它（测试查） |
+| `est` | 估算（灰） | 估出来的数 |
+
+条款和经验混在一条里的拆成两条。`aka`：别的常见写法（BoA、BofA、US Bank……），认卡时和名字、短名一样当成发卡行的名字去掉。
 
 ### 积分 `PROGRAMS`
 
@@ -113,9 +126,14 @@ hilton: {
   cpp: 0.5,                        // 默认每点值多少美分（用户在「设置 → 积分估值」里能改）
   redeem: [ { name: L(…), note: L(…), value: L('0.4–0.6¢') }, … ],   // 怎么花点，好的在前
   partners: [ 'Hyatt 1:1', … ],    // 可选：转点伙伴和比例（专有名词，直接写）
+  expiry: L(…),                    // 可选：积分什么时候过期（没写 = 还没核对，不是不会过期）
+  promos: [ { name: L(…), from: '2026-…', until: '2026-…', src: 'https://…' } ],   // 可选：写明了起止的限时活动（转点加成），只照官网写；过了 until 不显示，留着当记录
   tips: [ L(…) ],                  // 可选
+  sources: ['https://…'],          // 可选：积分计划的官方出处（核对时补）
 }
 ```
+
+`cpp`、`redeem` 的 `value` 是估算（卡片页写明），不是官方数字。
 
 ## 改资料的规矩
 
@@ -143,6 +161,17 @@ hilton: {
 - 这些政策从哪天生效、有什么过渡安排、适用于哪些持卡人
 
 **不核对、也不能改的：开卡 / 开户奖励是用户自己的历史记录。** 申请时的奖励金额或点数、消费 / 入金要求、期限和起算规则、预计到账、持有要求和奖励追回条件、那一份 offer 附带的个人条件和权益（首年返现翻倍、限期多给）都记在用户的数据里（`cards.sub`、`accounts.bonus`，见 `docs/DATA_MODEL.md`），不在资料库里：每周的核对不查新客 offer、不拿当前公开的 offer 去改它们，也不要把新客 offer 写进资料库（`benefits`、`tips` 都不写「现在申请送多少」）。达标进度、到账、提醒照常由 App 算，用户自己能改；附带的权益按用户自己的开卡 / 开户日期算到期，新客 offer 换了也不会提前结束或被替换。银行账户（利率、开户奖励）不在资料库里，自动核对不碰。
+
+**共用的实体每一轮只核对一次。** 积分计划、发卡行、存款产品是好几张卡（账户）共用的，单独记核对结果（`src/data/checks.js` 的 `SHARED_CHECKS`，键是 `program:<键>`、`issuer:<键>`、`deposit:<id>`），每个都有自己的出处（`sources`）、最近一次核对、最近成功的日子、待确认的项目；卡片页「怎么花点」「申卡规则」下面照实写：
+
+- 积分计划：兑换方式、官方比例、转点伙伴、过期规则、写明了起止的限时活动
+- 发卡行：公开的申卡规则，每条标 `kind`（官方查不到的经验只能是 `exp`，不能写成银行保证）
+- 存款产品：官方名称、现在的银行、公开 APY 和条件（分档、地区、直接存款、会员、新老客户、促销），哪天看到的、官方写的生效日期
+- 卡本身还要核对官方名称、现在的发卡行
+
+全部范围时每个共用实体都核对；只核对几张卡（`--only`）时，那几张连着的发卡行、积分计划也一起核对（每个一次）。核对没成功、只核对了一部分的，最近成功的日子不推进。
+
+**搜索只用来找出处。** WebSearch 能用来找官方条款、公告在哪，但搜索摘要、第三方转述不能代替打开正式出处读到的条款；没打开读到的不算核对过。
 
 **新客宣传页上的政策不一定适用于老持卡人。** 申请页、宣传页写的是新申请的人；老持卡人可能晚生效（续卡以后才收新年费、某天以后才有新福利）、只有某一批人有、或者根本不适用。改资料以前要查清楚适用范围：
 
@@ -180,7 +209,7 @@ hilton: {
 1. `node tools/catalog-checks.mjs report` 列出没核对成功过的、最近一次没成功的、有待确认项目的卡；`node tools/catalog-report.mjs` 列出每张卡最近成功核对的日期、来源。**先核对用户实际持有的产品**（只用产品名称查，不发送开户日期、尾号、笔记）
 2. 一张张打开 `sources`（没有就找发卡行官网的卡片页、条款页；上面那几个论坛、博客只当线索），按上面的范围对照：年费、每一项福利的金额、使用条件、周期、要不要登记、适用人群（所有人 / 某一批 / 限时 / 定向）、老持卡人从哪天生效，攒点的类别、倍数、上限、指定渠道、轮换 / 自选类别，兑换方式、比例、转点伙伴和有期限的转点活动。资料里写着、网页上没看到的，去查对应的公告、条款，查不到就记成待确认，不要删（「改资料的规矩」第 8 条）。同时照官网的完整清单写这张卡的核对清单（上面「核对清单」，两个方向）
 3. 照上面「改资料的规矩」改
-4. 把这一次的结果写成一个 JSON（不进仓库，比如 `/tmp/billfold-checks-YYYYMMDD.json`）：`{ date, run?, cards: [{ id, result: 'ok' | 'partial' | 'failed', open: [{ what: 'page' | 'fee' | 'earn' | 'redeem' | 'coverage' | 'benefit:<key>' | 'who:<key>', why: 'blocked' | 'unclear' | 'partial' | 'conflict' }] }] }`；`node tools/catalog-checks.mjs status 那个文件` 查格式、说这一次整体是 success / partial / failed
+4. 把这一次的结果写成一个 JSON（不进仓库，比如 `/tmp/billfold-checks-YYYYMMDD.json`）：`{ date, run?, cards: [{ id, result: 'ok' | 'partial' | 'failed', open: [{ what: 'page' | 'fee' | 'name' | 'bank' | 'earn' | 'redeem' | 'coverage' | 'benefit:<key>' | 'who:<key>', why: 'blocked' | 'unclear' | 'partial' | 'conflict' }] }], shared?: [{ id: 'program:<键>' | 'issuer:<键>' | 'deposit:<id>', result, open: [{ what: 'page' | 'name' | 'bank' | 'apy' | 'terms' | 'redeem' | 'partners' | 'expiry' | 'promo' | 'coverage' | 'rule:<序号>', why }] }] }`；`node tools/catalog-checks.mjs status 那个文件` 查格式、说这一次整体是 success / partial / failed
 5. 在 `docs/CATALOG_LOG.md` 最上面记一条：日期、成功 / 部分 / 失败各几张和原因、改了什么（哪张卡、哪一项、从多少改成多少、出处）。然后：
    - **手动核对**（人自己做）：跑 `node tools/catalog-checks.mjs apply 那个文件`（写错了一条也不写），跑测试、发布清单，提交（不要 push）
    - **自动核对**（`tools/benefits-run.mjs` 开的 Claude）：Claude 到这里就停，**不跑 apply、不提交**（提示词里写着，以提示词为准）；执行器校验结果以后自己 apply、跑发布清单和测试、提交

@@ -23,7 +23,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { resultProblems, applyResults, checksSource } from './catalog-checks.mjs';
+import { resultProblems, applyResults, checksSource, entitiesOf, linkedShared } from './catalog-checks.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const EXIT = Object.freeze({ success: 0, setup: 2, partial: 3, failed: 4, blocked: 4, busy: 5, dirty: 6, timeout: 7, incomplete: 8 });
@@ -42,22 +42,33 @@ export function parseArgs(argv) {
     else if (a === '--only' || a.startsWith('--only=')) {
       const v = a === '--only' ? argv[++i] : a.slice(7);
       const ids = String(v || '').split(',').map(s => s.trim()).filter(Boolean);
-      if (!ids.length) out.errors.push('--only 后面要写资料库的卡 id（用逗号隔开）');
+      if (!ids.length) out.errors.push('--only 后面要写资料库的卡 id 或共用实体的键（program:ur、issuer:amex 这种，用逗号隔开）');
       else out.only = [...new Set([...(out.only || []), ...ids])];
     } else out.errors.push(`认不出的参数：${a}`);
   }
   return out;
 }
 /**
- * 这一轮要核对哪些卡（预期名单）：不给 only → 资料库全部（scope all），持有的在前；给了 → 只那几张（scope subset，照给的顺序），
- * 资料库里没有的 id 列进 unknown（不开始）
- * @param {string[]} ids 资料库的卡 id（资料库的顺序） @param {string[]} held @param {string[] | null} only
- * @returns {{ scope: 'all' | 'subset', expected: string[], unknown: string[] }}
+ * 这一轮要核对哪些（预期名单）：卡（expected）和共用的实体（shared：积分计划、发卡行、存款产品，好几张卡共用，每一轮只核对一次）。
+ * 不给 only → 资料库全部（scope all），持有的卡在前，共用实体里持有的卡连着的在前；
+ * 给了 → 只那几项（scope subset，照给的顺序）：卡的 id 和共用实体的键都认，指定的卡连着的发卡行、积分计划也一起核对（卡片页上的「怎么花点」「申卡规则」就是它们）。
+ * 资料库里没有的列进 unknown（不开始）
+ * @param {string[]} ids 资料库的卡 id（资料库的顺序） @param {string[]} held
+ * @param {string[] | null} only @param {{ all: string[], of: (id: string) => string[], heldShared?: string[] } | null} [ent] 共用的实体：全部、一张卡连着的、持有的（存款产品）
+ * @returns {{ scope: 'all' | 'subset', expected: string[], shared: string[], unknown: string[] }}
  */
-export function planScope(ids, held, only) {
-  if (only) return { scope: 'subset', expected: only.filter(id => ids.includes(id)), unknown: only.filter(id => !ids.includes(id)) };
+export function planScope(ids, held, only, ent = null) {
+  const all = ent ? ent.all : [];
+  const of = (/** @type {string} */ id) => (ent ? ent.of(id) : []);
+  const uniq = (/** @type {string[]} */ list) => [...new Set(list)];
+  if (only) {
+    const expected = only.filter(id => ids.includes(id));
+    const shared = uniq([...only.filter(id => all.includes(id)), ...expected.flatMap(of)]);
+    return { scope: 'subset', expected, shared, unknown: only.filter(id => !ids.includes(id) && !all.includes(id)) };
+  }
   const first = held.filter(id => ids.includes(id));
-  return { scope: 'all', expected: [...first, ...ids.filter(id => !first.includes(id))], unknown: [] };
+  const sharedFirst = uniq([...((ent && ent.heldShared) || []).filter(id => all.includes(id)), ...first.flatMap(of)]);
+  return { scope: 'all', expected: [...first, ...ids.filter(id => !first.includes(id))], shared: uniq([...sharedFirst, ...all]), unknown: [] };
 }
 /** 运行标识：日期 + pid + 随机字（结果文件里要写回同一个，免得拿到别的一轮、上个月的结果） @param {string} day @param {number} pid @param {string} salt */
 export const makeRunId = (day, pid, salt) => `${day.replace(/-/g, '')}-${pid}-${salt}`;
@@ -249,18 +260,21 @@ export function probeFailed(net, p) {
  * @param {{ plan: { scope: string, expected: string[] }, held: string[], day: string, runId: string, results: string }} o @returns {Record<string, string>}
  */
 export function promptVars({ plan, held, day, runId, results }) {
+  const shared = plan.shared || [];
   return {
     RESULTS: results, TODAY: day, RUN: runId,
-    SCOPE: plan.scope === 'all' ? '资料库全部的卡' : `只核对指定的 ${plan.expected.length} 张（部分范围）`,
-    EXPECTED: plan.expected.join('、'),
+    SCOPE: plan.scope === 'all' ? '资料库全部的卡、积分计划、发卡行和存款产品'
+      : `只核对指定的 ${plan.expected.length} 张卡${shared.length ? `和 ${shared.length} 个共用的实体` : ''}（部分范围）`,
+    EXPECTED: `卡：${plan.expected.join('、') || '（这一轮没有）'}。共用的实体（每个只核对一次，结果写在 shared 里）：${shared.join('、') || '（这一轮没有）'}`,
     HELD: held.length ? held.filter(id => plan.expected.includes(id)).join('、') || '（这一轮范围里没有）' : '（没有）',
   };
 }
 /**
- * 正式核对给 Claude 的工具：读写文件、打开网页、那几个检查脚本和测试、看 git。没有 git commit、没有 apply；但 Write 加上 node --test 等于能跑任意代码，
+ * 正式核对给 Claude 的工具：读写文件、打开网页（WebFetch）、搜索（WebSearch：找官网条款、公告在哪；搜到的摘要只是线索，要打开正式出处读到条款才算核对）、
+ * 那几个检查脚本和测试、看 git。没有 git commit、没有 apply；但 Write 加上 node --test 等于能跑任意代码，
  * 所以这只是不鼓励，真正的保证是执行器跑完以后查 HEAD 动没动、改了哪些文件
  */
-export const CHECK_TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'WebFetch', 'Bash(node tools/catalog-checks.mjs status:*)', 'Bash(node tools/catalog-checks.mjs report:*)',
+export const CHECK_TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'WebFetch', 'WebSearch', 'Bash(node tools/catalog-checks.mjs status:*)', 'Bash(node tools/catalog-checks.mjs report:*)',
   'Bash(node tools/catalog-report.mjs:*)', 'Bash(node tools/catalog-keys.mjs:*)', 'Bash(node --test:*)', 'Bash(git status:*)', 'Bash(git diff:*)', 'Bash(git log:*)'].join(',');
 
 // ---------- 用户持有的产品（先核对它们） ----------
@@ -285,23 +299,25 @@ export function newestBackup(dir) {
 
 // ---------- 结果：和这一轮的预期名单对 ----------
 /**
- * 检查这一轮的结果文件：格式（catalog-checks 的 resultProblems：日期写法、认不认得的卡、重复、ok / partial / failed、待确认项目）、
- * 日期是不是这一轮的那天、运行标识对不对、有没有预期名单以外的卡、有没有漏掉的。
+ * 检查这一轮的结果文件：格式（catalog-checks 的 resultProblems：日期写法、认不认得的卡和共用实体、重复、ok / partial / failed、待确认项目）、
+ * 日期是不是这一轮的那天、运行标识对不对、有没有预期名单以外的、有没有漏掉的（卡和共用的实体都查）。
  * problems 是「这份结果不能用」的（不写进 checks.js）；missing 是漏掉的（能用的照样写进去，但这一轮不算完整、不算成功）
- * @param {any} r @param {{ day: string, runId: string, expected: string[], cards: readonly { id: string, benefits?: readonly { key: string }[] }[] }} o
+ * @param {any} r @param {{ day: string, runId: string, expected: string[], cards: readonly { id: string, benefits?: readonly { key: string }[] }[],
+ *   shared?: string[], entities?: Readonly<Record<string, { rules?: number }>> | null }} o
  * @returns {{ problems: string[], missing: string[], extra: string[], dupes: string[] }}
  */
-export function checkResults(r, { day, runId, expected, cards }) {
-  if (!r || typeof r !== 'object' || Array.isArray(r)) return { problems: ['结果不是一个对象'], missing: [...expected], extra: [], dupes: [] };
-  const problems = resultProblems(r, cards);
+export function checkResults(r, { day, runId, expected, cards, shared = [], entities = null }) {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return { problems: ['结果不是一个对象'], missing: [...expected, ...shared], extra: [], dupes: [] };
+  const problems = resultProblems(r, cards, entities);
   if (r.date !== day) problems.push(`date 是「${r.date}」，这一轮是 ${day}`);
   if (r.run !== runId) problems.push(`run 是「${r.run}」，这一轮的运行标识是 ${runId}`);
-  const ids = Array.isArray(r.cards) ? r.cards.map((/** @type {any} */ c) => c && c.id).filter((/** @type {any} */ id) => typeof id === 'string') : [];
+  const idsOf = (/** @type {any} */ list) => (Array.isArray(list) ? list.map((/** @type {any} */ c) => c && c.id).filter((/** @type {any} */ id) => typeof id === 'string') : []);
   const seen = new Set(), dupes = new Set();
-  for (const id of ids) { if (seen.has(id)) dupes.add(id); seen.add(id); }
-  const extra = [...seen].filter(id => !expected.includes(id));
-  if (extra.length) problems.push(`有这一轮范围以外的卡：${extra.join('、')}`);
-  return { problems, missing: expected.filter(id => !seen.has(id)), extra, dupes: [...dupes] };
+  for (const id of [...idsOf(r.cards), ...idsOf(r.shared)]) { if (seen.has(id)) dupes.add(id); seen.add(id); }
+  const want = [...expected, ...shared];
+  const extra = [...seen].filter(id => !want.includes(id));
+  if (extra.length) problems.push(`有这一轮范围以外的：${extra.join('、')}`);
+  return { problems, missing: want.filter(id => !seen.has(id)), extra, dupes: [...dupes] };
 }
 
 // ---------- 判定 ----------
@@ -321,12 +337,12 @@ export function decide(r) {
   if (r.problems && r.problems.length) return { status: 'failed', reason: `结果对不上，没有写进去：${r.problems.slice(0, 3).join('；')}`, exit: EXIT.failed };
   if (r.outside && r.outside.length) return { status: 'failed', reason: `改了核对不该改的文件，没有提交：${r.outside.join('、')}`, exit: EXIT.failed };
   if (r.testsOk === false) return { status: 'failed', reason: '测试没过，没有提交（改动留着给人看）', exit: EXIT.failed };
-  if (r.missing && r.missing.length) return { status: 'incomplete', reason: `漏了 ${r.missing.length} 张没核对：${r.missing.slice(0, 8).join('、')}${r.missing.length > 8 ? ' …' : ''}`, exit: EXIT.incomplete };
+  if (r.missing && r.missing.length) return { status: 'incomplete', reason: `漏了 ${r.missing.length} 项没核对：${r.missing.slice(0, 8).join('、')}${r.missing.length > 8 ? ' …' : ''}`, exit: EXIT.incomplete };
   const s = r.summary || { ok: 0, partial: 0, failed: 0 };
   const total = s.ok + s.partial + s.failed;
-  if (total && s.ok === total) return { status: 'success', reason: '这一轮的卡都核对成功', exit: EXIT.success };
+  if (total && s.ok === total) return { status: 'success', reason: '这一轮的卡和共用的实体都核对成功', exit: EXIT.success };
   if (s.ok || s.partial) return { status: 'partial', reason: `成功 ${s.ok}、部分 ${s.partial}、没成功 ${s.failed}（看 src/data/checks.js 的待确认项目）`, exit: EXIT.partial };
-  return { status: 'failed', reason: '一张也没核对成功（网页打不开、条款不明确）', exit: EXIT.failed };
+  return { status: 'failed', reason: '一项也没核对成功（网页打不开、条款不明确）', exit: EXIT.failed };
 }
 /** 记录的一行：时间 状态 退出码 原因 [范围] [运行] [提交] @param {Date} at @param {{ status: string, reason: string, exit: number }} d @param {{ commit?: string, scope?: string, run?: string }} [more] */
 export const statusLine = (at, d, more = {}) => `${at.toISOString()} status=${d.status} exit=${d.exit} ${d.reason}${more.scope ? ` scope=${more.scope}` : ''}${more.run ? ` run=${more.run}` : ''}${more.commit ? ` commit=${more.commit}` : ''}`;
@@ -344,11 +360,12 @@ export function bumpCatalogVersion(source, day, summary) {
  * 提交信息：一句话（Claude 在结果里写的 summary，去掉换行、限长），后面带上数字、范围（部分范围的写明只核对了几张）、漏了几张（不完整）和运行标识——
  * Chi 在 GitHub Desktop 里推送前看的就是它，不能读起来像一次完整、干净的核对
  * @param {any} r @param {string} day @param {string} runId @param {{ ok: number, partial: number, failed: number }} s
- * @param {{ scope?: string, expected?: number, missing?: string[] }} [o]
+ * @param {{ scope?: string, expected?: number, shared?: number, missing?: string[] }} [o]
  */
 export function commitMessage(r, day, runId, s, o = {}) {
   const said = r && typeof r.summary === 'string' ? r.summary.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
-  const tags = [o.scope === 'subset' ? `部分范围：只核对指定的 ${o.expected} 张` : '', o.missing && o.missing.length ? `不完整：漏了 ${o.missing.length} 张` : ''].filter(Boolean);
+  const tags = [o.scope === 'subset' ? `部分范围：只核对指定的 ${o.expected} 张卡${o.shared ? `和 ${o.shared} 个共用的实体` : ''}` : '',
+    o.missing && o.missing.length ? `不完整：漏了 ${o.missing.length} 项` : ''].filter(Boolean);
   return `资料核对 ${day}：${said ? said + '；' : ''}成功 ${s.ok}、部分 ${s.partial}、没成功 ${s.failed}${tags.length ? `（${tags.join('；')}）` : ''}（运行 ${runId}）`;
 }
 /**
@@ -363,13 +380,26 @@ export function catalogShape() {
 }
 
 /**
- * 资料库现在的样子（Claude 改过以后的）里，哪几张卡的官方清单这一天逐项对照完了：另开一个 node 进程读磁盘上最新的资料和清单。
+ * 资料库现在的样子里共用的实体（积分计划、发卡行、存款产品 → 申卡规则有几条）：另开一个 node 进程读磁盘上最新的（Claude 改过以后的）。读不出来 → null
+ * @returns {Record<string, { rules?: number }> | null}
+ */
+export function sharedShape() {
+  const code = "Promise.all([import('./src/data/catalog.js'), import('./tools/catalog-checks.mjs')]).then(([m, cc]) => "
+    + 'console.log(JSON.stringify(cc.entitiesOf({ programs: m.PROGRAMS, issuers: m.ISSUERS, deposits: m.DEPOSITS || [] }))))';
+  const out = run('node', ['--input-type=module', '-e', code]);
+  if (out.status !== 0) return null;
+  try { return JSON.parse(out.stdout); } catch (e) { return null; }
+}
+
+/**
+ * 资料库现在的样子（Claude 改过以后的）里，哪几项的官方清单这一天逐项对照完了（卡的 id、共用实体的键）：另开一个 node 进程读磁盘上最新的资料和清单。
  * 读不出来 → null（当成都没对照完：只能算部分成功，不会多算成功）
  * @param {string} day @returns {Record<string, boolean> | null}
  */
 export function coverageDone(day) {
   const code = `const day = ${JSON.stringify(day)}; Promise.all([import('./src/data/catalog.js'), import('./tools/catalog-checks.mjs')]).then(async ([m, cc]) => { `
-    + `const f = await cc.completeOn(m.CARDS, m.COVERAGE, day); console.log(JSON.stringify(Object.fromEntries(m.CARDS.map(c => [c.id, f(c.id)])))); })`;
+    + 'const more = { programs: m.PROGRAMS, issuers: m.ISSUERS, deposits: m.DEPOSITS || [] }; const f = await cc.completeOn(m.CARDS, m.COVERAGE, day, more); '
+    + 'const ids = [...m.CARDS.map(c => c.id), ...Object.keys(cc.entitiesOf(more))]; console.log(JSON.stringify(Object.fromEntries(ids.map(id => [id, f(id)])))); })';
   const out = run('node', ['--input-type=module', '-e', code]);
   if (out.status !== 0) return null;
   try { return JSON.parse(out.stdout); } catch (e) { return null; }
@@ -449,21 +479,27 @@ async function main(argv) {
     const branch = git('rev-parse', '--abbrev-ref', 'HEAD').stdout.trim();
     if (branch !== 'main') return finish({ status: 'skipped', reason: `不在 main 上（现在是 ${branch}），不动`, exit: EXIT.dirty });
 
-    const { CARDS } = await import(pathToFileURL(path.join(ROOT, 'src/data/catalog.js')).href);
+    const { CARDS, PROGRAMS, ISSUERS, DEPOSITS } = await import(pathToFileURL(path.join(ROOT, 'src/data/catalog.js')).href);
     const ids = CARDS.map((/** @type {any} */ c) => c.id);
+    const ent0 = entitiesOf({ programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS || [] });
+    const sharedAll = Object.keys(ent0);
+    const linked = (/** @type {string} */ id) => linkedShared(CARDS.find((/** @type {any} */ c) => c.id === id), ent0);
     const dataDir = process.env.BILLFOLD_DATA || path.join(ROOT, '..', 'billfold-data');
     const backup = newestBackup(dataDir);
     let held = /** @type {string[]} */ ([]);
     if (backup) { try { held = heldProducts(JSON.parse(fs.readFileSync(backup, 'utf8'))); } catch (e) { say('读不了备份：' + /** @type {any} */ (e).message); } }
-    const plan = planScope(ids, held, args.only);
-    if (plan.unknown.length) return finish({ status: 'failed', reason: `资料库里没有这些卡：${plan.unknown.join('、')}`, exit: EXIT.setup });
-    Object.assign(facts, { scope: plan.scope, expected: plan.expected.length });
+    const plan = planScope(ids, held, args.only, { all: sharedAll, of: linked });
+    if (plan.unknown.length) return finish({ status: 'failed', reason: `资料库里没有这些：${plan.unknown.join('、')}`, exit: EXIT.setup });
+    Object.assign(facts, { scope: plan.scope, expected: plan.expected.length, shared: plan.shared.length });
     say(plan.scope === 'all'
-      ? `范围：资料库全部 ${plan.expected.length} 张${held.length ? `，先核对持有的 ${held.filter(id => ids.includes(id)).length} 张（从仓库外的备份只读出资料库 id）` : '（没找到用户的备份 ../billfold-data/billfold*.json：按资料库的顺序）'}`
-      : `范围：只核对指定的 ${plan.expected.length} 张（部分范围：不算一次完整的核对，不能拿来装定时任务）`);
+      ? `范围：资料库全部 ${plan.expected.length} 张卡、${plan.shared.length} 个共用的实体（积分计划、发卡行、存款产品，每个只核对一次）${held.length ? `，先核对持有的 ${held.filter(id => ids.includes(id)).length} 张（从仓库外的备份只读出资料库 id）` : '（没找到用户的备份 ../billfold-data/billfold*.json：按资料库的顺序）'}`
+      : `范围：只核对指定的 ${plan.expected.length} 张卡和 ${plan.shared.length} 个共用的实体（部分范围：不算一次完整的核对，不能拿来装定时任务）`);
 
     // 联网第一步：获准访问（本机网络设置里的允许列表，加上不用列也放行的域名；设置在仓库外的私人目录里）。这只说明准不准去
-    const urls = plan.expected.map(id => CARDS.find((/** @type {any} */ c) => c.id === id)).flatMap((/** @type {any} */ c) => (c.sources || []).slice(0, 1));
+    // 要实际打开的出处：每张卡、每个共用实体的第一个出处（共用实体还没写出处的，只能核对时去找）
+    const sharedObj = (/** @type {string} */ k) => { const [kind, id] = k.split(':'); return kind === 'program' ? PROGRAMS[id] : kind === 'issuer' ? ISSUERS[id] : (DEPOSITS || []).find((/** @type {any} */ d) => d.id === id); };
+    const urls = [...new Set([...plan.expected.map(id => CARDS.find((/** @type {any} */ c) => c.id === id)), ...plan.shared.map(sharedObj)]
+      .flatMap((/** @type {any} */ c) => ((c && c.sources) || []).slice(0, 1)))];
     const netFile = process.env.BILLFOLD_NETWORK || path.join(dataDir, 'benefits-network.json');
     const net = networkCheck(urls, allowTextOf(readNetworkConfig(netFile, ROOT, os.homedir())));
     if (net.known) say(`获准访问：${net.open.length} / ${urls.length} 个出处网站的域名在本机的网络允许列表里（只是准去，还没实际打开）`);
@@ -512,9 +548,9 @@ async function main(argv) {
     let r;
     try { r = JSON.parse(fs.readFileSync(results, 'utf8')); } catch (e) { return finish(decide({ claudeExit: 0, results: true, problems: ['结果文件读不出来（不是 JSON）'] })); }
     // 对着 Claude 改过以后的资料库查（它可能加了福利、在待确认项目里写了新的 key）：另开一个进程读，不用开头 import 进来的那份
-    const fresh = catalogShape();
-    if (!fresh) return finish(decide({ claudeExit: 0, results: true, problems: ['资料库读不出来（可能改坏了）'] }));
-    const chk = checkResults(r, { day, runId, expected: plan.expected, cards: fresh });
+    const fresh = catalogShape(), freshShared = sharedShape();
+    if (!fresh || !freshShared) return finish(decide({ claudeExit: 0, results: true, problems: ['资料库读不出来（可能改坏了）'] }));
+    const chk = checkResults(r, { day, runId, expected: plan.expected, cards: fresh, shared: plan.shared, entities: freshShared });
     Object.assign(facts, { missing: chk.missing, dupes: chk.dupes, extra: chk.extra });
     if (chk.problems.length) return finish(decide({ claudeExit: 0, results: true, problems: chk.problems }));
     const changed = dirtyFiles(git('status', '--porcelain').stdout);
@@ -522,12 +558,12 @@ async function main(argv) {
     if (changed.includes('src/data/checks.js')) outside.push('src/data/checks.js（核对结果由执行器写）');
     if (outside.length) return finish(decide({ claudeExit: 0, results: true, outside }));
     // 对得上：写进 checks.js（只写结果里有的卡；漏掉的不动），跑发布清单和测试，过了才提交
-    const { CHECKS } = await import(pathToFileURL(path.join(ROOT, 'src/data/checks.js')).href + `?run=${runId}`);
+    const { CHECKS, SHARED_CHECKS } = await import(pathToFileURL(path.join(ROOT, 'src/data/checks.js')).href + `?run=${runId}`);
     // 两个方向都对照过才算完整成功：官方清单没逐项对照完的（读不出来也一样）降成部分成功
     const done = coverageDone(day);
-    const applied = applyResults(CHECKS, r, { complete: id => !!(done && done[id]) });
+    const applied = applyResults(CHECKS, r, { complete: id => !!(done && done[id]), shared: SHARED_CHECKS || {} });
     if (applied.downgraded.length) { facts.downgraded = applied.downgraded; say(`官方清单还没逐项对照完，只算部分成功：${applied.downgraded.join('、')}`); }
-    fs.writeFileSync(path.join(ROOT, 'src/data/checks.js'), checksSource(applied.checks));
+    fs.writeFileSync(path.join(ROOT, 'src/data/checks.js'), checksSource(applied.checks, applied.shared));
     // 写进去了：临时的结果文件不用留着（对不上的那些留着给人看）
     fs.rmSync(results, { force: true });
     const catFile = path.join(ROOT, 'src/data/catalog.js');
@@ -545,7 +581,7 @@ async function main(argv) {
     const d = decide({ claudeExit: 0, results: true, missing: chk.missing, testsOk: true, summary: applied.summary });
     // 同一天又核对了一遍、什么都没变：没有要提交的，照实际的结果记，不当成提交失败
     if (git('diff', '--cached', '--quiet').status === 0) return finish(d, { commit: '', nothing: true, pushed: false, complete });
-    const cm = git('commit', '-m', commitMessage(r, day, runId, applied.summary, { scope: plan.scope, expected: plan.expected.length, missing: chk.missing }));
+    const cm = git('commit', '-m', commitMessage(r, day, runId, applied.summary, { scope: plan.scope, expected: plan.expected.length, shared: plan.shared.length, missing: chk.missing }));
     const commit = cm.status === 0 ? git('rev-parse', '--short', 'HEAD').stdout.trim() : '';
     if (!commit) return finish({ status: 'failed', reason: '提交没成功（改动留着给人看）', exit: EXIT.failed });
     // 提交了不等于用户用上了：要在 GitHub Desktop 上推送、Pages 发布以后，设备上的 App 才会提示新版
