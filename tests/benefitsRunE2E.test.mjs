@@ -29,7 +29,7 @@ const FAKE_SRC = `#!/usr/bin/env node
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const i = process.argv.indexOf('-p');
-const prompt = i >= 0 ? process.argv[i + 1] : '';
+const prompt = i >= 0 ? process.argv[i + 1] : process.argv.at(-1);
 if (prompt.includes('BILLFOLD_PROBE')) {
   const run = /"run":"([^"]+)"/.exec(prompt)[1];
   const urls = prompt.split('\\n').filter(l => l.startsWith('- https')).map(l => l.slice(2));
@@ -92,7 +92,7 @@ function runner(args, env = {}) {
   const r = spawnSync(process.execPath, ['tools/benefits-run.mjs', ...args], {
     cwd: REPO, encoding: 'utf8',
     // TMPDIR 也放进临时目录：锁、结果文件都在里面（不和正在跑的真核对抢锁，跑完一起删掉）
-    env: { ...process.env, ...GIT_ENV, TMPDIR: T, CLAUDE_BIN: FAKE, BILLFOLD_NETWORK: path.join(T, 'net.json'), BILLFOLD_LOG_DIR: LOGS, BILLFOLD_DATA: path.join(T, 'nodata'), BILLFOLD_SKIP_TESTS: '1', ...env },
+    env: { ...process.env, ...GIT_ENV, TMPDIR: T, BILLFOLD_ENGINE: 'claude', CLAUDE_BIN: FAKE, BILLFOLD_NETWORK: path.join(T, 'net.json'), BILLFOLD_LOG_DIR: LOGS, BILLFOLD_DATA: path.join(T, 'nodata'), BILLFOLD_SKIP_TESTS: '1', ...env },
   });
   const last = fs.existsSync(path.join(LOGS, 'billfold-benefits-last.json')) ? JSON.parse(fs.readFileSync(path.join(LOGS, 'billfold-benefits-last.json'), 'utf8')) : null;
   return { code: r.status, out: r.stdout + r.stderr, last };
@@ -186,7 +186,7 @@ test('全部范围、每张卡都有结果：记成完整；但这是试跑（�
   const r = runner([]);
   assert.equal(r.code, 3, r.out);
   assert.deepEqual([r.last.scope, r.last.complete, r.last.expected, r.last.missing, r.last.testsSkipped], ['all', true, N_CARDS, [], true]);
-  const check = spawnSync(process.execPath, ['tools/benefits-install.mjs', 'check'], { cwd: REPO, encoding: 'utf8', env: { ...process.env, BILLFOLD_LOG_DIR: LOGS } });
+  const check = spawnSync(process.execPath, ['tools/benefits-install.mjs', 'check'], { cwd: REPO, encoding: 'utf8', env: { ...process.env, BILLFOLD_ENGINE: 'claude', CLAUDE_BIN: FAKE, BILLFOLD_LOG_DIR: LOGS } });
   assert.equal(check.status, 1);
   assert.match(check.stdout, /试跑执行器（没跑整套测试）/);
 });
@@ -204,4 +204,23 @@ test('锁每个仓库一把、在各自的临时目录里（核实时发现的�
     assert.equal(r.code, 0, r.out);
     assert.doesNotMatch(r.out, /已经有一个在跑/);
   } finally { for (const d of held) fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+
+test('Codex 端到端：探测和正式核对都走 Codex 参数、不套用 Claude 允许列表、写入助手身份；仍校验完整性并由执行器提交', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  clean();
+  const env = { BILLFOLD_ENGINE: 'codex', CODEX_BIN: FAKE };
+  const probe = runner(['--dry-run', '--probe', '--only', 'amex-green'], env);
+  assert.equal(probe.code, 0, probe.out);
+  assert.match(probe.out, /Codex 实时网页打开/);
+  assert.doesNotMatch(probe.out, /获准访问：/);
+  const run = runner(['--only', 'amex-green'], env);
+  assert.equal(run.code, 3, run.out);
+  assert.equal(run.last.engine, 'codex');
+  assert.equal(run.last.scope, 'subset');
+  assert.equal(run.last.complete, false);
+  assert.equal(run.last.pushed, false);
+  assert.match(git('log', '-1', '--format=%s'), /部分范围/);
+  clean();
 });

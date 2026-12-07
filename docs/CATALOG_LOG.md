@@ -2,6 +2,16 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+
+## 2026-12-07（复查自动核对及切换 Codex 执行器）
+
+- 已完成的 Claude 运行 `20261207-43084-43907f` 为部分范围：Aspire / Amex 部分核对、Hilton 积分失败，提交 `db7f7e8`。保留该运行的真实记录，不冒充为 Codex 的运行。
+- **更正误删的细节**：手动实际打开 [Amex Aspire 产品页](https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/)，How You Earn / Dining 正文明确包含外带和外送（including takeout and delivery）。下方旧记录把这句称作“第一版凭记忆、未经核实”不准确：本次重新读到正式出处，恢复“含符合条件的外带、外送”，同时保留福利条款的餐厅除外条件和第三方交易提示。核对提示词强调：本轮读不到此前正式出处，不构成删除已核实细节的依据。
+- 用户在普通终端运行本机 Codex CLI 的只读联网测试，报告实际读取 Hilton 联名卡页、会员条款、FAQ 共 3 / 3 页，并分段检查页尾。这证明该次独立 Codex CLI 测试可读这些页面，**不是每周执行器的一次正式核对**；没有据此推进卡片或积分计划的成功核对日期。
+- 执行器改为默认 Codex：实时网页工具，只读探测、workspace-write 正式核对，保留沙盒；不套用或修改 Claude 的代理允许列表。仍可显式选择 `BILLFOLD_ENGINE=claude`，不静默回退。自动寻找终端 PATH 或已安装 App 自带的 CLI，也可由 `CODEX_BIN` 指定。
+- 继续共用锁、范围和结果校验、完整清单降级、发布测试、执行器提交及不 push 的规则。中断时转发给本轮助手的进程组，避免主进程退出、助手还在改文件。
+- 安装记录绑定助手；旧的 Claude 运行不能用作 Codex 的安装凭证。所有当前需要的网站仍须由同一助手实际读到，新增网站也要补验；launchd 固定助手和 CLI 路径。定时任务仍未安装，尚无 Codex 执行器正式核对或 launchd 运行成功的记录。
+
 ## 2026-12-07（执行器的自动核对，运行标识 20261207-43084-43907f）
 
 **范围**：部分范围，1 张卡（amex-hilton-aspire）、2 个共用实体（issuer:amex、program:hilton）。结果：**成功 0 项、部分 2 项（Aspire、Amex 发卡行）、没成功 1 项（Hilton 积分）**，整体 partial。没有查、也没有写任何新客 offer。

@@ -1,3 +1,5 @@
+// 默认用 Codex CLI 的实时网页工具；BILLFOLD_ENGINE=claude 可显式选旧渠道。命令差异在 benefits-agent.mjs。
+// Codex 不套用 Claude 的代理允许列表；两种助手都必须实际打开网页，不能用摘要冒充核对。
 // 每周的「资料联网核对」的执行器（tools/benefits-update.sh 调它；launchd 每周跑一次，也可以手动跑）：
 //   node tools/benefits-run.mjs [--dry-run] [--probe] [--only id,id,…]
 // 一次只跑一个（锁）；仓库有没提交的修改、不在 main 上就不动。
@@ -11,7 +13,7 @@
 // 漏了卡的记成 incomplete，不算成功，提交信息写明不完整 / 部分范围；什么都没变的照实际结果记、不提交。
 // 每一次的结果（成功 / 部分 / 漏卡 / 失败 / 被拦 / 超时 / 跳过，和原因）追加到 ~/Library/Logs/billfold-benefits.log 的一行，最近一次另存一份 JSON：
 // 定时任务只有在「范围是全部、结果完整、成功或部分成功」的那一次之后才装（tools/benefits-install.mjs）。
-// 环境变量（试跑用）：CLAUDE_BIN、BILLFOLD_TIMEOUT_MIN（默认 180 分钟）、BILLFOLD_PROBE_MIN（探测，默认 6 分钟）、BILLFOLD_NETWORK（本机网络设置的文件，见 readNetworkConfig）、
+// 环境变量：BILLFOLD_ENGINE（codex 默认 / claude）、CODEX_BIN、CLAUDE_BIN、BILLFOLD_TIMEOUT_MIN（默认 180 分钟）、BILLFOLD_PROBE_MIN（探测，默认 6 分钟）、BILLFOLD_NETWORK（本机网络设置的文件，见 readNetworkConfig）、
 // BILLFOLD_DATA（备份在哪）、BILLFOLD_LOG_DIR（记录写到哪）。
 // BILLFOLD_PROMPT_FILE（换一份提示词模板）、BILLFOLD_SKIP_TESTS=1（不跑整套测试：只给试跑执行器本身用，这样的一次不能拿来装定时任务）。
 // 退出码：0 成功；3 部分成功；4 没成功（含网络被拦、结果对不上、核对时有人提交）；5 已经有一个在跑；6 仓库有没提交的修改 / 不在 main；7 超时；8 漏了卡（结果不完整）；2 用法不对 / 没装好。
@@ -23,6 +25,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { selectedEngine, agentBinary, agentName, agentChannel, agentArgs, promptFor } from './benefits-agent.mjs';
 import { resultProblems, applyResults, checksSource, entitiesOf, linkedShared } from './catalog-checks.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -197,10 +200,10 @@ const PROBE_MARK = 'BILLFOLD_PROBE';
  * runId 写进去：回答里要原样带回来，免得拿到别的一次的输出
  * @param {string[]} urls @param {string} runId
  */
-export function probePrompt(urls, runId) {
+export function probePrompt(urls, runId, engine = 'claude') {
   return [
     '这是钱夹（Billfold）每周资料核对开始前的联网探测，不要改任何文件。',
-    '用 WebFetch 依次打开下面每一个网址（每个只打开一次），看能不能读到网页正文（不是报错页、不是被拦的提示）：',
+    `用 ${agentChannel(engine)} 依次打开下面每一个网址（每个只打开一次），看能不能读到网页正文（不是报错页、不是被拦的提示），不能只看搜索摘要；不要修改文件：`,
     ...urls.map(u => '- ' + u),
     `全部试完以后，只在最后单独输出一行（不要放在代码块里）：${PROBE_MARK} {"run":"${runId}","results":[{"url":"网址","ok":true 或 false,"note":"状态码或者错误，一句话"}]}`,
     'results 里每个网址一条，照上面的顺序；打不开、被拦、只拿到错误页的 ok 写 false。',
@@ -262,7 +265,12 @@ export function neededUrls(cat, plan) {
  * 不然记成没成功。都不说「能读几个」
  * @param {{ known: boolean, open: string[] }} net @param {{ code: number, timedOut: boolean, err?: string }} p
  */
-export function probeFailed(net, p) {
+export function probeFailed(net, p, engine = 'claude') {
+  if (engine === 'codex') {
+    const hint = /in-process app-server|Operation not permitted|Permission denied/.test(p.err || '') ? '；Codex 进程初始化或本机权限失败，请在普通终端中验证'
+      : /not logged in|unauthorized|authentication|login required|401/i.test(p.err || '') ? '；请先在普通终端运行 Codex 登录检查' : '';
+    return { status: p.timedOut ? 'timeout' : 'failed', reason: `联网探测没有结果（Codex 退出码 ${p.code}${hint}）：未确认网页可读，没有开始核对`, exit: p.timedOut ? EXIT.timeout : EXIT.failed };
+  }
   // Claude 启动时要套自己的沙盒（sandbox-exec），套不上就马上退出：在 Claude Code 的会话里跑执行器、Claude Code 正好在升级的那一阵就是这样，过一会儿再跑就好了
   const nested = /sandbox_apply|sandbox-exec/.test(p.err || '');
   const why = p.timedOut ? '联网探测超时'
@@ -445,7 +453,8 @@ const git = (/** @type {string[]} */ ...args) => run('git', args);
 export function runChild(bin, args, ms, log) {
   return new Promise(resolve => {
     const child = spawn(bin, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
-    let timedOut = false, done = false, out = '', err = '';
+    let timedOut = false, cancelled = false, done = false, out = '', err = '';
+    let killTimer;
     const keep = (/** @type {Buffer} */ b) => { if (out.length < 4_000_000) out += b.toString(); };
     child.stdout.on('data', keep);
     // stderr 也留一点：Claude 根本没起来的原因在这里（比如套不上沙盒）
@@ -454,21 +463,27 @@ export function runChild(bin, args, ms, log) {
     child.stderr.pipe(log, { end: false });
     const group = (/** @type {NodeJS.Signals} */ sig) => { try { process.kill(-(/** @type {number} */ (child.pid)), sig); } catch (e) { /* 已经没了 */ } };
     /** @param {number} code */
-    const finish = code => { if (done) return; done = true; clearTimeout(timer); resolve({ code, timedOut, out, err }); };
+    const finish = code => { if (done) return; done = true; clearTimeout(timer); clearTimeout(killTimer); process.off('SIGINT', interrupt); process.off('SIGTERM', terminate); resolve({ code, timedOut, out, err, cancelled }); };
+    const stop = () => { group('SIGTERM'); if (!killTimer) killTimer = setTimeout(() => group('SIGKILL'), 30_000).unref(); };
+    const interrupt = () => { cancelled = true; stop(); };
+    const terminate = () => { cancelled = true; stop(); };
+    process.on('SIGINT', interrupt); process.on('SIGTERM', terminate);
     const timer = setTimeout(() => {
       timedOut = true;
-      group('SIGTERM');
-      setTimeout(() => group('SIGKILL'), 30_000).unref();
+      stop();
     }, ms);
     child.on('error', () => finish(127));
     // exit 而不是 close：超时停掉以后不等还开着的管道
-    child.on('exit', code => { if (timedOut) { child.stdout.destroy(); child.stderr.destroy(); } finish(code == null ? 1 : code); });
+    child.on('exit', code => { if (timedOut || cancelled) { group('SIGKILL'); child.stdout.destroy(); child.stderr.destroy(); } finish(cancelled ? 130 : code == null ? 1 : code); });
   });
 }
 
 async function main(argv) {
   const args = parseArgs(argv);
   const dry = args.dry;
+  const engine = selectedEngine();
+  const who = agentName(engine);
+  const decideFor = o => { const d = decide(o); return { ...d, reason: engine === 'codex' ? d.reason.replaceAll('Claude', 'Codex') : d.reason }; };
   // BILLFOLD_LOG_DIR：试跑（假的 Claude、验超时）时把记录写到别处，不混进真正的记录
   const logDir = process.env.BILLFOLD_LOG_DIR || path.join(os.homedir(), 'Library', 'Logs');
   fs.mkdirSync(logDir, { recursive: true });
@@ -480,7 +495,7 @@ async function main(argv) {
   const day = `${started.getFullYear()}-${String(started.getMonth() + 1).padStart(2, '0')}-${String(started.getDate()).padStart(2, '0')}`;
   const runId = makeRunId(day, process.pid, randomBytes(3).toString('hex'));
   /** @type {Record<string, any>} */
-  const facts = { run: runId };
+  const facts = { run: runId, engine };
   /** @param {{ status: string, reason: string, exit: number }} d @param {Record<string, any>} [more] */
   const finish = (d, more = {}) => {
     Object.assign(facts, more);
@@ -527,68 +542,70 @@ async function main(argv) {
     // 要实际打开的出处：每张卡、每个共用实体写着的出处、换发卡行的公告（共用实体还没写出处的，只能核对时去找）；每个网站实际打开一个
     const urls = neededUrls({ cards: CARDS, programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS || [] }, plan);
     const netFile = process.env.BILLFOLD_NETWORK || path.join(dataDir, 'benefits-network.json');
-    const net = networkCheck(urls, allowTextOf(readNetworkConfig(netFile, ROOT, os.homedir())));
+    // Claude 的代理允许列表不代表 Codex 的权限；Codex 用自己的网页工具实测，不读取或修改那份设置。
+    const net = networkCheck(urls, engine === 'claude' ? allowTextOf(readNetworkConfig(netFile, ROOT, os.homedir())) : null);
+    say(`核对助手：${who}；网页渠道：${agentChannel(engine)}`);
     if (net.known) say(`获准访问：${net.open.length} / ${urls.length} 个出处网站的域名在本机的网络允许列表里（只是准去，还没实际打开）`);
-    else say('没有本机的网络设置（允许列表）：不知道获准没有，要实际打开才知道');
+    else say(engine === 'codex' ? 'Codex 使用自己的网页渠道，不套用 Claude 的允许列表；能否读取以实际打开结果为准' : '没有本机的网络设置（允许列表）：不知道获准没有，要实际打开才知道');
     facts.allowed = net.known ? net.open.length : null;
     // 任务要用的网站、不在允许列表里的网站（装定时任务前要看：tools/benefits-install.mjs 的 canInstall）
     facts.hosts = [...new Set(urls.map(hostOf))].sort();
     facts.blockedHosts = net.known ? [...new Set(net.blocked.map(hostOf))].sort() : null;
 
-    const bin = process.env.CLAUDE_BIN || path.join(os.homedir(), '.local', 'bin', 'claude');
+    const bin = agentBinary(engine);
     if (dry && !args.probe) {
       // 没打开网页：只说获准没有，不说能打开几个
       return finish({ status: 'dry-run', reason: dryReason(net), exit: EXIT.success });
     }
-    if (!fs.existsSync(bin)) return finish({ status: 'failed', reason: `找不到 claude（${bin}）`, exit: EXIT.setup });
+    if (!bin) return finish({ status: 'failed', reason: `找不到 ${who} 可执行文件；请安装 CLI 或设置 ${engine === 'codex' ? 'CODEX_BIN' : 'CLAUDE_BIN'}`, exit: EXIT.setup });
 
     // 联网第二步：实际可读——用正式任务同一个渠道（无界面的 Claude，只准用 WebFetch）真的打开几个出处网页。
     // 允许列表里一个都没有也照样试（列表可能不全）：读不了才算被拦
     const sample = probeSample(net, urls);
     if (sample.length < facts.hosts.length) { facts.probeCapped = facts.hosts.length - sample.length; say(`要用的网站有 ${facts.hosts.length} 个，这次只打开前 ${sample.length} 个（还有 ${facts.probeCapped} 个没试）`); }
-    say(`实际打开 ${sample.length} 个出处网页试试（任务要用的每个网站一个；正式任务的渠道：Claude 的 WebFetch）`);
+    say(`实际打开 ${sample.length} 个出处网页试试（任务要用的每个网站一个；正式任务的渠道：${agentChannel(engine)}）`);
     const probeMin = Number(process.env.BILLFOLD_PROBE_MIN) || 6;
-    const p = await runChild(bin, ['-p', probePrompt(sample, runId), '--max-turns', String(sample.length * 2 + 4), '--allowedTools', 'WebFetch'], probeMin * 60_000, log);
+    const p = await runChild(bin, agentArgs(engine, { prompt: probePrompt(sample, runId, engine), root: ROOT, probe: true, turns: sample.length * 2 + 4 }), probeMin * 60_000, log);
     const probe = p.timedOut || p.code ? null : parseProbe(p.out, sample, runId);
-    if (!probe) return finish(probeFailed(net, p));
+    if (!probe) return finish(probeFailed(net, p, engine));
     facts.readable = probe.readable;
     facts.probed = sample.length;
     facts.readHosts = [...new Set(probe.results.filter(r => r.ok).map(r => hostOf(r.url)))].sort();
     facts.unreadHosts = [...new Set([...probe.results.filter(r => !r.ok).map(r => hostOf(r.url)), ...facts.hosts.filter((/** @type {string} */ x) => !sample.some(u => hostOf(u) === x))])].sort();
     for (const r of probe.results) say(`  ${r.ok ? '读到了' : '打不开'} ${r.url}${r.note ? `（${r.note}）` : ''}`);
     say(`实际可读：${probe.readable} / ${sample.length}`);
-    if (!probe.readable) return finish(decide({ blocked: `网络被拦：实际打开的 ${sample.length} 个出处网页一个都读不了，没有开始核对` }));
+    if (!probe.readable) return finish(decideFor({ blocked: `网络被拦：实际打开的 ${sample.length} 个出处网页一个都读不了，没有开始核对` }));
     if (dry) return finish({ status: 'dry-run', reason: `检查过了：实际打开 ${sample.length} 个出处网页，读到 ${probe.readable} 个`, exit: EXIT.success });
 
     // 正式核对
     const results = path.join(os.tmpdir(), `billfold-checks-${runId}.json`);
     fs.rmSync(results, { force: true });
     const template = fs.readFileSync(process.env.BILLFOLD_PROMPT_FILE || path.join(ROOT, 'tools/benefits-update.prompt.md'), 'utf8');
-    const prompt = buildPrompt(template, promptVars({ plan, held, day, runId, results }));
+    const prompt = buildPrompt(promptFor(engine, template), promptVars({ plan, held, day, runId, results }));
     if (prompt.left.length) return finish({ status: 'failed', reason: `提示词里还有没替换的占位符：${prompt.left.join('、')}，没有开始`, exit: EXIT.setup });
     const minutes = Number(process.env.BILLFOLD_TIMEOUT_MIN) || 180;
-    say(`开 Claude 核对（最多 ${minutes} 分钟），结果写到 ${results}`);
+    say(`开 ${who} 核对（最多 ${minutes} 分钟），结果写到 ${results}`);
     // 权限只给核对要用的（读写文件、打开网页、跑那几个检查脚本和测试、看 git），没有 git commit。但 Edit / Write 能改任何文件，
     // node --test 也能跑自己写的文件（等于能跑任意代码），所以权限挡不住；真正的保证在后面：执行器自己查 HEAD 动没动、改了哪些文件，对得上才写核对结果、提交
     const head0 = git('rev-parse', 'HEAD').stdout.trim();
-    const c = await runChild(bin, ['-p', prompt.text, '--permission-mode', 'acceptEdits', '--max-turns', '400', '--allowedTools', CHECK_TOOLS], minutes * 60_000, log);
+    const c = await runChild(bin, agentArgs(engine, { prompt: prompt.text, root: ROOT, probe: false, tools: CHECK_TOOLS }), minutes * 60_000, log);
     // 先看 HEAD：Claude 出错退出、超时以前也可能提交过，要说出来（不然下一次在它上面接着提交、没人发现）
     const head1 = git('rev-parse', 'HEAD').stdout.trim();
-    if (head1 !== head0) return finish(decide({ claudeExit: 0, results: true, committed: head1.slice(0, 7) }), { claudeExit: c.code, timedOut: c.timedOut });
-    if (c.timedOut || c.code) return finish(decide({ timedOut: c.timedOut, claudeExit: c.code }));
-    if (!fs.existsSync(results)) return finish(decide({ claudeExit: 0, results: false }));
+    if (head1 !== head0) return finish(decideFor({ claudeExit: 0, results: true, committed: head1.slice(0, 7) }), { claudeExit: c.code, timedOut: c.timedOut });
+    if (c.timedOut || c.code) return finish(decideFor({ timedOut: c.timedOut, claudeExit: c.code }));
+    if (!fs.existsSync(results)) return finish(decideFor({ claudeExit: 0, results: false }));
     let r;
-    try { r = JSON.parse(fs.readFileSync(results, 'utf8')); } catch (e) { return finish(decide({ claudeExit: 0, results: true, problems: ['结果文件读不出来（不是 JSON）'] })); }
+    try { r = JSON.parse(fs.readFileSync(results, 'utf8')); } catch (e) { return finish(decideFor({ claudeExit: 0, results: true, problems: ['结果文件读不出来（不是 JSON）'] })); }
     // 对着 Claude 改过以后的资料库查（它可能加了福利、在待确认项目里写了新的 key）：另开一个进程读，不用开头 import 进来的那份
     const fresh = catalogShape(), freshShared = sharedShape();
-    if (!fresh || !freshShared) return finish(decide({ claudeExit: 0, results: true, problems: ['资料库读不出来（可能改坏了）'] }));
+    if (!fresh || !freshShared) return finish(decideFor({ claudeExit: 0, results: true, problems: ['资料库读不出来（可能改坏了）'] }));
     const chk = checkResults(r, { day, runId, expected: plan.expected, cards: fresh, shared: plan.shared, entities: freshShared });
     Object.assign(facts, { missing: chk.missing, dupes: chk.dupes, extra: chk.extra });
-    if (chk.problems.length) return finish(decide({ claudeExit: 0, results: true, problems: chk.problems }));
+    if (chk.problems.length) return finish(decideFor({ claudeExit: 0, results: true, problems: chk.problems }));
     const changed = dirtyFiles(git('status', '--porcelain').stdout);
     const outside = changedOutside(changed);
     if (changed.includes('src/data/checks.js')) outside.push('src/data/checks.js（核对结果由执行器写）');
-    if (outside.length) return finish(decide({ claudeExit: 0, results: true, outside }));
+    if (outside.length) return finish(decideFor({ claudeExit: 0, results: true, outside }));
     // 对得上：写进 checks.js（只写结果里有的卡；漏掉的不动），跑发布清单和测试，过了才提交
     const { CHECKS, SHARED_CHECKS } = await import(pathToFileURL(path.join(ROOT, 'src/data/checks.js')).href + `?run=${runId}`);
     // 两个方向都对照过才算完整成功：官方清单没逐项对照完的（读不出来也一样）降成部分成功
@@ -607,10 +624,10 @@ async function main(argv) {
     const skipTests = process.env.BILLFOLD_SKIP_TESTS === '1';
     if (skipTests) facts.testsSkipped = true;
     const tests = rel.status !== 0 ? rel : skipTests ? { status: 0 } : run('node', ['--test', ...fs.readdirSync(path.join(ROOT, 'tests')).filter(n => n.endsWith('.test.mjs')).map(n => 'tests/' + n)]);
-    if (tests.status !== 0) return finish(decide({ claudeExit: 0, results: true, testsOk: false }));
+    if (tests.status !== 0) return finish(decideFor({ claudeExit: 0, results: true, testsOk: false }));
     git('add', '-A');
     const complete = plan.scope === 'all' && !chk.missing.length;
-    const d = decide({ claudeExit: 0, results: true, missing: chk.missing, testsOk: true, summary: applied.summary });
+    const d = decideFor({ claudeExit: 0, results: true, missing: chk.missing, testsOk: true, summary: applied.summary });
     // 同一天又核对了一遍、什么都没变：没有要提交的，照实际的结果记，不当成提交失败
     if (git('diff', '--cached', '--quiet').status === 0) return finish(d, { commit: '', nothing: true, pushed: false, complete });
     const cm = git('commit', '-m', commitMessage(r, day, runId, applied.summary, { scope: plan.scope, expected: plan.expected.length, shared: plan.shared.length, missing: chk.missing }));

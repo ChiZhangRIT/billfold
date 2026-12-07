@@ -1,8 +1,8 @@
 {
   "app": "billfold",
   "v": 1,
-  "cache": "billfold-v55",
-  "worker": "a624a35e69f2eadd700f1c22df92806280da12615b165af198b885f3bee84750",
+  "cache": "billfold-v56",
+  "worker": "84608ecc61f248fb9920b946b161d130f8de42f3b898c6f4d02e91383e57643c",
   "core": {
     "./": "b6cd3fbfc701954bea5b2786e1410f35c363c825f78698bb16e69b3980ae91a2",
     "./index.html": "b6cd3fbfc701954bea5b2786e1410f35c363c825f78698bb16e69b3980ae91a2",
@@ -22,7 +22,7 @@
     "./icons/icon-512.png": "1f5bfa29c610e27cc587491aa522769e40a821b6a129b66656ad2fd42517d508",
     "./icons/icon-maskable-512.png": "1f5bfa29c610e27cc587491aa522769e40a821b6a129b66656ad2fd42517d508",
     "./src/start.js": "dbeb97779c33291925bce839613dfb584522fef05cf0705c8570a1d6fb8200e5",
-    "./src/version.js": "6ae12a8a8f941db6494ce6aaf4dc0e5992b05ad6772302ee2fce4c5679b23f28",
+    "./src/version.js": "1c161fbd157c2cc4fa62912c89842fc91c76771dbed1a26f57f6a077d8b2752a",
     "./src/boot.js": "5eb11b91298f5303e7166f390216328fbc9a7800b1e3e85565f8f9f0ca6ffd3c",
     "./src/app.js": "b1ca893cfd3a41694f9f1615285b7dfc7a28597800b7207eefc36a8a1e057b83",
     "./src/i18n.js": "804bb2b47b4e8155080d0492783c49035c91615b83c8c14e949da13272669acd",
@@ -58,7 +58,7 @@
     "./src/data/checks.js": "ddd81abaf8d456d579fbb930b7d1d55dfbe7fc289fadfcba9d230ad54986a3ba",
     "./src/data/coverage.js": "22a2d92f2003b5f0754fedf4b4b8e3ffbd9a29c61064d541c139fbd502bd3db9",
     "./src/data/deposits.js": "b92fd8c2ea7f3f0ebc1eaa61cd542bfad7633a16de3c843d6116611b5f921e44",
-    "./src/data/cards-amex.js": "01ada89fc46b6c4eb6045145bab1daaf70fa8119221268d9a94272639b447a4b",
+    "./src/data/cards-amex.js": "b2aa76fe3b2c1e38c3ba4516ed7b7533a99fd1d5ff08bed306a7a447858e0321",
     "./src/data/cards-chase.js": "41cb8fbb2c2931ac218b6fa79448d2258a7ff1b15122958f41a0fb8f6249f48e",
     "./src/data/cards-citi-capone.js": "f8488113d73cd84659d556d02d13a9079de89acc98cc564221ee24a12764c30f",
     "./src/data/cards-other.js": "5637ab69bb1b5eeb624b32fad19ff8612b1c99495b9303c3c34c3599e585d870",

@@ -177,7 +177,7 @@ hilton: {
 4. **核对的结果另外记**（`tools/catalog-checks.mjs`，见下面「定期核对」）：一张卡的年费、每一项福利、攒点、花点都对着官网核对完了才算 `ok`；网页打不开、条款不明确、只看到一部分的是 `failed` / `partial`，写清楚哪几项没确认——这时「最近成功核对」的日子不动，App 照样写那一天，另外列出待确认的。「看到了官网」不等于核对完了。还要**两个方向都对照过**（下面「核对清单」）：官方完整清单没逐项对照完的，结果写 `ok` 也只算 `partial`
 5. 卡停发了（不再接受申请）：留着（有人还拿着），`tips` 里写一句。用户关掉的卡不受资料库今天的权益影响（App 不追踪关掉的卡的福利，卡片页说那是资料库现在的样子）
 6. 加了卡、加了福利以后跑 `node tools/catalog-keys.mjs`（更新 `tests/fixtures/catalog-keys.json`；它不让少 key）
-7. 手动改资料：改完跑 `node --test tests/*.test.mjs` 和 `node scripts/prepare-release.mjs`，都过了再提交；提交信息照「福利资料核对：……（改了哪几张、改了什么）」写，**不要 push**。**自动核对（执行器开的 Claude）不提交、不跑 apply**，可以跑测试看看，发布清单、提交由执行器做
+7. 手动改资料：改完跑 `node --test tests/*.test.mjs` 和 `node scripts/prepare-release.mjs`，都过了再提交；提交信息照「福利资料核对：……（改了哪几张、改了什么）」写，**不要 push**。**自动核对（执行器开的助手）不提交、不跑 apply**，可以跑测试看看，发布清单、提交由执行器做
 8. **没写不等于没有**：产品页、支持页、新闻首页没提到某件事（换发卡行、一项福利、不收某项费……），不足以推翻已有的正式公告或条款，不能因此把它删掉、改成「有消息说」。要去查对应的正式公告（发卡行、品牌的新闻稿，比如 Apple Newsroom）或条款（持卡人协议、奖励协议、存款协议）：查到了照它写、补进 `sources`；查不到或打不开就保留原来的写法，这一项记成待确认（`partial`，`open` 写是哪一项、`why` 写 `blocked` / `unclear`），这张卡不能写 `ok`。（2026-12-04 的自动核对就是因为产品页没提，把 Apple 2026-01-07 正式宣布的换发卡行写成了传闻，又把 Savings「没有费用」删了）
 
 `tests/catalog.test.mjs` 查的不只是格式：认不出的字段（多半是拼错了）、繁体里有简体字或大陆说法、简体里有繁体字、英文里有汉字、乱码、`verified` 晚于 `CATALOG_VERSION`、`checks.js` 里的卡资料库里没有 / 成功的还有待确认项目、不是 all 的福利没写 `cond`、限时活动没写结束日、`fees` 没按日子排、`values` 的月份不是一期开始的月份、资料库每张卡的全名 / 短名 / 可靠的别名用 `matchProduct` 认不回它自己（改名前的名字要是候选）、Delta SkyMiles Gold Business 这种容易认错的认成了别的卡。手动改资料时误报的话改测试里的那几张表；自动核对不改测试（执行器不提交改了测试的核对），写进 `docs/CATALOG_LOG.md` 留给人看
@@ -245,12 +245,20 @@ hilton: {
 4. 把这一次的结果写成一个 JSON（不进仓库，比如 `/tmp/billfold-checks-YYYYMMDD.json`）：`{ date, run?, cards: [{ id, result: 'ok' | 'partial' | 'failed', open: [{ what: 'page' | 'fee' | 'name' | 'bank' | 'earn' | 'redeem' | 'coverage' | 'benefit:<key>' | 'who:<key>', why: 'blocked' | 'unclear' | 'partial' | 'conflict' }] }], shared?: [{ id: 'program:<键>' | 'issuer:<键>' | 'deposit:<id>', result, open: [{ what: 'page' | 'name' | 'bank' | 'apy' | 'terms' | 'redeem' | 'partners' | 'expiry' | 'promo' | 'coverage' | 'rule:<序号>', why }] }] }`；`node tools/catalog-checks.mjs status 那个文件` 查格式、说这一次整体是 success / partial / failed
 5. 在 `docs/CATALOG_LOG.md` 最上面记一条：日期、成功 / 部分 / 失败各几张和原因、改了什么（哪张卡、哪一项、从多少改成多少、出处）。然后：
    - **手动核对**（人自己做）：跑 `node tools/catalog-checks.mjs apply 那个文件`（写错了一条也不写），跑测试、发布清单，提交（不要 push）
-   - **自动核对**（`tools/benefits-run.mjs` 开的 Claude）：Claude 到这里就停，**不跑 apply、不提交**（提示词里写着，以提示词为准）；执行器校验结果以后自己 apply、跑发布清单和测试、提交
+   - **自动核对**（`tools/benefits-run.mjs` 开的助手）：助手到这里就停，**不跑 apply、不提交**（提示词里写着，以提示词为准）；执行器校验结果以后自己 apply、跑发布清单和测试、提交
 6. 提交了不等于用户已经用上：要 Chi 在 GitHub Desktop 上推送、GitHub Pages 发布以后，设备上的 App 才会发现新版（设置 → 关于里写着「新版本已下载」，关掉再打开就用上）
 
-本机的 Claude Code 网络是受限的：要能打开发卡行和这些网站，得先在本机 Claude Code 沙盒的网络允许列表里加上它们（见 README「福利资料」）；执行器从仓库外私人目录里的 `benefits-network.json` 读这份列表在哪（见 `tools/benefits-run.mjs` 的 `readNetworkConfig`）。
-`tools/benefits-update.sh`（→ `tools/benefits-run.mjs`）是给每周跑用的：一次只跑一个、仓库有没提交的修改就不动；联网先看获准访问（本机沙盒的网络允许列表）、再用正式任务的渠道实际打开几个出处网页，读不了就记成 blocked、不开始；然后用无界面的 Claude Code 按这一节做一遍（提示词在 `tools/benefits-update.prompt.md`，这一轮的范围、预期名单、运行标识、结果文件路径都写进去，占位符没换完就不开始）。Claude 只改资料、写结果（每张卡正好一条，带 `date`、`run`），不跑 apply、不提交；执行器校验结果（日期、运行标识、重复、范围以外、漏掉）以后自己写进 `checks.js`（有卡核对成功时资料版本日期推到这一天）、跑发布清单和测试、提交。漏了卡的记成 incomplete。自动跑（macOS 的 launchd，模板 `tools/com.billfold.benefits.plist`）用 `node tools/benefits-install.mjs` 装：最近一次是全部范围、结果完整、跑通过的才装，而且那一次要把任务要用的出处网站（每张卡、每个共用实体写着的出处、换发卡行的公告）每个网站实际打开一个、都读得到，装的时候这些网站也都要在允许列表里；装了要确认加载了，没装成就把 plist 删掉。要在「终端」里装（Claude Code 的沙盒不让往 launchd 里装，退出码 5；执行器开的无界面 Claude 在会话里也起不来，退出码 71）。
+若选择 Claude 渠道，本机的 Claude Code 网络是受限的：要能打开发卡行和这些网站，得先在本机 Claude Code 沙盒的网络允许列表里加上它们（见 README「福利资料」）；执行器从仓库外私人目录里的 `benefits-network.json` 读这份列表在哪（见 `tools/benefits-run.mjs` 的 `readNetworkConfig`）。
+`tools/benefits-update.sh`（→ `tools/benefits-run.mjs`）是给每周跑用的：一次只跑一个、仓库有没提交的修改就不动；联网先看获准访问（本机沙盒的网络允许列表）、再用正式任务的渠道实际打开几个出处网页，读不了就记成 blocked、不开始；然后用所选助手（默认 Codex CLI）按这一节做一遍（提示词在 `tools/benefits-update.prompt.md`，这一轮的范围、预期名单、运行标识、结果文件路径都写进去，占位符没换完就不开始）。助手只改资料、写结果（每张卡正好一条，带 `date`、`run`），不跑 apply、不提交；执行器校验结果（日期、运行标识、重复、范围以外、漏掉）以后自己写进 `checks.js`（有卡核对成功时资料版本日期推到这一天）、跑发布清单和测试、提交。漏了卡的记成 incomplete。自动跑（macOS 的 launchd，模板 `tools/com.billfold.benefits.plist`）用 `node tools/benefits-install.mjs` 装：最近一次是全部范围、结果完整、跑通过的才装，而且那一次要把任务要用的出处网站（每张卡、每个共用实体写着的出处、换发卡行的公告）每个网站实际打开一个、都读得到，当前需要的网站也都在同一助手的实际已读名单里（Claude 渠道另查允许列表）；装了要确认加载了，没装成就把 plist 删掉。要在「终端」里装（Claude Code 的沙盒不让往 launchd 里装，退出码 5；执行器开的无界面 Claude 在会话里也起不来，退出码 71）。
 
 ### 首次官方核对的日期缺口
 
 核对日期不是政策生效日；官网只写当前额度、找不到历史生效日时，不编 `from` / `until`。首次核对更正未经核实的旧目录错误时，日志保留旧值并注明未经核实；卡仍记 partial、清单保留历史日期缺口，不能宣称旧周期额度已核实。新发现的限时福利起始日期不明时先列权益说明和待确认，不生成过去的额度周期。官方页面返回 NaN 或没返回 APY 数字时留空，不从宣传倍数、搜索摘要或记忆补数字。
+
+## 执行助手（Codex / Claude）
+
+`tools/benefits-agent.mjs` 适配命令和网页工具：默认 Codex CLI（实时网页搜索并打开官网），`BILLFOLD_ENGINE=claude` 才使用旧渠道。`CODEX_BIN` / `CLAUDE_BIN` 可指定 CLI，未指定则寻找 PATH 和已安装 App 的 CLI。提示词的业务范围、隐私和来源规则相同，助手不提交、不跑 apply，执行器继续校验、测试并提交，不 push。
+
+Codex 探测用 read-only，正式核对用 workspace-write，保留权限边界，不改全局配置、不关闭沙盒；无人值守权限不足时失败退出。Claude 的代理允许列表不用于判断 Codex 的权限；Codex 要用自己的网页工具实测。初始化失败不是官网失败，搜索摘要或旧缓存不能冒充读到了本轮正文。
+
+每次记录 engine。安装必须使用同一个助手跑通全部范围、结果完整、整套测试通过、所有当前需要的网站都实际可读；旧 Claude 记录不能为 Codex 通过安装条件。launchd 的 plist 固定该助手和实际找到的可执行文件路径。新增网站、换助手都需要重新验证。还没真正用 Codex CLI 跑通、尚未安装时照实报告，不能用假模型测试或本聊天的手工核对来充当自动成功记录。

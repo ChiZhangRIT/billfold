@@ -163,16 +163,16 @@ iPhone 上底栏五个：**概览** ｜ **信用卡** ｜ **账户** ｜ **福�
 - 只有部分持卡人才有的福利（某一批开户 / 升级的、限时活动、个人定向 offer）不会自动加给所有人：卡片页「可能有的福利」里点「我的卡有」才开始追踪
 - 资料库里的福利变了（额度改了、新加的、取消的），App 更新以后卡片页、福利页跟着变；以前记的每一笔照样算在当时那一期里、按当时的额度；资料变动在卡片页写着改了什么。自己写的年费、自定义福利、记过的每一笔都不受影响；关掉的卡跟着资料库时按关卡那时的年费
 - 资料库里没有的卡也能加（自己填名字、年费，福利自己加）
-- **核对**：`zsh tools/benefits-update.sh [--only id,id…]`（真正做事的是 `tools/benefits-run.mjs`；Claude Code 正在升级时它开的 Claude 可能起不来，记录里会这样说，过一会儿再跑）：
+- **核对**：`zsh tools/benefits-update.sh [--only id,id…]`（真正做事的是 `tools/benefits-run.mjs`；默认 Codex CLI，可设置 `CODEX_BIN`；也会寻找 ChatGPT App 自带的 CLI。`BILLFOLD_ENGINE=claude` 显式切回 Claude，不自动回退）：
   - 一次只跑一个；仓库有没提交的修改、不在 main 上就不动
-  - 联网分两步：先看本机沙盒的网络允许列表里有没有出处网站的域名（**获准访问**；允许列表文件在哪、哪些域名沙盒不用列也放行，写在仓库外私人目录的 `billfold-data/benefits-network.json`：`{ "allowlists": ["~/…/列表.csv"], "alwaysAllowed": ["…"] }`，每台机器自己写，不进仓库；没有这个文件就当不知道，照样实际打开试），再用正式任务同一个渠道（无界面 Claude 的 WebFetch）真的打开几个出处网页（**实际可读**）；一个都读不了就记成「网络被拦」、不开始核对。`--dry-run` 只做检查：不加 `--probe` 不打开网页，也不会说「能打开几个」
+  - 联网使用所选助手自己的网页渠道：Codex 用实时搜索和网页打开，探测只读，正式核对用 workspace-write 沙盒，不关闭权限保护、不直接给 shell 开网络。Claude 的代理允许列表只对 Claude 渠道作参考，Codex 不套用也不修改它。两种渠道都要实际打开正式出处，搜索摘要不算核对；`--dry-run` 不加 `--probe` 不联网，加 `--probe` 才实际探测。权限不足或初始化失败会明确失败，不等于银行官网不可读
   - 范围：默认资料库全部（先核对你持有的产品：从仓库外 `../billfold-data` 最新的 `billfold*.json` 备份里只读出资料库 id，不读日期、尾号、笔记）；`--only` 只核对指定的几张，记成「部分范围」
-  - 运行标识、预期名单、结果文件路径写进提示词（占位符全部替换，有没替换的就不开始）；Claude 只改资料、写结果，不提交。执行器校验结果（日期、运行标识、每张卡正好一条：重复、范围以外的、漏掉的），对得上才写进核对结果（`src/data/checks.js`）、跑发布清单和测试、提交（**不 push**）；漏了卡记成「incomplete」，不算成功；最多跑 3 个小时
+  - 运行标识、预期名单、结果文件路径写进提示词（占位符全部替换，有没替换的就不开始）；助手只改资料、写结果，不提交。执行器校验结果（日期、运行标识、每张卡正好一条：重复、范围以外的、漏掉的），对得上才写进核对结果（`src/data/checks.js`）、跑发布清单和测试、提交（**不 push**）；漏了卡记成「incomplete」，不算成功；最多跑 3 个小时
   - 每一次的结果（success 成功 / partial 部分 / incomplete 漏卡 / failed 没成功 / blocked 网络被拦 / timeout 超时 / skipped 跳过，和原因、范围、运行标识）记在 `~/Library/Logs/billfold-benefits.log`，最近一次另存在 `billfold-benefits-last.json`；退出码 0 成功、3 部分、4 没成功或被拦、5 已经有一个在跑、6 仓库有没提交的修改、7 超时、8 漏卡、2 用法不对或没装好。核对的经过写进 `docs/CATALOG_LOG.md`
-- **每周自动跑**：`node tools/benefits-install.mjs` 装 launchd 的任务（每周一 9:23，Mac 睡着就醒来以后补跑；以前装的是每月一次，要再跑一次它才换成每周），**只有最近一次是范围为全部、每张卡都有结果、成功或部分成功的手动核对，而且那一次用正式任务的渠道把要用的出处网站一个个打开过、都读得到，现在这些网站也都在允许列表里，才装**，装好以后用 `launchctl print` 确认真的加载了；`check` 只说装不装得了（列出任务要用的出处网站、不在允许列表里的），`status` 看装没装、最近一次的结果，`uninstall` 卸掉。**要在「终端」里跑**：在 Claude Code 里跑会被它的沙盒挡住（`launchctl bootstrap` 退出码 5），没装成就把写好的 plist 删掉，免得下次登录被 launchd 自己加载。现在**还没装、launchd 也没跑过**：2026-12-04 那次完整核对只打开过 apple.com，是旧版执行器的记录；要用的 15 个出处网站有 13 个不在允许列表里（见 `docs/CATALOG_LOG.md` 2026-12-06），`check` 说不能装
-- 正式渠道须在普通「终端」验证：在受限会话里启动本机 Claude 可能被沙盒或配置目录写权限挡住。本次交互式联网工具已能读取部分官网并手动更新资料；这不代表执行器自己的 WebFetch 能联网，也不算安装所需的成功探测
+- **每周自动跑**：`node tools/benefits-install.mjs` 装 launchd 的任务（每周一 9:23，Mac 睡着就醒来以后补跑；以前装的是每月一次，要再跑一次它才换成每周），**只有最近一次是范围为全部、每张卡都有结果、成功或部分成功的手动核对，而且那一次用正式任务的渠道把要用的出处网站一个个打开过、都读得到，安装用的助手与那一次相同；当前新增的网站也必须实际读到，才装（Claude 渠道另外检查允许列表）**，装好以后用 `launchctl print` 确认真的加载了；`check` 只说装不装得了（列出任务要用的出处网站、不在允许列表里的），`status` 看装没装、最近一次的结果，`uninstall` 卸掉。**要在「终端」里跑**：在 Claude Code 里跑会被它的沙盒挡住（`launchctl bootstrap` 退出码 5），没装成就把写好的 plist 删掉，免得下次登录被 launchd 自己加载。现在**还没装、launchd 也没跑过**。切换到 Codex 后，需要用 Codex 的真实全部范围结果重新满足安装条件；此前 Claude 的运行记录不能复用。
+- 正式渠道须在普通「终端」验证：受限会话中启动本机助手可能被进程初始化或配置目录写权限挡住。本次交互式网页工具的手动核对不能代替 Codex CLI 的真实探测和实跑；Codex 尚未真实跑通前，不会宣称已自动更新。先运行 `zsh tools/benefits-update.sh --dry-run --probe --only amex-hilton-aspire`；探测通过后再运行不带 `--dry-run --probe` 的核对命令
 - 不是完全无人值守：核对提交了不等于你已经用上——要 Chi 在 GitHub Desktop 上推送，GitHub Pages 发布以后设备上的 App 才会发现新版（设置 → 关于说「新版本已下载」，关掉再打开用上），App 里写的核对日子是那时装着的资料版本的
-- 要联网核对，得先在本机 Claude Code 沙盒的网络允许列表里加上这些网站：`doctorofcredit.com`、`uscreditcardguide.com`、`frequentmiler.com`、`uscardforum.com`（美卡论坛）、`thepointsguy.com`、`nerdwallet.com`、`upgradedpoints.com`、`americanexpress.com`、`chase.com`、`citi.com`、`bankofamerica.com`、`wellsfargo.com`、`usbank.com`、`capitalone.com`、`discover.com`
+- 若显式选择 Claude 渠道，要先在本机 Claude Code 沙盒的网络允许列表里加上这些网站：`doctorofcredit.com`、`uscreditcardguide.com`、`frequentmiler.com`、`uscardforum.com`（美卡论坛）、`thepointsguy.com`、`nerdwallet.com`、`upgradedpoints.com`、`americanexpress.com`、`chase.com`、`citi.com`、`bankofamerica.com`、`wellsfargo.com`、`usbank.com`、`capitalone.com`、`discover.com`
 
 ## 多设备同步
 
@@ -206,3 +206,5 @@ node --test tests/*.test.mjs            # 全部测试（只用编出来的数�
 node tools/catalog-report.mjs           # 资料库每张卡上次核对的日期
 swift tools/snapshot.swift out.png --width 390 --hash '#/cards' --state tests/fixtures/demo-state.json
 ```
+
+Codex 的登录、CLI 启动和 launchd 首次运行必须在本机实际验证；CLI 支持不等于已跑通。安装时固定助手及 CLI 路径，避免 launchd 的 PATH 不同而换到另一份程序。记录包含 engine；旧记录按 Claude 识别，不能拿来证明 Codex 已成功。运行中按 Ctrl+C 会先终止本轮助手的进程组，再释放锁，避免残留子进程继续改资料。

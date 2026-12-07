@@ -14,6 +14,13 @@
     <string>-l</string>
     <string>__REPO__/tools/benefits-update.sh</string>
   </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>BILLFOLD_ENGINE</key>
+    <string>__ENGINE__</string>
+    <key>__BIN_ENV__</key>
+    <string>__BIN__</string>
+  </dict>
   <key>WorkingDirectory</key>
   <string>__REPO__</string>
   <key>StartCalendarInterval</key>
