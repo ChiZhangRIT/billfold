@@ -409,7 +409,7 @@ export const CARDS = Object.freeze([
     program: 'hilton',
     face: ['#2f3d56', '#151d2c'],
     earn: [
-      { rate: 14, cats: ['hilton'], note: L('Purchases charged directly with properties in the Hilton portfolio; room bookings must be made through a Hilton-operated reservation channel', '直接在希尔顿旗下酒店的消费；订房须通过希尔顿自营的预订渠道', '直接在希爾頓旗下飯店的消費；訂房須透過希爾頓自營的訂房管道') },
+      { rate: 14, cats: ['hilton'], note: L('Purchases charged directly with properties in the Hilton portfolio; room bookings must be made through a Hilton-operated reservation channel. Eligible on-property incidentals must be charged to the room and paid with this card at checkout', '直接在希尔顿旗下酒店的消费；订房须通过希尔顿自营的预订渠道。酒店内的合格杂费须挂房账，退房时用本卡支付', '直接在希爾頓旗下飯店的消費；訂房須透過希爾頓自營的訂房管道。飯店內的合格雜費須掛房帳，退房時用本卡支付'), src: ['https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-aspire-credit-card/ep-hil-28891?print=false'] },
       { rate: 7, cats: ['flights'], note: L('Scheduled flights booked directly with airlines, at AmexTravel.com or in the Amex Travel App; charter/private flights excluded', '直接向航空公司、通过 AmexTravel.com 或 Amex Travel App 订的定期航班；不含包机及私人航班', '直接向航空公司、透過 AmexTravel.com 或 Amex Travel App 訂的定期航班；不含包機及私人航班') },
       { rate: 7, cats: ['carRental'], note: L('Booked directly with select car rental companies', '直接向指定的租车公司订', '直接向指定的租車公司訂') },
       { rate: 7, cats: ['dining'], note: L('U.S. restaurants, including eligible takeout and delivery. Nightclubs, convenience stores, grocery stores and supermarkets are excluded; restaurants inside another establishment (hotel, casino, event venue) may not qualify',
@@ -435,16 +435,16 @@ export const CARDS = Object.freeze([
       },
       {
         key: 'clear', name: L('CLEAR Plus credit', 'CLEAR Plus 额度', 'CLEAR Plus 額度'), value: 219, period: 'year',
-        note: L('Up to $219 per calendar year across the card account for an annual CLEAR+ membership paid with an eligible card. Enrollment required; membership renews automatically. Current amount verified; the historical increase date is not verified.',
-          '本卡账户每个自然年合计最多 $219，用本卡或附属卡付年度 CLEAR+ 会员费；须登记，会员会自动续费。当前额度已核实，历史调额生效日尚未确认。',
-          '本卡帳戶每個日曆年合計最多 $219，用本卡或附卡付年度 CLEAR+ 會員費；須登錄，會員會自動續費。目前額度已核實，歷史調額生效日尚未確認。'),
-        src: ['https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-aspire-credit-card/ep-hil-28891?print=false'],
+        note: L('Up to $219 per calendar year across the card account for an annual CLEAR+ membership paid with an eligible card, excluding taxes and fees. Enrollment required; membership renews automatically. Current amount verified; the historical increase date is not verified.',
+          '本卡账户每个自然年合计最多 $219，用本卡或附属卡付年度 CLEAR+ 会员费，不含税费；须登记，会员会自动续费。当前额度已核实，历史调额生效日尚未确认。',
+          '本卡帳戶每個日曆年合計最多 $219，用本卡或附卡付年度 CLEAR+ 會員費，不含稅費；須登錄，會員會自動續費。目前額度已核實，歷史調額生效日尚未確認。'),
+        src: ['https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/', 'https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-aspire-credit-card/ep-hil-28891?print=false'],
       },
       {
         key: 'fnr', name: L('Free Night Reward', '免费房晚（FNR）', '免費住宿券（FNR）'), count: 1, voucher: true, period: 'cardYear', worth: 400,
-        note: L('One Free Night Reward in the first membership year and on each renewal. Participating standard rooms only; the certificate expires one year after issuance. Log the certificate actually received, with its printed dates.',
-          '首个持卡年度就有一张免费房晚，以后每年续卡也有；限参与活动酒店的标准房，签发后一年到期。预计发券不等于已收到，请按实际券记录日期。',
-          '首個持卡年度就有一張免費住宿券，之後每年續卡也有；限參與活動飯店的標準房，簽發後一年到期。預計發券不等於已收到，請依實際券記錄日期。'),
+        note: L('One Free Night Reward in the first membership year and on each renewal, for the Basic Card Member only; receiving this benefit through an upgrade is limited to once. Participating standard rooms only; the certificate expires one year after issuance. Log the certificate actually received, with its printed dates.',
+          '首个持卡年度就有一张免费房晚，以后每年续卡也有，仅给主卡人；通过升级取得此福利限一次。限参与活动酒店的标准房，签发后一年到期。预计发券不等于已收到，请按实际券记录日期。',
+          '首個持卡年度就有一張免費住宿券，之後每年續卡也有，僅給主卡人；透過升等取得此福利限一次。限參與活動飯店的標準房，簽發後一年到期。預計發券不等於已收到，請依實際券記錄日期。'),
         src: ['https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/', 'https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-aspire-credit-card/ep-hil-28891?print=false'],
       },
       {
@@ -489,14 +489,17 @@ export const CARDS = Object.freeze([
         '福利条款写：商家通过第三方销售或处理交易（比如手机读卡器），或者用第三方支付账户、手机／数字钱包付款，可能拿不到额外积分。',
         '福利條款寫：商家透過第三方銷售或處理交易（例如手機讀卡機），或是用第三方支付帳戶、手機／數位錢包付款，可能拿不到額外點數。'),
     ],
-    // 2026-12-06 手动读取官方产品页、福利条款和 Hilton 联名卡页；2026-12-07 只读到福利条款（产品页没返回内容、hilton.com 403）。历史调额日期仍待核实。
+    // 本轮已重读产品页、福利条款和 Hilton 联名卡页；历史调额日期仍待核实。
     sources: ['https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/', 'https://www.hilton.com/en/hilton-honors/credit-cards/', 'https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-aspire-credit-card/ep-hil-28891?print=false'],
     changes: [{ date: '2026-12-06', what: L('Official review: first-year Free Night Reward, $219 current CLEAR+ credit and per-booking property-credit terms corrected; prior catalog amount $209 retained in the audit log. Historical CLEAR+ increase date remains unconfirmed.',
       '官方复核更正首年免费房晚、当前 CLEAR+ $219 及每笔预订酒店额度的条件；旧资料 $209 保留在核对日志，历史调额生效日仍待确认。',
       '官方複核更正首年免費住宿券、目前 CLEAR+ $219 及每筆訂房飯店額度的條件；舊資料 $209 保留在核對紀錄，歷史調額生效日仍待確認。') },
     { date: '2026-12-07', what: L('Official benefit terms: added the 7X restaurant exclusions and the 14X requirement to book through a Hilton-operated channel; retained the product page’s explicit takeout and delivery wording after review.',
       '对照官方福利条款：补上 7X 餐厅的除外条件和 14X 须经希尔顿自营渠道订房；复查产品页后保留官网明写的「含外带、外送」。',
-      '對照官方福利條款：補上 7X 餐廳的除外條件和 14X 須經希爾頓自營管道訂房；複查產品頁後保留官網明寫的「含外帶、外送」。') }],
+      '對照官方福利條款：補上 7X 餐廳的除外條件和 14X 須經希爾頓自營管道訂房；複查產品頁後保留官網明寫的「含外帶、外送」。') },
+    { date: '2026-12-07', what: L('Official review clarified the room-charge requirement for 14X incidentals, CLEAR+ tax/fee exclusion and the Basic Card Member / one-time upgrade restriction on the annual Free Night Reward; amounts and periods are unchanged.',
+      '官方复核补充 14X 杂费须挂房账、CLEAR+ 不含税费、年度房晚仅给主卡人且通过升级取得限一次；额度和周期未变。',
+      '官方複核補充 14X 雜費須掛房帳、CLEAR+ 不含稅費、年度住宿券僅給主卡人且透過升等取得限一次；額度和週期未變。') }],
     asOf: '2026-12',
   },
 

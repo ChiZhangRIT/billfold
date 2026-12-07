@@ -17,7 +17,7 @@ export const CHECKS = Object.freeze({
   'amex-delta-reserve': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'amex-gold': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'amex-green': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
-  'amex-hilton-aspire': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'page', why: 'blocked' }, { what: 'benefit:clear', why: 'unclear' }, { what: 'benefit:fnr', why: 'unclear' }, { what: 'redeem', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
+  'amex-hilton-aspire': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'page', why: 'blocked' }, { what: 'benefit:clear', why: 'unclear' }, { what: 'earn', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
   'amex-hilton-business': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'amex-hilton-honors': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'amex-hilton-surpass': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
@@ -83,6 +83,6 @@ export const SHARED_CHECKS = Object.freeze({
   'deposit:amex-savings': { ok: '', at: '2026-12-06', result: 'partial', open: [{ what: 'apy', why: 'unclear' }] },
   'deposit:apple-savings': { ok: '2026-12-06', at: '2026-12-06', result: 'ok', open: [] },
   'deposit:capone-360-savings': { ok: '', at: '2026-12-06', result: 'partial', open: [{ what: 'apy', why: 'unclear' }, { what: 'bank', why: 'partial' }] },
-  'issuer:amex': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'rule:1', why: 'unclear' }, { what: 'rule:2', why: 'unclear' }] },
-  'program:hilton': { ok: '', at: '2026-12-07', result: 'failed', open: [{ what: 'page', why: 'blocked' }, { what: 'partners', why: 'partial' }, { what: 'promo', why: 'partial' }] },
+  'issuer:amex': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'rule:1', why: 'unclear' }, { what: 'rule:2', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
+  'program:hilton': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'redeem', why: 'partial' }, { what: 'partners', why: 'blocked' }, { what: 'promo', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
 });

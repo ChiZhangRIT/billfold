@@ -3,6 +3,34 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-07（Codex 执行器自动核对，运行标识 20261207-70232-2d8e3f）
+
+**范围**：部分范围，1 张卡（amex-hilton-aspire）、2 个共用实体（issuer:amex、program:hilton），每项一次。**成功 0 项、部分 3 项、失败 0 项**（卡：0 / 1 / 0；共用实体：0 / 2 / 0）。本轮实际打开官方正文，未采用搜索摘要作证据；未采集或写入新客奖励。未跑 apply、发布清单、提交或 push，交由执行器后续处理。
+
+**Aspire：partial。** 已读 [Amex 产品页](https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/)、[完整福利条款](https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-aspire-credit-card/ep-hil-28891?print=false)、[Hilton 联名卡页](https://www.hilton.com/en/hilton-honors/credit-cards/)。卡名及 American Express National Bank 核实；年费 **$550 → $550**，CLEAR+ **$219 → $219 / 自然年**，度假村 **$200 → $200 / 半年**，机票 **$50 → $50 / 季度**，Property Credit **$100 → $100 / 合格预订**；14X / 7X / 3X 未变。产品页的 25 项福利和福利条款逐项对照到清单，账户服务及非固定额度明确标注不追踪；保险完整说明未读到，因此不称完整成功。
+
+- 依福利条款，在 14X 说明补上酒店内合格杂费须挂房账、退房时用本卡支付；在年度房晚说明补上仅给主卡人、通过升级取得此福利限一次。产品页明确写首个持卡年度和每次续卡都有年度房晚，关闭此前“第一年是否有房晚”的待确认；券仍按实际签发、到期日记录。
+- 依产品页 CLEAR+ 脚注补“不含税费”，未改额度及周期。历史 $209 → $219 调额日仍未确认，不编 from / until，也不把此前未经核实的 $209 当作已证实历史额度。
+- 已重读手机、租车、行李、延误、取消、购物、保修及退货保障简介，保留已有说明；完整保单及除外条件仍因网页打不开而待确认。National 登记及 Resy 关联条件已核实；钻石会籍的主卡资格已核实，此前“须登记”的具体流程本轮页面没有明确，保留原说明并列待确认。
+- 指定租车公司直订的 7X 已核实，rewards-info 完整公司名单打不开；场馆餐饮当前登记条件、10% / 每自然年 $250、截至 2026-12-31 已读到，但起始日及后续过渡条款未确认，保留权益说明，不生成历史额度。还读了 [2023 年正式改版公告](https://stories.hilton.com/releases/hilton-and-american-express-upgrade-hilton-honors-surpass-aspire-cards)，公告没有写清老持卡人续卡调费日期，未据此补历史 fees 或把公告日期当成福利生效日。
+
+**Hilton 积分：partial。** 已读 [计划条款（页面标明 2026-07-15 生效）](https://www.hilton.com/en/hilton-honors/terms/)、[FAQ](https://www.hilton.com/en/hilton-honors/support-faq/)、[积分清单](https://www.hilton.com/en/hilton-honors/points/)、[伙伴清单](https://www.hilton.com/en/p/hilton-honors/partners/)。变动是补齐现行条款说明，不宣称这些政策在核对日新生效：
+
+- 全积分房晚说明补高级房和免度假村费；第五晚免费明确限银卡及以上、同酒店连续全积分标准房，每次最多 20 晚中的 4 晚，积分加现金不适用。估算 cpp / value 未当作官方数字核对；原示例点数范围保留，当前动态定价的固定上限未查明，清单另列待确认。
+- Amazon 的说明从“大约 0.2 美分”补成官方 **500 点 = $1**，须关联账户；数值本身未变。航空转换原“最多 60 天”更正为条款的“预留至少 60 天”，补同法定姓名和不可撤销；完整伙伴及比例仍未读到，不编清单。
+- 新补慈善捐点和 Event Credits 两种用点方式。活动券官方档位：**25,000 / 50,000 / 75,000 / 125,000 / 250,000 点 = $50 / $100 / $150 / $250 / $500**；签发后一年到期、余值作废。24 个月不活跃规则补充官方列明的 Giving Back 捐点活动；没有把普通转点一概算成活跃。
+- 转点报价入口、美国 MR 当前转入报价及有起止日的转点活动没能读全，partners / promo / coverage 待确认；未把别的地区活动或搜索结果写成美国现行活动，也未用空活动表声称“没有活动”。
+
+**Amex 发卡行：partial。** 对照上述正式条款的公开资格说明，既有 terms 一条保留；没有把它推广为所有卡保证。第 2、3 条申卡间隔及持卡数量仍标 **exp**，未找到官方确认，不能写成银行保证；资料本身未变，更新本轮清单说明。
+
+**本轮没能打开的网页**（实时 open 返回不可访问；不据此删除此前正式核实的细节）：
+
+- Amex 完整协议入口 all-us.html；保险 / 保障短链接 CPPTerms、TCITerms、TDTerms、BIPterms、CRLDIterms、EWterms、PPterms、RPterms、GAterms、benefitsguide；另试官方 trip-cancellation-terms.html 仍不可访问。
+- [Amex rewards-info](https://www.americanexpress.com/rewards-info)、[场馆登记页](https://www.americanexpress.com/en-us/benefits/membership/experiences/venues/concessions-enrollment/)、场馆总览、global.americanexpress.com 的 Aspire CLEAR 及完整福利条款页。
+- [Hilton 转换报价页](https://www.hilton.com/en/hilton-honors/guest/exchange-points/)、[美国 MR 转点页](https://global.americanexpress.com/rewards/transfer?rfs=1)、Amex 美国转点说明页和美国申卡频率说明页。Aspire 福利条款首次直接 open 失败，随后从 Hilton 页点击同一官方地址成功，最终按已读处理。
+
+**文件与验证**：只改指定卡、Hilton 积分、三个实体的 coverage 和本日志；资料版本原已是 2026-12-07，保持今天。未改变卡 id、福利 key、攒点 key，未新增追踪福利或攒点规则。资料及清单测试通过 32 / 32；结果 JSON 另写入指定的运行临时文件，格式已通过 catalog-checks status 校验，整体为 partial（退出码 3 表示部分核对，不是格式错误）。
+
 ## 2026-12-07（复查自动核对及切换 Codex 执行器）
 
 - 已完成的 Claude 运行 `20261207-43084-43907f` 为部分范围：Aspire / Amex 部分核对、Hilton 积分失败，提交 `db7f7e8`。保留该运行的真实记录，不冒充为 Codex 的运行。

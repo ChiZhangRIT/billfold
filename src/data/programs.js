@@ -208,10 +208,10 @@ export const PROGRAMS = Object.freeze({
     name: L('Hilton Honors points', '希尔顿积分', '希爾頓點數'), unit: 'pt', cpp: 0.5,
     redeem: [
       {
-        name: L('Standard room reward nights', '用积分订标准房', '用點數訂標準房'), value: '0.4–0.7¢',
-        note: L('Prices move with demand (from 5,000 to well over 100,000 points a night). Hilton cards give at least Silver status, so the 5th night of a 5-night standard-room award stay is free.',
-          '价格随行情浮动（每晚从 5,000 点到十几万点）。有希尔顿联名卡至少是银卡，用积分订标准房住满五晚，第五晚免费。',
-          '價格隨行情浮動（每晚從 5,000 點到十幾萬點）。有希爾頓聯名卡至少是銀卡，用點數訂標準房住滿五晚，第五晚免費。'),
+        name: L('Standard and premium room reward nights', '用积分订标准房或高级房', '用點數訂標準房或高級房'), value: '0.4–0.7¢',
+        note: L('Standard and premium rooms can be booked with all points, without resort fees; prices vary by hotel, demand and room rate (from 5,000 to well over 100,000 points a night). Silver and above members receive every 5th night free on a consecutive all-points Standard Room Reward stay at the same property, up to 4 free nights per 20-night stay; Points & Money does not qualify.',
+          '标准房或高级房均可全积分预订，免度假村费；点数随酒店、需求和房价浮动（每晚从 5,000 点到十几万点）。银卡及以上会员在同一家酒店连续住全积分标准房，每第五晚免费，每次最多 20 晚中的 4 晚；积分加现金不适用。',
+          '標準房或高級房均可全點數訂房，免度假村費；點數隨飯店、需求和房價浮動（每晚從 5,000 點到十幾萬點）。銀卡及以上會員在同一家飯店連續住全點數標準房，每第五晚免費，每次最多 20 晚中的 4 晚；點數加現金不適用。'),
       },
       {
         name: L('Points & Money', '积分 + 现金（Points & Money）', '點數＋現金（Points & Money）'), value: VARIES,
@@ -221,11 +221,11 @@ export const PROGRAMS = Object.freeze({
       },
       {
         name: L('Amazon and other shopping', '亚马逊等购物', '亞馬遜等購物'), value: '0.2¢',
-        note: L('Shop with Points on Amazon is about 0.2¢ a point: avoid it.', '在亚马逊用积分付款每点大约 0.2¢，不要用。', '在亞馬遜用點數付款每點大約 0.2¢，不要用。'),
+        note: L('Link your Hilton Honors and Amazon accounts: 500 Hilton points = $1 on eligible Amazon.com purchases. Compare with using points for stays.', '须关联 Hilton Honors 和 Amazon 账户，合格的 Amazon.com 消费每 500 点抵 $1；先和用积分订房比较。', '須連結 Hilton Honors 和 Amazon 帳戶，合格的 Amazon.com 消費每 500 點折抵 $1；先和用點數訂房比較。'),
       },
       {
         name: L('Convert to airline miles', '换航空里程', '換航空哩程'), value: VARIES,
-        note: L('Partner-specific exchange rates; Hilton does not publish one universal ratio. Check the selected partner and quoted amount before converting; allow up to 60 days.', '各伙伴的兑换比例不同，不按统一 10:1 算；转换前查看所选伙伴实际报价，官方建议预留最多 60 天到账。', '各夥伴的兌換比例不同，不依統一 10:1 計算；轉換前查看所選夥伴實際報價，官方建議預留最多 60 天入帳。'),
+        note: L('Partner-specific exchange rates; check the selected partner and quote. Both accounts must have the same legal name; exchanges cannot be reversed. The program terms say to allow at least 60 days for posting.', '各伙伴比例不同，转换前查看所选伙伴报价；两边账户的法定姓名必须相同，转换不可撤销。计划条款要求预留至少 60 天到账。', '各夥伴比例不同，轉換前查看所選夥伴報價；兩邊帳戶的法定姓名必須相同，轉換不可撤銷。計畫條款要求預留至少 60 天入帳。'),
       },
       { name: L("Hilton Honors Experiences", "Hilton Honors Experiences 活动", "Hilton Honors Experiences 活動"), value: VARIES,
         note: L("Redeem points for listed experiences; availability and pricing vary.", "用积分兑换官网列出的体验活动，名额及点数按活动而定。", "用點數兌換官網列出的體驗活動，名額及點數依活動而定。") },
@@ -235,15 +235,19 @@ export const PROGRAMS = Object.freeze({
         note: L("Redeem through Hilton partners Alamo, National and Enterprise; compare the quoted cash and points prices.", "可通过 Hilton 合作的 Alamo、National、Enterprise 兑换租车，比较实际现金及积分报价。", "可透過 Hilton 合作的 Alamo、National、Enterprise 兌換租車，比較實際現金及點數報價。") },
       { name: L("Pay with Points at digital checkout", "数字退房时用积分抵账单", "數位退房時用點數折抵帳單"), value: VARIES,
         note: L("Eligible Silver and above members at participating U.S. properties only, through Hilton app digital checkout; subject to the quoted minimum and rate.", "限银卡及以上会员、参与活动的美国酒店，通过 Hilton App 数字退房使用；最低点数及比例按当时显示。", "限銀卡及以上會員、參與活動的美國飯店，透過 Hilton App 數位退房使用；最低點數及比例依當時顯示。") },
+      { name: L('Donate Points', '捐赠积分', '捐贈點數'), value: VARIES,
+        note: L('Use the Hilton charity channel to redeem points for a cash donation to a selected charity; check the quoted terms.', '通过 Hilton 慈善渠道，把积分兑换成给所选慈善机构的现金捐款，按渠道显示的条款。', '透過 Hilton 慈善管道，把點數兌換成給所選慈善機構的現金捐款，依管道顯示的條款。') },
+      { name: L('Hilton Honors Event Credits', 'Hilton Honors 会议活动抵用券', 'Hilton Honors 會議活動抵用券'), value: '0.2¢',
+        note: L('Redeem 25,000 / 50,000 / 75,000 / 125,000 / 250,000 points for $50 / $100 / $150 / $250 / $500 Event Credits by calling Hilton. Vouchers expire one year after issuance; unused value is forfeited.', '致电 Hilton，每 25,000／50,000／75,000／125,000／250,000 点分别兑换 $50／$100／$150／$250／$500 活动抵用券；签发后一年到期，未用余额作废。', '致電 Hilton，每 25,000／50,000／75,000／125,000／250,000 點分別兌換 $50／$100／$150／$250／$500 活動抵用券；簽發後一年到期，未用餘額作廢。') },
     ],
-    expiry: L('Points are subject to forfeiture after 24 consecutive months without eligible activity. Qualifying stays, earning through partners (including eligible Hilton Amex purchases), or buying points can keep the balance active; do not assume every card transaction qualifies.',
-      '连续 24 个月没有合格活动，积分可能被清零；合格住宿、通过伙伴攒点（含希尔顿 Amex 的合格消费）或买点可保持活跃，不是所有刷卡交易都算。',
-      '連續 24 個月沒有合格活動，點數可能被清零；合格住宿、透過夥伴累積點數（含希爾頓 Amex 的合格消費）或買點可保持活躍，不是所有刷卡交易都算。'),
+    expiry: L('Points are subject to forfeiture after 24 consecutive months without eligible activity. Qualifying stays, earning through Hilton or partners (including eligible Hilton Amex purchases), buying points, or donating through the Hilton Honors Giving Back Program can keep the balance active; not every card transaction qualifies.',
+      '连续 24 个月没有合格活动，积分可能被清零；合格住宿、通过 Hilton 或伙伴攒点（含希尔顿 Amex 的合格消费）、买点，或通过 Hilton Honors Giving Back Program 捐点可保持活跃，不是所有刷卡交易都算。',
+      '連續 24 個月沒有合格活動，點數可能被清零；合格住宿、透過 Hilton 或夥伴累積點數（含希爾頓 Amex 的合格消費）、買點，或透過 Hilton Honors Giving Back Program 捐點可保持活躍，不是所有刷卡交易都算。'),
     tips: [
       L('Pooling points with family and friends is free.', '可以免费和亲友合并积分（Points Pooling）。', '可以免費和親友合併點數（Points Pooling）。'),
       L('Amex MR transfers into Hilton may be available. Check the current Amex transfer quote and any promotion before transferring; the previously recorded 1:2 ratio has not been reverified in this review.', 'Amex MR 可有转入 Hilton 的渠道；转前查看 Amex 当前报价及活动，本轮尚未重新核实旧资料的 1:2 比例。', 'Amex MR 可有轉入 Hilton 的管道；轉前查看 Amex 目前報價及活動，本輪尚未重新核實舊資料的 1:2 比例。'),
     ],
-    sources: ['https://www.hilton.com/en/hilton-honors/terms/', 'https://www.hilton.com/en/hilton-honors/support-faq/', 'https://www.hilton.com/en/hilton-honors/points/'],
+    sources: ['https://www.hilton.com/en/hilton-honors/terms/', 'https://www.hilton.com/en/hilton-honors/support-faq/', 'https://www.hilton.com/en/hilton-honors/points/', 'https://www.hilton.com/en/p/hilton-honors/partners/'],
   },
 
   marriott: {
