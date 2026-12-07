@@ -70,6 +70,8 @@ const allCls = (root, c) => all(root, el => cls(el, c));
 const fid = (root, f) => root.querySelector(`[data-fid="${f}"]`);
 const text = (el) => (el ? el.textContent : null);
 const card = (id) => state.getState().data.cards[id];
+// 出处会随真实核对补充；界面测试只固定格式，不假设发卡行永远没有出处。
+const amexWhere = () => [...new Set((issuer('amex').sources || []).map(u => new URL(u).hostname.replace(/^www\./, '')))].join('、') || '钱夹内置资料';
 const type = async (el, value) => { el.focus(); el.value = value; await el.fire('input'); };
 /** 漏掉的文案键：t() 找不到时整段字就是键本身（一个文字节点就是「card.xxx」） */
 const RAW_KEY = /^(card|s524|sub|ben|per|nav|common|cat|edit|ov|earn|val|rev|imp|src|paid|chg)\.[\w.]+$/;
@@ -610,6 +612,7 @@ test('资料库里没有的卡自己写怎么攒点：选攒的积分、添加�
 });
 
 test('资料库里有的卡：权益、怎么攒点（倍数、类别、条件、上限、只在指定渠道、每美元约几美分，按设置的估值）、怎么花点、提示、申卡规则、核对日期和出处；每个框下面写来源', async () => {
+  useSharedChecks({});
   const env = setup();
   try {
     const main = env.mount('c_demo_brilliant');
@@ -622,7 +625,7 @@ test('资料库里有的卡：权益、怎么攒点（倍数、类别、条件�
     // 积分计划、发卡行有自己的核对记录（几张卡共用）：没核对过照实说
     assert.equal(srcOf(main, 'redeem'), `来源：钱夹内置资料。${ltext(program('marriott').name, 'zh-Hans')}的兑换方式、转点比例、过期规则是积分计划的公开规则；「每点大概值多少」是估算。按 2026年6月以前的资料整理，还没联网核对；以官网和条款为准。`);
     assert.equal(srcOf(main, 'tips'), t('card.src.tips'));
-    assert.equal(srcOf(main, 'rules'), '来源：钱夹内置资料。每条标了是发卡行条款、正式公告、社区经验（美卡论坛、Doctor of Credit 这类）还是估算；经验和估算不是发卡行的保证，以申请页和条款为准。按 2026年6月以前的资料整理，还没联网核对；以官网和条款为准。');
+    assert.equal(srcOf(main, 'rules'), '来源：' + amexWhere() + '。每条标了是发卡行条款、正式公告、社区经验（美卡论坛、Doctor of Credit 这类）还是估算；经验和估算不是发卡行的保证，以申请页和条款为准。按 2026年6月以前的资料整理，还没联网核对；以官网和条款为准。');
     // 怎么攒点：倍数从大到小，只写着 other 的放最后
     const earn = secOf(main, 'earn');
     const prog = program('marriott');
@@ -671,7 +674,7 @@ test('资料库里有的卡：权益、怎么攒点（倍数、类别、条件�
     assert.equal(text(byCls(m2, 'cd-foot')), '截至 2026年6月的资料，还没联网核对官方完整清单还没逐项对照', '官方清单没对照过也说一句');
     assert.equal(srcOf(m2, 'ben'), '来源：钱夹内置资料。按 2026年6月以前的公开资料整理，还没联网核对成功；以发卡行官网和条款为准。', '没核对过、没写出处：照实说');
     assert.equal(secOf(m2, 'perks'), null, '没有权益不画那一节');
-  } finally { env.done(); }
+  } finally { env.done(); useSharedChecks(); }
 });
 
 test('开卡奖励进行中（World of Hyatt）：进度条、已花多少、还差多少和截止；「更新已花」（写错了不存、10 秒内能撤销）', async () => {
@@ -1156,7 +1159,7 @@ test('积分计划、发卡行自己的核对记录（几张卡共用，每周�
     const main = env.mount('c_demo_brilliant');
     const srcOf = (sid) => text(byCls(secOf(main, sid), 'group-foot'));
     assert.equal(srcOf('redeem'), '来源：example.com。' + ltext(real.name, 'zh-Hans') + '的兑换方式、转点比例、过期规则是积分计划的公开规则；「每点大概值多少」是估算。2026年12月1日联网核对过。');
-    assert.equal(srcOf('rules'), '来源：钱夹内置资料。每条标了是发卡行条款、正式公告、社区经验（美卡论坛、Doctor of Credit 这类）还是估算；经验和估算不是发卡行的保证，以申请页和条款为准。'
+    assert.equal(srcOf('rules'), '来源：' + amexWhere() + '。每条标了是发卡行条款、正式公告、社区经验（美卡论坛、Doctor of Credit 这类）还是估算；经验和估算不是发卡行的保证，以申请页和条款为准。'
       + '2026年12月2日联网核对没成功（网页（打不开）、第 2 条规则（条款不明确）），按 2026年6月以前的资料整理；以官网和条款为准。', '没成功过：不写成核对过');
     const redeem = secOf(main, 'redeem');
     assert.equal(text(byCls(redeem, 'cd-expiry-text')), ltext(real.expiry, 'zh-Hans'), '过期规则单独一段');

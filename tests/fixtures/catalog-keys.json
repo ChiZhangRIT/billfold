@@ -191,6 +191,7 @@
   "deposits": [
     "ally-cd",
     "ally-savings",
+    "amex-rewards-checking",
     "amex-savings",
     "apple-savings",
     "barclays-savings",
@@ -413,13 +414,18 @@
       "High Yield CD"
     ],
     "deposit:ally-savings": [
-      "Online Savings Account"
+      "Online Savings Account",
+      "Ally Bank Savings Account"
+    ],
+    "deposit:amex-rewards-checking": [
+      "American Express Rewards Checking"
     ],
     "deposit:amex-savings": [
       "High Yield Savings Account"
     ],
     "deposit:apple-savings": [
-      "Apple Card Savings"
+      "Apple Card Savings",
+      "Savings"
     ],
     "deposit:barclays-savings": [
       "Tiered Savings Account"

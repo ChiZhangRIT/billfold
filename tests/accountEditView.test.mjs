@@ -10,11 +10,11 @@ import { liveAccount } from '../src/core/accounts.js';
 import { setLang, t } from '../src/i18n.js';
 import { Element, all, find, installDom, fakeStorage } from './helpers/dom.mjs';
 import { demoState, DEMO_DAY } from './fixtures/demo.mjs';
-import { useDeposits } from '../src/core/catalog.js';
+import { useDeposits, useSharedChecks } from '../src/core/catalog.js';
 
 // 公开存款产品用编的（真实资料以后会改名单）
 useDeposits([]);
-after(() => useDeposits());
+after(() => { useDeposits(); useSharedChecks(); });
 
 const settle = async (n = 5) => { for (let i = 0; i < n; i++) await new Promise(r => setTimeout(r, 0)); };
 const cls = (el, c) => (el.className || el.attrs.class || '').split(' ').includes(c);
@@ -405,6 +405,7 @@ test('以前导入的账户：条件原文里有、「要求」里没有的，�
 });
 
 test('对应的公开产品：自己选（按银行名找到的候选排在前面、标「可能是」，不自动连）；「跟随官方利率」只有资料能可靠对应时才能勾，下面说为什么；存了以后自己记的利率不变', async () => {
+  useSharedChecks({ 'deposit:x-flat': { ok: '2026-11-16', at: '2026-11-16', result: 'ok', open: [] } });
   const D = (/** @type {any} */ over) => ({ id: 'x-save', name: 'Made-up Savings', brand: 'Demo Bank', bank: 'Demo Bank, N.A.', kind: 'savings', match: ['Demo Bank'], apy: null, asOf: '2026-06', ...over });
   useDeposits([D({ id: 'x-other', name: 'Other Savings', brand: 'Other', bank: 'Other Bank', match: ['Other'] }), D(),
     D({ id: 'x-flat', name: 'Flat Savings', apy: { value: 3.8, seen: '2026-11-16', uniform: true, src: 'https://example.com/rates' } })]);
@@ -432,5 +433,5 @@ test('对应的公开产品：自己选（按银行名找到的候选排在前�
     await settle();
     const a = S().data.accounts[id];
     assert.deepEqual([a.product, a.rateFollow, a.apy], ['x-flat', true, 3.6], '跟随不写进自己记的利率');
-  } finally { env.done(); useDeposits([]); }
+  } finally { env.done(); useDeposits([]); useSharedChecks(); }
 });

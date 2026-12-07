@@ -2,6 +2,53 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+
+## 2026-12-06（手动读取官方页面：Aspire、Hilton、Amex 及 5 个存款产品）
+
+**渠道与范围**：本次通过交互式联网工具实际打开官方页面；不是 `benefits-run.mjs` 启动的 Claude，也不是 launchd 运行。不写入执行器的探测或安装凭证。核对范围：1 张卡、7 个共用实体，结果为 **3 项成功、5 项部分核对**；其余实体的结果不动。成功的只有下列 3 个存款产品；Aspire、Hilton 积分及 Amex 规则仍有明确缺口，最近完整成功日期不推进。
+
+### Aspire：实际读取、修正及清单
+
+出处：[Amex 产品页](https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/)、[完整福利及申请条款](https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-aspire-credit-card/ep-hil-28891?print=false)、[Hilton 联名卡页](https://www.hilton.com/en/hilton-honors/credit-cards/)。以下都是持续权益，没有导入网页上的新客奖励。
+
+- 名称、发卡银行 American Express National Bank、年费 $550、14x / 7x / 3x 及指定渠道对照；机票渠道补 Amex Travel App，排除私人航班／包机。
+- 当前 CLEAR+ 上限 **$219 / 自然年**，主附卡共用账户额度；需加入 CLEAR，会员自动续费。旧资料 **$209** 是未经核实的旧目录值，本条和 Git 历史保留它，**不能把它当作已证实的历史政策**。没有找到官方调额生效日期，因此没编写 `from` / `until`，当前额度的更正不代表历史每一期额度已核实；实际使用记录不改。
+- 免费房晚明确含首个持卡年度及以后续卡，去掉错误的 `afterAnniv: true`；预计有券不等于已经收到，仍按实际券记录签发和到期。
+- $100 Property Credit：每笔合格预订、华尔道夫／康莱德、至少两晚、Aspire Card Benefit 房价及指定预订渠道；酒店退房账单抵扣，不是 Amex 账单返现；房费、酒店费用、税、小费不算；同酒店 24 小时内连续入住合并算一笔，未用额度退房失效。不能照 CardPointers 截图写成每年一次。
+- Resort 和 Flight 补充官方排除项，National 会籍补登记条件；补上产品页列出的保险、票务、场馆和 Resy 简介。
+- 场馆餐饮 10% 返现、每年最高 $250、每人登记一张卡，当前活动截至 **2026-12-31**；起始日期未核实，只作权益说明，**不生成历史额度周期**，不假设下一年延续。
+- `coverage.js` 逐项记录产品页 25 个福利大项（并拆分子项）、攒点、名称、年费、银行和福利条款额外项目，共 41 行；本地项目没有孤立项。账户服务、礼宾等不按固定额度追踪的也明确列出。
+- **仍是 partial**：CLEAR 历史调额日、场馆活动起始日、完整保险保单限额及除外条件尚未逐份核对；Hilton 转点伙伴比例／活动也没全部核完。保险简介不是赔付结论，不能报成“全卡完整成功”。
+
+### Hilton 积分及 Amex 规则：部分核对
+
+出处：[Hilton 条款](https://www.hilton.com/en/hilton-honors/terms/)、[官方 FAQ](https://www.hilton.com/en/hilton-honors/support-faq/)、[积分使用清单](https://www.hilton.com/en/hilton-honors/points/)，及上面的 Amex Aspire 申请条款。
+
+- 核实 24 个月无合格活动的失效规则、合格活动、全积分标准房精英会员第五晚免费、Points & Money、Amazon **500 点 = $1**；删除未经证实的统一航空转换“多为 10:1”，改成按伙伴实际报价。
+- 从官方反查清单补 Experiences、Lyft、租车、合格会员在参与美国酒店通过 App 数字退房抵账单的 Pay with Points；不编固定兑换比例。
+- 伙伴详细比例、当前 MR 转入比例、限时转点活动没有全部查完，保留待确认。旧资料的 MR 1:2 不再显示成这次已核实的结论；估值仍明确属于估算。
+- Amex 奖励资格按具体 offer，不能把一份 Aspire 条款推广成“所有卡绝对一辈子一次”；个人的开卡奖励记录完全不碰。申请间隔、持卡数量仍属社区经验，未取得官方确认，不改标为条款。
+
+### 存款产品：3 项成功，2 项部分
+
+| 产品 | 官方页面读到的参考 APY | 官网标注的日期 | 结果 |
+| --- | --- | --- | --- |
+| [Savings（Apple）](https://learn.applecard.apple/savings) | 3.50% | as of 2026-09-23 | 名称、Goldman Sachs Bank USA, Salt Lake City Branch、APY 已核实 |
+| [Ally Bank Savings Account](https://www.ally.com/bank/online-savings-account/) | 3.20% | correct as of 2026-11-30 | 当前各余额档位相同；三项已核实 |
+| [American Express Rewards Checking](https://www.americanexpress.com/en-us/banking/checking-account/) | 1.00% | as of 2026-12-06 | 无计息最低余额要求；三项已核实；新增公开产品，不自动关联个人账户 |
+| [Amex High Yield Savings Account](https://www.americanexpress.com/en-us/banking/online-savings/high-yield-savings-account/) | 未取得数字 | — | 页面可读、名称及银行核实，APY 留空 |
+| [Capital One 360 Performance Savings](https://www.capitalone.com/bank/savings-accounts/online-performance-savings-account/) | 返回 NaN，未采用 | — | 名称可读，APY 和法律银行名称仍待确认 |
+
+上表都是浮动参考利率；`seen` 记 2026-12-06。官网的 “as of / correct as of” 没有被冒充为调息生效日，所以不填 `from`。Ally 和 Apple 的旧产品名称保留在 `formerly`，产品 id 不变。Apple [过渡说明](https://learn.applecard.apple/transition) 把信用卡和 Savings 分开：未据信用卡公告把 Savings 改成 Chase。
+
+修复跟随利率的校验：除非最近一次存款产品核对是成功、日期正好对应 `apy.seen`、没有待确认项、来源和数字有效，否则即便有数值也不能跟随；退回个人利率，个人数据不重写。促销、条件、分档、定存的禁用规则保留。
+
+### 本机自动渠道：仍未跑通，任务未安装
+
+使用执行器同一个 `runChild`、`probePrompt` 和真实 `claude -p ... --allowedTools WebFetch` 做单网址只读启动诊断，没有调用模型核对：**退出码 1**，代理初始化时不能写入本机 Claude 配置数据库目录，尚未开始请求官方页面。错误消息包含本机环境信息，只在仓库外临时诊断文件中保留，不抄入公开仓库；也没有执行错误消息建议的权限修改。
+
+`benefits-install.mjs status` 确认：plist 没有、launchd 没加载。手动网页核对的成功不能代替正式执行器探测，不能用来通过安装条件；没有安装，也没有生成一次虚假的自动成功记录。要在普通“终端”中验证正式渠道，工作区先提交后再跑探测及正式核对，满足安装检查后才安装。
+
 ## 2026-12-06（第 6 批：正式渠道联网、装每周任务——**都没做成**，资料没有改动、没有核对成功的）
 
 - **正式渠道没起来**：在 Claude Code 的会话里跑 `zsh tools/benefits-update.sh --dry-run --probe --only amex-hilton-aspire`，执行器开的无界面 Claude 起不来（退出码 71，`sandbox_apply: Operation not permitted`：会话自己的沙盒里套不上第二层沙盒），探测没有结果，记成被拦、没有开始核对。正式渠道要在「终端」里跑

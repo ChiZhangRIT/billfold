@@ -3,7 +3,8 @@
 // 两个利率分开：apy 是自己确认过的这个账户的利率；官方参考 APY 是资料库照官网写的（哪天看到、官网写的生效日期、条件、出处），默认只拿来对照、不盖掉自己的。
 // 选了「跟随官方利率」也只在资料能可靠对应时才算（不是定存、不是促销、没有分档和别的条件、官方利率核对过）；跟随是算出来的，不写进 apy——
 // 资料库改了、跟随不了了，自己记的还在，页面说为什么跟随不了。规则见 docs/DATA_MODEL.md「accounts」。
-import { deposit, allDeposits } from './catalog.js';
+import { deposit, allDeposits, sharedCheck } from './catalog.js';
+import { isDay } from './days.js';
 import { normName } from './store.js';
 import { str } from './util.js';
 
@@ -26,10 +27,13 @@ export function followable(acc, dep = depositOf(acc)) {
   if (!dep) return { ok: false, why: 'unlinked' };
   if (dep.kind === 'cd' || (acc && acc.kind === 'cd')) return { ok: false, why: 'cd' };
   const a = dep.apy;
-  if (!a || typeof a.value !== 'number') return { ok: false, why: 'none' };
+  if (!a || !Number.isFinite(a.value) || a.value === null || a.value < 0 || !isDay(a.seen) || !/^https:\/\//.test(a.src)) return { ok: false, why: 'none' };
   if (a.promo) return { ok: false, why: 'promo' };
   if (Array.isArray(a.tiers) && a.tiers.length) return { ok: false, why: 'tiers' };
   if (a.uniform !== true) return { ok: false, why: 'cond' };
+  // 有数值不等于核对过：最近一轮有缺口或失败时先退回个人利率，不能用旧的成功日期替新利率背书。
+  const check = sharedCheck('deposit:' + dep.id);
+  if (!check || check.result !== 'ok' || check.ok !== a.seen || check.at !== a.seen || (check.open || []).length) return { ok: false, why: 'none' };
   return { ok: true, why: '' };
 }
 

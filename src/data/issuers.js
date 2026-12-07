@@ -17,10 +17,11 @@ import { L } from './l.js';
 export const ISSUERS = Object.freeze({
   amex: {
     name: 'American Express', short: 'Amex', aka: ['AmEx'], color: '#1f6fbf',
+    sources: ['https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/', 'https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-aspire-credit-card/ep-hil-28891?print=false'],
     rules: [
-      { kind: 'terms', text: L("Welcome offers are once per lifetime per card, and having had a higher card in the same family (e.g. Platinum before Gold) can also disqualify you. If you won't get the bonus, a pop-up says so before the credit check and you can stop there.",
-          '开卡奖励每张卡一辈子一次；同一个系列里有过更高级的卡（比如有过 Platinum 再申 Gold）也可能拿不到。拿不到时申请过程中会先弹窗告诉你（这时还没查征信），可以就此停下。',
-          '開卡獎勵每張卡一輩子一次；同一個系列裡有過更高級的卡（例如有過 Platinum 再申請 Gold）也可能拿不到。拿不到時申請過程中會先跳出視窗告訴你（這時還沒查信用報告），可以就此停下。') },
+      { kind: 'terms', text: L('Eligibility depends on the specific application offer. The reviewed Aspire terms say having or having had that card or prior versions may make you ineligible; Amex will notify you before processing so you can withdraw. This is not a guarantee of universal lifetime rules or approval.',
+          '资格以具体申请 offer 为准。本轮 Aspire 条款写：现在或以前持有本卡或旧版卡，可能不符合奖励资格；Amex 会在处理申请前通知，可选择撤回。不把它推广成所有卡绝对一辈子一次，也不保证获批。',
+          '資格以具體申請 offer 為準。本輪 Aspire 條款寫：現在或以前持有本卡或舊版卡，可能不符合獎勵資格；Amex 會在處理申請前通知，可選擇撤回。不把它推廣成所有卡絕對一輩子一次，也不保證核卡。'), src: 'https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-aspire-credit-card/ep-hil-28891?print=false' },
       { kind: 'exp', text: L("Credit cards: about 1 per 5 days and at most 2 per 90 days. Charge cards (Platinum, Gold, Green…) don't count.",
           '信用卡大约 5 天内最多一张、90 天内最多两张；Platinum、Gold、Green 这类签账卡（charge card）不算。',
           '信用卡大約 5 天內最多一張、90 天內最多兩張；Platinum、Gold、Green 這類簽帳卡（charge card）不算。') },

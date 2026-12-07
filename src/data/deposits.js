@@ -3,7 +3,7 @@
 // 只写公开的产品资料：官方名称、品牌、现在提供账户的银行、类型；不写任何人的账户（尾号、开户日期、余额、笔记都在用户自己的数据里，不进仓库）。
 // id 固定，永远不改、不删、不复用（账户记着它，tests/fixtures/catalog-keys.json 只能多不能少）。
 // apy 只照官网写（数、哪天看到的、官网写的生效日期、条件、出处），没核对过就是 null——利率常变，不凭记忆写。
-// 名单、官方名称、银行按 2026 年 6 月以前的知识整理，都要每周核对（共用的实体 'deposit:<id>'，docs/CATALOG.md「定期核对」）。
+// 未列出处的名称、银行仍按旧资料整理；核对结果见 checks.js，都要每周核对（共用的实体 'deposit:<id>'，docs/CATALOG.md「定期核对」）。
 import { L } from './l.js';
 
 /** @typedef {import('./l.js').Text} Text */
@@ -30,15 +30,31 @@ export const DEPOSITS = Object.freeze([
     id: 'ally-cd', name: 'High Yield CD', brand: 'Ally', bank: 'Ally Bank', kind: 'cd', match: ['Ally', 'Ally Bank'], apy: null, asOf: '2026-06',
   },
   {
-    id: 'ally-savings', name: 'Online Savings Account', brand: 'Ally', bank: 'Ally Bank', kind: 'savings', match: ['Ally', 'Ally Bank'], apy: null, asOf: '2026-06',
+    id: 'ally-savings', name: 'Ally Bank Savings Account', formerly: ['Online Savings Account'], brand: 'Ally', bank: 'Ally Bank', kind: 'savings', match: ['Ally', 'Ally Bank'],
+    apy: { value: 3.2, seen: '2026-12-06', uniform: true, src: 'https://www.ally.com/bank/online-savings-account/',
+      cond: L('Variable APY; official page quotes this rate as of November 30, 2026, currently the same across all balance tiers. Future tiers may differ.', '浮动 APY；官网标注截至 2026 年 11 月 30 日的利率，目前所有余额档位相同，将来可能分档。', '浮動 APY；官網標註截至 2026 年 11 月 30 日的利率，目前所有餘額級距相同，將來可能分級。') },
+    sources: ['https://www.ally.com/bank/online-savings-account/'], asOf: '2026-12',
+  },
+  {
+    id: 'amex-rewards-checking', name: 'American Express Rewards Checking', brand: 'American Express', bank: 'American Express National Bank', kind: 'checking',
+    match: ['American Express', 'Amex'], aka: ['Amex Rewards Checking'],
+    apy: { value: 1, seen: '2026-12-06', uniform: true, src: 'https://www.americanexpress.com/en-us/banking/checking-account/',
+      cond: L('Variable APY advertised as of December 6, 2026; no minimum balance to earn interest. Account-opening eligibility applies.', '浮动 APY，官网标注截至 2026 年 12 月 6 日；计息无最低余额要求，开户须符合资格。', '浮動 APY，官網標註截至 2026 年 12 月 6 日；計息無最低餘額要求，開戶須符合資格。') },
+    sources: ['https://www.americanexpress.com/en-us/banking/checking-account/'], asOf: '2026-12',
   },
   {
     id: 'amex-savings', name: 'High Yield Savings Account', brand: 'American Express', bank: 'American Express National Bank', kind: 'savings',
-    match: ['American Express', 'Amex'], aka: ['Amex Savings', 'Amex HYSA'], apy: null, asOf: '2026-06',
+    match: ['American Express', 'Amex'], aka: ['Amex Savings', 'Amex HYSA'],
+    apy: { value: null, seen: '2026-12-06', uniform: false, src: 'https://www.americanexpress.com/en-us/banking/online-savings/high-yield-savings-account/',
+      cond: L('The product page was readable but did not expose a numeric APY in the retrieved content. No rate inferred from marketing comparisons.', '已读取官方产品页，但可读内容没有具体 APY；不从宣传倍数反推利率。', '已讀取官方產品頁，但可讀內容沒有具體 APY；不從宣傳倍數反推利率。') },
+    sources: ['https://www.americanexpress.com/en-us/banking/online-savings/high-yield-savings-account/'], asOf: '2026-12',
   },
   {
-    id: 'apple-savings', name: 'Apple Card Savings', brand: 'Apple', bank: 'Goldman Sachs Bank USA', kind: 'savings',
-    match: ['Apple', 'Goldman Sachs', 'Goldman'], aka: ['Apple Savings', 'Savings with Apple Card'], apy: null, asOf: '2026-06',
+    id: 'apple-savings', name: 'Savings', formerly: ['Apple Card Savings'], brand: 'Apple', bank: 'Goldman Sachs Bank USA, Salt Lake City Branch', kind: 'savings',
+    match: ['Apple', 'Goldman Sachs', 'Goldman'], aka: ['Apple Savings', 'Savings with Apple Card'],
+    apy: { value: 3.5, seen: '2026-12-06', uniform: true, src: 'https://learn.applecard.apple/savings',
+      cond: L('Variable APY, quoted as of September 23, 2026; maximum balance limits and account eligibility apply. This is Savings, not the credit card.', '浮动 APY，官网标注截至 2026 年 9 月 23 日；有余额上限及开户资格要求。这是储蓄账户，不是信用卡。', '浮動 APY，官網標註截至 2026 年 9 月 23 日；有餘額上限及開戶資格要求。這是儲蓄帳戶，不是信用卡。') },
+    sources: ['https://learn.applecard.apple/savings', 'https://learn.applecard.apple/transition'], asOf: '2026-12',
     note: L('A savings account for Apple Card holders, separate from Apple Card itself (the credit card). Apple and Chase announced in 2026 that Chase will become the Apple Card issuer; what happens to Savings follows Apple\'s notices.',
       '给 Apple Card 持卡人开的储蓄账户，和 Apple Card（信用卡）是两个产品。2026 年 Apple 和 Chase 宣布 Chase 将成为 Apple Card 的发卡行；储蓄账户怎么安排以 Apple 的通知为准。',
       '給 Apple Card 持卡人開的儲蓄帳戶，和 Apple Card（信用卡）是兩個產品。2026 年 Apple 和 Chase 宣布 Chase 將成為 Apple Card 的發卡銀行；儲蓄帳戶怎麼安排以 Apple 的通知為準。'),
@@ -58,7 +74,10 @@ export const DEPOSITS = Object.freeze([
     id: 'capone-360-checking', name: '360 Checking', brand: 'Capital One', bank: 'Capital One, N.A.', kind: 'checking', match: ['Capital One', 'Cap One', 'CapOne'], apy: null, asOf: '2026-06',
   },
   {
-    id: 'capone-360-savings', name: '360 Performance Savings', brand: 'Capital One', bank: 'Capital One, N.A.', kind: 'savings', match: ['Capital One', 'Cap One', 'CapOne'], apy: null, asOf: '2026-06',
+    id: 'capone-360-savings', name: '360 Performance Savings', brand: 'Capital One', bank: 'Capital One, N.A.', kind: 'savings', match: ['Capital One', 'Cap One', 'CapOne'],
+    apy: { value: null, seen: '2026-12-06', uniform: false, src: 'https://www.capitalone.com/bank/savings-accounts/online-performance-savings-account/',
+      cond: L('The public page returned NaN for APY in retrieved content. Rate remains unconfirmed; no number copied from memory.', '已打开官网，但可读内容的 APY 为 NaN；具体利率仍待确认，不凭记忆填写。', '已開啟官網，但可讀內容的 APY 為 NaN；具體利率仍待確認，不憑記憶填寫。') },
+    sources: ['https://www.capitalone.com/bank/savings-accounts/online-performance-savings-account/'], asOf: '2026-12',
   },
   {
     id: 'chase-savings', name: 'Chase Savings', brand: 'Chase', bank: 'JPMorgan Chase Bank, N.A.', kind: 'savings', match: ['Chase', 'JPMorgan Chase'], apy: null, asOf: '2026-06',

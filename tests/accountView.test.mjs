@@ -8,12 +8,12 @@ import { demoState, DEMO_DAY } from './fixtures/demo.mjs';
 import { deletedRecord } from '../src/core/store.js';
 import { setLang, t } from '../src/i18n.js';
 import { Element, all, find, installDom } from './helpers/dom.mjs';
-import { useDeposits } from '../src/core/catalog.js';
+import { useDeposits, useSharedChecks } from '../src/core/catalog.js';
 import { L } from '../src/data/l.js';
 
 // 公开存款产品用编的（真实资料以后会加产品、改名单）：别的测试不受影响，专门的测试自己换
 useDeposits([]);
-after(() => useDeposits());
+after(() => { useDeposits(); useSharedChecks(); });
 
 const cls = (el, c) => (el.className || el.attrs.class || '').split(' ').includes(c);
 const byCls = (root, c) => find(root, el => cls(el, c));
@@ -405,6 +405,7 @@ test('以前导入的账户：条件原文里有、「要求」里没有的（�
 });
 
 test('对应的公开产品和官方参考 APY：没选的列出按银行名找到的候选（不自动连）；选了的写官方名称和银行、官方参考 APY（哪天看到、官网写的生效日期、出处）另写一行，不改自己记的；跟随官方利率只在能可靠对应时才算', () => {
+  useSharedChecks({ 'deposit:x-flat': { ok: '2026-11-16', at: '2026-11-16', result: 'ok', open: [] } });
   const D = (/** @type {any} */ over) => ({ id: 'x-save', name: 'Made-up Savings', brand: 'Demo Bank', bank: 'Demo Bank, N.A.', kind: 'savings', match: ['Demo Bank'], apy: null, asOf: '2026-06', ...over });
   useDeposits([D(), D({ id: 'x-check', name: 'Made-up Checking', kind: 'checking' }),
     D({ id: 'x-flat', name: 'Flat Savings', note: L('A made-up note', '编的一句说明', '編的一句說明'), apy: { value: 3.8, seen: '2026-11-16', from: '2026-11-01', uniform: true, src: 'https://example.com/rates' } }),
@@ -432,7 +433,7 @@ test('对应的公开产品和官方参考 APY：没选的列出按银行名找�
     assert.equal(mount({ product: 'x-save' })['官方参考 APY'], '还没核对资料库还没照官网写这个产品的利率；以银行官网为准。', '没核对过：照实说，不写数');
     assert.equal(mount({ product: 'gone-id' }).公开产品, 'gone-id这个版本的资料库里没有这个产品（可能是更新的资料，更新 App 以后再看）');
     assert.match(mount({ product: 'x-flat', rateFollow: true }, 'en')['Account rate'], /^3\.80% APYfollowing the official rate \(seen Nov 16, 2026\)/);
-  } finally { useDeposits([]); }
+  } finally { useDeposits([]); useSharedChecks(); }
 });
 
 test('银行：选了公开产品、写的银行认得出是那一家 → 跟随资料库（写品牌，下面写现在提供账户的银行、开户时记的）；换银行只认实际生效的；自己选了自定义的写自己的', () => {

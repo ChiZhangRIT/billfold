@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lockPath } from '../tools/benefits-run.mjs';
-import { CARDS } from '../src/data/catalog.js';
+import { CARDS, PROGRAMS, ISSUERS, DEPOSITS } from '../src/data/catalog.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'billfold-e2e-'));
@@ -20,7 +20,9 @@ const GIT_ENV = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_C
 let ready = false;
 // 资料库有几张卡、几个出处网址（不写死：以后加了卡测试照样对）
 // 全部范围要用的出处网址：每张卡写着的出处，加上换发卡行的公告（执行器的 neededUrls）
-const N_CARDS = CARDS.length, N_URLS = new Set(CARDS.flatMap(c => [...(c.sources || []), ...(c.transitions || []).flatMap(x => x.src)])).size;
+const N_CARDS = CARDS.length;
+const allEntities = [...CARDS, ...Object.values(PROGRAMS), ...Object.values(ISSUERS), ...DEPOSITS];
+const N_URLS = new Set(allEntities.flatMap(c => [...(c.sources || []), ...(c.transitions || []).flatMap(x => x.src)])).size;
 
 // 假的 Claude：命令行和真的一样（-p 提示词 …），探测、核对各按提示词里的格式回答；FAKE_MODE 决定这一轮怎么「核对」
 const FAKE_SRC = `#!/usr/bin/env node
@@ -109,7 +111,7 @@ test('dry-run：不加 --probe 不打开网页，也不说能打开几个；加�
   assert.match(a.out, /网页没有实际打开/);
   assert.doesNotMatch(a.out, /实际可读|读到 \d|读到了/, '没打开就不说读得到几个');
   const none = runner(['--dry-run', '--only', 'chase-aeroplan,amex-green'], { BILLFOLD_NETWORK: path.join(T, 'net-none.json') });
-  assert.match(none.out, /获准访问：0 \/ 2/);
+  assert.match(none.out, /获准访问：0 \/ \d+/);
   assert.match(none.out, /允许列表里没有这一轮出处网站的域名；网页没有实际打开/);
   assert.doesNotMatch(none.out, /实际可读|网络被拦/, '没打开就不下「被拦」的结论');
   const always = runner(['--dry-run', '--only', 'discover-it-cash'], { BILLFOLD_NETWORK: path.join(T, 'net-always.json') });

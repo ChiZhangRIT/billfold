@@ -5,7 +5,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { cardRefs, programRefs, issuerRefs, entityRefs, coverageProblems, coverageGaps, coverageComplete, ITEM_KINDS } from '../src/core/coverage.js';
 import { applyResults, resultProblems, completeOn } from '../tools/catalog-checks.mjs';
-import { CARDS, COVERAGE, PROGRAMS, ISSUERS } from '../src/data/catalog.js';
+import { CARDS, COVERAGE, PROGRAMS, ISSUERS, DEPOSITS } from '../src/data/catalog.js';
 import { useCoverage, productCoverage } from '../src/core/catalog.js';
 
 after(() => useCoverage());
@@ -84,7 +84,7 @@ test('核对结果写 ok、官方清单没对照完：降成部分成功（open 
 test('真实的核对清单（src/data/coverage.js）：键对得上资料库的卡、积分、发卡行，写法对，本地项目存在（写得对不对要看是不是照官网写的）', () => {
   for (const [key, cov] of Object.entries(COVERAGE)) {
     const [kind, id] = key.split(':');
-    const refs = entityRefs(key, { cards: CARDS, programs: PROGRAMS, issuers: ISSUERS }, cov.at);
+    const refs = entityRefs(key, { cards: CARDS, programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS }, cov.at);
     assert.ok(refs && refs.length, `${key}：资料库里没有`);
     void kind; void id;
     assert.deepEqual(coverageProblems(cov, refs), [], key);

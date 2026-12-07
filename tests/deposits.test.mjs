@@ -4,12 +4,12 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { depositOf, followable, accountRate, depositCandidates } from '../src/core/deposits.js';
-import { useDeposits } from '../src/core/catalog.js';
+import { useDeposits, useSharedChecks } from '../src/core/catalog.js';
 import { normalizeRecord } from '../src/core/store.js';
 import { rateText } from '../src/core/accounts.js';
 import { heldDeposits } from '../tools/benefits-run.mjs';
 
-after(() => useDeposits());
+after(() => { useDeposits(); useSharedChecks(); });
 const APY = { value: 3.8, seen: '2026-11-16', uniform: true, src: 'https://example.com/rates' };
 const D = (/** @type {any} */ over) => ({ id: 'x-save', name: 'Made-up Savings', brand: 'Demo Bank', bank: 'Demo Bank, N.A.', kind: 'savings', match: ['Demo Bank', 'DB'], apy: null, asOf: '2026-06', ...over });
 const LIST = [D(), D({ id: 'x-check', name: 'Made-up Checking', kind: 'checking' }), D({ id: 'x-flat', name: 'Flat Savings', apy: APY }),
@@ -17,6 +17,9 @@ const LIST = [D(), D({ id: 'x-check', name: 'Made-up Checking', kind: 'checking'
   D({ id: 'x-tier', apy: { ...APY, tiers: [{ value: 3.8, max: 5000 }, { value: 1, min: 5000 }] } }), D({ id: 'x-cond', apy: { ...APY, uniform: false } }),
   D({ id: 'x-other', name: 'Other Savings', bank: 'Other Bank', match: ['Other Bank'] })];
 useDeposits(LIST);
+const verified = { ok: APY.seen, at: APY.seen, result: 'ok', open: [] };
+const checks = { 'deposit:x-flat': verified };
+useSharedChecks(checks);
 
 test('账户存的样子：product（自己选的公开产品，没选是 \'\'）、rateFollow（只有 true 才算选了）；以前的账户没有这两个字段照样读', () => {
   const a = normalizeRecord('accounts', { id: 'a_x', createdAt: 1, updatedAt: 1, name: 'Savings', bank: 'Demo Bank' });
@@ -63,4 +66,22 @@ test('执行器：备份里只读账户连着的存款产品 id（在用的在�
   } } } };
   assert.deepEqual(heldDeposits(file), ['deposit:x-save', 'deposit:x-flat']);
   assert.deepEqual(heldDeposits(null), []);
+});
+
+test('参考利率有数字仍需核对记录：新利率不能借用旧成功日期；失败或部分核对时保留个人利率', () => {
+  const acc = { product: 'x-flat', apy: 3.6, apyAt: '2026-11-27', rateFollow: true };
+  try {
+    for (const check of [null, { ...verified, result: 'failed' }, { ...verified, result: 'partial' },
+      { ...verified, ok: '2026-11-15' }, { ...verified, at: '2026-11-17' },
+      { ...verified, open: [{ what: 'apy', why: 'unclear' }] }]) {
+      useSharedChecks(check ? { 'deposit:x-flat': check } : {});
+      assert.equal(followable(acc).ok, false);
+      assert.equal(accountRate(acc).value, 3.6);
+      assert.equal(accountRate(acc).follow, false);
+    }
+    useSharedChecks(checks);
+    assert.equal(accountRate(acc).value, 3.8);
+    for (const apy of [{ ...APY, value: NaN }, { ...APY, value: Infinity }, { ...APY, value: -1 },
+      { ...APY, src: '' }, { ...APY, seen: '' }]) assert.equal(followable(acc, D({ id: 'x-flat', apy })).ok, false);
+  } finally { useSharedChecks(checks); }
 });

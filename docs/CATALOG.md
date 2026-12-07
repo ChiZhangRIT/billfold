@@ -158,7 +158,7 @@ hilton: {
 ```
 
 - `apy` 只照官网写：`value` 百分数、`seen` 哪天在官网看到、`from` 官网写的生效日期（官网没写就不写，不拿看到的那天代替）、`cond` 条件（分档、地区、直接存款、会员、新老客户、促销）、`tiers` 分档、`promo` 促销利率、`uniform` 老账户也都是这个利率、没有别的条件、`src` 出处。**不凭记忆写利率**
-- 银行账户只按用户选的连（`accounts.product`），不凭银行名猜；能不能「跟随官方利率」由 `core/deposits.js` 的 `followable` 算：定存、促销、分档、`uniform` 不是 true、没核对过的都不能跟随
+- 银行账户只按用户选的连（`accounts.product`），不凭银行名猜；能不能「跟随官方利率」由 `core/deposits.js` 的 `followable` 算：定存、促销、分档、`uniform` 不是 true、没核对过的都不能跟随；有数值还不够，`SHARED_CHECKS` 最近一次须为成功、无待确认项，`at` / `ok` 必须与 `apy.seen` 对应，来源和数值也必须有效
 - 开户奖励不在这里（用户自己的记录）
 
 ## 官方名称和换发卡行
@@ -250,3 +250,7 @@ hilton: {
 
 本机的 Claude Code 网络是受限的：要能打开发卡行和这些网站，得先在本机 Claude Code 沙盒的网络允许列表里加上它们（见 README「福利资料」）；执行器从仓库外私人目录里的 `benefits-network.json` 读这份列表在哪（见 `tools/benefits-run.mjs` 的 `readNetworkConfig`）。
 `tools/benefits-update.sh`（→ `tools/benefits-run.mjs`）是给每周跑用的：一次只跑一个、仓库有没提交的修改就不动；联网先看获准访问（本机沙盒的网络允许列表）、再用正式任务的渠道实际打开几个出处网页，读不了就记成 blocked、不开始；然后用无界面的 Claude Code 按这一节做一遍（提示词在 `tools/benefits-update.prompt.md`，这一轮的范围、预期名单、运行标识、结果文件路径都写进去，占位符没换完就不开始）。Claude 只改资料、写结果（每张卡正好一条，带 `date`、`run`），不跑 apply、不提交；执行器校验结果（日期、运行标识、重复、范围以外、漏掉）以后自己写进 `checks.js`（有卡核对成功时资料版本日期推到这一天）、跑发布清单和测试、提交。漏了卡的记成 incomplete。自动跑（macOS 的 launchd，模板 `tools/com.billfold.benefits.plist`）用 `node tools/benefits-install.mjs` 装：最近一次是全部范围、结果完整、跑通过的才装，而且那一次要把任务要用的出处网站（每张卡、每个共用实体写着的出处、换发卡行的公告）每个网站实际打开一个、都读得到，装的时候这些网站也都要在允许列表里；装了要确认加载了，没装成就把 plist 删掉。要在「终端」里装（Claude Code 的沙盒不让往 launchd 里装，退出码 5；执行器开的无界面 Claude 在会话里也起不来，退出码 71）。
+
+### 首次官方核对的日期缺口
+
+核对日期不是政策生效日；官网只写当前额度、找不到历史生效日时，不编 `from` / `until`。首次核对更正未经核实的旧目录错误时，日志保留旧值并注明未经核实；卡仍记 partial、清单保留历史日期缺口，不能宣称旧周期额度已核实。新发现的限时福利起始日期不明时先列权益说明和待确认，不生成过去的额度周期。官方页面返回 NaN 或没返回 APY 数字时留空，不从宣传倍数、搜索摘要或记忆补数字。

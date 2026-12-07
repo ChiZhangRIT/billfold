@@ -17,7 +17,7 @@ export const CHECKS = Object.freeze({
   'amex-delta-reserve': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'amex-gold': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'amex-green': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
-  'amex-hilton-aspire': { ok: '', at: '2026-12-06', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
+  'amex-hilton-aspire': { ok: '', at: '2026-12-06', result: 'partial', open: [{ what: 'benefit:clear', why: 'unclear' }, { what: 'coverage', why: 'partial' }, { what: 'redeem', why: 'partial' }] },
   'amex-hilton-business': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'amex-hilton-honors': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'amex-hilton-surpass': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
@@ -78,4 +78,11 @@ export const CHECKS = Object.freeze({
 
 /** 共用的实体（每一轮只核对一次）：积分计划 'program:<键>'、发卡行 'issuer:<键>'、存款产品 'deposit:<id>'；没有的 = 还没核对过 @type {Readonly<Record<string, Check>>} */
 export const SHARED_CHECKS = Object.freeze({
+  'deposit:ally-savings': { ok: '2026-12-06', at: '2026-12-06', result: 'ok', open: [] },
+  'deposit:amex-rewards-checking': { ok: '2026-12-06', at: '2026-12-06', result: 'ok', open: [] },
+  'deposit:amex-savings': { ok: '', at: '2026-12-06', result: 'partial', open: [{ what: 'apy', why: 'unclear' }] },
+  'deposit:apple-savings': { ok: '2026-12-06', at: '2026-12-06', result: 'ok', open: [] },
+  'deposit:capone-360-savings': { ok: '', at: '2026-12-06', result: 'partial', open: [{ what: 'apy', why: 'unclear' }, { what: 'bank', why: 'partial' }] },
+  'issuer:amex': { ok: '', at: '2026-12-06', result: 'partial', open: [{ what: 'rule:1', why: 'unclear' }, { what: 'rule:2', why: 'unclear' }] },
+  'program:hilton': { ok: '', at: '2026-12-06', result: 'partial', open: [{ what: 'partners', why: 'partial' }, { what: 'promo', why: 'partial' }] },
 });
