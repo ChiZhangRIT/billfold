@@ -2,6 +2,43 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-07（Codex 执行器自动核对，运行标识 20261207-26532-84adc0）
+
+**范围**：部分范围，1 张卡（chase-sapphire-preferred）、2 个共用实体（issuer:chase、program:ur），各核对一次。**成功 0 项、部分 3 项、失败 0 项**（卡：0 / 1 / 0；共用实体：0 / 2 / 0）。只以实际 open 读到的官方正文修改资料；未把搜索摘要或第三方转述当成已核实的条款，未写入新客 offer。
+
+**Preferred：partial。** 已读 [产品页](https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred)、[持卡人福利清单](https://www.chase.com/sapphire-cards/personal/preferred)、[福利条款的 Preferred 部分](https://www.chase.com/personal/credit-cards/offerdetails/chasesapphire)、[现行奖励协议](https://www.chase.com/sapphirepreferred/rewardsagreement)、[类别定义](https://www.chase.com/personal/credit-cards/rewards-category-faq)，并打开 [2026-06-15 正式改版公告及 FAQ](https://media.chase.com/news/Meet-the-New-Chase-Sapphire-Preferred)。公告明确新老持卡人均从 **2026-06-15** 适用新福利，不能把本次核对日期当成生效日。
+
+- 官方名在奖励协议中仍为 Chase Sapphire Preferred Card；补当前发卡银行 **JPMorgan Chase Bank, N.A.**，无改名或换发卡行记录。年费 **$95 → $95**，正式公告明确不涨费，没有编造 fees 的历史变化。
+- 酒店额度 **$50 → $100**：旧 `hotel` 保留、`until: 2026-06-14`；同 key 的新记录 `from: 2026-06-15`，补公告及奖励协议出处。须通过 Chase Travel 预付酒店，不需激活，获返还的前 $100 消费不攒点。协议的年度定义为首期至周年后的首个账单日、以后每 12 个账单周期；资料已明确说明，现有 `cardYear` 追踪仍无法精确表示这个账单日边界，因此 `benefit:hotel(partial)`，不冒充周期完全一致。公告未说明如何对改版当期已用旧额度再计算可用余额，说明要求以 Chase 可用额度为准。
+- 新增 **Global Entry / TSA PreCheck / NEXUS 最多 $120 / 4 年**，key `ge`、`from: 2026-06-15`，以首次合格申请费触发；主卡或附属卡付款均可，不需激活，须直接支付给合格机构，代办服务不算。
+- DoorDash 原来只有“可能每月 $10、待核对”的提示；依 [2024-08-01 正式公告](https://media.chase.com/news/chase-doordash-benefits) 和现行福利条款，新增 `doordash`：**$10 / 自然月，from: 2024-08-01**。须激活本卡免费 DashPass，每月一笔合格美国非餐厅订单，结账选择优惠、用登记的卡付款，只抵商品小计，余值作废、不结转，不含礼品卡，转卡失去优惠。现行条款未另列该月度优惠的固定结束日，不编 until；仅在保持合格 DashPass 时适用，不表示永久保证。免费 DashPass 的激活期限 **2027-12-31 → 2029-12-31**，覆盖至该日或至少 12 个月（取较长者）；[DoorDash 当前官方说明](https://help.doordash.com/en-us/consumers/article/chase-partnership) 也明确新老会员按此期限处理，延长本身的历史生效日仍未找到，不编日期。
+- 新增 **加油 / EV 充电 3x、指定度假屋直订 3x**，公告确认从 2026-06-15 适用；其余既有 5x / 3x / 2x / 1x 对照协议。度假屋列全六个平台 Airbnb、Vrbo、Plum Guide、HomeAway、Homestay.com、Vacasa，按指定渠道标 `portal: true`，不把全部旅行按 3x 排名。补 Chase Travel 不含 FROSCH 的 5x，FROSCH 为 2x。
+- 周年 **10% 积分** 从持续提供改为已停止及过渡说明：6 月 15 日起申请的没有；此前申请的合格消费计算至 **2026-10-01**，最晚 **2027-01-31** 发放。旧说明未删除历史政策，改为明确停止日期和适用人群；这项是持卡周年福利，不是申请奖励。
+- 补 Apple TV 激活条件：主卡人在 **2026-12-31** 前激活至少一年；已有 Apple 直接付费计划先暂停、之后按当时价格恢复，符合条件的 Apple One 为每月减 $8、金额可变。按订阅资格说明，不虚构固定报销周期。
+- 补 Peloton **2025-04-01 至 2027-12-31，合计 5x**：美国直接购买、单笔超过 $150，整个活动合计消费上限 **$5,000 / 25,000 点**，不是每年重置，排除服装、礼品卡及 Truemed HSA/FSA 结账。补 Lyft 合格 App 消费 **合计 5x 至 2027-09-30** 及除外项。现有攒点结构没有整段活动上限和到期字段，这两项放在权益说明，避免生成永久倍数或错误年度上限。
+- 补 **2026-06-15 起紧急撤离及运输保障最高 $100,000**；修正“租车险都是 primary”的过宽说法，纽约居民在美国境内有个人车险时为 secondary；补购物保障一般 120 天、纽约 90 天等已读条款。完整 2026 保险指南链接打不开，可读 PDF 标 **2024-10-01**，因此完整保单、当前除外项仍列待确认。既有旧积分 **1.25¢ / 2027-10-26** 过渡本轮未找到对应的 Preferred 正式通知，保留原资料，`redeem(unclear)`；Reserve 的公告不能替 Preferred 作证。
+
+**UR：partial。** 共用实体只核对一次，已读 [UR 官方清单](https://www.chase.com/personal/credit-cards/ultimate-rewards)、上述奖励协议及改版公告、[官方转点伙伴说明](https://www.chase.com/personal/credit-cards/education/basics/how-to-transfer-chase-ultimate-rewards-points)、[Wyndham 官方转入页](https://www.wyndhamhotels.com/wyndham-rewards/earn/wyndham-rewards-point-transfer)、[2025 年 Points Boost / Reserve 公告](https://media.chase.com/news/the-most-rewarding-cards-are-here) 和 [2026-09-16 Invest Your Points 公告](https://media.chase.com/news/chase-expands-ultimate-rewards-with-new-invest-your-points-feature)。
+
+- Hyatt 原“统一 **1:1**”改为按卡区分：Preferred、Ink Business Preferred、Ink Plus、Corporate Flex 自 **2026-10-01** 为 **4:3**；2026-06-15 起申请的 Preferred 提前适用。其他卡的当前 Hyatt 比例未在本轮逐款确认，明确到 Chase 查，不把 4:3 推广至所有 UR 卡。Preferred 的提示和 changes 同步更新。
+- 伙伴清单从 **13 → 14**，补 Wyndham；两家官方清单均列有它，但具体转点报价链接打不开，**没有从“大多数伙伴 1:1”推算 Wyndham 比例**。British Airways / Iberia 按官方教育页更新为 The British Airways Club / Iberia Club，旧名在括号中保留；其余伙伴逐一对照持卡人页，通用比例声明与旧名不一致之处保留来源边界。转点以 1,000 点为单位、不可撤销，协议要求最多预留 7 个工作日。
+- 新补 `expiry`：账户保持开立时不过期，违规、欺诈和指定状态变化可立即失去积分；Preferred 协议对其他关户或计划终止留至少 30 天使用期，法定例外可能转现金抵账单。更正此前“关卡必然丢点”的绝对提示，保留先转到合格账户的建议。
+- 核实现行协议现金及礼品卡基础比例 **100 点 = $1**；补 Pay Yourself Back、PayPal、The Shops at Chase / Apple、体验活动与 Chase Dining、Invest Your Points 的去处和资格说明。没有从投资公告推断额外兑换比例。cpp / value 是估算，本轮未把它们当成官方估值。
+- **仍待确认**：Preferred 旧积分过渡、Amazon 既有 **0.8¢** 比例的正式条款、Wyndham 确切比例、登录后的当前有起止日转点活动。旧值保留并标注缺口；未将任何搜索到的转点加成写进 `promos`，也未用空表宣称没有活动。`redeem(partial)`、`partners(blocked)`、`promo(blocked)`、`coverage(partial)`。
+
+**Chase 发卡行：partial。** 官方名 Chase 核实，补产品页至 `sources`。现有同款 Preferred 已开立时不可再申请，这是读到的公开申请限制，标 `terms`。此前同一条混合的“两张 Sapphire 可同时持有、弹窗”拆为独立 `exp`，不写成银行保证；此前笼统的其他卡 24 个月规则从 `terms` 改为 `exp`，不推广为全行统一政策，各产品当前适用范围仍待确认。5/24 仍标 `exp`，本轮官方页面未公布对应获批保证。没有写入奖励金额、消费要求或任何新客 offer。`rule:2(unclear)`、`rule:3(unclear)`、`coverage(partial)`。
+
+**清单及未读全边界**：三个实体均写 `at: 2026-12-07`。Preferred 产品页、持卡人全部福利清单、Preferred 福利条款和保险目录都逐项找到对应说明或去处；服务、理赔类项目写清为何不按额度追踪，未核实的当前完整保险和旧点过渡保留 `unconfirmed`。UR 的每种用点方式、每个伙伴和过期规则都有去处，报价及活动缺口不标完成。Chase 的经验规则明确说明官方没有证实。清单仍有 unconfirmed，故三项都不能记 ok。
+
+**本轮没能打开或未能读到所需正文的页面**：
+
+- Pricing & Terms：`https://sites.chase.com/services/creatives/pricingandterms.html/content/dam/pricingandterms/LGC65222.html`，实时 open 不可访问；年费另由持卡人页及正式改版公告核实。
+- 当前完整保险指南：`https://chasebenefits.com/sapphirepreferred2` 及公告链接的 `https://www.chasebenefits.com/sapphirepreferred2` 均不可访问。可读的 [旧 PDF](https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11387_v2.pdf) 为 2024-10-01 版，不代替 2026 版。
+- Wyndham 官方页链接的 `https://ultimaterewardspoints.chase.com/transfer-points/partner-details/LPC99506` 不可访问。
+- 尝试 `https://www.chase.com/personal/credit-cards/education/rewards-benefits/points-boost` 不可访问；当前持卡人页可读现行 Points Boost，但未读到 Preferred 专项旧点过渡通知。`chase.com/ultimaterewards` 只返回公开概览和登录入口，未读到当前转点活动正文。
+
+**文件与验证**：仅修改本轮指定卡、UR、Chase、三个实体 coverage、本日志及 catalog-keys 工具新增的 `ge` / `doordash` 两个福利 key；原有 id、key 均保留。`CATALOG_VERSION` 原已为 **2026-12-07**，保持今天。`node tools/catalog-keys.mjs` 完成；`node --test tests/catalog.test.mjs tests/coverage.test.mjs tests/catalogChecks.test.mjs` **37 / 37 通过**；`git diff --check` 通过。结果写至本轮指定临时 JSON，`catalog-checks status` 格式校验通过，整体 **partial**（退出码 3）。未改 checks.js，未跑 apply、发布清单、提交或 push；后续由执行器处理。
+
 
 ## 2026-12-07（Codex 执行器自动核对，运行标识 20261207-70232-2d8e3f）
 

@@ -28,9 +28,9 @@ export const PROGRAMS = Object.freeze({
     redeem: [
       {
         name: L('Transfer to World of Hyatt', '转凯悦（World of Hyatt）订房', '轉凱悅（World of Hyatt）訂房'), value: '1.5–2.5¢',
-        note: L('1:1 and usually instant. Hyatt still prices free nights by an award chart, so pricier hotels often get 1.5–2.5¢ a point.',
-          '1:1，一般马上到账。凯悦还按奖励表收积分，房价贵的酒店常能换到每点 1.5–2.5¢。',
-          '1:1，通常馬上入帳。凱悅還是按獎勵表收點數，房價貴的飯店常能換到每點 1.5–2.5¢。'),
+        note: L('World of Hyatt transfers are 4:3 for Sapphire Preferred, Ink Business Preferred, Ink Plus and Corporate Flex from October 1, 2026; Preferred applications from June 15, 2026 used 4:3 immediately. Other eligible cards: confirm the current ratio with Chase. Transfers are final, in 1,000-point increments; allow up to 7 business days. Value estimates depend on the transfer ratio and award booked.',
+          '2026-10-01 起，Sapphire Preferred、Ink Business Preferred、Ink Plus、Corporate Flex 转凯悦为 4:3；2026-06-15 起申请的 Preferred 提前适用。其他合格卡须到 Chase 确认比例。以 1,000 点为单位，转出不可撤销，最多预留 7 个工作日；估值取决于转点比例及实际兑换。',
+          '2026-10-01 起，Sapphire Preferred、Ink Business Preferred、Ink Plus、Corporate Flex 轉凱悅為 4:3；2026-06-15 起申請的 Preferred 提前適用。其他合格卡須到 Chase 確認比例。以 1,000 點為單位，轉出不可撤銷，最多預留 7 個工作日；估值取決於轉點比例及實際兌換。'),
       },
       {
         name: L('Transfer to airlines', '转航空公司里程', '轉航空公司哩程'), value: '1.2–2.0¢',
@@ -58,18 +58,41 @@ export const PROGRAMS = Object.freeze({
         name: L('Amazon Shop with Points', '在亚马逊用积分付款', '在亞馬遜用點數付款'), value: '0.8¢',
         note: L('Only 0.8¢ a point. Cash out at 1¢ and pay with the card instead.', '每点只值 0.8¢：不如换成现金、再刷卡买。', '每點只值 0.8¢：不如換成現金、再刷卡買。'),
       },
+      {
+        name: L('Pay Yourself Back', 'Pay Yourself Back 抵消费', 'Pay Yourself Back 折抵消費'), value: VARIES,
+        note: L('Statement credit against eligible purchases; categories, rates and deadlines depend on the card and current offer. Confirm in Ultimate Rewards before redeeming.', '对合格消费申请账单抵扣，类别、比例及期限依卡和当前条款而定，兑换前在 Ultimate Rewards 确认。', '對合格消費申請帳單折抵，類別、比例及期限依卡片和目前條款而定，兌換前在 Ultimate Rewards 確認。'),
+      },
+      {
+        name: L('PayPal Pay with Points', 'PayPal 用积分付款', 'PayPal 用點數付款'), value: VARIES,
+        note: L('Use points on eligible PayPal checkouts; enrollment and merchant terms apply, and value may be below cash redemption.', '在合格 PayPal 结账时使用积分，须符合关联及商户条款，价值可能低于换现金。', '在合格 PayPal 結帳時使用點數，須符合連結及商家條款，價值可能低於換現金。'),
+      },
+      {
+        name: L('The Shops at Chase / Apple', 'The Shops at Chase / Apple 购物', 'The Shops at Chase / Apple 購物'), value: VARIES,
+        note: L('Use points for all or part of eligible Apple purchases at The Shops at Chase; current checkout terms determine value.', '在 The Shops at Chase 用积分付全部或部分合格 Apple 消费，比例以当次结账条款为准。', '在 The Shops at Chase 用點數付全部或部分合格 Apple 消費，比例以當次結帳條款為準。'),
+      },
+      {
+        name: L('Experiences and Chase Dining', '体验活动及 Chase Dining', '體驗活動及 Chase Dining'), value: VARIES,
+        note: L('Select cards can redeem for curated events and dining experiences; availability and redemption terms vary.', '部分卡可兑换精选活动及餐饮体验，供应及兑换条款不一。', '部分卡片可兌換精選活動及餐飲體驗，供應及兌換條款不一。'),
+      },
+      {
+        name: L('Invest Your Points', 'Invest Your Points 投资', 'Invest Your Points 投資'), value: VARIES,
+        note: L('Announced September 16, 2026: eligible cardmembers can redeem points for cash to invest in an eligible J.P. Morgan Self-Directed Investing or advisor-managed taxable account. Confirm eligibility and the current cash conversion before redeeming.', '2026-09-16 公告：合格持卡人可将积分换现金，投到合格 J.P. Morgan 自助投资或顾问管理的应税账户；兑换前确认资格及当前现金比例。', '2026-09-16 公告：合格持卡人可將點數換現金，投到合格 J.P. Morgan 自助投資或顧問管理的應稅帳戶；兌換前確認資格及目前現金比例。'),
+      },
     ],
-    partners: ['World of Hyatt 1:1', 'United MileagePlus 1:1', 'Southwest Rapid Rewards 1:1', 'Air Canada Aeroplan 1:1', 'Air France-KLM Flying Blue 1:1',
-      'British Airways Executive Club 1:1', 'Aer Lingus AerClub 1:1', 'Iberia Plus 1:1', 'Virgin Atlantic Flying Club 1:1', 'Singapore KrisFlyer 1:1',
-      'JetBlue TrueBlue 1:1', 'IHG One Rewards 1:1', 'Marriott Bonvoy 1:1'],
+    partners: ['World of Hyatt 4:3 (Preferred / Ink Preferred / Ink Plus / Corporate Flex; other cards: confirm with Chase)', 'United MileagePlus 1:1', 'Southwest Rapid Rewards 1:1', 'Air Canada Aeroplan 1:1', 'Air France-KLM Flying Blue 1:1',
+      'The British Airways Club (formerly Executive Club) 1:1', 'Aer Lingus AerClub 1:1', 'Iberia Club (formerly Iberia Plus) 1:1', 'Virgin Atlantic Flying Club 1:1', 'Singapore KrisFlyer 1:1',
+      'JetBlue TrueBlue 1:1', 'IHG One Rewards 1:1', 'Marriott Bonvoy 1:1', 'Wyndham Rewards (confirm ratio with Chase)'],
+    expiry: L('Points do not expire while the account remains open. Misuse, fraud or specified account-status changes can forfeit points immediately. Under the Preferred rewards agreement, other closures or program cancellation allow at least 30 days to use points; legal exceptions may require cash redemption. Check the agreement for your card.', '账户保持开立时积分不过期；违规、欺诈或指定账户状态变化可立即失去积分。Preferred 奖励协议对其他原因关户或计划终止给予至少 30 天使用期，法律例外可能要求转为现金抵账单；以对应卡的协议为准。', '帳戶保持開立時點數不過期；違規、詐欺或指定帳戶狀態變化可立即失去點數。Preferred 獎勵協議對其他原因停卡或計畫終止給予至少 30 天使用期，法律例外可能要求轉為現金折抵帳單；以對應卡片的協議為準。'),
     tips: [
       L('Freedom Flex, Freedom Unlimited, Ink Cash and Ink Unlimited points can only be transferred after you combine them (free, on chase.com) into a Sapphire Preferred, Sapphire Reserve, Sapphire Reserve for Business or Ink Preferred. With only no-fee cards, set this to 1¢ in Settings → Point values.',
         'Freedom Flex、Freedom Unlimited、Ink Cash、Ink Unlimited 攒的点，要先合并到 Sapphire Preferred、Sapphire Reserve、Sapphire Reserve for Business 或 Ink Preferred（在 chase.com 上免费合并）才能转点；只有免年费卡的话，在「设置 → 积分估值」里改成 1¢。',
         'Freedom Flex、Freedom Unlimited、Ink Cash、Ink Unlimited 累積的點數，要先合併到 Sapphire Preferred、Sapphire Reserve、Sapphire Reserve for Business 或 Ink Preferred（在 chase.com 上免費合併）才能轉點；只有免年費卡的話，在「設定 → 點數估值」裡改成 1¢。'),
-      L('Closing a card forfeits the points on it: move them to another UR card first (a product change keeps them). Partners and ratios occasionally change, so check chase.com before transferring.',
-        '关卡会丢掉卡上的点：先转到另一张 UR 卡（降级换卡点数会跟着走）。转点伙伴和比例偶尔会改，转之前在 chase.com 上确认。',
-        '停卡會失去卡上的點數：先轉到另一張 UR 卡（降級換卡點數會跟著走）。轉點夥伴和比例偶爾會改，轉之前在 chase.com 上確認。'),
+      L('Before closing a card, move points to another eligible UR account belonging to you or one household member; closure can cause forfeiture, with the grace periods described in the rewards agreement. Travel-partner transfers are irreversible; verify the ratio and award availability first.',
+        '关卡前先将积分转到本人或一位同住家庭成员的合格 UR 账户；关户可能失去积分，宽限期按奖励协议。转旅行伙伴不可撤销，先确认比例及奖励库存。',
+        '停卡前先將點數轉到本人或一位同住家庭成員的合格 UR 帳戶；停卡可能失去點數，寬限期依獎勵協議。轉旅遊夥伴不可撤銷，先確認比例及獎勵庫存。'),
+      L('The older Preferred 1.25¢ travel transition, Amazon’s listed 0.8¢ rate, Wyndham’s exact ratio, and current dated transfer promotions remain pending official confirmation. Public pages do not expose the logged-in offers; do not assume there are no promotions.', 'Preferred 旧积分 1.25¢ 旅行兑换过渡、列出的 Amazon 0.8¢ 比例、Wyndham 确切比例及当前有起止日的转点活动，仍待正式条款确认。公开页面未显示登录后的活动，不代表没有活动。', 'Preferred 舊點數 1.25¢ 旅遊兌換過渡、列出的 Amazon 0.8¢ 比例、Wyndham 確切比例及目前有起止日的轉點活動，仍待正式條款確認。公開頁面未顯示登入後的活動，不代表沒有活動。'),
     ],
+    sources: ['https://www.chase.com/personal/credit-cards/ultimate-rewards', 'https://www.chase.com/sapphirepreferred/rewardsagreement', 'https://www.chase.com/sapphire-cards/personal/preferred', 'https://www.chase.com/personal/credit-cards/education/basics/how-to-transfer-chase-ultimate-rewards-points', 'https://media.chase.com/news/Meet-the-New-Chase-Sapphire-Preferred', 'https://media.chase.com/news/the-most-rewarding-cards-are-here', 'https://media.chase.com/news/chase-expands-ultimate-rewards-with-new-invest-your-points-feature', 'https://www.wyndhamhotels.com/wyndham-rewards/earn/wyndham-rewards-point-transfer'],
   },
 
   mr: {

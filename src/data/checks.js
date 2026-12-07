@@ -50,7 +50,7 @@ export const CHECKS = Object.freeze({
   'chase-marriott-bold': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'chase-marriott-boundless': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'chase-ritz-carlton': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
-  'chase-sapphire-preferred': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
+  'chase-sapphire-preferred': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'page', why: 'blocked' }, { what: 'benefit:hotel', why: 'partial' }, { what: 'redeem', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
   'chase-sapphire-reserve': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'chase-southwest-plus': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'chase-southwest-priority': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
@@ -84,5 +84,7 @@ export const SHARED_CHECKS = Object.freeze({
   'deposit:apple-savings': { ok: '2026-12-06', at: '2026-12-06', result: 'ok', open: [] },
   'deposit:capone-360-savings': { ok: '', at: '2026-12-06', result: 'partial', open: [{ what: 'apy', why: 'unclear' }, { what: 'bank', why: 'partial' }] },
   'issuer:amex': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'rule:1', why: 'unclear' }, { what: 'rule:2', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
+  'issuer:chase': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'rule:2', why: 'unclear' }, { what: 'rule:3', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
   'program:hilton': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'redeem', why: 'partial' }, { what: 'partners', why: 'blocked' }, { what: 'promo', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
+  'program:ur': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'redeem', why: 'partial' }, { what: 'partners', why: 'blocked' }, { what: 'promo', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
 });
