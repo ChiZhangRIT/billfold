@@ -409,10 +409,12 @@ export const CARDS = Object.freeze([
     program: 'hilton',
     face: ['#2f3d56', '#151d2c'],
     earn: [
-      { rate: 14, cats: ['hilton'], note: TXT.hiltonHotels },
+      { rate: 14, cats: ['hilton'], note: L('Purchases charged directly with properties in the Hilton portfolio; room bookings must be made through a Hilton-operated reservation channel', '直接在希尔顿旗下酒店的消费；订房须通过希尔顿自营的预订渠道', '直接在希爾頓旗下飯店的消費；訂房須透過希爾頓自營的訂房管道') },
       { rate: 7, cats: ['flights'], note: L('Scheduled flights booked directly with airlines, at AmexTravel.com or in the Amex Travel App; charter/private flights excluded', '直接向航空公司、通过 AmexTravel.com 或 Amex Travel App 订的定期航班；不含包机及私人航班', '直接向航空公司、透過 AmexTravel.com 或 Amex Travel App 訂的定期航班；不含包機及私人航班') },
       { rate: 7, cats: ['carRental'], note: L('Booked directly with select car rental companies', '直接向指定的租车公司订', '直接向指定的租車公司訂') },
-      { rate: 7, cats: ['dining'], note: L('U.S. restaurants, including takeout and delivery', '美国境内餐厅（含外带、外送）', '美國境內餐廳（含外帶、外送）') },
+      { rate: 7, cats: ['dining'], note: L('U.S. restaurants. Nightclubs, convenience stores, grocery stores and supermarkets are excluded; restaurants inside another establishment (hotel, casino, event venue) may not qualify',
+        '美国境内餐厅。夜店、便利店、杂货店和超市不算；开在别的场所里的餐厅（酒店、赌场、活动场馆）可能不算',
+        '美國境內餐廳。夜店、便利商店、雜貨店和超市不算；開在其他場所內的餐廳（飯店、賭場、活動場館）可能不算') },
       { rate: 3, cats: ['other'] },
     ],
     benefits: [
@@ -482,12 +484,18 @@ export const CARDS = Object.freeze([
       L("A previous Aspire or an upgrade may affect eligibility for a later welcome offer; check the actual application terms rather than treating eligibility as guaranteed.",
         '持有过 Aspire 或升级成 Aspire 可能影响以后的奖励资格，以实际申请条款为准，不保证一定能拿或一定拿不到。',
         '持有過 Aspire 或升級成 Aspire 可能影響之後的獎勵資格，以實際申請條款為準，不保證一定能拿或一定拿不到。'),
+      L('Per the benefit terms, bonus points may not post when a merchant uses a third party to sell or process the purchase (e.g. mobile card readers), or when you pay through a third-party payment account or a mobile/digital wallet.',
+        '福利条款写：商家通过第三方销售或处理交易（比如手机读卡器），或者用第三方支付账户、手机／数字钱包付款，可能拿不到额外积分。',
+        '福利條款寫：商家透過第三方銷售或處理交易（例如手機讀卡機），或是用第三方支付帳戶、手機／數位錢包付款，可能拿不到額外點數。'),
     ],
-    // 2026-12-06 手动读取官方产品页、福利条款和 Hilton 联名卡页；历史调额日期仍待核实。
+    // 2026-12-06 手动读取官方产品页、福利条款和 Hilton 联名卡页；2026-12-07 只读到福利条款（产品页没返回内容、hilton.com 403）。历史调额日期仍待核实。
     sources: ['https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/', 'https://www.hilton.com/en/hilton-honors/credit-cards/', 'https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-aspire-credit-card/ep-hil-28891?print=false'],
     changes: [{ date: '2026-12-06', what: L('Official review: first-year Free Night Reward, $219 current CLEAR+ credit and per-booking property-credit terms corrected; prior catalog amount $209 retained in the audit log. Historical CLEAR+ increase date remains unconfirmed.',
       '官方复核更正首年免费房晚、当前 CLEAR+ $219 及每笔预订酒店额度的条件；旧资料 $209 保留在核对日志，历史调额生效日仍待确认。',
-      '官方複核更正首年免費住宿券、目前 CLEAR+ $219 及每筆訂房飯店額度的條件；舊資料 $209 保留在核對紀錄，歷史調額生效日仍待確認。') }],
+      '官方複核更正首年免費住宿券、目前 CLEAR+ $219 及每筆訂房飯店額度的條件；舊資料 $209 保留在核對紀錄，歷史調額生效日仍待確認。') },
+    { date: '2026-12-07', what: L('Official benefit terms: added the 7X restaurant exclusions and the 14X requirement to book through a Hilton-operated channel; removed the unverified "including takeout and delivery" wording.',
+      '对照官方福利条款：补上 7X 餐厅的除外条件和 14X 须经希尔顿自营渠道订房；删去未经核实的「含外带、外送」。',
+      '對照官方福利條款：補上 7X 餐廳的除外條件和 14X 須經希爾頓自營管道訂房；刪去未經核實的「含外帶、外送」。') }],
     asOf: '2026-12',
   },
 

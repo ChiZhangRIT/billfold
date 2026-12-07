@@ -2,6 +2,44 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-07（执行器的自动核对，运行标识 20261207-43084-43907f）
+
+**范围**：部分范围，1 张卡（amex-hilton-aspire）、2 个共用实体（issuer:amex、program:hilton）。结果：**成功 0 项、部分 2 项（Aspire、Amex 发卡行）、没成功 1 项（Hilton 积分）**，整体 partial。没有查、也没有写任何新客 offer。
+
+**打开了什么**：只有 Aspire 的[福利及申请条款](https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-aspire-credit-card/ep-hil-28891?print=false)读到了全文（41 节福利标题，加上 AMEX Assurance 的 4 节保险说明，共 45 节）。没读到的：
+- [Amex 产品页](https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/)能连上，但只返回了标题，内容一个字都没拿到
+- hilton.com 全部 **403**：联名卡页、Hilton Honors 条款、FAQ、积分页、Hilton Honors 首页；help.hilton.com 证书过期
+- `americanexpress.com/rewards-info`（7X 租车公司名单）转到 go.amex 后被拦；Membership Rewards 转点页一个报 Header overflow、一个只返回导航
+- 线索网站 doctorofcredit.com、uscardforum.com、frequentmiler.com 都是「proxy refused the connection」
+
+### Aspire：partial
+
+对着条款核实：卡名、发卡银行 American Express National Bank、年费 $550；14X / 7X（机票含 amextravel.com 和 Amex Travel App，不含包机、私人飞机）/ 7X 指定大型租车公司直订 / 7X 美国餐厅 / 3X；度假村额度（1–6 月、7–12 月各 $200，限参与活动的 Hilton Resorts，不含 SLH 和预付不可退房价，杂费要挂房账并用本卡付，入账要 8–12 周）；机票额度（每个自然季度 $50，一年 $200）；CLEAR+ $219（每个自然年、整个卡账户合计，要登记 CLEAR，会员会自动续费）；$100 Property Credit（每笔预订最多 $100、至少两晚、华尔道夫／康莱德、要选 Aspire Card Benefit 房价或电话报 ZZAAP1、退房时抵酒店账单，房费、酒店费用、税、小费不算，同一家酒店 24 小时内连住算一笔，没用完的退房作废，主卡、附属卡订的都算）；消费满 $30,000 / $60,000 的免费房晚（自然年、附属卡的消费也算、只给主卡人）；钻石会籍（开户后最多 12 周生效、只给主卡人、销卡就取消）；National Emerald Club Executive（要在 Amex 账户里登记）；场馆餐饮返现 10%（每个自然年最多 $250，每人登记一张卡，**截至 2026-12-31**，起始日期条款没写）；Resy（要把本卡加进 Resy 账户，48 小时后生效）。
+
+改了（出处都是上面的福利条款）：
+- **7X 餐厅**的说明：「美国境内餐厅（含外带、外送）」→「美国境内餐厅；夜店、便利店、杂货店、超市不算；开在酒店、赌场、活动场馆里的餐厅可能不算」。「含外带、外送」是第一版凭记忆写的（2026-12-06 那一轮没改过），条款里没有这句；条款只写了「the purchase must be at a restaurant located in the United States」和这些除外条件
+- **14X** 的说明：原来和别的希尔顿卡共用「希尔顿旗下的酒店和度假村」，Aspire 改成自己的一句，补上条款写的「订房须通过希尔顿自营的预订渠道」（别的希尔顿卡不在这一轮的范围，没动）
+- 加一条提示：条款写商家通过第三方销售或处理交易（比如手机读卡器）、用第三方支付账户或手机／数字钱包付款，可能拿不到额外积分
+- `changes` 记一条 2026-12-07；`CATALOG_VERSION` 改成 2026-12-07
+- 核对清单 `card:amex-hilton-aspire` 照条款的 45 节重写（at 2026-12-07，57 行：对上 13、只作说明 21、暂不追踪 18、待确认 5；攒点那一节拆成 5 条，另加卡名、年费、发卡银行）：比上一份多了 Account Manager、American Express App、Amex Offers、Hilton Honors Points、Hilton Honors Program & Copyright、Hilton Honors Status、Lowest Hotel Rates Guarantee、Pay It Plan It、Seller of Travel、Short-Term Rental Bookings with Airbnb、Spending Limits、Venue Collection Entrances and Fast Lanes；都有去处（对上了权益，或者写明了为什么不追踪）
+
+没改、记成待确认的：
+- **CLEAR+ 的历史调额日**（`benefit:clear`）：条款只写现在的 $219，没写哪天从 $209 改的；不编 `from` / `until`
+- **免费房晚的第一年**（`benefit:fnr`）：条款写「During each year of your Card Membership, you will receive one Annual Free Night Reward」，又写「within 8-14 weeks after your renewal month」，第一年的那张什么时候发没写清楚；产品页这次读不到。2026-12-06 去掉 `afterAnniv` 的改法先不动（「改资料的规矩」第 8 条），等能读到产品页再确认
+- **产品页上的细节**：2026-12-06 从产品页读到、条款里没写的几处（钻石会籍要登记、手机保险要用本卡付前一个月的话费及自付额、租车保险是次级、延误保险限往返行程）这次没能重读，照原来的留着。条款只写了承保公司、延误和取消保险是次级保障；完整的保障说明没读
+- 场馆餐饮活动的起始日期：照旧只作说明，不生成以前的额度周期
+- 怎么花点（`redeem`）：Hilton 积分这一轮打不开（下面）
+
+### Amex 发卡行：partial
+
+- 第 1 条（条款）对着 Aspire 申请条款核实，补上条款列的别的因素：「may not be eligible … based on various factors, such as your history with credit card balance transfers, your history as an American Express Card Member, the number of credit cards that you have opened and closed」；不符合资格的「we will notify you prior to processing your application」、可以撤回。条款没有「一辈子一次」的说法
+- 第 2、3 条（5 天 1 张 / 90 天 2 张、最多约 5 张信用卡）还是**经验**：条款没写，线索网站也打不开，没有官方确认，标签不变
+- 核对清单 `issuer:amex` 重写（at 2026-12-07）
+
+### Hilton 积分：failed
+
+hilton.com 全部 403，官方出处一个都没读到。资料、核对清单（还是 2026-12-06 那一份）都没动；转点伙伴的比例、限时活动照旧待确认。
+
 
 ## 2026-12-06（手动读取官方页面：Aspire、Hilton、Amex 及 5 个存款产品）
 
