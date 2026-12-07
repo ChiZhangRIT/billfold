@@ -15,7 +15,7 @@
 // 状态那一句（也带 data-fid），重画后停在「12月3日到账」上，不掉回页首。开户奖励的样子和一张卡的开卡奖励一样（css/cards.css 的 .cd-bonus）。
 import { h, icon, backText, copyText } from '../ui/dom.js';
 import { t, listJoin } from '../i18n.js';
-import { liveAccount, accountName, safeInfo, bonusInfo, rateText, bonusStage, setBonusStage, BONUS_STAGES, holdVsSafe } from '../core/accounts.js';
+import { liveAccount, accountName, accountOfficialName, accountBank, accountBankInfo, safeInfo, bonusInfo, rateText, bonusStage, setBonusStage, BONUS_STAGES, holdVsSafe } from '../core/accounts.js';
 import { depositOf, depositCandidates, accountRate } from '../core/deposits.js';
 import { text } from '../core/catalog.js';
 import { reviewFor } from '../core/review.js';
@@ -66,14 +66,18 @@ export function render(main, params, ctx) {
   const soon = d => fmtDate(d, lang, { year: !isDay(d) || d.slice(0, 4) !== today.slice(0, 4) });
   /** 状态的小标签（最上面、资料里各一个：和一张卡一样） */
   const statusPill = () => pill(t('acct.status.' + acc.status), STATUS_TONE[acc.status] || 'muted');
-  const bank = str(acc.bank);
+  // 银行：跟随资料库的写产品的品牌，自己定的写自己写的（开户时记的字一直留着，资料那一格另写）
+  const bank = accountBank(acc);
   const ending = acc.ending ? endingText(acc.ending) : '';
+  const mine = str(acc.name).trim(), official = accountOfficialName(acc);
+  const alt = mine && official && mine !== official ? (name === official ? t('acct.altMine', { name: mine }) : t('acct.altOfficial', { name: official })) : '';
 
   // ---------- 最上面 ----------
   const hero = h('div.acct-hero.push-head', null,
-    bankTileEl(acc.bank, { size: 'lg' }),
+    bankTileEl(bank || acc.bank, { size: 'lg' }),
     h('div.acct-hero-text', null,
       h('h1.acct-name', { tabindex: -1, dataset: { fid: 'lp-title' } }, name),
+      alt ? h('p.acct-alt', null, alt) : null,
       bank || ending ? h('p.acct-hero-sub', null, [bank, ending].filter(Boolean).join(' · ')) : null,
       statusPill()));
 
@@ -98,6 +102,20 @@ export function render(main, params, ctx) {
   // 选了跟随、现在跟随不了（资料库没核对、分档、有条件、促销、定存）：照实说，照旧显示自己记的
   const followNo = rr.blocked ? t('acct.followNo', { why: t('acct.followWhy.' + rr.blocked) }) : '';
   const dep = depositOf(acc);
+  /**
+   * 银行：品牌（或者自己写的）；下面小字：现在提供账户的银行（资料库的；关了的写关户时的）、开户时自己记的、宣布了还没生效的换银行、生效了的（历史）
+   */
+  function bankEl() {
+    const b = accountBankInfo(acc, today);
+    if (!b.brand && !b.bank) return '';
+    const closed = acc.status === 'closed';
+    const eta = (/** @type {any} */ x) => (x.expected ? text(x.expected, lang) : '');
+    return [b.brand,
+      b.bank ? h('small', null, t(closed ? 'acct.bankAtClose' : 'acct.bankNow', { bank: b.bank })) : null,
+      b.recorded ? h('small', null, t('acct.bankRecorded', { name: b.recorded })) : null,
+      ...b.pending.map(x => h('small', null, eta(x) ? t('acct.bankPending', { date: fmtDate(x.announced, lang), to: x.to, eta: eta(x) }) : t('acct.bankPendingNoEta', { date: fmtDate(x.announced, lang), to: x.to }))),
+      ...b.done.map(x => h('small', null, t('acct.bankDone', { date: fmtDate(x.effective, lang), to: x.to, announced: fmtDate(x.announced, lang) })))];
+  }
   /** 对应的公开产品：选了的写官方名称、品牌 · 银行；没选的列出按银行名找到的候选（只是候选，在编辑里选） */
   function productFact() {
     if (dep) return [t('acct.f.product'), [h('span', null, dep.name), h('small', null, t('acct.productBank', { brand: dep.brand, bank: dep.bank })),
@@ -131,7 +149,7 @@ export function render(main, params, ctx) {
   const hv = holdVsSafe(acc, today);
   const holdLine = hv.hold ? holdText(hv.hold, soon) : '';
   const factsSec = sec(t('acct.secFacts'), facts([
-    [t('acct.f.bank'), bank],
+    [t('acct.f.bank'), bankEl()],
     [t('acct.f.ending'), ending],
     [t('acct.f.kind'), t('acct.kind.' + acc.kind)],
     [t('acct.f.status'), statusPill()],

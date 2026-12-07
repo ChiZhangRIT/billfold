@@ -24,7 +24,7 @@ import { pill, meter, facts, sec } from '../ui/parts.js';
 import { field, showErr, onEnter, discardGuard } from '../ui/form.js';
 import { cardFaceEl } from '../ui/cardTile.js';
 import { openUsage, benefitName, leftText, hasLeft, usageMeter, dayText, amountText, rangeText } from '../ui/usageSheet.js';
-import { liveCard, cardName, cardIssuer, cardFee, feeSource, isBusiness, issuerKeyOf, endingText, status524, nextFee, subInfo, setSpent, setSubPaid } from '../core/cards.js';
+import { liveCard, cardName, officialName, showsOfficial, bankInfo, cardIssuer, cardFee, feeSource, isBusiness, issuerKeyOf, endingText, status524, nextFee, subInfo, setSpent, setSubPaid } from '../core/cards.js';
 import { reviewFor, resolveFee, resolveLink, acceptHint, dismissHint } from '../core/review.js';
 import { hintRow, paidActs, legacyReqRow } from '../ui/review.js';
 import { offerView } from '../ui/offer.js';
@@ -131,9 +131,14 @@ export function render(main, params, ctx, deps = {}) {
   // ---------- 最上面：卡面、名字、发卡行 · 尾号、状态 ----------
   function head(c) {
     const sub = [cardIssuer(c), endingText(c.ending)].filter(Boolean).join(' · ');
+    // 自己起的名字和官方名称不一样：大字写设置里选的那一种，另一种小字写在下面（两种都留着）
+    const mine = String(c.name || '').trim(), official = officialName(c);
+    const shown = cardName(c);
+    const alt = mine && official && mine !== official ? (shown === official ? t('card.altMine', { name: mine }) : t('card.altOfficial', { name: official })) : '';
     return h('div.cd-head', null,
       h('div.cd-hero', null, cardFaceEl(c, { size: 'hero' })),
-      h('h1.cd-name', { tabindex: -1, dataset: { fid: 'lp-title' } }, cardName(c) || t('card.untitled')),
+      h('h1.cd-name', { tabindex: -1, dataset: { fid: 'lp-title' } }, shown || t('card.untitled')),
+      alt ? h('p.cd-alt', null, alt) : null,
       sub ? h('p.cd-meta', null, sub) : null,
       h('p.cd-pills', null, pill(t('card.status.' + c.status), STATUS_TONE[c.status] || 'muted'), c.au ? pill(t('card.auTag'), 'muted') : null));
   }
@@ -145,7 +150,7 @@ export function render(main, params, ctx, deps = {}) {
     const kind = c.au ? 'au' : isBusiness(c) ? 'business' : 'personal';
     const kindText = t('card.kind.' + kind) + (c.au && String(c.auNote || '').trim() ? ' · ' + String(c.auNote).trim() : '');
     return sec(t('card.h.facts'), h('div.cd-facts', null, facts([
-      [t('card.f.issuer'), cardIssuer(c)],
+      [t('card.f.issuer'), issuerEl(c)],
       [t('card.f.ending'), endingText(c.ending)],
       [t('card.f.status'), pill(t('card.status.' + c.status), STATUS_TONE[c.status] || 'muted')],
       // 导入的旧写法（不是 YYYY-MM-DD）原样写出来，不吞掉
@@ -156,6 +161,21 @@ export function render(main, params, ctx, deps = {}) {
       [t('card.f.kind'), kindText],
       [t('card.f.boost'), c.boost > 0 ? '+' + fmtNum(c.boost) + '%' : null],
     ])), { id: 'facts' });
+  }
+  /**
+   * 发卡行：品牌（跟随资料库的写资料库的，自定义的写自己的）；下面小字：发卡银行（资料库写了的；关掉的卡写关卡时的）、申请时自己记的、
+   * 宣布了还没生效的换发卡行（公告日期、预计；预计的时间到了也不当成换了）、生效了的（历史）
+   */
+  function issuerEl(c) {
+    const b = bankInfo(c, today());
+    if (!b.brand && !b.bank) return '';
+    const closed = c.status === 'closed';
+    const eta = (/** @type {any} */ x) => (x.expected ? text(x.expected, lang) : '');
+    return [b.brand,
+      b.bank ? h('small', null, t(closed ? 'card.bankAtClose' : 'card.bankNow', { bank: b.bank })) : null,
+      b.recorded ? h('small', null, t('card.bankRecorded', { name: b.recorded })) : null,
+      ...b.pending.map(x => h('small.cd-bank-pending', null, eta(x) ? t('card.bankPending', { date: day(x.announced), to: x.to, eta: eta(x) }) : t('card.bankPendingNoEta', { date: day(x.announced), to: x.to }))),
+      ...b.done.map(x => h('small', null, t('card.bankDone', { date: day(x.effective), to: x.to, announced: day(x.announced) })))];
   }
   /**
    * 年费：$550（下面一小行：下次大概哪天扣）；0 写免年费；不知道写不知道。跟着资料库的写一句（资料库改了会跟着变）：

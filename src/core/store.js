@@ -62,11 +62,11 @@ import { toSimplified } from './hanzi.js';
  * @typedef {{ from: string, file: string, line: number, row: Record<string, string> }} Source
  */
 /**
- * @typedef {Base & { product: string, name: string, issuer: string, ending: string, status: CardStatus, openDate: string, closeDate: string,
+ * @typedef {Base & { product: string, name: string, issuer: string, bankMode: '' | 'catalog' | 'custom', ending: string, status: CardStatus, openDate: string, closeDate: string,
  *   fee: number | null, business: boolean | null, count524: boolean | null, au: boolean, auNote: string, anniv: string, boost: number | null, sub: Sub, notes: string,
  *   hidden: string[], extra: ExtraBenefit[], reminders: Reminder[], changes: ProductChange[], src: Source | null, check: string[], hintsOff: string[],
  *   opt: Record<string, boolean>, picks: Pick[], caps: Record<string, CapUse>, earn: EarnOwn[], program: string }} Card
- * 信用卡。product：内置资料里的卡 id（'' = 资料库里没有）；fee、business 是 null 时跟着资料库（core/cards.js 的 cardFee、isBusiness），
+ * 信用卡。product：内置资料里的卡 id（'' = 资料库里没有）；issuer 自己写的发卡行（申请时记的，跟随资料库时也留着）、bankMode 那一格跟不跟资料库（BANK_MODES）；fee、business 是 null 时跟着资料库（core/cards.js 的 cardFee、isBusiness），
  * 写了数（包括 0）就是自己的，资料库改了也不变；count524 null = 按卡种算，true / false = 自己定的计不计入 5/24；auNote AU 记号后面写的字（「[AU: Mom]」的 Mom）；
  * check 要人复核的几项（旧版推断出来的：'paid' 到账、'fee' 年费跟着资料库、'link' 连着的资料库的卡，见 core/review.js）；hintsOff 笔记里找到的建议点过「忽略」的；
  * opt 只有部分持卡人才有的福利（资料库里 who 不是 all 的）自己确认过的：key → 有 / 没有（没确认的不追踪）；
@@ -82,7 +82,8 @@ import { toSimplified } from './hanzi.js';
  */
 /**
  * @typedef {Base & { name: string, bank: string, ending: string, kind: AccountKind, status: AccountStatus, openDate: string, closeDate: string,
- *   apy: number | null, apyAt: string, rateNote: string, pubApy: number | null, pubApyAt: string, product: string, rateFollow: boolean, safeDays: number, bonus: AccBonus,
+ *   apy: number | null, apyAt: string, rateNote: string, pubApy: number | null, pubApyAt: string, product: string, rateFollow: boolean, bankMode: '' | 'catalog' | 'custom',
+ *   safeDays: number, bonus: AccBonus,
  *   fee: string, notes: string, reminders: Reminder[], src: Source | null, check: string[], hintsOff: string[] }} Account
  * 银行账户。safeDays：自己设的持有期限（开户满几天再关；默认 180，不是银行的保证；条款写的在 bonus.hold*）；
  * apy 这个账户实际的利率（自己记的，apyAt 哪天确认的）；pubApy / pubApyAt 银行网站上公开的利率、哪天看到的（新开户、促销、某个余额档位的利率，
@@ -129,6 +130,8 @@ export const PERIODS = ['month', 'quarter', 'half', 'year', 'cardYear', '4y', 'o
 /** 开户多少天以后关户不会被收回奖励：Notion 里的公式是 180 天 */
 export const SAFE_DAYS = 180;
 export const DEFAULT_SETTINGS = Object.freeze({});
+/** 发卡行 / 银行那一格跟不跟资料库：catalog 跟随资料库、custom 用自己写的；'' 没选过（以前的记录：写的就是资料库那一家、或者没写 → 跟随，写了别的 → 当成自己的） */
+export const BANK_MODES = Object.freeze(['catalog', 'custom']);
 
 /** @param {any[]} states */
 const collectionsOf = (...states) => [...new Set([...COLLECTIONS, ...states.flatMap(s => Object.keys((s && isObj(s.data) && s.data) || {}))])].filter(safeKey);
@@ -340,6 +343,7 @@ export function normalizeCard(rec, id = rec && rec.id) {
   r.product = str(r.product);
   r.name = str(r.name);
   r.issuer = str(r.issuer);
+  r.bankMode = BANK_MODES.includes(r.bankMode) ? r.bankMode : '';
   r.ending = str(r.ending);
   r.status = CARD_STATUS.includes(r.status) ? r.status : 'active';
   r.openDate = str(r.openDate);
@@ -389,6 +393,7 @@ export function normalizeAccount(rec, id = rec && rec.id) {
   r.pubApyAt = str(r.pubApyAt);
   r.product = str(r.product);
   r.rateFollow = r.rateFollow === true;
+  r.bankMode = BANK_MODES.includes(r.bankMode) ? r.bankMode : '';
   const sd = numOrNull(r.safeDays);
   r.safeDays = sd != null && sd >= 1 && sd <= 3650 ? Math.round(sd) : SAFE_DAYS;
   r.bonus = normalizeAccBonus(r.bonus);

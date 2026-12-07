@@ -74,7 +74,8 @@
 | --- | --- | --- |
 | `product` | string | 内置资料（`src/data/`）里这张卡的 id，例如 `amex-marriott-brilliant`；`''` = 资料库里没有，全是自己填的 |
 | `name` | string | 自己起的名字（Notion 的 Card Name 去掉尾号）；`''` 显示资料库的名字 |
-| `issuer` | string | 发卡行，自己写的字（「Apple / Goldman Sachs」「Barclays / JetBlue」）；`''` 显示资料库的发卡行 |
+| `issuer` | string | 发卡行，自己写的字（申请时记的：「Goldman Sachs」「Barclays / JetBlue」）；`''` 显示资料库的发卡行。**一直留着**：跟随资料库时也不清掉，卡片页另写一行「申请时记的」 |
+| `bankMode` | `'' \| 'catalog' \| 'custom'` | 发卡行那一格跟不跟资料库（连着资料库的卡才有意义）：`catalog` 跟随（资料库换发卡行生效后跟着变）、`custom` 用自己写的；`''` 没选过：没写、或者写的认得出就是资料库那一家（名字、短名、`aka`：「Goldman Sachs」是 Apple 那一家）→ 跟随，写了别的 → 当成自己的。以前的卡不批量改、不清字 |
 | `ending` | string | 卡号尾号，随便写（`1357`、`31000 · *0909`）；显示时数字开头的前面加「…」 |
 | `status` | `'active' \| 'spending' \| 'closed'` | 正常持卡 / 刚开卡消费中 / 已关卡；认不出的按 `active` |
 | `openDate` | day | 开卡日期 |
@@ -145,6 +146,7 @@
 | `pubApy` / `pubApyAt` | number \| null / string | 银行网站上公开的利率、哪天看到的：可能是新开户、促销、某个余额档位的，**不一定是这个账户的**，只拿来对照，页面上另写一行，不会改 `apy` |
 | `rateNote` | string | 利率的补充，原样显示（「1.5% 借记卡返现（每月上限 $800）」） |
 | `product` | string | 对应的公开存款产品（`src/data/deposits.js` 的 id）；`''` = 没选。**只按用户选的连**：不凭银行名自动连（同一家银行有好几个产品），按银行名找到的只当候选（`core/deposits.js` 的 `depositCandidates`）；资料库里没有的 id 原样留着 |
+| `bankMode` | `'' \| 'catalog' \| 'custom'` | 银行那一格跟不跟资料库（选了公开产品才有意义），规则和卡一样：`''` 时写的就是那个产品的品牌 / 银行（`match` 里的字样）或者没写 → 跟随；自己写的字一直留着（开户时记的） |
 | `rateFollow` | boolean | 选了「跟随官方利率」（只有 `true` 算）。只在资料能可靠对应时才算：产品不是定存、官方利率核对过、不是促销、没有分档、`uniform`（老账户都是这个利率、没有条件），账户自己也不是定存（`followable`）；算得上时账户利率显示官方参考 APY（`accountRate`），**不写进 `apy`**；算不上时照旧显示 `apy`、说为什么 |
 | `safeDays` | number | 安全关户天数：开户满几天再关（默认 180，范围 1–3650），开户日期 + 它就是页面上的「安全关户日期」。天数只是自己定的规矩，银行条款可能写别的天数：页面上那一格下面照样说一句不代表银行保证、以条款为准；条款写的持有要求另记在 `bonus.holdMonths` / `holdDays`（`holdVsSafe` 比一下：自己设的早于条款的，账户页标出来、概览里说一句） |
 | `bonus` | AccBonus | 开户奖励（开户时那一份 offer 的个人记录，和开卡奖励一样不跟着新 offer、资料核对改） `{ amount, req, months, days, basis, by, payBy, payDays, paid, got, met?, promo?, ref, holdMonths, holdDays, holdNote, perks }`：`ref`、`hold*`、`perks` 和开卡奖励一样（`hold*` 是条款写的持有要求，和自己设的 `safeDays` 分开）；`amount` 美元（`null` = 没有 / 没写），`req` 要求（自己写的，不带「要求：」这几个字；以前存的带着的显示时去掉），以前存的 `terms`（条件原文）不再显示、不再写；`months` / `days`、`basis`、`by` 和开卡奖励一样（达标期限从开户日期算）；`payBy` / `payDays` 为旧版兼容保留，新界面不再编辑、显示，不用于状态和提醒；`paid` / `got` 和开卡奖励一样；可选的 `met` 是达标没有（`yes` / `no` / 空字符串，旧记录没这个字段不推断）；`promo` 是用户填的 Promo Code |
@@ -194,6 +196,7 @@ APY、利率说明是自己记的：资料库更新不碰它。官方参考 APY 
 | 键 | 说明 |
 | --- | --- |
 | `cpp.<program>` | 这种积分每点值多少美分（用户改过的；没改用资料库的默认 `PROGRAMS[program].cpp`）。写 `null` / 删掉 = 恢复默认 |
+| `names` | `'official'` = 卡和账户显示官方名称（连着资料库、没关掉的）；没有这一项 = 显示自己起的。两种名字都留着，详情页另写一行另一种 |
 
 ## 本机设置 `billfold.local`
 
@@ -251,8 +254,9 @@ APY、利率说明是自己记的：资料库更新不碰它。官方参考 APY 
 
 ### 卡的显示
 
-- 名字：`name` → 资料库的 `name` →「未命名信用卡」
-- 发卡行：`issuer` → 资料库发卡行的 `name`；分组用资料库的发卡行键（自己写的字按 `normName` 分）
+- 名字：`name` → 资料库的 `name` →「未命名信用卡」；设置 `names: 'official'` 时连着资料库、没关掉的卡写资料库的 `name`（列表写 `short`），自己起的在卡片页另写一行。关掉的卡照旧写当时记的名字（`core/cards.js` 的 `setNameStyle`、`cardName`）
+- 发卡行：跟随资料库（`issuerFollows`，见上面 `bankMode`）→ 资料库发卡行的 `name`（品牌）；不然 `issuer`；分组用资料库的发卡行键（自己写的字按 `normName` 分）
+- 发卡银行（`bankInfo`）：资料库写了 `bank` 的才有；换发卡行（`transitions`）**只认实际生效的日子**（`effective`），公告了、预计的时间到了都不算换了；关掉的卡按关卡那天算，不写以后的换发卡行。账户的银行（`accountBankInfo`）一样，关户的按关户那天
 - 年费：`fee` → AU 副卡空着当 0（资料库的年费是主卡的）→ 资料库的年费（关掉的卡按关卡那天的：`fees` 里以前的年费）→ `null`（不知道）
 - 商业卡：`business` → 资料库 `kind === 'business'` → 否
 

@@ -29,19 +29,20 @@ function setup({ state = blankState(), lang = 'zh-Hans', local = { theme: 'auto'
     setLang: l => calls.push(['lang', l]), setTheme: th => { calls.push(['theme', th]); local.theme = th; },
     navigate: p => calls.push(['nav', p]), back() {},
     sync: { status: () => sync }, on: (ev, fn) => { subs[ev] = fn; return () => {}; },
+    setSetting: (k, v) => { calls.push(['setting', k, v]); if (v === undefined) delete state.settings[k]; else state.settings[k] = v; },
   };
   const main = new Element('section');
   const handle = settings.render(main, { name: 'settings', sub: null }, ctx);
   return { dom, main, handle, ctx, subs, calls, done: () => dom.restore() };
 }
 
-test('设置首页：语言（没有组名）→ 同步 → 积分估值 → 外观 → 数据 → 关于；最上面是空的吸顶栏、大标题；每一行的链接和叫法', () => {
+test('设置首页：语言（没有组名）→ 同步 → 积分估值 → 名称 → 外观 → 数据 → 关于；最上面是空的吸顶栏、大标题；每一行的链接和叫法', () => {
   const env = setup();
   try {
     const { main } = env;
     assert.equal(main.children[0].attrs.class, 'top-bar', '第一个子元素是吸顶的栏（空的）');
     assert.equal(text(main.querySelector('h1')), '设置');
-    assert.deepEqual(heads(main), [null, '同步', '积分估值', '外观', '数据', '关于']);
+    assert.deepEqual(heads(main), [null, '同步', '积分估值', '名称', '外观', '数据', '关于']);
     const select = main.querySelectorAll('.set-sec')[0].querySelector('select');
     assert.equal(select.attrs['aria-label'], '语言 / Language');
     assert.equal(select.parent.tag, 'label', '整行是 <label>：点哪里都行');
@@ -54,7 +55,7 @@ test('设置首页：语言（没有组名）→ 同步 → 积分估值 → 外
     find(main, el => el.tag === 'a' && el.attrs.href === '#/settings/values').fire('click');
     assert.deepEqual(env.calls.at(-1), ['nav', '/settings/values']);
     // 外观：分段按钮，就地更新（不换掉按钮）
-    const buttons = () => main.querySelector('.seg').querySelectorAll('button');
+    const buttons = () => secOf(main, 'look').querySelector('.seg').querySelectorAll('button');
     const dark = buttons()[2];
     dark.fire('click');
     assert.deepEqual(env.calls.at(-1), ['theme', 'dark']);
@@ -151,13 +152,13 @@ test('设置首页的英文、繁体（台湾）叫法', () => {
   const tw = setup({ lang: 'zh-Hant-TW' });
   try {
     assert.equal(text(tw.main.querySelector('h1')), '設定');
-    assert.deepEqual(heads(tw.main), [null, '同步', '點數估值', '外觀', '資料', '關於']);
+    assert.deepEqual(heads(tw.main), [null, '同步', '點數估值', '名稱', '外觀', '資料', '關於']);
     assert.equal(text(tw.main.querySelector('label').querySelector('.set-label')), '語言 / Language');
     assert.deepEqual(all(tw.main, el => el.tag === 'a').map(a => text(a.querySelector('.set-label'))), ['多裝置同步', '點數估值', '備份與還原', '最近刪除', '需要複核']);
   } finally { tw.done(); }
   const en = setup({ lang: 'en' });
   try {
-    assert.deepEqual(heads(en.main), [null, 'Sync', 'Point values', 'Appearance', 'Data', 'About']);
+    assert.deepEqual(heads(en.main), [null, 'Sync', 'Point values', 'Names', 'Appearance', 'Data', 'About']);
     assert.equal(text(en.main.querySelector('label').querySelector('.set-label')), 'Language / 语言');
     assert.deepEqual(all(en.main, el => el.tag === 'a').map(a => text(a.querySelector('.set-label'))), ['Multi-device sync', 'Point values', 'Backup & Restore', 'Recently Deleted', 'Needs review']);
   } finally { en.done(); }
@@ -197,4 +198,19 @@ test('关于：资料怎么核对——每周一 Mac 上的定时任务、只核
       assert.ok(order.indexOf(text(about.querySelector('.set-catalog'))) < order.indexOf(lines[0]), '在资料那一句下面');
     } finally { env.done(); }
   }
+});
+
+test('名称：卡和账户显示自己起的名字还是官方名称（同步的设置 names；选回自己起的就删掉这一项），下面说一句关掉的照旧写当时记的', async () => {
+  const env = setup();
+  try {
+    const sec = secOf(env.main, 'names');
+    const btns = sec.querySelectorAll('button');
+    assert.deepEqual(btns.map(b => [b.textContent, b.attrs['aria-pressed']]), [['自己起的', 'true'], ['官方名称', 'false']]);
+    assert.match(footOf(env.main, 'names'), /关掉的卡和账户照旧写当时记的名字/);
+    await btns[1].fire('click');
+    assert.deepEqual(env.calls.at(-1), ['setting', 'names', 'official']);
+    assert.equal(btns[1].attrs['aria-pressed'], 'true', '就地换样子');
+    await btns[0].fire('click');
+    assert.deepEqual(env.calls.at(-1), ['setting', 'names', undefined]);
+  } finally { env.done(); }
 });

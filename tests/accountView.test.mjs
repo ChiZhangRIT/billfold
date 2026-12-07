@@ -434,3 +434,22 @@ test('对应的公开产品和官方参考 APY：没选的列出按银行名找�
     assert.match(mount({ product: 'x-flat', rateFollow: true }, 'en')['Account rate'], /^3\.80% APYfollowing the official rate \(seen Nov 16, 2026\)/);
   } finally { useDeposits([]); }
 });
+
+test('银行：选了公开产品、写的银行认得出是那一家 → 跟随资料库（写品牌，下面写现在提供账户的银行、开户时记的）；换银行只认实际生效的；自己选了自定义的写自己的', () => {
+  useDeposits([{ id: 'x-save', name: 'Made-up Savings', brand: 'Demo', bank: 'Demo Bank, N.A.', kind: 'savings', match: ['Demo', 'Demo Bank'], apy: null, asOf: '2026-06',
+    transitions: [{ to: 'Next Bank, N.A.', announced: '2026-02-03', effective: '', src: ['https://example.com/news'] }] }]);
+  const st = demoState();
+  const acc = st.data.accounts.a_demo_ally_sav;
+  const view = (/** @type {any} */ over) => {
+    Object.assign(acc, { bank: 'Demo Bank', product: 'x-save', bankMode: '' }, over);
+    const env = setup({ id: 'a_demo_ally_sav', state: st });
+    try { const main = env.mount(); return { f: factsOf(main), sub: byCls(main, 'acct-hero-sub').textContent }; } finally { env.done(); }
+  };
+  try {
+    const a = view({});
+    assert.equal(a.f.银行, 'Demo现在提供账户的银行：Demo Bank, N.A.开户时记的：Demo Bank2026年2月3日正式宣布将换成 Next Bank, N.A.；还没生效，以正式通知为准');
+    assert.ok(a.sub.startsWith('Demo · '), '最上面也写品牌');
+    assert.equal(view({ bankMode: 'custom' }).f.银行.split('现在')[0], 'Demo Bank', '自定义：写自己写的');
+    assert.equal(acc.bank, 'Demo Bank', '写的字一直留着');
+  } finally { useDeposits([]); }
+});

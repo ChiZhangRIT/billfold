@@ -8,7 +8,7 @@
 // 没有输入框，数据变了由 app 整页重画（行、「已关户」带 data-fid，重画后焦点放得回去）；「已关户」只改显示，就地重画，不用 app 重建所有页面。
 import { h, icon, linkTo, topBar } from '../ui/dom.js';
 import { t } from '../i18n.js';
-import { accountSections, accountTotals, accountName, safeInfo, bonusInfo } from '../core/accounts.js';
+import { accountSections, accountTotals, accountName, safeInfo, bonusInfo, accountBank } from '../core/accounts.js';
 import { endingText } from '../core/cards.js';
 import { isDay, diffDays, fmtDate, fmtMonth } from '../core/days.js';
 import { fmtRate, fmtUsd } from '../core/money.js';
@@ -57,7 +57,7 @@ export function render(main, params, ctx) {
   function row(a, kind, lang, today) {
     const path = '/a/' + encodeURIComponent(a.id);
     const ending = a.ending ? endingText(a.ending) : '';
-    const bank = str(a.bank);
+    const bank = accountBank(a);
     let parts, extra = null;
     const side = [];
     if (kind === 'pending') {
@@ -78,7 +78,7 @@ export function render(main, params, ctx) {
     const sideKids = side.filter(Boolean);
     return h('li', null, h('a.group-row.rec-row.acct-row.go' + (kind === 'closed' ? '.dim.acct-row-closed' : '') + (sel(a) ? '.sel' : ''),
       { href: '#' + path, onclick: linkTo(ctx, path), dataset: { id: a.id, fid: 'acct-' + a.id }, 'aria-current': sel(a) ? 'page' : null },
-      bankTileEl(a.bank, { size: 'sm' }),
+      bankTileEl(accountBank(a) || a.bank, { size: 'sm' }),
       h('span.rec-main', null, h('span.rec-title', null, accountName(a) || t('acct.untitled')), metaLine(parts), extra),
       sideKids.length ? h('span.rec-side.acct-side', null, sideKids) : null));
   }

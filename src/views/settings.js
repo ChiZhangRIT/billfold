@@ -68,6 +68,18 @@ export function render(main, params, ctx) {
     return h('div.seg.set-seg', { role: 'group', 'aria-label': t('set.theme') }, buttons);
   }
 
+  // 名称：卡和账户显示自己起的名字还是官方名称（同步的设置 names）
+  function namesSeg() {
+    const cur = ctx.state.settings.names === 'official' ? 'official' : 'mine';
+    const opts = [['mine', t('set.namesMine')], ['official', t('set.namesOfficial')]];
+    const buttons = opts.map(([v, label]) => h('button', {
+      type: 'button', class: v === cur ? 'on' : null, 'aria-pressed': String(v === cur), dataset: { fid: 'set-names-' + v },
+      onclick: () => { ctx.setSetting('names', v === 'official' ? 'official' : undefined); mark(v); },
+    }, label));
+    const mark = v => buttons.forEach((b, i) => { b.classList.toggle('on', opts[i][0] === v); b.setAttribute('aria-pressed', String(opts[i][0] === v)); });
+    return h('div.seg.set-seg', { role: 'group', 'aria-label': t('set.names') }, buttons);
+  }
+
   const go = (path, label, extra = null) => h('a.group-row.set-row.go', { href: '#' + path, onclick: linkTo(ctx, path) }, h('span.set-label', null, label), extra);
   // 下面那几句和「最近删除」后面的数：就地改字，元素不换（onChange、同步状态变了时）
   const syncFoot = h('div.group-foot');
@@ -102,6 +114,7 @@ export function render(main, params, ctx) {
     // 同步那一行本身是链接：里面的状态标签不能再是链接（app 换新标签时照原来的样子换）
     sec('sync', t('set.syncH'), [go('/settings/sync', t('set.sync'), ctx.syncBadge ? ctx.syncBadge({ link: false }) : null)], syncFoot),
     sec('values', t('set.valuesH'), [go('/settings/values', t('val.title'))], valuesFoot),
+    sec('names', t('set.namesH'), [row(t('set.names'), namesSeg())], h('div.group-foot', null, t('set.namesFoot'))),
     sec('look', t('set.lookH'), [row(t('set.theme'), themeSeg())]),
     sec('data', t('set.dataH'), [
       go('/settings/data', t('set.data')),

@@ -81,7 +81,7 @@ import { stamp, deletedRecord, restoredRecord, setSetting, normalizeRecord, newI
 import { isObj, own, safeKey, debounce } from './core/util.js';
 import { createSync, platformDevice } from './core/sync.js';
 import { todayDay } from './core/days.js';
-import { cardName } from './core/cards.js';
+import { cardName, setNameStyle } from './core/cards.js';
 import { accountName } from './core/accounts.js';
 import { t, setLang, getLang, guessLang, LANGS } from './i18n.js';
 import { h, $, icon, toast, sheet, confirmDialog, download, topBar, revealOnTab } from './ui/dom.js';
@@ -575,6 +575,7 @@ function recoveryScreen() {
 function render() {
   // 恢复页也要用对的语言（读屏按 lang 选发音）和状态栏颜色，所以在它之前定
   document.documentElement.lang = getLang();
+  setNameStyle(S().settings.names);
   applyTheme();
   if (recoveryScreen()) return;
   const r = route();
@@ -626,6 +627,7 @@ state.subscribe((st, info) => {
     rerenderQueued = false;
     if (recoveryScreen()) return;
     renderSyncBadges();                          // 待同步 / 已同步跟着数据变
+    setNameStyle(S().settings.names);            // 显示官方名称还是自己起的（同步的设置，别的设备改了也跟着）
     for (const m of Object.values(mounted)) {
       if (m.handle && typeof m.handle.onChange === 'function') { try { m.handle.onChange(info); } catch (e) { console.error(e); } }
       else if (m.name !== 'empty') rerender(m);

@@ -206,5 +206,296 @@
     "synchrony-savings",
     "wf-everyday-checking",
     "wf-way2save"
-  ]
+  ],
+  "names": {
+    "card:amex-blue-business-plus": [
+      "The Blue Business Plus Credit Card from American Express"
+    ],
+    "card:amex-blue-cash-everyday": [
+      "Blue Cash Everyday Card from American Express"
+    ],
+    "card:amex-blue-cash-preferred": [
+      "Blue Cash Preferred Card from American Express"
+    ],
+    "card:amex-business-gold": [
+      "American Express Business Gold Card"
+    ],
+    "card:amex-business-platinum": [
+      "The Business Platinum Card from American Express"
+    ],
+    "card:amex-delta-gold": [
+      "Delta SkyMiles Gold American Express Card"
+    ],
+    "card:amex-delta-platinum": [
+      "Delta SkyMiles Platinum American Express Card"
+    ],
+    "card:amex-delta-reserve": [
+      "Delta SkyMiles Reserve American Express Card"
+    ],
+    "card:amex-gold": [
+      "American Express Gold Card"
+    ],
+    "card:amex-green": [
+      "American Express Green Card"
+    ],
+    "card:amex-hilton-aspire": [
+      "Hilton Honors American Express Aspire Card"
+    ],
+    "card:amex-hilton-business": [
+      "The Hilton Honors American Express Business Card"
+    ],
+    "card:amex-hilton-honors": [
+      "Hilton Honors American Express Card"
+    ],
+    "card:amex-hilton-surpass": [
+      "Hilton Honors American Express Surpass Card"
+    ],
+    "card:amex-marriott-bevy": [
+      "Marriott Bonvoy Bevy American Express Card"
+    ],
+    "card:amex-marriott-brilliant": [
+      "Marriott Bonvoy Brilliant American Express Card"
+    ],
+    "card:amex-marriott-business": [
+      "Marriott Bonvoy Business American Express Card"
+    ],
+    "card:amex-platinum": [
+      "The Platinum Card from American Express"
+    ],
+    "card:apple-card": [
+      "Apple Card"
+    ],
+    "card:boa-business-customized-cash": [
+      "Bank of America Business Advantage Customized Cash Rewards Mastercard"
+    ],
+    "card:boa-business-unlimited-cash": [
+      "Bank of America Business Advantage Unlimited Cash Rewards Mastercard"
+    ],
+    "card:boa-customized-cash": [
+      "Bank of America Customized Cash Rewards Credit Card"
+    ],
+    "card:boa-premium-rewards": [
+      "Bank of America Premium Rewards Credit Card"
+    ],
+    "card:boa-premium-rewards-elite": [
+      "Bank of America Premium Rewards Elite Credit Card"
+    ],
+    "card:boa-travel-rewards": [
+      "Bank of America Travel Rewards Credit Card"
+    ],
+    "card:boa-unlimited-cash": [
+      "Bank of America Unlimited Cash Rewards Credit Card"
+    ],
+    "card:capone-quicksilver": [
+      "Capital One Quicksilver Cash Rewards Credit Card"
+    ],
+    "card:capone-savor": [
+      "Capital One Savor Cash Rewards Credit Card"
+    ],
+    "card:capone-venture": [
+      "Capital One Venture Rewards Credit Card"
+    ],
+    "card:capone-venture-x": [
+      "Capital One Venture X Rewards Credit Card"
+    ],
+    "card:chase-aeroplan": [
+      "Aeroplan Credit Card"
+    ],
+    "card:chase-amazon-prime": [
+      "Prime Visa"
+    ],
+    "card:chase-freedom-flex": [
+      "Chase Freedom Flex"
+    ],
+    "card:chase-freedom-unlimited": [
+      "Chase Freedom Unlimited"
+    ],
+    "card:chase-hyatt": [
+      "World of Hyatt Credit Card"
+    ],
+    "card:chase-ihg-premier": [
+      "IHG One Rewards Premier Credit Card"
+    ],
+    "card:chase-ihg-traveler": [
+      "IHG One Rewards Traveler Credit Card"
+    ],
+    "card:chase-ink-cash": [
+      "Ink Business Cash Credit Card"
+    ],
+    "card:chase-ink-preferred": [
+      "Ink Business Preferred Credit Card"
+    ],
+    "card:chase-ink-unlimited": [
+      "Ink Business Unlimited Credit Card"
+    ],
+    "card:chase-marriott-bold": [
+      "Marriott Bonvoy Bold Credit Card"
+    ],
+    "card:chase-marriott-boundless": [
+      "Marriott Bonvoy Boundless Credit Card"
+    ],
+    "card:chase-ritz-carlton": [
+      "The Ritz-Carlton Credit Card"
+    ],
+    "card:chase-sapphire-preferred": [
+      "Chase Sapphire Preferred Card"
+    ],
+    "card:chase-sapphire-reserve": [
+      "Chase Sapphire Reserve"
+    ],
+    "card:chase-southwest-plus": [
+      "Southwest Rapid Rewards Plus Credit Card"
+    ],
+    "card:chase-southwest-priority": [
+      "Southwest Rapid Rewards Priority Credit Card"
+    ],
+    "card:chase-united-explorer": [
+      "United Explorer Card"
+    ],
+    "card:chase-united-quest": [
+      "United Quest Card"
+    ],
+    "card:citi-aa-executive": [
+      "Citi / AAdvantage Executive World Elite Mastercard"
+    ],
+    "card:citi-aa-platinum": [
+      "Citi / AAdvantage Platinum Select World Elite Mastercard"
+    ],
+    "card:citi-costco": [
+      "Costco Anywhere Visa Card by Citi"
+    ],
+    "card:citi-custom-cash": [
+      "Citi Custom Cash Card"
+    ],
+    "card:citi-double-cash": [
+      "Citi Double Cash Card"
+    ],
+    "card:citi-macys-amex": [
+      "Macy's American Express Card"
+    ],
+    "card:citi-strata-elite": [
+      "Citi Strata Elite Card"
+    ],
+    "card:citi-strata-premier": [
+      "Citi Strata Premier Card"
+    ],
+    "card:discover-it-cash": [
+      "Discover it Cash Back"
+    ],
+    "card:discover-it-miles": [
+      "Discover it Miles"
+    ],
+    "card:usbank-altitude-connect": [
+      "U.S. Bank Altitude Connect Visa Signature Card"
+    ],
+    "card:usbank-altitude-go": [
+      "U.S. Bank Altitude Go Visa Signature Card"
+    ],
+    "card:usbank-altitude-reserve": [
+      "U.S. Bank Altitude Reserve Visa Infinite Card"
+    ],
+    "card:usbank-cash-plus": [
+      "U.S. Bank Cash+ Visa Signature Card"
+    ],
+    "card:usbank-smartly": [
+      "U.S. Bank Smartly Visa Signature Card"
+    ],
+    "card:wf-active-cash": [
+      "Wells Fargo Active Cash Card"
+    ],
+    "card:wf-autograph": [
+      "Wells Fargo Autograph Card"
+    ],
+    "card:wf-autograph-journey": [
+      "Wells Fargo Autograph Journey Visa Card"
+    ],
+    "deposit:ally-cd": [
+      "High Yield CD"
+    ],
+    "deposit:ally-savings": [
+      "Online Savings Account"
+    ],
+    "deposit:amex-savings": [
+      "High Yield Savings Account"
+    ],
+    "deposit:apple-savings": [
+      "Apple Card Savings"
+    ],
+    "deposit:barclays-savings": [
+      "Tiered Savings Account"
+    ],
+    "deposit:boa-advantage-banking": [
+      "Bank of America Advantage Banking"
+    ],
+    "deposit:boa-advantage-savings": [
+      "Bank of America Advantage Savings"
+    ],
+    "deposit:capone-360-checking": [
+      "360 Checking"
+    ],
+    "deposit:capone-360-savings": [
+      "360 Performance Savings"
+    ],
+    "deposit:chase-savings": [
+      "Chase Savings"
+    ],
+    "deposit:chase-total-checking": [
+      "Chase Total Checking"
+    ],
+    "deposit:cit-platinum-savings": [
+      "Platinum Savings"
+    ],
+    "deposit:marcus-savings": [
+      "Online Savings Account"
+    ],
+    "deposit:sofi-checking-savings": [
+      "SoFi Checking and Savings"
+    ],
+    "deposit:synchrony-savings": [
+      "High Yield Savings"
+    ],
+    "deposit:wf-everyday-checking": [
+      "Everyday Checking"
+    ],
+    "deposit:wf-way2save": [
+      "Way2Save Savings"
+    ],
+    "issuer:amex": [
+      "American Express"
+    ],
+    "issuer:apple": [
+      "Apple / Goldman Sachs",
+      "Apple"
+    ],
+    "issuer:barclays": [
+      "Barclays"
+    ],
+    "issuer:bilt": [
+      "Bilt"
+    ],
+    "issuer:boa": [
+      "Bank of America"
+    ],
+    "issuer:capone": [
+      "Capital One"
+    ],
+    "issuer:chase": [
+      "Chase"
+    ],
+    "issuer:citi": [
+      "Citi"
+    ],
+    "issuer:discover": [
+      "Discover"
+    ],
+    "issuer:synchrony": [
+      "Synchrony"
+    ],
+    "issuer:usbank": [
+      "U.S. Bank"
+    ],
+    "issuer:wf": [
+      "Wells Fargo"
+    ]
+  }
 }

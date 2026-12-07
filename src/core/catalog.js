@@ -77,6 +77,22 @@ export const deposit = id => (typeof id === 'string' && id ? depById.get(id) || 
 /** 全部存款产品（资料库的顺序） */
 export const allDeposits = () => deposits;
 
+/**
+ * 资料库的卡或存款产品在 day 那天的发卡 / 提供银行：bank 写的 → 按换银行的记录，实际生效（effective ≤ day）的才换；
+ * 公告了、预计了但还没生效的放在 pending（页面写「宣布了、还没生效」），生效了的放在 done（留着历史）。没写 bank、也没生效的换银行 → bank 是 ''
+ * @param {any} prod @param {string} day
+ * @returns {{ bank: string, pending: any[], done: any[] }}
+ */
+export function productBank(prod, day) {
+  let bank = prod && typeof prod.bank === 'string' ? prod.bank : '';
+  const list = prod && Array.isArray(prod.transitions) ? prod.transitions : [];
+  const done = [], pending = [];
+  for (const x of list.slice().sort((a, b) => cmpDay(a.effective || a.announced, b.effective || b.announced))) {
+    if (isDay(x.effective) && isDay(day) && cmpDay(x.effective, day) <= 0) { bank = x.to; done.push(x); } else pending.push(x);
+  }
+  return { bank, pending, done };
+}
+
 /** @type {Readonly<Record<string, any>>} */
 let programs = PROGRAMS;
 /** 测试用：换成编的积分计划（不传 = 换回真实的；页面经过 program() 读的跟着换） @param {Readonly<Record<string, any>> | null} [map] */

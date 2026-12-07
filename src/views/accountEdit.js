@@ -18,7 +18,7 @@ import { editPage, fixWorking, focusAsked } from '../ui/editPage.js';
 import { remindersField, fixReminders } from '../ui/reminders.js';
 import { offerWorking, offerInput, offerSpecial, offerRows, legacyNote } from '../ui/offer.js';
 import { legacyReqOf } from '../core/review.js';
-import { liveAccount, blankAccount, validateAccount, saveAccount, accountName, safeInfo, bonusStage, bonusProgress, BONUS_STAGES, ACCOUNT_STATUS, ACCOUNT_KINDS } from '../core/accounts.js';
+import { liveAccount, blankAccount, validateAccount, saveAccount, accountName, bankFollows, safeInfo, bonusStage, bonusProgress, BONUS_STAGES, ACCOUNT_STATUS, ACCOUNT_KINDS } from '../core/accounts.js';
 import { depositCandidates, followable } from '../core/deposits.js';
 import { allDeposits, deposit } from '../core/catalog.js';
 import { deadlineOf } from '../core/cards.js';
@@ -49,7 +49,7 @@ export function accountWorking(a) {
     name: str(a.name), bank: str(a.bank), ending: str(a.ending), kind: ACCOUNT_KINDS.includes(a.kind) ? a.kind : 'other',
     status: ACCOUNT_STATUS.includes(a.status) ? a.status : 'open', openDate: str(a.openDate), closeDate: str(a.closeDate),
     apy: num(a.apy), apyAt: str(a.apyAt), rateNote: str(a.rateNote), pubApy: num(a.pubApy), pubApyAt: str(a.pubApyAt), safeDays: num(a.safeDays),
-    product: str(a.product), rateFollow: a.rateFollow === true,
+    product: str(a.product), rateFollow: a.rateFollow === true, bankMode: str(a.bankMode),
     'bonus.amount': num(b.amount), 'bonus.req': reqBody(b.req), 'bonus.promo': str(b.promo),
     'bonus.progress': { stage: bonusStage(a), paid: str(b.paid), met: str(b.met), changed: false },
     'bonus.deadlineMode': b.by || b.basis === 'unclear' ? 'date' : 'window',
@@ -75,7 +75,7 @@ export function accountInput(w) {
   return {
     name: w.name, bank: w.bank, ending: w.ending, kind: w.kind, status,
     openDate: str(w.openDate).trim(), closeDate: str(w.closeDate).trim(), apy: w.apy, apyAt: str(w.apyAt).trim(), rateNote: w.rateNote,
-    pubApy: w.pubApy, pubApyAt: str(w.pubApyAt).trim(), product: str(w.product), rateFollow: w.rateFollow === true, safeDays: w.safeDays,
+    pubApy: w.pubApy, pubApyAt: str(w.pubApyAt).trim(), product: str(w.product), rateFollow: w.rateFollow === true, bankMode: w.bankMode, safeDays: w.safeDays,
     bonus: { amount: w['bonus.amount'], req: w['bonus.req'], promo: w['bonus.promo'],
       months: months ? n : '', days: months ? '' : n, basis: explicit ? 'unclear' : '',
       by: explicit ? str(w['bonus.by']).trim() : '', payBy: str(w['bonus.payBy']).trim(), payDays: w['bonus.payDays'],
@@ -139,6 +139,17 @@ export function render(main, params, ctx, deps = {}) {
     const followRow = form.check('rateFollow', t('edit.rateFollow'));
     const followHelp = h('p.f-help.ed-live');
     followRow.append(followHelp);
+    // 选了公开产品：银行那一格跟随资料库还是用自己写的（自己写的字留着，当作开户时记的）
+    const bankSeg = form.seg('bankMode', [['catalog', t('edit.bankFollow')], ['custom', t('edit.bankCustom')]],
+      { shown: () => (bankFollows({ bank: w.bank, product: w.product, bankMode: w.bankMode }) ? 'catalog' : 'custom'), label: t('edit.bankMode') });
+    const bankHelp = h('p.f-help.ed-live');
+    const bankModeRow = field('', t('edit.bankMode'), bankSeg, { extra: bankHelp });
+    form.live(() => {
+      const d = deposit(str(w.product));
+      bankModeRow.hidden = !d;
+      bankSeg.paint();
+      bankHelp.textContent = !d ? '' : bankFollows({ bank: w.bank, product: w.product, bankMode: w.bankMode }) ? t('edit.accBankFollowHelp', { v: d.brand }) : t('edit.bankCustomHelp');
+    });
     form.live(() => {
       const f = followable({ kind: w.kind, product: w.product }, deposit(str(w.product)));
       followRow.control.disabled = !f.ok && !w.rateFollow;
@@ -205,7 +216,7 @@ export function render(main, params, ctx, deps = {}) {
     return [
       sec(t('edit.sec.account'), '', card(nameRow, bankRow, pair(endingRow, kindRow))),
       sec(t('edit.sec.status'), '', card(statusRow, pair(openRow, closeRow), safeRow)),
-      sec(t('edit.sec.rate'), '', card(pair(apyRow, apyAtRow), pairHelp('edit.apyHelp'), noteRow, pair(pubRow, pubAtRow), pairHelp('edit.pubApyHelp'), productRow, followRow)),
+      sec(t('edit.sec.rate'), '', card(pair(apyRow, apyAtRow), pairHelp('edit.apyHelp'), noteRow, pair(pubRow, pubAtRow), pairHelp('edit.pubApyHelp'), productRow, bankModeRow, followRow)),
       sec(t('edit.sec.bonus'), '', card(amountRow, reqRow, promoRow, modeRow, winRow, byRow, paidRow, gotRow, ...offerRows(form, 'bonus.', { kind: 'account', lang }))),
       sec(t('edit.sec.accFee'), feeH, card(feeIn)),
       sec(t('edit.sec.notes'), notesH, card(notesIn)),

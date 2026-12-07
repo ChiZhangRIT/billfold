@@ -309,7 +309,7 @@ test('cardFace：资料库的颜色 → 发卡行的颜色（另一头深一点�
 test('blankCard：连上选的资料库卡，年费、卡种 null（跟着资料库），正常持卡；没有 id。有资料库的卡就不用写名字', () => {
   const b = blankCard('amex-delta-platinum');
   assert.deepEqual(b, {
-    product: 'amex-delta-platinum', name: '', issuer: '', ending: '', status: 'active', openDate: '', closeDate: '', fee: null, business: null, count524: null, au: false, auNote: '', anniv: '',
+    product: 'amex-delta-platinum', name: '', issuer: '', bankMode: '', ending: '', status: 'active', openDate: '', closeDate: '', fee: null, business: null, count524: null, au: false, auNote: '', anniv: '',
     boost: null, sub: { offer: '', req: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '', ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] }, notes: '', hidden: [], extra: [], reminders: [],
     changes: [], src: null, check: [], hintsOff: [], opt: {}, picks: [], caps: {}, earn: [], program: '',
   });

@@ -25,7 +25,7 @@ import { remindersField, fixReminders } from '../ui/reminders.js';
 import { productFaceEl } from '../ui/cardTile.js';
 import { offerWorking, offerInput, offerSpecial, offerRows, legacyNote } from '../ui/offer.js';
 import { legacyReqOf } from '../core/review.js';
-import { liveCard, blankCard, validateCard, saveCard, cardName, deadlineOf, status524, CARD_STATUS } from '../core/cards.js';
+import { liveCard, blankCard, validateCard, saveCard, cardName, deadlineOf, status524, CARD_STATUS, issuerFollows } from '../core/cards.js';
 import { product, issuer } from '../core/catalog.js';
 import { fmtUsd, readNumber } from '../core/money.js';
 import { fmtDate, monthDayOf, isDay } from '../core/days.js';
@@ -55,7 +55,7 @@ export function cardWorking(c) {
   const s = c.sub || {};
   const days = typeof s.days === 'number' && s.days > 0;
   return {
-    product: str(c.product), name: str(c.name), issuer: str(c.issuer), ending: str(c.ending), status: CARD_STATUS.includes(c.status) ? c.status : 'active',
+    product: str(c.product), name: str(c.name), issuer: str(c.issuer), bankMode: str(c.bankMode), ending: str(c.ending), status: CARD_STATUS.includes(c.status) ? c.status : 'active',
     openDate: str(c.openDate), closeDate: str(c.closeDate), fee: num(c.fee), business: c.business === true ? true : c.business === false ? false : null,
     count524: c.count524 === true ? true : c.count524 === false ? false : null,
     au: c.au === true, auNote: str(c.auNote), anniv: str(c.anniv), boost: num(c.boost),
@@ -83,7 +83,7 @@ export function annivText(s) {
 export function cardInput(w) {
   const days = w['sub.unit'] === 'days';
   return {
-    product: w.product, name: w.name, issuer: w.issuer, ending: w.ending, status: w.status,
+    product: w.product, name: w.name, issuer: w.issuer, bankMode: w.bankMode, ending: w.ending, status: w.status,
     openDate: str(w.openDate).trim(), closeDate: str(w.closeDate).trim(), fee: w.fee, business: w.business, count524: w.count524, au: w.au,
     auNote: w.au ? w.auNote : '', anniv: annivText(w.anniv), boost: w.boost,
     sub: { offer: w['sub.offer'], req: w['sub.req'], spend: w['sub.spend'], months: days ? '' : w['sub.n'], days: days ? w['sub.n'] : '',
@@ -197,6 +197,11 @@ export function render(main, params, ctx, deps = {}) {
     const issuerIn = form.text('issuer', { maxlength: 100 });
     const nameRow = field('name', t('edit.name'), nameIn);
     const issuerRow = field('issuer', t('edit.issuer'), issuerIn);
+    // 连着资料库的卡：发卡行那一格跟随资料库（换发卡行生效后跟着变）还是用自己写的；自己写的字一直留着（申请时记的），不清掉
+    const bankSeg = form.seg('bankMode', [['catalog', t('edit.bankFollow')], ['custom', t('edit.bankCustom')]],
+      { shown: () => (issuerFollows(cardInput(w)) ? 'catalog' : 'custom'), label: t('edit.bankMode') });
+    const bankHelp = h('p.f-help.ed-live');
+    const bankRow = field('', t('edit.bankMode'), bankSeg, { extra: bankHelp });
     const endingRow = field('ending', t('edit.ending'), form.text('ending', { maxlength: 40, placeholder: t('edit.endingPh'), autocapitalize: 'off', spellcheck: 'false' }));
 
     // ---------- 状态和日期 ----------
@@ -267,6 +272,7 @@ export function render(main, params, ctx, deps = {}) {
         nameIn.placeholder = p ? t('edit.follow', { v: p.short || p.name }) : t('edit.namePh');
         const iss = p ? issuer(p.issuer) : null;
         issuerIn.placeholder = iss ? t('edit.follow', { v: iss.name }) : t('edit.issuerPh');
+        bankRow.hidden = !iss;
         feeIn.placeholder = p ? t('edit.follow', { v: p.fee > 0 ? fmtUsd(p.fee) : t('card.feeNone') }) : t('edit.feePh');
         if (!all) kindSeg.setChoices(kindChoices());
         kindHelp.textContent = p ? t('edit.kindIs', { kind: t(p.kind === 'business' ? 'card.kind.business' : 'card.kind.personal') }) : '';
@@ -286,6 +292,11 @@ export function render(main, params, ctx, deps = {}) {
         feeCheck.hidden = !ask;
       }
       // 只在状态变了（和画好时）决定显示不显示：正在清空关卡日期时这一格不能在手指底下消失
+      if (all || key === 'product' || key === 'bankMode' || key === 'issuer') {
+        const iss = prod() ? issuer(prod().issuer) : null;
+        bankSeg.paint();
+        bankHelp.textContent = !iss ? '' : issuerFollows(cardInput(w)) ? t('edit.bankFollowHelp', { v: iss.name }) : t('edit.bankCustomHelp');
+      }
       if (all || key === 'status') closeRow.hidden = !(w.status === 'closed' || str(w.closeDate).trim());
       if (all || key === 'au') auNoteRow.hidden = !w.au;
       if (all || key === 'sub.paid') {
@@ -320,7 +331,7 @@ export function render(main, params, ctx, deps = {}) {
 
     return [
       sec(t('edit.sec.product'), prodH, h('div.group.ed-prod-group', null, prodBtn), prodHelp),
-      sec(t('edit.sec.card'), '', card(nameRow, issuerRow, endingRow)),
+      sec(t('edit.sec.card'), '', card(nameRow, issuerRow, bankRow, endingRow)),
       sec(t('edit.sec.status'), '', card(statusRow, pair(openRow, closeRow))),
       sec(t('edit.sec.fee'), '', card(feeRow, kindRow, c524Row, auRow, auNoteRow, annivRow, boostRow)),
       sec(t('edit.sec.sub'), '', card(offerRow, subMore)),

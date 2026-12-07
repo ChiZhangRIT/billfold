@@ -1172,3 +1172,29 @@ test('积分计划、发卡行自己的核对记录（几张卡共用，每周�
     assert.match(text(byCls(secOf(env3.mount('c_demo_brilliant'), 'redeem'), 'group-foot')), /estimate\. Checked online Nov 1, 2026; the check on Dec 1, 2026 left some items unconfirmed: expiration rules \(only partly seen\)\.$/);
   } finally { env3.done(); useSharedChecks(); usePrograms(); }
 });
+
+test('名字和发卡行：设置选了官方名称时大字写官方名称、自己起的另写一行（反过来也一样）；发卡行下面写发卡银行、申请时记的、宣布了还没生效的换发卡行（预计的时间到了也不算换了）', async () => {
+  const { setNameStyle } = await import('../src/core/cards.js');
+  useCatalog(catalog.map(p => (p.id !== 'amex-marriott-brilliant' ? p : { ...p, bank: 'Made-up National Bank',
+    transitions: [{ to: 'Other Made-up Bank, N.A.', announced: '2026-02-03', expected: L('About a year', '大约一年', '大約一年'), effective: '', src: ['https://example.com/news'] }] })));
+  const env = setup({ seed: seedDemo(s => { Object.assign(s.data.cards.c_demo_brilliant, { name: '万豪那张', issuer: 'AmEx Bank' }); }) });
+  try {
+    const head = () => byCls(env.main, 'cd-head');
+    let main = env.mount('c_demo_brilliant');
+    assert.deepEqual([text(head().querySelector('h1')), text(byCls(head(), 'cd-alt'))], ['万豪那张', '官方名称：' + catalog.find(p => p.id === 'amex-marriott-brilliant').name]);
+    // 自己写的「AmEx Bank」认得出是 Amex（aka）：跟随资料库，写的字留着当申请时记的
+    assert.equal(factsOf(main)['发卡行'], 'American Express发卡银行：Made-up National Bank申请时记的：AmEx Bank'
+      + '2026年2月3日正式宣布将换成 Other Made-up Bank, N.A.（预计：大约一年）；还没生效，以正式通知为准');
+    setNameStyle('official');
+    main = env.mount('c_demo_brilliant');
+    assert.deepEqual([text(head().querySelector('h1')), text(byCls(head(), 'cd-alt'))], [catalog.find(p => p.id === 'amex-marriott-brilliant').name, '自己起的名字：万豪那张']);
+  } finally { setNameStyle(''); env.done(); useCatalog(catalog); }
+  // 关掉的卡：写关卡时的发卡银行，不写以后的换发卡行
+  useCatalog(catalog.map(p => (p.id !== 'amex-delta-platinum' ? p : { ...p, bank: 'Made-up National Bank',
+    transitions: [{ to: 'Other Made-up Bank, N.A.', announced: '2025-01-02', effective: '2026-11-01', src: ['https://example.com/news'] }] })));
+  const env2 = setup();
+  try {
+    const f = factsOf(env2.mount('c_demo_deltaplat'));
+    assert.equal(f['发卡行'], 'American Express关卡时的发卡银行：Made-up National Bank', '2026-03-02 关卡，2026-11-01 才换：写当时的，不写以后的');
+  } finally { env2.done(); useCatalog(catalog); }
+});

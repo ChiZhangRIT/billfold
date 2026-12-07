@@ -710,3 +710,23 @@ test('没写奖励、只有以前的条件原文的卡：「要求」那几格�
     assert.equal(byCls(byCls(main, 'ed-legacy'), 'ed-legacy-q').textContent, '编的条件 · 消费 $500 · 绑定编的账户');
   } finally { env.done(); }
 });
+
+test('发卡行那一格：连着资料库的卡可以选「跟随资料库 / 自定义」；写的字认不出是资料库那一家的默认自定义，改成跟随以后写的字照样留着（申请时记的）', async () => {
+  const env = setup();
+  try {
+    state.mutate(s => { s.data.cards.c_demo_brilliant.issuer = 'Barclays / JetBlue'; });
+    const main = env.mount({ id: 'c_demo_brilliant' });
+    const segBtn = (/** @type {string} */ v) => fid(main, 'ed-bankMode-' + v);
+    const help = () => byCls(segBtn('catalog').parent.parent, 'ed-live').textContent;
+    assert.deepEqual([segBtn('catalog').attrs['aria-pressed'], segBtn('custom').attrs['aria-pressed']], ['false', 'true'], '写的是别家：当成自定义');
+    assert.equal(help(), '显示你写的；资料库改了也不变。');
+    segBtn('catalog').click();
+    await settle();
+    assert.equal(segBtn('catalog').attrs['aria-pressed'], 'true');
+    assert.equal(help(), '显示资料库的「American Express」（换发卡行生效以后跟着变）；上面写的留着，当作申请时记的。');
+    fid(main, 'ed-save').click();
+    await settle();
+    const c = S().data.cards.c_demo_brilliant;
+    assert.deepEqual([c.bankMode, c.issuer], ['catalog', 'Barclays / JetBlue'], '跟随以后写的字不清掉');
+  } finally { env.done(); }
+});

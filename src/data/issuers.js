@@ -118,7 +118,8 @@ export const ISSUERS = Object.freeze({
     ],
   },
   apple: {
-    name: 'Apple / Goldman Sachs', short: 'Apple', aka: ['Goldman Sachs'], color: '#3a3a3c',
+    // 名字是品牌（Apple）；发卡银行在资料库的卡上（bank、transitions）。以前的名字「Apple / Goldman Sachs」留在 aka 里（认 Notion 的写法）
+    name: 'Apple', short: 'Apple', aka: ['Goldman Sachs', 'Apple / Goldman Sachs'], color: '#3a3a3c',
     rules: [
       { kind: 'terms', text: L("Apply in the Wallet app on iPhone (iPad and the web work too; the device region must be the U.S.). You see whether you're approved, and your limit and rate, without affecting your credit score; the hard inquiry happens only if you accept.",
           '在 iPhone 的钱包 App 里申请（iPad、网页也行，设备的地区要设成美国）；先看批不批、额度和利率都不影响信用分，接受了才硬查。',

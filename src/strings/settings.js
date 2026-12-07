@@ -11,6 +11,8 @@ export const STRINGS = {
   'zh-Hans': {
     'set.syncH': '同步', 'set.sync': '多设备同步', 'set.syncRepo': '仓库：{repo}', 'set.syncOffFoot': '用你自己的 GitHub 私有仓库，在 iPhone、iPad、Mac 之间同步。',
     'set.valuesH': '积分估值', 'set.valuesFoot': '每种积分大概值多少，「用哪张卡」按它比较。',
+    'set.namesH': '名称', 'set.names': '卡和账户显示', 'set.namesMine': '自己起的', 'set.namesOfficial': '官方名称',
+    'set.namesFoot': '选了官方名称：连着资料库的卡、账户写官方名称，自己起的名字在详情页另写一行；关掉的卡和账户照旧写当时记的名字。',
     'set.valuesChanged': '改过 {n} 种积分的估值，其余用默认的。',
     'set.lookH': '外观', 'set.theme': '外观', 'set.theme.auto': '自动', 'set.theme.light': '浅色', 'set.theme.dark': '深色',
     'set.dataH': '数据', 'set.data': '备份与恢复',
@@ -28,6 +30,8 @@ export const STRINGS = {
   'zh-Hant-TW': {
     'set.syncH': '同步', 'set.sync': '多裝置同步', 'set.syncRepo': '儲存庫：{repo}', 'set.syncOffFoot': '用你自己的 GitHub 私人儲存庫，在 iPhone、iPad、Mac 之間同步。',
     'set.valuesH': '點數估值', 'set.valuesFoot': '每種點數大概值多少，「刷哪張卡」按它比較。',
+    'set.namesH': '名稱', 'set.names': '卡片和帳戶顯示', 'set.namesMine': '自己取的', 'set.namesOfficial': '官方名稱',
+    'set.namesFoot': '選了官方名稱：連結資料庫的卡片、帳戶顯示官方名稱，自己取的名稱在詳細頁另寫一行；停卡和銷戶的照舊顯示當時記的名稱。',
     'set.valuesChanged': '改過 {n} 種點數的估值，其餘用預設值。',
     'set.lookH': '外觀', 'set.theme': '外觀', 'set.theme.auto': '自動', 'set.theme.light': '淺色', 'set.theme.dark': '深色',
     'set.dataH': '資料', 'set.data': '備份與還原',
@@ -45,6 +49,8 @@ export const STRINGS = {
   en: {
     'set.syncH': 'Sync', 'set.sync': 'Multi-device sync', 'set.syncRepo': 'Repository: {repo}', 'set.syncOffFoot': 'Sync between your iPhone, iPad and Mac through your own private GitHub repository.',
     'set.valuesH': 'Point values', 'set.valuesFoot': 'Roughly what each kind of point is worth. Which card compares cards with these values.',
+    'set.namesH': 'Names', 'set.names': 'Show cards and accounts by', 'set.namesMine': 'Your names', 'set.namesOfficial': 'Official names',
+    'set.namesFoot': 'With official names, cards and accounts linked to the catalog show their official names, and your own name appears as an extra line on the detail page; closed cards and accounts keep the names recorded then.',
     'set.valuesChanged': v => `${v.n} ${plural(v.n, 'value', 'values')} changed; the rest use the defaults.`,
     'set.lookH': 'Appearance', 'set.theme': 'Appearance', 'set.theme.auto': 'Auto', 'set.theme.light': 'Light', 'set.theme.dark': 'Dark',
     'set.dataH': 'Data', 'set.data': 'Backup & Restore',

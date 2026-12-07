@@ -21,6 +21,9 @@ export const STRINGS = {
 
     'edit.name': '名字', 'edit.namePh': '卡的名字', 'edit.follow': '跟着资料：{v}',
     'edit.issuer': '发卡行', 'edit.issuerPh': '比如 Chase、Barclays / JetBlue', 'edit.ending': '尾号', 'edit.endingPh': '比如 1234',
+    'edit.bankMode': '这一格显示', 'edit.bankFollow': '跟随资料库', 'edit.bankCustom': '自定义',
+    'edit.bankFollowHelp': '显示资料库的「{v}」（换发卡行生效以后跟着变）；上面写的留着，当作申请时记的。', 'edit.bankCustomHelp': '显示你写的；资料库改了也不变。',
+    'edit.accBankFollowHelp': '显示资料库的「{v}」（换银行生效以后跟着变）；上面写的留着，当作开户时记的。',
     'edit.status': '状态', 'edit.openDate': '开卡日期', 'edit.closeDate': '关卡日期', 'edit.openHelp': '5/24、年费日期、开卡奖励的截止都按它算。',
     'edit.fee': '年费（美元）', 'edit.feePh': '比如 95；免年费写 0',
     'edit.feeHelpFollow': '空着就跟着资料库（资料库的年费变了也跟着变）；AU 卡、关掉的卡写实际付的。',
@@ -113,6 +116,9 @@ export const STRINGS = {
 
     'edit.name': '名稱', 'edit.namePh': '卡片名稱', 'edit.follow': '跟著資料：{v}',
     'edit.issuer': '發卡銀行', 'edit.issuerPh': '例如 Chase、Barclays / JetBlue', 'edit.ending': '末四碼', 'edit.endingPh': '例如 1234',
+    'edit.bankMode': '這一格顯示', 'edit.bankFollow': '跟隨資料庫', 'edit.bankCustom': '自訂',
+    'edit.bankFollowHelp': '顯示資料庫的「{v}」（換發卡銀行生效之後跟著變）；上面寫的留著，當作申請時記的。', 'edit.bankCustomHelp': '顯示你寫的；資料庫改了也不變。',
+    'edit.accBankFollowHelp': '顯示資料庫的「{v}」（換銀行生效之後跟著變）；上面寫的留著，當作開戶時記的。',
     'edit.status': '狀態', 'edit.openDate': '開卡日期', 'edit.closeDate': '停卡日期', 'edit.openHelp': '5/24、年費日期、首刷禮的期限都按它算。',
     'edit.fee': '年費（美元）', 'edit.feePh': '例如 95；免年費寫 0',
     'edit.feeHelpFollow': '空著就跟著資料庫（資料庫的年費變了也跟著變）；附卡、停掉的卡寫實際付的。',
@@ -205,6 +211,10 @@ export const STRINGS = {
 
     'edit.name': 'Name', 'edit.namePh': 'Card name', 'edit.follow': 'From catalog: {v}',
     'edit.issuer': 'Issuer', 'edit.issuerPh': 'e.g. Chase, Barclays / JetBlue', 'edit.ending': 'Last digits', 'edit.endingPh': 'e.g. 1234',
+    'edit.bankMode': 'Show', 'edit.bankFollow': 'From catalog', 'edit.bankCustom': 'Custom',
+    'edit.bankFollowHelp': "Shows the catalog's “{v}” (follows issuer changes once they take effect); what you typed above is kept as recorded at application.",
+    'edit.bankCustomHelp': "Shows what you typed; catalog changes won't affect it.",
+    'edit.accBankFollowHelp': "Shows the catalog's “{v}” (follows bank changes once they take effect); what you typed above is kept as recorded at opening.",
     'edit.status': 'Status', 'edit.openDate': 'Opened', 'edit.closeDate': 'Closed', 'edit.openHelp': 'Used for 5/24, fee dates and bonus deadlines.',
     'edit.fee': 'Annual fee (USD)', 'edit.feePh': 'e.g. 95; 0 if none',
     'edit.feeHelpFollow': 'Leave blank to follow the catalog (it updates with the catalog). For AU or closed cards, enter what you actually pay.',

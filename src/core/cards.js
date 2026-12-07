@@ -8,7 +8,7 @@ import { CARD_STATUS, live, writeRecord, newId, normName, normalizeSub } from '.
 import { own, isObj, str, safeKey, reqBody } from './util.js';
 import { isDay, dayNum, addDays, addMonths, diffDays, wholeMonths, cmpDay, anniversaryAfter, monthDayOf, addYears } from './days.js';
 import { readMoney, readNumber } from './money.js';
-import { product, issuer, allProducts, productFee } from './catalog.js';
+import { product, issuer, allProducts, productFee, productBank } from './catalog.js';
 
 export { CARD_STATUS };
 
@@ -39,29 +39,74 @@ export function liveCard(state, id) {
 
 // ---------- 显示：自己写的优先，留空跟着资料库 ----------
 /** 名字：自己起的 → 资料库的全名 → ''（页面写「未命名信用卡」） @param {Card | null | undefined} card */
+// 设置里选了「显示官方名称」（同步的设置 names = 'official'）：连着资料库的卡、账户显示官方名称，自己起的名字在详情页另写一行。
+// app 每次画页面前按设置定（和界面语言一样是全局的：几十处显示名字的地方不用每处传设置）；关掉的卡、关掉的账户照旧显示当时记的名字
+let officialNames = false;
+/** app 用：按同步的设置定显示哪种名字 @param {unknown} style 'official' 是官方名称，别的是自己起的 */
+export function setNameStyle(style) { officialNames = style === 'official'; }
+/** 现在是不是显示官方名称（账户那边也用） */
+export const showsOfficial = () => officialNames;
+
+/** 名字：自己起的 → 资料库的全名 → ''；选了显示官方名称时连着资料库的卡（没关掉的）写官方全名 @param {Card | null | undefined} card */
 export function cardName(card) {
   if (!card) return '';
   const mine = str(card.name).trim();
-  if (mine) return mine;
   const p = product(card.product);
+  if (officialNames && p && card.status !== 'closed') return p.name;
+  if (mine) return mine;
   return p ? p.name : '';
 }
+/** 官方名称（资料库的全名）：没连资料库 → '' @param {Card | null | undefined} card */
+export const officialName = card => { const p = card ? product(card.product) : null; return p ? p.name : ''; };
 /** 短名（列表、卡面上用）：自己起的 → 资料库的短名 → 全名 → '' @param {Card | null | undefined} card */
 export function cardShort(card) {
   if (!card) return '';
   const mine = str(card.name).trim();
-  if (mine) return mine;
   const p = product(card.product);
+  if (officialNames && p && card.status !== 'closed') return p.short || p.name;
+  if (mine) return mine;
   return p ? p.short || p.name : '';
 }
-/** 发卡行的字：自己写的（「Apple / Goldman Sachs」「Barclays / JetBlue」）→ 资料库发卡行的名字 → '' @param {Card | null | undefined} card */
+/**
+ * 发卡行那一格跟不跟资料库：自己选了的照选的（自定义但没写字的照样用资料库的）；没选过的（以前的卡）：没写、或者写的认得出就是资料库那一家
+ * （「Goldman Sachs」是 Apple 那一家、「Amex」是 American Express）→ 跟随，写了别的 → 当成自己定的（不盖掉）。没连资料库 → false
+ * @param {Card | null | undefined} card
+ */
+export function issuerFollows(card) {
+  const p = card ? product(card.product) : null;
+  if (!p || !issuer(p.issuer)) return false;
+  const mine = str(card.issuer).trim();
+  if (card.bankMode === 'catalog') return true;
+  if (card.bankMode === 'custom') return !mine;
+  return !mine || matchIssuer(mine) === p.issuer;
+}
+/**
+ * 发卡行的字：跟随资料库 → 资料库发卡行的名字（品牌：Apple、Chase）；不然自己写的（「Barclays / JetBlue」）→ ''。
+ * 自己写的字一直留着（申请时记的）：跟随资料库时详情页另写一行（bankInfo 的 recorded）
+ * @param {Card | null | undefined} card
+ */
 export function cardIssuer(card) {
   if (!card) return '';
   const mine = str(card.issuer).trim();
-  if (mine) return mine;
   const p = product(card.product);
   const iss = p ? issuer(p.issuer) : null;
-  return iss ? iss.name : '';
+  if (iss && issuerFollows(card)) return iss.name;
+  return mine || (iss ? iss.name : '');
+}
+/**
+ * 卡片页「发卡行」那一格：brand 发卡行（品牌，cardIssuer）；bank 发卡银行（资料库写了的才有：关掉的卡按关卡那天，只认实际生效的换发卡行）；
+ * recorded 申请时自己记的（跟随资料库、而且和品牌的写法不一样才有：「Goldman Sachs」）；pending 宣布了还没生效的换发卡行；done 生效了的（历史）
+ * @param {Card} card @param {string} day 今天
+ */
+export function bankInfo(card, day) {
+  const p = product(card.product);
+  const at = card.status === 'closed' && isDay(card.closeDate) ? card.closeDate : day;
+  const b = p ? productBank(p, at) : { bank: '', pending: [], done: [] };
+  const mine = str(card.issuer).trim(), brand = cardIssuer(card);
+  const iss = p ? issuer(p.issuer) : null;
+  const same = (/** @type {string} */ s) => flat(s) === flat(mine);
+  const recorded = mine && issuerFollows(card) && iss && !same(iss.name) && !same(iss.short) ? mine : '';
+  return { brand, bank: b.bank, recorded, pending: card.status === 'closed' ? [] : b.pending, done: b.done, at };
 }
 
 /** 比发卡行的写法：normName，再去掉标点（U.S. Bank、Barclays / JetBlue），& 读成 and @param {unknown} s */
@@ -69,7 +114,7 @@ const flat = s => normName(s).replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu,
 /**
  * 自己写的发卡行 → 资料库的发卡行键；对不上 → ''。按整词比（去掉空格的连续几个词）：「US Bank」「U.S. Bank」都是 usbank，
  * 「Citi / Citibank」是 citi，但「Citizens Bank」不是 citi（不然资料库里没有的银行会被塞进别家的组里）。
- * 认得的写法：资料库里出现过的发卡行的键、名字、短名，和发卡行的键本身
+ * 认得的写法：资料库里出现过的发卡行的键、名字、短名、别的写法（aka），和发卡行的键本身
  * @param {string} text
  */
 function matchIssuer(text) {
@@ -79,7 +124,8 @@ function matchIssuer(text) {
   const forms = new Map();
   for (const k of new Set(allProducts().map(p => p.issuer))) {
     const iss = issuer(k);
-    for (const f of [k, iss && iss.name, iss && iss.short]) {
+    // 别的常见写法（aka）也认：Notion 里写「Goldman Sachs」的就是 Apple 那一家（不然它会挡住资料库的发卡行，见 issuerFollows）
+    for (const f of [k, iss && iss.name, iss && iss.short, ...((iss && iss.aka) || [])]) {
       const c = f ? flat(f).replace(/ /g, '') : '';
       if (c && !forms.has(c)) forms.set(c, k);
     }
@@ -511,7 +557,7 @@ const blankSub = () => ({ offer: '', req: '', spend: null, months: null, days: n
  */
 export function blankCard(productId = '') {
   return {
-    product: str(productId).trim(), name: '', issuer: '', ending: '', status: /** @type {import('./store.js').CardStatus} */ ('active'),
+    product: str(productId).trim(), name: '', issuer: '', bankMode: /** @type {'' | 'catalog' | 'custom'} */ (''), ending: '', status: /** @type {import('./store.js').CardStatus} */ ('active'),
     openDate: '', closeDate: '', fee: /** @type {number | null} */ (null), business: /** @type {boolean | null} */ (null),
     count524: /** @type {boolean | null} */ (null), au: false, auNote: '', anniv: '',
     boost: /** @type {number | null} */ (null), sub: blankSub(), notes: '', hidden: /** @type {string[]} */ ([]),
@@ -526,7 +572,7 @@ export function blankCard(productId = '') {
 /**
  * @typedef {Record<string, any>} CardInput
  * 编辑页交来的：blankCard() 或者一张卡的样子，数字可以是输入框里的字（'$550'、'6'、''）。
- * 认的字段：product name issuer ending status openDate closeDate fee business count524 au auNote anniv boost notes reminders check，
+ * 认的字段：product name issuer bankMode ending status openDate closeDate fee business count524 au auNote anniv boost notes reminders check，
  * sub 里的 offer req spend months days basis by spent paid got ref holdMonths holdDays holdNote perks；id 有 = 改那张卡，没有 = 新建。
  * change：改了连着的资料库的卡、而且是产品变更（升级 / 降级，同一个账户）时给 { date, note }：记进 changes，开卡日期不动；
  * 不给（改正连错了的卡）就只换 product。check：页面上确认过、要去掉的复核项以外剩下的（不给就按改了什么去掉：改了到账去掉 'paid'……）
@@ -581,6 +627,8 @@ function cleanCard(f, prev) {
   const days = numIn(s.days, { min: 1, max: 3650, int: true });
   return {
     product: str(f.product).trim(), name: str(f.name).trim(), issuer: str(f.issuer).trim(), ending: str(f.ending).trim(),
+    // 发卡行那一格跟不跟资料库：自己写的字留着（申请时记的），不因为跟随就清掉
+    bankMode: f.bankMode === 'catalog' || f.bankMode === 'custom' ? f.bankMode : '',
     status: CARD_STATUS.includes(f.status) ? f.status : 'active',
     openDate: str(f.openDate).trim(), closeDate: str(f.closeDate).trim(),
     fee: moneyIn(f.fee), business: f.business === true ? true : f.business === false ? false : null,

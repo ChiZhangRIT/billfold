@@ -16,11 +16,12 @@ import { L } from './l.js';
  * uniform：同一个产品的老账户也都是这个利率、没有别的条件（只有这样的才能「跟随官方利率」）
  */
 /**
- * @typedef {{ id: string, name: string, brand: string, bank: string, kind: DepositKind, match: readonly string[], aka?: readonly string[],
- *   apy: PubApy | null, note?: Text, sources?: readonly string[], asOf: string }} Deposit
+ * @typedef {{ id: string, name: string, brand: string, bank: string, kind: DepositKind, match: readonly string[], aka?: readonly string[], formerly?: readonly string[],
+ *   apy: PubApy | null, note?: Text, transitions?: readonly import('./catalog.js').Transition[], sources?: readonly string[], asOf: string }} Deposit
  * name 官方名称（专有名词，不翻译）；brand 品牌（Apple、Marcus）；bank 现在提供账户的银行（法律上的名字）；
  * match：账户「银行」那一格写着这些字（大小写、全角半角不管，要整个词）就列成候选——只是候选，不自动连：同一家银行有好几个产品，凭银行名会连错；
- * aka 别的叫法（候选里帮人认）；note 给人看的一句；asOf 按哪个月以前的资料整理
+ * aka 别的叫法（候选里帮人认）；formerly 改名前的官方名称（改名时旧名字挪到这里，不删）；note 给人看的一句；
+ * transitions 换银行的记录（和卡的一样：公告、预计、实际生效分开，只认实际生效的）；asOf 按哪个月以前的资料整理
  */
 
 /** @type {readonly Deposit[]} */

@@ -35,6 +35,8 @@
   nick: L('…', '…', '…'),          // 可选：中文社区的叫法（搜索也认）
   aliases: ['…'],                  // 可选：可靠的别的写法（缩写 CSP、BCE，常见的拼法 Macys）：Notion 导入一字不差就自动连上
   formerly: ['…'],                 // 可选：改名前的名字（BankAmericard Cash Rewards → Customized Cash）：同一张卡，但持卡时的权益可能和现在不一样，导入时只当候选、不自动连；搜索照样认
+  bank: 'Goldman Sachs Bank USA',   // 可选：现在的发卡银行（法律上的名字，照官网、协议写；没核对过不写）
+  transitions: [{ to: '…', announced: '2026-01-07', expected: L(…), effective: '', src: ['https://…'] }],   // 可选：换发卡行（见下面「官方名称和换发卡行」）
   network: 'amex',                 // 'visa' | 'mastercard' | 'amex' | 'discover'
   kind: 'personal',                // 'personal' | 'business'
   report524: false,                // 可选：商业卡也上个人信用报告（计入 5/24）
@@ -158,6 +160,13 @@ hilton: {
 - `apy` 只照官网写：`value` 百分数、`seen` 哪天在官网看到、`from` 官网写的生效日期（官网没写就不写，不拿看到的那天代替）、`cond` 条件（分档、地区、直接存款、会员、新老客户、促销）、`tiers` 分档、`promo` 促销利率、`uniform` 老账户也都是这个利率、没有别的条件、`src` 出处。**不凭记忆写利率**
 - 银行账户只按用户选的连（`accounts.product`），不凭银行名猜；能不能「跟随官方利率」由 `core/deposits.js` 的 `followable` 算：定存、促销、分档、`uniform` 不是 true、没核对过的都不能跟随
 - 开户奖励不在这里（用户自己的记录）
+
+## 官方名称和换发卡行
+
+- **id 永远不变，改名不换 id**：官方改了名字，`name` 写新的，旧名字挪进 `formerly`（卡、存款产品）或 `aka`（发卡行）——Notion 导入、搜索还认它。发布过的名字记在 `tests/fixtures/catalog-keys.json` 的 `names` 里，只往里加；`node tools/catalog-keys.mjs` 发现旧名字认不出了就不写、退出码 1（测试也查）
+- **品牌、发卡 / 存款银行、申请时记的分开**：`issuer`（ISSUERS 的键）是品牌那一级（Apple、Chase）；`bank` 是现在的发卡银行（法律上的名字）；用户自己写的发卡行是申请时记的，留在用户的数据里（`cards.issuer`、`accounts.bank`），资料库不碰
+- **换发卡行 / 换银行**（`transitions`）：`announced` 正式公告的日子、`expected` 公告说的预计时间（一句话，不是日子）、`effective` 实际生效的日子、`src` 出处。**`effective` 只照正式出处写**：预计的时间到了也不写，找不到实际生效的证据就留 `''`、这一项记成待确认（open 写 `bank`）。App 只认 `effective`：之前一直写原来的银行、另写一行「宣布了、还没生效」；关掉的卡、关户的账户按当时的银行
+- Apple Card 和 Apple 的储蓄账户（Savings）是两个产品：卡在 `CARDS`（`apple-card`），储蓄账户在 `DEPOSITS`（`apple-savings`），换发卡行的记录各写各的
 
 ## 改资料的规矩
 

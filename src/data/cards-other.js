@@ -668,6 +668,11 @@ export const CARDS = Object.freeze([
         'Apple 和 Chase 宣布 Chase 将成为新发卡行（预计过渡大约 24 个月，在那以前仍由 Goldman Sachs 发卡）',
         'Apple 和 Chase 宣布 Chase 將成為新發卡銀行（預計過渡大約 24 個月，在那之前仍由 Goldman Sachs 發卡）') },
     ],
+    // 发卡银行：Goldman Sachs Bank USA；2026-01-07 正式宣布换成 Chase，预计大约 24 个月，还没生效（effective 只照正式出处写，预计的时间到了也不算换了）
+    bank: 'Goldman Sachs Bank USA',
+    transitions: [{ to: 'JPMorgan Chase Bank, N.A.', announced: '2026-01-07',
+      expected: L('About 24 months after the announcement', '公告后大约 24 个月', '公告後大約 24 個月'), effective: '',
+      src: ['https://www.apple.com/newsroom/2026/01/chase-to-become-new-issuer-of-apple-card/', 'https://learn.applecard.apple/transition'] }],
     sources: ['https://www.apple.com/apple-card/', 'https://www.apple.com/newsroom/2026/01/chase-to-become-new-issuer-of-apple-card/', 'https://www.apple.com/apple-card/financial-health/', 'https://support.apple.com/en-us/120400', 'https://support.apple.com/en-us/119575'],
     asOf: '2026-12',
   },

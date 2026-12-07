@@ -26,6 +26,11 @@ export const CATALOG_VERSION = '2026-12-06';
  * src 这一条的出处（官网条款优先）。voucher：按张数的福利是一张张的券（免费房晚、同伴票、休息室通行证：每张有自己的到期日，core/vouchers.js 一张张记）
  */
 /** @typedef {{ fee: number, until: string }} FeeWas 以前的年费：until 那天为止是这个数 */
+/**
+ * @typedef {{ to: string, announced: string, expected?: Text | string, effective: string, src: readonly string[] }} Transition
+ * 换发卡行 / 换银行：to 换成哪家（法律上的名字）；announced 正式公告的日子；expected 公告说的预计时间（给人看的一句，不是日子）；
+ * effective 实际生效的日子——只照正式出处写，'' = 还没生效：**预计的时间到了也不算换了**（core/catalog.js 的 productBank 只认 effective）；src 公告、说明的出处
+ */
 /** @typedef {{ date: string, what: Text | string }} CatalogChange 资料变动：哪天、改了什么（年费、福利、攒点、兑换的重要变化，卡片页列出来） */
 /**
  * @typedef {{ usd: number, per: 'month' | 'quarter' | 'year' | 'cardYear' | 'statementYear', key?: string }} EarnLimit
@@ -51,8 +56,10 @@ export const CATALOG_VERSION = '2026-12-06';
  *   kind: 'personal' | 'business', report524?: boolean, fee: number, program: string, face: readonly [string, string],
  *   earn: readonly EarnRule[], benefits: readonly BenefitDef[], perks: readonly (Text | string)[], tips?: readonly (Text | string)[],
  *   fees?: readonly FeeWas[], changes?: readonly CatalogChange[],
+ *   bank?: string, transitions?: readonly Transition[],
  *   sources: readonly string[], verified: string, check?: import('./checks.js').Check | null, asOf: string }} Product
- * fees：以前的年费（按 until 从早到晚）：关掉的卡、跟着资料库的卡按那时的年费算，不跟着今天的变
+ * fees：以前的年费（按 until 从早到晚）：关掉的卡、跟着资料库的卡按那时的年费算，不跟着今天的变。
+ * bank：现在的发卡银行（法律上的名字，照官网、协议写；没核对过的不写，页面就不写这一行）；transitions：换发卡行的记录（公告、预计、实际生效分开）
  */
 
 /**

@@ -13,7 +13,7 @@ import { matchProduct, productMatch } from '../src/core/catalog.js';
 import { CHECKS } from '../src/data/checks.js';
 import { toTraditional, toSimplified } from '../src/core/hanzi.js';
 import { safeKey } from '../src/core/util.js';
-import { catalogKeys, missingKeys } from '../tools/catalog-keys.mjs';
+import { catalogKeys, missingKeys, lostNames, mergeNames, currentNames } from '../tools/catalog-keys.mjs';
 import { reportRows, parseArgs } from '../tools/catalog-report.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -21,7 +21,7 @@ const CAT_KEYS = new Set(CATEGORIES.map(c => c.key));
 const LANGS = ['en', 'zh-Hans', 'zh-Hant-TW'];
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 /** 认得的字段：多出来的多半是拼错了（benefit / verifed），App 读不到也不报错 */
-const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'face', 'earn', 'benefits', 'perks', 'tips', 'sources', 'verified', 'asOf'];
+const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'face', 'earn', 'benefits', 'perks', 'tips', 'bank', 'transitions', 'sources', 'verified', 'asOf'];
 const EARN_FIELDS = ['rate', 'cats', 'note', 'cap', 'portal', 'cond', 'key', 'limit', 'pick', 'src'];
 const BENEFIT_FIELDS = ['key', 'name', 'value', 'count', 'values', 'period', 'from', 'until', 'note', 'enroll', 'worth', 'afterAnniv', 'voucher', 'who', 'cond', 'opened', 'src'];
 /** values 的键是一期开始的月份：每季度只有 1、4、7、10 月开始，半年只有 1、7 月 */
@@ -350,6 +350,10 @@ test('catalog-keys.json 里的每个卡 id、每个「卡 id:福利 key」现在
   for (const k of file.benefits) assert.match(k, /^[a-z0-9-]+:[^:]+$/, `benefits 里的「${k}」`);
   assert.ok(Array.isArray(file.deposits), 'catalog-keys.json 要有 deposits（存款产品的 id）');
   assert.deepEqual(missingKeys(file, catalogKeys(CARDS, DEPOSITS)), [], '资料库里少了已经发布过的卡 id / 福利 key / 存款产品 id');
+  // 发布过的官方名称改了名也要认得：旧名字留在 aliases / formerly / aka 里
+  assert.ok(file.names && Object.keys(file.names).length, 'catalog-keys.json 要有 names');
+  assert.deepEqual(lostNames(file.names, CARDS, DEPOSITS, ISSUERS), [], '改名时把发布过的名字删了（要挪到 aliases / formerly / aka）');
+  assert.deepEqual(file.names['issuer:apple'], ['Apple / Goldman Sachs', 'Apple'], 'Apple 发卡行的旧名字留着');
 });
 
 // ---------- Notion 导入认卡 ----------
@@ -507,7 +511,7 @@ test('DEPOSITS（公开的存款产品）：id 不重复、写法固定；官方
   for (const d of DEPOSITS) {
     const at = `DEPOSITS ${d.id}`;
     assert.match(d.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/, `${at}：id`);
-    assert.deepEqual(Object.keys(d).filter(k => !['id', 'name', 'brand', 'bank', 'kind', 'match', 'aka', 'apy', 'note', 'sources', 'asOf'].includes(k)), [], `${at} 有不认识的字段`);
+    assert.deepEqual(Object.keys(d).filter(k => !['id', 'name', 'brand', 'bank', 'kind', 'match', 'aka', 'formerly', 'apy', 'note', 'transitions', 'sources', 'asOf'].includes(k)), [], `${at} 有不认识的字段`);
     for (const k of ['name', 'brand', 'bank']) assert.ok(typeof d[k] === 'string' && d[k].trim(), `${at}.${k}`);
     assert.ok(['checking', 'savings', 'mm', 'cd', 'brokerage'].includes(d.kind), `${at}.kind`);
     assert.ok(Array.isArray(d.match) && d.match.length && d.match.every(m => typeof m === 'string' && m.trim()), `${at}.match：候选靠它`);
@@ -522,4 +526,35 @@ test('DEPOSITS（公开的存款产品）：id 不重复、写法固定；官方
       if (d.apy.cond !== undefined) checkText(`${at}.apy.cond`, d.apy.cond, { allowString: false });
     }
   }
+});
+
+test('换发卡行 / 换银行（transitions）：公告日期、预计、实际生效分开写；实际生效只照正式出处写（没生效是 \'\'），出处是 https；发卡银行是法律上的名字', () => {
+  const all = [...CARDS.map(c => [`CARDS ${c.id}`, c]), ...DEPOSITS.map(d => [`DEPOSITS ${d.id}`, d])];
+  for (const [at, p] of all) {
+    if (p.bank !== undefined) assert.ok(typeof p.bank === 'string' && p.bank.trim(), `${at}.bank`);
+    for (const [i, x] of (p.transitions || []).entries()) {
+      const w = `${at}.transitions[${i}]`;
+      assert.deepEqual(Object.keys(x).filter(k => !['to', 'announced', 'expected', 'effective', 'src'].includes(k)), [], `${w} 有不认识的字段`);
+      assert.ok(typeof x.to === 'string' && x.to.trim() && isDay(x.announced), `${w}：要写 to、announced`);
+      assert.ok(x.effective === '' || isDay(x.effective), `${w}.effective：没生效写 ''，生效了写日子（不拿预计的时间代替）`);
+      assert.ok(Array.isArray(x.src) && x.src.length && x.src.every(u => /^https:\/\//.test(u)), `${w}.src`);
+      if (x.expected !== undefined && typeof x.expected !== 'string') checkText(`${w}.expected`, x.expected, { allowString: false });
+    }
+  }
+  // Apple Card：2026-01-07 正式宣布换成 Chase，还没生效（发卡银行仍是 Goldman Sachs Bank USA）；Apple Card 和 Apple 的储蓄账户是两个产品
+  const apple = CARDS.find(c => c.id === 'apple-card');
+  assert.deepEqual([apple.bank, apple.transitions.map(x => [x.announced, x.effective])], ['Goldman Sachs Bank USA', [['2026-01-07', '']]]);
+  assert.ok(apple.transitions[0].src.includes('https://learn.applecard.apple/transition'));
+  const savings = DEPOSITS.find(d => d.id === 'apple-savings');
+  assert.ok(savings && savings.kind === 'savings' && savings.id !== apple.id);
+});
+
+test('tools/catalog-keys.mjs 的名字：发布过的官方名称只往里加；改名时旧名字不在 aliases / formerly / aka 里就列出来', () => {
+  const cards = [{ id: 'zz-card', name: 'New Name Card', short: 'New', formerly: ['Old Name Card'] }, { id: 'yy-card', name: 'Renamed Card', short: 'Renamed' }];
+  const deps = [{ id: 'xx-save', name: 'Online Savings', aka: ['Old Savings'] }];
+  const issuers = { ii: { name: 'Brand', short: 'Brand', aka: ['Brand / Bank'] } };
+  assert.deepEqual(currentNames(cards, deps, issuers), { 'card:zz-card': ['New Name Card'], 'card:yy-card': ['Renamed Card'], 'deposit:xx-save': ['Online Savings'], 'issuer:ii': ['Brand'] });
+  const old = { 'card:zz-card': ['Old Name Card'], 'card:yy-card': ['Gone Name Card'], 'deposit:xx-save': ['Old Savings'], 'issuer:ii': ['Brand / Bank'], 'card:deleted': ['Whatever'] };
+  assert.deepEqual(lostNames(old, cards, deps, issuers), ['card:yy-card「Gone Name Card」'], '旧名字挪进 formerly / aka 的不算；实体不在了归 missingKeys 管');
+  assert.deepEqual(mergeNames(old, currentNames(cards, deps, issuers))['card:zz-card'], ['Old Name Card', 'New Name Card'], '先后顺序留着，不重复');
 });

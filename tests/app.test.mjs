@@ -130,7 +130,7 @@ test('冷启动：首页是概览；底栏是概览、信用卡、账户、福�
     await go('#/settings');
 
     // 换外观：马上生效、记在本机设置里；按钮就地更新，不换掉（焦点和读屏的位置不丢）
-    const seg = () => main.querySelector('.seg');
+    const seg = () => main.querySelector('#set-look').querySelector('.seg');
     await find(seg(), el => el.tag === 'button' && el.textContent === '深色').fire('click');
     assert.equal(root.dataset.theme, 'dark');
     assert.equal(JSON.parse(storage.getItem('billfold.local')).theme, 'dark');

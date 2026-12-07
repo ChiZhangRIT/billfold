@@ -6,8 +6,9 @@ import { ACCOUNT_STATUS, ACCOUNT_KINDS, SAFE_DAYS, live, writeRecord, newId, nor
 import { own, isObj, str } from './util.js';
 import { isDay, dayNum, addDays, diffDays, cmpDay } from './days.js';
 import { fmtRate, readNumber } from './money.js';
-import { accountRate } from './deposits.js';
-import { collator, byId, moneyIn, numIn, dayOk, checkDates, remindersError, cleanReminders, deadlineOf, paidIn, checksAfter, checkOfferExtra, cleanOfferExtra, reqHintsOff, holdInfo } from './cards.js';
+import { accountRate, depositOf } from './deposits.js';
+import { productBank } from './catalog.js';
+import { showsOfficial, collator, byId, moneyIn, numIn, dayOk, checkDates, remindersError, cleanReminders, deadlineOf, paidIn, checksAfter, checkOfferExtra, cleanOfferExtra, reqHintsOff, holdInfo } from './cards.js';
 
 export { ACCOUNT_STATUS, ACCOUNT_KINDS };
 
@@ -24,8 +25,50 @@ export function liveAccount(state, id) {
   const a = typeof id === 'string' && id ? own(accs, id) : null;
   return a && !a.deleted ? a : null;
 }
-/** 名字：自己起的 → ''（页面写「未命名账户」） @param {Account | null | undefined} acc */
-export const accountName = acc => str(acc && acc.name).trim();
+/**
+ * 名字：自己起的 → ''（页面写「未命名账户」）；设置里选了显示官方名称时，连着公开产品、没关户的写官方名称（自己起的名字在详情页另写一行）
+ * @param {Account | null | undefined} acc
+ */
+export function accountName(acc) {
+  const dep = acc && showsOfficial() && acc.status !== 'closed' ? depositOf(acc) : null;
+  return dep ? dep.name : str(acc && acc.name).trim();
+}
+/** 连着的公开产品的官方名称；没连 → '' @param {Account | null | undefined} acc */
+export const accountOfficialName = acc => { const d = depositOf(acc); return d ? d.name : ''; };
+
+// ---------- 银行：跟随资料库 / 自己写的 ----------
+/** 两个银行写法是不是同一个词（整词、大小写和标点不管） @param {string} a @param {string} b */
+const sameWords = (a, b) => { const f = (/** @type {string} */ s) => ' ' + normName(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' '; return f(a).includes(f(b)) || f(b).includes(f(a)); };
+/**
+ * 银行那一格跟不跟资料库（连着公开产品时）：自己选了的照选的；没选过的：没写、或者写的就是那个产品的银行 / 品牌（match 里的字样）→ 跟随，写了别的 → 当成自己的
+ * @param {Account | null | undefined} acc
+ */
+export function bankFollows(acc) {
+  const dep = depositOf(acc);
+  if (!dep || !acc) return false;
+  const mine = str(acc.bank).trim();
+  if (acc.bankMode === 'catalog') return true;
+  if (acc.bankMode === 'custom') return !mine;
+  return !mine || [dep.brand, dep.bank, ...dep.match].some(m => sameWords(mine, m));
+}
+/** 银行的字（列表、最上面）：跟随资料库 → 产品的品牌；不然自己写的 @param {Account | null | undefined} acc */
+export function accountBank(acc) {
+  const dep = depositOf(acc);
+  return dep && bankFollows(acc) ? dep.brand : str(acc && acc.bank).trim();
+}
+/**
+ * 账户页「银行」那一格：brand（accountBank）；bank 现在提供账户的银行（资料库的；关了的账户按关户那天，只认实际生效的换银行）；
+ * recorded 开户时自己记的（跟随资料库、而且和品牌写法不一样才有）；pending 宣布了还没生效的换银行；done 生效了的
+ * @param {Account} acc @param {string} day
+ */
+export function accountBankInfo(acc, day) {
+  const dep = depositOf(acc);
+  const at = acc.status === 'closed' && isDay(acc.closeDate) ? acc.closeDate : day;
+  const b = dep ? productBank(dep, at) : { bank: '', pending: [], done: [] };
+  const mine = str(acc.bank).trim(), brand = accountBank(acc);
+  const recorded = dep && mine && bankFollows(acc) && normName(mine) !== normName(brand) ? mine : '';
+  return { brand, bank: b.bank, recorded, pending: acc.status === 'closed' ? [] : b.pending, done: b.done, at };
+}
 
 // ---------- 安全关户日期（开户 + 自己设的天数） ----------
 /**
@@ -157,11 +200,11 @@ export function accountSections(state) {
   /** @type {Map<string, Account[]>} */
   const groups = new Map();
   for (const a of all.filter(x => x.status === 'open').sort((a, b) => cmpDay(a.openDate, b.openDate) || byName(a, b))) {
-    const k = normName(a.bank);
+    const k = normName(accountBank(a));
     if (!groups.has(k)) groups.set(k, []);
     /** @type {Account[]} */ (groups.get(k)).push(a);
   }
-  const open = [...groups].map(([key, accounts]) => ({ key, title: key ? str(accounts[0].bank).trim() : '', accounts }));
+  const open = [...groups].map(([key, accounts]) => ({ key, title: key ? accountBank(accounts[0]) : '', accounts }));
   open.sort((a, b) => (!a.key !== !b.key ? (a.key ? -1 : 1) : collator.compare(a.title, b.title) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)));
   return { pending, open, closed };
 }
@@ -179,7 +222,8 @@ export function blankAccount() {
   return {
     name: '', bank: '', ending: '', kind: /** @type {import('./store.js').AccountKind} */ ('checking'),
     status: /** @type {import('./store.js').AccountStatus} */ ('open'), openDate: '', closeDate: '',
-    apy: /** @type {number | null} */ (null), apyAt: '', rateNote: '', pubApy: /** @type {number | null} */ (null), pubApyAt: '', product: '', rateFollow: false, safeDays: SAFE_DAYS,
+    apy: /** @type {number | null} */ (null), apyAt: '', rateNote: '', pubApy: /** @type {number | null} */ (null), pubApyAt: '', product: '', rateFollow: false, bankMode: /** @type {'' | 'catalog' | 'custom'} */ (''),
+    safeDays: SAFE_DAYS,
     bonus: /** @type {AccBonus} */ ({ amount: null, req: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '',
       ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] }),
     fee: '', notes: '', reminders: /** @type {import('./store.js').Reminder[]} */ ([]),
@@ -202,7 +246,7 @@ const SAFE_RANGE = { min: 1, max: 3650, int: true };
 /**
  * @typedef {Record<string, any>} AccountInput
  * 编辑页交来的：blankAccount() 或者一个账户的样子，数字可以是输入框里的字（'3.50%'、'$300'、'180'）。
- * 认的字段：name bank ending kind status openDate closeDate apy apyAt rateNote pubApy pubApyAt product rateFollow safeDays fee notes reminders check，
+ * 认的字段：name bank bankMode ending kind status openDate closeDate apy apyAt rateNote pubApy pubApyAt product rateFollow safeDays fee notes reminders check，
  * bonus 里的 amount req months days basis by payBy payDays paid got ref holdMonths holdDays holdNote perks；id 有 = 改那个账户，没有 = 新建
  */
 /**
@@ -245,6 +289,8 @@ function cleanAccount(f, prev) {
     apy: apyIn(f.apy), apyAt: str(f.apyAt).trim(), rateNote: str(f.rateNote).trim(), pubApy: apyIn(f.pubApy), pubApyAt: str(f.pubApyAt).trim(),
     // 跟随官方利率要连着公开产品；能不能真的跟随由页面按资料库现在的样子算（core/deposits.js），这里只记自己的选择
     product: str(f.product).trim(), rateFollow: f.rateFollow === true && !!str(f.product).trim(),
+    // 银行那一格跟不跟资料库：自己写的字留着（开户时记的），不因为跟随就清掉
+    bankMode: f.bankMode === 'catalog' || f.bankMode === 'custom' ? f.bankMode : '',
     safeDays: numIn(f.safeDays, SAFE_RANGE) ?? SAFE_DAYS,
     bonus: { amount: moneyIn(b.amount), req: str(b.req).trim(),
       months: numIn(b.days, { min: 1, max: 3650, int: true }) != null ? null : numIn(b.months, { min: 1, max: 120, int: true }),
