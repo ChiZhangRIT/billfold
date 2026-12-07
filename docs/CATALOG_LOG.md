@@ -2,6 +2,15 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-06（第 6 批：正式渠道联网、装每周任务——**都没做成**，资料没有改动、没有核对成功的）
+
+- **正式渠道没起来**：在 Claude Code 的会话里跑 `zsh tools/benefits-update.sh --dry-run --probe --only amex-hilton-aspire`，执行器开的无界面 Claude 起不来（退出码 71，`sandbox_apply: Operation not permitted`：会话自己的沙盒里套不上第二层沙盒），探测没有结果，记成被拦、没有开始核对。正式渠道要在「终端」里跑
+- 会话里的 WebFetch（**不是**执行器开的那个，只拿来看失败原因，不算核对）打开 `https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/`、`https://www.hilton.com/en/hilton-honors/credit-cards/`、`https://learn.applecard.apple/transition` 都是「proxy refused the connection」
+- 本机的网络允许列表里，资料库全部范围要用的出处网站 15 个，只有 apple.com、support.apple.com 在里面；不在的 13 个：americanexpress.com、hilton.com、learn.applecard.apple、creditcards.chase.com、citi.com、capitalone.com、bankofamerica.com、creditcards.wellsfargo.com、usbank.com、discover.com、marriott.com、macys.com、amazon.com（`node tools/benefits-install.mjs check` 列的）。积分计划、发卡行、存款产品还没写出处，核对时要另找它们的官网；论坛、博客（doctorofcredit.com、uscreditcardguide.com、frequentmiler.com、uscardforum.com）也不在列表里
+- 每周任务**没装**：`node tools/benefits-install.mjs check` 说不能装（最近一次是 2026-12-04 的旧版执行器记录，没有把任务要用的出处网站一个个打开过；而且 13 个网站不在允许列表里）。launchd 里没有这个任务，没有被触发过
+- 更正：上面第 1 批那一条说「用和执行器一样的渠道（WebFetch）」不准确——那是会话里的 WebFetch，不是执行器开的无界面 Claude；结论（官网打不开、没核对成功）不变
+- Aspire 的 sources 加上希尔顿的联名卡页（用户指定的官方入口之一），还没打开过
+
 ## 2026-12-06（Aspire 官方核对：没有打开官网，**没核对成功**；只改了显示方式）
 
 - 用和执行器一样的渠道（WebFetch）打开 `https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/`、`https://www.hilton.com/en/hilton-honors/credit-cards/`，都是「proxy refused the connection」；curl 也连不上。官方产品页、福利条款、保险说明一个都没读到，Aspire 记成 `failed`（`page` / `blocked`），最近成功核对的日子还是空的

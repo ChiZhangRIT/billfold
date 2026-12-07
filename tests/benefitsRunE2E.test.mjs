@@ -19,7 +19,8 @@ const REPO = path.join(T, 'repo'), LOGS = path.join(T, 'logs'), FAKE = path.join
 const GIT_ENV = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' };
 let ready = false;
 // 资料库有几张卡、几个出处网址（不写死：以后加了卡测试照样对）
-const N_CARDS = CARDS.length, N_URLS = CARDS.filter(c => (c.sources || []).length).length;
+// 全部范围要用的出处网址：每张卡写着的出处，加上换发卡行的公告（执行器的 neededUrls）
+const N_CARDS = CARDS.length, N_URLS = new Set(CARDS.flatMap(c => [...(c.sources || []), ...(c.transitions || []).flatMap(x => x.src)])).size;
 
 // 假的 Claude：命令行和真的一样（-p 提示词 …），探测、核对各按提示词里的格式回答；FAKE_MODE 决定这一轮怎么「核对」
 const FAKE_SRC = `#!/usr/bin/env node
@@ -117,7 +118,7 @@ test('dry-run：不加 --probe 不打开网页，也不说能打开几个；加�
   assert.match(unknown.out, /没有本机的网络设置（允许列表）：不知道获准没有/, '没有设置文件：不知道，不说被拦');
   const p = runner(['--dry-run', '--probe', '--only', 'chase-aeroplan,amex-green'], { BILLFOLD_NETWORK: path.join(T, 'net-none.json') });
   assert.equal(p.code, 0);
-  assert.match(p.out, /实际打开 2 个出处网页试试（正式任务的渠道：Claude 的 WebFetch）/, '列表里一个都没有也照样实际打开');
+  assert.match(p.out, /实际打开 2 个出处网页试试（任务要用的每个网站一个；正式任务的渠道：Claude 的 WebFetch）/, '列表里一个都没有也照样实际打开');
   assert.match(p.out, /实际可读：2 \/ 2/);
   assert.equal(a.last, null, 'dry-run 不写「最近一次」');
 });

@@ -230,17 +230,32 @@ export function parseProbe(text, urls, runId) {
 export const dryReason = net => (net.known && !net.open.length
   ? '允许列表里没有这一轮出处网站的域名；网页没有实际打开（加 --probe 用正式任务的渠道真的打开试试）'
   : '检查过了；网页没有实际打开（加 --probe 用正式任务的渠道真的打开几个）');
-/** 实际打开哪几个：获准的里面每个网站一个（没有获准的、不知道的就从全部里挑），最多 5 个 @param {{ known: boolean, open: string[] }} net @param {string[]} urls */
-export function probeSample(net, urls) {
-  const pool = net.known && net.open.length ? net.open : urls;
+/** 网址的网站（去掉 www.）；认不出的网址整个当一个 @param {string} u */
+export const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
+/**
+ * 实际打开哪几个：任务要用的每个网站一个（获准的在前；没获准的也打开试，记下打不开的原因），最多 max 个——
+ * 装定时任务前要看到的是「任务要用的网站都打开过」，不是挑几个能打开的
+ * @param {{ known: boolean, open: string[] }} net @param {string[]} urls @param {number} [max]
+ */
+export function probeSample(net, urls, max = 40) {
+  const pool = net.known ? [...net.open, ...urls.filter(u => !net.open.includes(u))] : urls;
   /** @type {Map<string, string>} */
   const byHost = new Map();
-  for (const u of pool) {
-    let host = u;
-    try { host = new URL(u).hostname; } catch (e) { /* 认不出的网址整个当一个 */ }
-    if (!byHost.has(host)) byHost.set(host, u);
-  }
-  return [...byHost.values()].slice(0, 5);
+  for (const u of pool) if (!byHost.has(hostOf(u))) byHost.set(hostOf(u), u);
+  return [...byHost.values()].slice(0, max);
+}
+/**
+ * 这一轮要用的出处网址：要核对的每张卡、每个共用实体写着的全部出处，加上换发卡行的公告。共用实体还没写出处的没有网址（核对时去找）
+ * @param {{ cards: readonly any[], programs: Readonly<Record<string, any>>, issuers: Readonly<Record<string, any>>, deposits: readonly any[] }} cat
+ * @param {{ expected: string[], shared: string[] }} plan @returns {string[]}
+ */
+export function neededUrls(cat, plan) {
+  const obj = (/** @type {string} */ k) => {
+    const [kind, id] = k.split(':');
+    return kind === 'program' ? cat.programs[id] : kind === 'issuer' ? cat.issuers[id] : kind === 'deposit' ? cat.deposits.find(d => d.id === id) : null;
+  };
+  const items = [...plan.expected.map(id => cat.cards.find(c => c.id === id)), ...plan.shared.map(obj)].filter(Boolean);
+  return [...new Set(items.flatMap(c => [...(c.sources || []), ...(c.transitions || []).flatMap((/** @type {any} */ x) => x.src || [])]))];
 }
 /**
  * 探测本身没跑成（Claude 退出了、超时、回答读不出来）：不知道网页能不能读。允许列表里一个都没有 → 记成被拦（没有获准，实际也没打开成）；
@@ -509,15 +524,16 @@ async function main(argv) {
       : `范围：只核对指定的 ${plan.expected.length} 张卡和 ${plan.shared.length} 个共用的实体（部分范围：不算一次完整的核对，不能拿来装定时任务）`);
 
     // 联网第一步：获准访问（本机网络设置里的允许列表，加上不用列也放行的域名；设置在仓库外的私人目录里）。这只说明准不准去
-    // 要实际打开的出处：每张卡、每个共用实体的第一个出处（共用实体还没写出处的，只能核对时去找）
-    const sharedObj = (/** @type {string} */ k) => { const [kind, id] = k.split(':'); return kind === 'program' ? PROGRAMS[id] : kind === 'issuer' ? ISSUERS[id] : (DEPOSITS || []).find((/** @type {any} */ d) => d.id === id); };
-    const urls = [...new Set([...plan.expected.map(id => CARDS.find((/** @type {any} */ c) => c.id === id)), ...plan.shared.map(sharedObj)]
-      .flatMap((/** @type {any} */ c) => ((c && c.sources) || []).slice(0, 1)))];
+    // 要实际打开的出处：每张卡、每个共用实体写着的出处、换发卡行的公告（共用实体还没写出处的，只能核对时去找）；每个网站实际打开一个
+    const urls = neededUrls({ cards: CARDS, programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS || [] }, plan);
     const netFile = process.env.BILLFOLD_NETWORK || path.join(dataDir, 'benefits-network.json');
     const net = networkCheck(urls, allowTextOf(readNetworkConfig(netFile, ROOT, os.homedir())));
     if (net.known) say(`获准访问：${net.open.length} / ${urls.length} 个出处网站的域名在本机的网络允许列表里（只是准去，还没实际打开）`);
     else say('没有本机的网络设置（允许列表）：不知道获准没有，要实际打开才知道');
     facts.allowed = net.known ? net.open.length : null;
+    // 任务要用的网站、不在允许列表里的网站（装定时任务前要看：tools/benefits-install.mjs 的 canInstall）
+    facts.hosts = [...new Set(urls.map(hostOf))].sort();
+    facts.blockedHosts = net.known ? [...new Set(net.blocked.map(hostOf))].sort() : null;
 
     const bin = process.env.CLAUDE_BIN || path.join(os.homedir(), '.local', 'bin', 'claude');
     if (dry && !args.probe) {
@@ -529,13 +545,16 @@ async function main(argv) {
     // 联网第二步：实际可读——用正式任务同一个渠道（无界面的 Claude，只准用 WebFetch）真的打开几个出处网页。
     // 允许列表里一个都没有也照样试（列表可能不全）：读不了才算被拦
     const sample = probeSample(net, urls);
-    say(`实际打开 ${sample.length} 个出处网页试试（正式任务的渠道：Claude 的 WebFetch）`);
+    if (sample.length < facts.hosts.length) { facts.probeCapped = facts.hosts.length - sample.length; say(`要用的网站有 ${facts.hosts.length} 个，这次只打开前 ${sample.length} 个（还有 ${facts.probeCapped} 个没试）`); }
+    say(`实际打开 ${sample.length} 个出处网页试试（任务要用的每个网站一个；正式任务的渠道：Claude 的 WebFetch）`);
     const probeMin = Number(process.env.BILLFOLD_PROBE_MIN) || 6;
     const p = await runChild(bin, ['-p', probePrompt(sample, runId), '--max-turns', String(sample.length * 2 + 4), '--allowedTools', 'WebFetch'], probeMin * 60_000, log);
     const probe = p.timedOut || p.code ? null : parseProbe(p.out, sample, runId);
     if (!probe) return finish(probeFailed(net, p));
     facts.readable = probe.readable;
     facts.probed = sample.length;
+    facts.readHosts = [...new Set(probe.results.filter(r => r.ok).map(r => hostOf(r.url)))].sort();
+    facts.unreadHosts = [...new Set([...probe.results.filter(r => !r.ok).map(r => hostOf(r.url)), ...facts.hosts.filter((/** @type {string} */ x) => !sample.some(u => hostOf(u) === x))])].sort();
     for (const r of probe.results) say(`  ${r.ok ? '读到了' : '打不开'} ${r.url}${r.note ? `（${r.note}）` : ''}`);
     say(`实际可读：${probe.readable} / ${sample.length}`);
     if (!probe.readable) return finish(decide({ blocked: `网络被拦：实际打开的 ${sample.length} 个出处网页一个都读不了，没有开始核对` }));

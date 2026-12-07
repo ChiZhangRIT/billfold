@@ -13,7 +13,7 @@ import path from 'node:path';
 import {
   EXIT, parseArgs, planScope, makeRunId, buildPrompt, acquireLock, releaseLock, dirtyFiles, changedOutside, allowedDomains, allowed, networkCheck, readNetworkConfig, allowTextOf,
   probePrompt, parseProbe, heldProducts, newestBackup, checkResults, decide, statusLine, commitMessage, runChild, bumpCatalogVersion,
-  promptVars, dryReason, probeSample, probeFailed, CHECK_TOOLS,
+  promptVars, dryReason, probeSample, probeFailed, CHECK_TOOLS, hostOf, neededUrls,
 } from '../tools/benefits-run.mjs';
 import { canInstall, plistFor, parsePrint, install, LABEL } from '../tools/benefits-install.mjs';
 
@@ -134,8 +134,16 @@ test('获准访问和实际可读分开：dry-run 不打开网页时只说获准
   assert.match(nested.reason, /Claude 退出码 71：Claude 没起来.*Claude Code 正在升级.*过一会儿再跑/, '真机上在 Claude Code 的会话里跑、它正好在升级：说清楚为什么、怎么办，不是「网页读不了」');
   assert.doesNotMatch(probeFailed({ known: true, open: ['x'] }, { code: 1, timedOut: false, err: 'other' }).reason, /终端/);
   const urls = ['https://a.example.com/1', 'https://a.example.com/2', 'https://b.example.com/', 'https://c.example.com/'];
-  assert.deepEqual(probeSample({ known: true, open: [urls[2]] }, urls), [urls[2]]);
-  assert.deepEqual(probeSample({ known: true, open: [] }, urls), [urls[0], urls[2], urls[3]], '一个都没获准：从全部里每个网站挑一个');
+  // 任务要用的每个网站都打开一个（获准的在前，没获准的也试：装定时任务前要知道每个网站读不读得到）
+  assert.deepEqual(probeSample({ known: true, open: [urls[2]] }, urls), [urls[2], urls[0], urls[3]]);
+  assert.deepEqual(probeSample({ known: true, open: [] }, urls), [urls[0], urls[2], urls[3]], '一个都没获准：照样每个网站一个');
+  assert.deepEqual(probeSample({ known: false, open: [] }, urls, 2), [urls[0], urls[2]], '最多 max 个');
+  assert.equal(hostOf('https://www.Example.com/x'), 'example.com');
+  // 这一轮要用的出处：每张卡、每个共用实体写着的出处，加上换发卡行的公告
+  const cat = { cards: [{ id: 'a-card', sources: ['https://a.example.com/1', 'https://a.example.com/2'], transitions: [{ src: ['https://news.example.com/'] }] }, { id: 'b-card', sources: [] }],
+    programs: { pp: { sources: ['https://p.example.com/'] } }, issuers: { ii: {} }, deposits: [{ id: 'dd', sources: ['https://d.example.com/'] }] };
+  assert.deepEqual(neededUrls(cat, { expected: ['a-card', 'b-card'], shared: ['program:pp', 'issuer:ii', 'deposit:dd'] }),
+    ['https://a.example.com/1', 'https://a.example.com/2', 'https://news.example.com/', 'https://p.example.com/', 'https://d.example.com/']);
   assert.equal(allowed('https://www.discover.com/x', []), false, '没有列出来的不放行（不用列也放行的域名写在本机网络设置里）');
 });
 
@@ -244,9 +252,9 @@ test('资料版本日期跟着核对成功的那天走（试跑发现的：没�
   assert.match(bumpCatalogVersion(real, '2999-01-01', { ok: 1 }), /export const CATALOG_VERSION = '2999-01-01';/, '真的 catalog.js 的写法认得出');
 });
 
-test('安装：没跑过、最近一次被拦 / 没成功 / 超时 / 漏卡、只核对了部分范围、没有运行标识、太久以前的不装（说为什么）；完整的全部范围跑通过才装；plist 换上仓库的路径；launchctl print 看得到才算装上', () => {
+test('安装：没跑过、最近一次被拦 / 没成功 / 超时 / 漏卡、只核对了部分范围、没有运行标识、太久以前、要用的出处网站没一个个打开过或者打不开的不装（说为什么）；完整的全部范围跑通过才装；plist 换上仓库的路径；launchctl print 看得到才算装上', () => {
   const now = new Date('2026-12-04T10:00:00Z');
-  const full = { at: '2026-12-04T09:00:00Z', status: 'partial', scope: 'all', complete: true, missing: [], run: RUN };
+  const full = { at: '2026-12-04T09:00:00Z', status: 'partial', scope: 'all', complete: true, missing: [], run: RUN, hosts: ['a.example.com', 'b.example.com'], blockedHosts: [], readHosts: ['a.example.com', 'b.example.com'], unreadHosts: [] };
   assert.equal(canInstall(null, now).ok, false);
   assert.match(canInstall({ ...full, status: 'blocked', reason: '网络被拦' }, now).why, /blocked（网络被拦）/);
   assert.equal(canInstall({ ...full, status: 'timeout' }, now).ok, false);
@@ -258,6 +266,12 @@ test('安装：没跑过、最近一次被拦 / 没成功 / 超时 / 漏卡、�
   assert.match(canInstall({ ...full, run: undefined }, now).why, /运行标识/);
   assert.match(canInstall({ ...full, testsSkipped: true }, now).why, /试跑/, '没跑整套测试的那一次不算');
   assert.equal(canInstall({ ...full, at: '2026-10-01T09:00:00Z' }, now).ok, false, '超过 40 天');
+  // 任务要用的出处网站：要一个个用正式任务的渠道打开过、都读得到；现在也都要在允许列表里
+  const { hosts: _h, unreadHosts: _u, ...old } = full;
+  assert.match(canInstall(old, now).why, /没有把任务要用的出处网站一个个打开过/, '旧版执行器的记录（只打开一两个）');
+  assert.match(canInstall({ ...full, unreadHosts: ['b.example.com'], readHosts: ['a.example.com'] }, now).why, /打不开：b\.example\.com/, '只读到一部分：每周跑出来也是打不开');
+  assert.match(canInstall({ ...full, blockedHosts: ['b.example.com'] }, now).why, /不在允许列表里：b\.example\.com/);
+  assert.match(canInstall(full, now, { blockedNow: ['c.example.com'] }).why, /资料库现在要用的出处网站有的不在允许列表里：c\.example\.com/, '装的时候再对一次');
   assert.deepEqual(canInstall(full, now), { ok: true, why: '' });
   assert.deepEqual(canInstall({ ...full, status: 'success' }, now), { ok: true, why: '' });
   const tpl = fs.readFileSync(new URL('../tools/com.billfold.benefits.plist', import.meta.url), 'utf8');
@@ -274,7 +288,7 @@ test('安装没成（真机上在 Claude Code 的沙盒里 launchctl bootstrap �
   const plist = path.join(dir, 'LaunchAgents', LABEL + '.plist');
   const tpl = fs.readFileSync(new URL('../tools/com.billfold.benefits.plist', import.meta.url), 'utf8');
   const now = new Date('2026-12-04T10:00:00Z');
-  const last = { at: '2026-12-04T09:00:00Z', status: 'partial', scope: 'all', complete: true, missing: [], run: RUN };
+  const last = { at: '2026-12-04T09:00:00Z', status: 'partial', scope: 'all', complete: true, missing: [], run: RUN, hosts: ['a.example.com'], blockedHosts: [], unreadHosts: [] };
   const calls = [];
   /** @param {{ bootstrap: number, print: number }} codes */
   const fake = codes => (/** @type {string[]} */ ...args) => {

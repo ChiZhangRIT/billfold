@@ -465,7 +465,8 @@ export const CARDS = Object.freeze([
         '从别的希尔顿卡升级成 Aspire 的，以后再申请就拿不到 Aspire 的开卡奖励；想要奖励就直接申请新卡。',
         '從別的希爾頓卡升級成 Aspire 的，之後再申請就拿不到 Aspire 的首刷禮；想要首刷禮就直接申請新卡。'),
     ],
-    sources: ['https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/'],
+    // 官方入口：Amex 的卡片页（产品页、福利条款、保险说明从这里进）和希尔顿的联名卡页（用户 2026-12-06 指定的两个；两个都还没打开过）
+    sources: ['https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/', 'https://www.hilton.com/en/hilton-honors/credit-cards/'],
     asOf: '2026-06',
   },
 
