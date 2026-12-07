@@ -1,0 +1,59 @@
+// @ts-check
+// 银行账户和公开存款产品（src/data/deposits.js）：连着的产品、候选（只按账户写的银行列出来，不自动连）、能不能「跟随官方利率」、账户页显示哪个利率。
+// 两个利率分开：apy 是自己确认过的这个账户的利率；官方参考 APY 是资料库照官网写的（哪天看到、官网写的生效日期、条件、出处），默认只拿来对照、不盖掉自己的。
+// 选了「跟随官方利率」也只在资料能可靠对应时才算（不是定存、不是促销、没有分档和别的条件、官方利率核对过）；跟随是算出来的，不写进 apy——
+// 资料库改了、跟随不了了，自己记的还在，页面说为什么跟随不了。规则见 docs/DATA_MODEL.md「accounts」。
+import { deposit, allDeposits } from './catalog.js';
+import { normName } from './store.js';
+import { str } from './util.js';
+
+/** @typedef {import('../data/deposits.js').Deposit} Deposit */
+/** @typedef {import('./store.js').Account} Account */
+/**
+ * 跟随不了的原因：unlinked 没连公开产品；cd 定存（利率锁定）；none 官方利率还没核对；promo 促销利率；tiers 分档（不知道在哪一档）；
+ * cond 有条件（直接存款、会员、地区、新老客户）
+ * @typedef {'' | 'unlinked' | 'cd' | 'none' | 'promo' | 'tiers' | 'cond'} FollowBlock
+ */
+
+/** 账户连着的公开产品；没连、资料库里没有 → null @param {Partial<Account> | null | undefined} acc @returns {Deposit | null} */
+export const depositOf = acc => (acc && str(acc.product) ? deposit(str(acc.product)) : null);
+
+/**
+ * 能不能跟随官方利率（编辑页的勾选框、账户页都用这一个）
+ * @param {Partial<Account> | null | undefined} acc @param {Deposit | null} [dep] @returns {{ ok: boolean, why: FollowBlock }}
+ */
+export function followable(acc, dep = depositOf(acc)) {
+  if (!dep) return { ok: false, why: 'unlinked' };
+  if (dep.kind === 'cd' || (acc && acc.kind === 'cd')) return { ok: false, why: 'cd' };
+  const a = dep.apy;
+  if (!a || typeof a.value !== 'number') return { ok: false, why: 'none' };
+  if (a.promo) return { ok: false, why: 'promo' };
+  if (Array.isArray(a.tiers) && a.tiers.length) return { ok: false, why: 'tiers' };
+  if (a.uniform !== true) return { ok: false, why: 'cond' };
+  return { ok: true, why: '' };
+}
+
+/**
+ * 账户页「账户利率」那一格：选了跟随、而且能跟随 → 官方的数和官网看到的日子（follow）；不然自己记的 apy / apyAt。
+ * blocked：选了跟随、但现在跟随不了的原因（页面照实说，照旧显示自己记的）
+ * @param {Partial<Account>} acc @param {Deposit | null} [dep] @returns {{ value: number | null, at: string, follow: boolean, blocked: FollowBlock }}
+ */
+export function accountRate(acc, dep = depositOf(acc)) {
+  const f = followable(acc, dep);
+  if (acc.rateFollow === true && f.ok && dep && dep.apy && typeof dep.apy.value === 'number') return { value: dep.apy.value, at: dep.apy.seen, follow: true, blocked: '' };
+  return { value: typeof acc.apy === 'number' ? acc.apy : null, at: str(acc.apyAt), follow: false, blocked: acc.rateFollow === true ? f.why : '' };
+}
+
+/**
+ * 候选：账户「银行」那一格写着某个产品的 match 字样（整个词，大小写、全角半角不管）→ 列出来，类型一样的在前、再按名字。
+ * 只是候选，不自动连（同一家银行有好几个产品）；已经连了的没有候选
+ * @param {Partial<Account> | null | undefined} acc @param {readonly Deposit[]} [list] @returns {Deposit[]}
+ */
+export function depositCandidates(acc, list = allDeposits()) {
+  if (!acc || str(acc.product)) return [];
+  const hay = ' ' + normName(str(acc.bank)).replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ';
+  if (!hay.trim()) return [];
+  const words = (/** @type {string} */ m) => ' ' + normName(m).replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+  return list.filter(d => d.match.some(m => hay.includes(words(m))))
+    .sort((a, b) => (a.kind === acc.kind ? 0 : 1) - (b.kind === acc.kind ? 0 : 1) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+}

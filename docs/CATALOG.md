@@ -12,7 +12,8 @@
 | `src/data/programs.js` | `PROGRAMS`：积分 / 返现（默认每点值多少美分、怎么花、转点伙伴） |
 | `src/data/categories.js` | `CATEGORIES`：「用哪张卡」的消费类别和上下级（显示的字在 `src/strings/earn.js` 的 `cat.<key>`） |
 | `src/data/cards-amex.js`、`cards-chase.js`、`cards-citi-capone.js`、`cards-other.js` | `CARDS`：一张一条（other 是 Bank of America、Wells Fargo、U.S. Bank、Discover、Apple 和别的发卡行） |
-| `src/data/catalog.js` | 合起来：`CARDS`（全部）、`ISSUERS`、`PROGRAMS`、`CATEGORIES`、`COVERAGE`、`CATALOG_VERSION`（资料最后一次改的日期） |
+| `src/data/deposits.js` | `DEPOSITS`：公开的存款产品（官方名称、品牌、银行、类型、官方参考 APY），银行账户自己选连哪个 |
+| `src/data/catalog.js` | 合起来：`CARDS`（全部）、`ISSUERS`、`PROGRAMS`、`CATEGORIES`、`COVERAGE`、`DEPOSITS`、`CATALOG_VERSION`（资料最后一次改的日期） |
 | `src/data/checks.js` | `CHECKS`：每张卡最近一次联网核对的结果（`tools/catalog-checks.mjs apply` 写，不手改） |
 | `src/data/coverage.js` | `COVERAGE`：核对清单——官方完整清单的每一项和本地资料的对应关系（见「定期核对」的「核对清单」） |
 
@@ -134,6 +135,29 @@ hilton: {
 ```
 
 `cpp`、`redeem` 的 `value` 是估算（卡片页写明），不是官方数字。
+
+### 存款产品 `DEPOSITS`
+
+```js
+{
+  id: 'ally-savings',              // 固定，永远不改、不删、不复用（账户记着它；catalog-keys.json 只能多不能少）
+  name: 'Online Savings Account',  // 官方名称（专有名词，不翻译）
+  brand: 'Ally',                   // 品牌
+  bank: 'Ally Bank',               // 现在提供账户的银行（法律上的名字）
+  kind: 'savings',                 // 'checking' | 'savings' | 'mm' | 'cd' | 'brokerage'
+  match: ['Ally', 'Ally Bank'],    // 账户「银行」那一格写着这些字（整个词）就列成候选——只是候选，不自动连
+  aka: ['…'],                      // 可选：别的叫法
+  apy: null,                       // 官方参考 APY，没核对过是 null；核对过写：
+  // apy: { value: 3.8, seen: '2026-…', from: '2026-…', cond: L(…), tiers: [{ value, min, max }], promo: false, uniform: true, src: 'https://…' },
+  note: L(…),                      // 可选：给人看的一句
+  sources: ['https://…'],          // 可选
+  asOf: '2026-06',
+}
+```
+
+- `apy` 只照官网写：`value` 百分数、`seen` 哪天在官网看到、`from` 官网写的生效日期（官网没写就不写，不拿看到的那天代替）、`cond` 条件（分档、地区、直接存款、会员、新老客户、促销）、`tiers` 分档、`promo` 促销利率、`uniform` 老账户也都是这个利率、没有别的条件、`src` 出处。**不凭记忆写利率**
+- 银行账户只按用户选的连（`accounts.product`），不凭银行名猜；能不能「跟随官方利率」由 `core/deposits.js` 的 `followable` 算：定存、促销、分档、`uniform` 不是 true、没核对过的都不能跟随
+- 开户奖励不在这里（用户自己的记录）
 
 ## 改资料的规矩
 

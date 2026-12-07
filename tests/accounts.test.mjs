@@ -156,7 +156,7 @@ test('accountSections：等待奖励的在最上面（达标截止早的在前�
 test('blankAccount：支票账户、正常持有、180 天；已经是整理过的样子；要写账户名或者银行', () => {
   const b = blankAccount();
   assert.deepEqual(b, {
-    name: '', bank: '', ending: '', kind: 'checking', status: 'open', openDate: '', closeDate: '', apy: null, apyAt: '', rateNote: '', pubApy: null, pubApyAt: '', safeDays: 180,
+    name: '', bank: '', ending: '', kind: 'checking', status: 'open', openDate: '', closeDate: '', apy: null, apyAt: '', rateNote: '', pubApy: null, pubApyAt: '', product: '', rateFollow: false, safeDays: 180,
     bonus: { amount: null, req: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '', ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] }, fee: '', notes: '', reminders: [],
     src: null, check: [], hintsOff: [],
   });

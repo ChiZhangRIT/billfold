@@ -82,11 +82,12 @@ import { toSimplified } from './hanzi.js';
  */
 /**
  * @typedef {Base & { name: string, bank: string, ending: string, kind: AccountKind, status: AccountStatus, openDate: string, closeDate: string,
- *   apy: number | null, apyAt: string, rateNote: string, pubApy: number | null, pubApyAt: string, safeDays: number, bonus: AccBonus, fee: string, notes: string, reminders: Reminder[],
- *   src: Source | null, check: string[], hintsOff: string[] }} Account
+ *   apy: number | null, apyAt: string, rateNote: string, pubApy: number | null, pubApyAt: string, product: string, rateFollow: boolean, safeDays: number, bonus: AccBonus,
+ *   fee: string, notes: string, reminders: Reminder[], src: Source | null, check: string[], hintsOff: string[] }} Account
  * 银行账户。safeDays：自己设的持有期限（开户满几天再关；默认 180，不是银行的保证；条款写的在 bonus.hold*）；
  * apy 这个账户实际的利率（自己记的，apyAt 哪天确认的）；pubApy / pubApyAt 银行网站上公开的利率、哪天看到的（新开户、促销、某个余额档位的利率，
- * 不一定是这个账户的：只拿来对照，不会改 apy）
+ * 不一定是这个账户的：只拿来对照，不会改 apy）；product 对应的公开存款产品（src/data/deposits.js 的 id，自己选的，'' = 没选：不凭银行名自动连）；
+ * rateFollow 自己选了「跟随官方利率」（只在资料能可靠对应时才算，core/deposits.js；apy 照样留着）
  */
 /**
  * @typedef {Base & { card: string, benefit: string, date: string, amount: number, note: string }} Usage
@@ -386,6 +387,8 @@ export function normalizeAccount(rec, id = rec && rec.id) {
   const pub = numOrNull(r.pubApy);
   r.pubApy = pub != null && pub >= 0 && pub <= 100 ? Math.round(pub * 10000) / 10000 : null;
   r.pubApyAt = str(r.pubApyAt);
+  r.product = str(r.product);
+  r.rateFollow = r.rateFollow === true;
   const sd = numOrNull(r.safeDays);
   r.safeDays = sd != null && sd >= 1 && sd <= 3650 ? Math.round(sd) : SAFE_DAYS;
   r.bonus = normalizeAccBonus(r.bonus);

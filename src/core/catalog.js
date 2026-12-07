@@ -1,7 +1,7 @@
 // @ts-check
 // 查内置的信用卡资料（src/data/）：一张卡、三种语言的字、发卡行、积分、类别的上级、这张卡的福利（按 key 合起来）、搜索、Notion 卡名认卡、资料核对的统计。
 // 页面和别的 core 模块一律经过这里读资料，不直接 import src/data/。测试可以用 useCatalog() 换成编的几张卡（不受真实资料以后改动的影响）。
-import { CARDS, ISSUERS, PROGRAMS, CATEGORIES, CATALOG_VERSION, COVERAGE, SHARED_CHECKS } from '../data/catalog.js';
+import { CARDS, ISSUERS, PROGRAMS, CATEGORIES, CATALOG_VERSION, COVERAGE, SHARED_CHECKS, DEPOSITS } from '../data/catalog.js';
 import { cardRefs, coverageGaps } from './coverage.js';
 import { normName } from './store.js';
 import { isObj, own, str } from './util.js';
@@ -65,6 +65,18 @@ export const allProducts = () => cards;
 export const issuer = key => (typeof key === 'string' ? own(ISSUERS, key) || null : null);
 /** 全部发卡行（键 → 发卡行）：自己填的卡写的发卡行要认成资料库的哪一家时用（core/cards.js 分组） */
 export const allIssuers = () => ISSUERS;
+/** @typedef {import('../data/deposits.js').Deposit} Deposit */
+/** @type {readonly Deposit[]} */
+let deposits = DEPOSITS;
+/** @type {Map<string, Deposit>} */
+let depById = new Map(deposits.map(d => [d.id, d]));
+/** 测试用：换成编的几个存款产品（不传 = 换回真实的） @param {readonly Deposit[] | null} [list] */
+export function useDeposits(list = null) { deposits = list || DEPOSITS; depById = new Map(deposits.map(d => [d.id, d])); }
+/** 公开的存款产品；没有 / '' → null @param {unknown} id @returns {Deposit | null} */
+export const deposit = id => (typeof id === 'string' && id ? depById.get(id) || null : null);
+/** 全部存款产品（资料库的顺序） */
+export const allDeposits = () => deposits;
+
 /** @type {Readonly<Record<string, any>>} */
 let programs = PROGRAMS;
 /** 测试用：换成编的积分计划（不传 = 换回真实的；页面经过 program() 读的跟着换） @param {Readonly<Record<string, any>> | null} [map] */

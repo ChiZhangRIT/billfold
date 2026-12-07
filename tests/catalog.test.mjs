@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CARDS, ISSUERS, PROGRAMS, CATEGORIES, QUICK_CATS, CATALOG_VERSION } from '../src/data/catalog.js';
+import { CARDS, ISSUERS, PROGRAMS, CATEGORIES, QUICK_CATS, CATALOG_VERSION, DEPOSITS } from '../src/data/catalog.js';
 import { CATALOG_PERIODS as PERIODS } from '../src/core/periods.js';
 import { isDay, cmpDay } from '../src/core/days.js';
 import { matchProduct, productMatch } from '../src/core/catalog.js';
@@ -348,7 +348,8 @@ test('catalog-keys.json 里的每个卡 id、每个「卡 id:福利 key」现在
   for (const k of file.earn) assert.match(k, /^[a-z0-9-]+:[A-Za-z0-9]+$/, `earn 里的「${k}」`);
   for (const k of file.cards) assert.doesNotMatch(k, /:/, `cards 里的「${k}」`);
   for (const k of file.benefits) assert.match(k, /^[a-z0-9-]+:[^:]+$/, `benefits 里的「${k}」`);
-  assert.deepEqual(missingKeys(file, catalogKeys(CARDS)), [], '资料库里少了已经发布过的卡 id / 福利 key');
+  assert.ok(Array.isArray(file.deposits), 'catalog-keys.json 要有 deposits（存款产品的 id）');
+  assert.deepEqual(missingKeys(file, catalogKeys(CARDS, DEPOSITS)), [], '资料库里少了已经发布过的卡 id / 福利 key / 存款产品 id');
 });
 
 // ---------- Notion 导入认卡 ----------
@@ -394,7 +395,11 @@ test('tools/catalog-keys.mjs：卡 id、「卡 id:福利 key」、「卡 id:攒�
     { id: 'mm-card' },
   ];
   const k = catalogKeys(cards);
-  assert.deepEqual(k, { cards: ['aa-card', 'mm-card', 'zz-card'], benefits: ['zz-card:a', 'zz-card:b'], earn: ['zz-card:pick', 'zz-card:pool', 'zz-card:rot'] });
+  assert.deepEqual(k, { cards: ['aa-card', 'mm-card', 'zz-card'], benefits: ['zz-card:a', 'zz-card:b'], earn: ['zz-card:pick', 'zz-card:pool', 'zz-card:rot'], deposits: [] });
+  // 存款产品的 id 也只能多不能少（账户记着它）
+  const kd = catalogKeys(cards, [{ id: 'yy-save' }, { id: 'bb-check' }]);
+  assert.deepEqual(kd.deposits, ['bb-check', 'yy-save']);
+  assert.deepEqual(missingKeys({ deposits: ['bb-check', 'old-save'] }, kd), ['deposit:old-save']);
   assert.deepEqual(missingKeys({ cards: ['aa-card', 'old-card'], benefits: ['zz-card:a', 'zz-card:gone'], earn: ['zz-card:rot', 'zz-card:old'] }, k), ['old-card', 'zz-card:gone', 'zz-card:old']);
   assert.deepEqual(missingKeys({}, k), []);
   assert.deepEqual(missingKeys(k, catalogKeys([...cards, { id: 'new-card', benefits: [{ key: 'x' }] }])), [], '只多不少');
@@ -494,4 +499,27 @@ test('复查发现的：Apple Card 换发卡行照 Apple 2026-01-07 的正式公
   assert.match(savings.en, /No fees/);
   assert.match(savings['zh-Hans'], /没有费用/);
   assert.match(savings['zh-Hant-TW'], /沒有費用/);
+});
+
+test('DEPOSITS（公开的存款产品）：id 不重复、写法固定；官方名称、品牌、银行、类型、候选用的字都有；利率只照官网写（数、哪天看到、出处），没核对过是 null；给人看的说明三种语言', () => {
+  const ids = DEPOSITS.map(d => d.id);
+  assert.equal(new Set(ids).size, ids.length, '存款产品的 id 重复了');
+  for (const d of DEPOSITS) {
+    const at = `DEPOSITS ${d.id}`;
+    assert.match(d.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/, `${at}：id`);
+    assert.deepEqual(Object.keys(d).filter(k => !['id', 'name', 'brand', 'bank', 'kind', 'match', 'aka', 'apy', 'note', 'sources', 'asOf'].includes(k)), [], `${at} 有不认识的字段`);
+    for (const k of ['name', 'brand', 'bank']) assert.ok(typeof d[k] === 'string' && d[k].trim(), `${at}.${k}`);
+    assert.ok(['checking', 'savings', 'mm', 'cd', 'brokerage'].includes(d.kind), `${at}.kind`);
+    assert.ok(Array.isArray(d.match) && d.match.length && d.match.every(m => typeof m === 'string' && m.trim()), `${at}.match：候选靠它`);
+    assert.match(d.asOf, /^\d{4}-\d{2}$/, `${at}.asOf`);
+    if (d.note !== undefined) checkText(`${at}.note`, d.note, { allowString: false });
+    for (const u of d.sources || []) assert.match(u, /^https:\/\//, `${at}.sources`);
+    if (d.apy !== null) {
+      // 写了官方利率就要写清楚哪天看到、出处；分档、条件、促销照实写
+      assert.ok(d.apy.value === null || (typeof d.apy.value === 'number' && d.apy.value >= 0 && d.apy.value <= 100), `${at}.apy.value`);
+      assert.ok(isDay(d.apy.seen) && /^https:\/\//.test(d.apy.src) && typeof d.apy.uniform === 'boolean', `${at}.apy：要写 seen、src、uniform`);
+      if (d.apy.from !== undefined) assert.ok(isDay(d.apy.from), `${at}.apy.from`);
+      if (d.apy.cond !== undefined) checkText(`${at}.apy.cond`, d.apy.cond, { allowString: false });
+    }
+  }
 });

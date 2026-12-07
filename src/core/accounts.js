@@ -6,6 +6,7 @@ import { ACCOUNT_STATUS, ACCOUNT_KINDS, SAFE_DAYS, live, writeRecord, newId, nor
 import { own, isObj, str } from './util.js';
 import { isDay, dayNum, addDays, diffDays, cmpDay } from './days.js';
 import { fmtRate, readNumber } from './money.js';
+import { accountRate } from './deposits.js';
 import { collator, byId, moneyIn, numIn, dayOk, checkDates, remindersError, cleanReminders, deadlineOf, paidIn, checksAfter, checkOfferExtra, cleanOfferExtra, reqHintsOff, holdInfo } from './cards.js';
 
 export { ACCOUNT_STATUS, ACCOUNT_KINDS };
@@ -122,7 +123,9 @@ export function setBonusStage(state, id, stage, day, now = Date.now()) {
 
 /** 利率：「3.50% APY」（写法照 Notion）；没有 APY 用补充说明原样（「1% Debit 返现……」）；都没有 → '' @param {Account} acc */
 export function rateText(acc) {
-  if (acc && typeof acc.apy === 'number' && Number.isFinite(acc.apy)) return fmtRate(acc.apy) + ' APY';
+  // 选了跟随官方利率、而且能跟随：官方参考 APY（core/deposits.js）；不然自己记的
+  const r = acc ? accountRate(acc) : null;
+  if (r && typeof r.value === 'number' && Number.isFinite(r.value)) return fmtRate(r.value) + ' APY';
   return str(acc && acc.rateNote).trim();
 }
 
@@ -176,7 +179,7 @@ export function blankAccount() {
   return {
     name: '', bank: '', ending: '', kind: /** @type {import('./store.js').AccountKind} */ ('checking'),
     status: /** @type {import('./store.js').AccountStatus} */ ('open'), openDate: '', closeDate: '',
-    apy: /** @type {number | null} */ (null), apyAt: '', rateNote: '', pubApy: /** @type {number | null} */ (null), pubApyAt: '', safeDays: SAFE_DAYS,
+    apy: /** @type {number | null} */ (null), apyAt: '', rateNote: '', pubApy: /** @type {number | null} */ (null), pubApyAt: '', product: '', rateFollow: false, safeDays: SAFE_DAYS,
     bonus: /** @type {AccBonus} */ ({ amount: null, req: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '',
       ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] }),
     fee: '', notes: '', reminders: /** @type {import('./store.js').Reminder[]} */ ([]),
@@ -199,7 +202,7 @@ const SAFE_RANGE = { min: 1, max: 3650, int: true };
 /**
  * @typedef {Record<string, any>} AccountInput
  * 编辑页交来的：blankAccount() 或者一个账户的样子，数字可以是输入框里的字（'3.50%'、'$300'、'180'）。
- * 认的字段：name bank ending kind status openDate closeDate apy apyAt rateNote pubApy pubApyAt safeDays fee notes reminders check，
+ * 认的字段：name bank ending kind status openDate closeDate apy apyAt rateNote pubApy pubApyAt product rateFollow safeDays fee notes reminders check，
  * bonus 里的 amount req months days basis by payBy payDays paid got ref holdMonths holdDays holdNote perks；id 有 = 改那个账户，没有 = 新建
  */
 /**
@@ -240,6 +243,8 @@ function cleanAccount(f, prev) {
     kind: ACCOUNT_KINDS.includes(f.kind) ? f.kind : 'other', status: ACCOUNT_STATUS.includes(f.status) ? f.status : 'open',
     openDate: str(f.openDate).trim(), closeDate: str(f.closeDate).trim(),
     apy: apyIn(f.apy), apyAt: str(f.apyAt).trim(), rateNote: str(f.rateNote).trim(), pubApy: apyIn(f.pubApy), pubApyAt: str(f.pubApyAt).trim(),
+    // 跟随官方利率要连着公开产品；能不能真的跟随由页面按资料库现在的样子算（core/deposits.js），这里只记自己的选择
+    product: str(f.product).trim(), rateFollow: f.rateFollow === true && !!str(f.product).trim(),
     safeDays: numIn(f.safeDays, SAFE_RANGE) ?? SAFE_DAYS,
     bonus: { amount: moneyIn(b.amount), req: str(b.req).trim(),
       months: numIn(b.days, { min: 1, max: 3650, int: true }) != null ? null : numIn(b.months, { min: 1, max: 120, int: true }),

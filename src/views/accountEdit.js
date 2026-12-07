@@ -4,7 +4,8 @@
 //   状态和日期：状态（正常持有 / 等待奖励入账 / 已关户）、开户日期、关户日期（已关户或者填了才显示）、安全关户天数（开户满几天再关，默认 180：
 //     自己定的规矩，不是银行的保证；条款写的持有要求在开户奖励里另记；有开户日期时下面写着算出来是哪天：core/accounts.js 的 safeInfo）
 //   利率：这个账户的 APY（%，0–100）和哪天确认的、补充说明（原样）；官网公开的利率和哪天看到的另记（新客、促销、档位的利率，只拿来对照，不改上面的）。
-//     都是自己记的，资料库、每周的资料核对都不会改
+//     都是自己记的，资料库、每周的资料核对都不会改；对应的公开产品（自己选，按银行名找到的候选排在前面，不自动连）、「跟随官方利率」
+//     （只有资料能可靠对应时才能勾：不是定存、不是促销、没有分档和条件、官方利率核对过；core/deposits.js）
 //   开户奖励（开户时那一份 offer：新的 offer 不改它）：金额、要求（以前导入的条件原文里还有、「要求」里没有的，下面说一句、能补进来）、
 //     Promo Code、达标期限（开户后几天 / 几个月，或指定日期，二选一）；奖励进度（未达标 / 已达标待到账 / 已到账，旧记录待确认）、
 //     依据、条款的持有要求和原话、附带的权益（ui/offer.js）。旧的预计到账字段只保留数据，不再编辑
@@ -18,6 +19,8 @@ import { remindersField, fixReminders } from '../ui/reminders.js';
 import { offerWorking, offerInput, offerSpecial, offerRows, legacyNote } from '../ui/offer.js';
 import { legacyReqOf } from '../core/review.js';
 import { liveAccount, blankAccount, validateAccount, saveAccount, accountName, safeInfo, bonusStage, bonusProgress, BONUS_STAGES, ACCOUNT_STATUS, ACCOUNT_KINDS } from '../core/accounts.js';
+import { depositCandidates, followable } from '../core/deposits.js';
+import { allDeposits, deposit } from '../core/catalog.js';
 import { deadlineOf } from '../core/cards.js';
 import { readNumber } from '../core/money.js';
 import { fmtDate } from '../core/days.js';
@@ -34,6 +37,7 @@ const SPECIAL = {
   'bonus.deadlineMode': v => v === 'date' ? 'date' : 'window',
   'bonus.progress': v => isObj(v) && BONUS_STAGES.includes(v.stage) ? { stage: v.stage, paid: str(v.paid), met: str(v.met), changed: !!v.changed } : { stage: 'unknown', paid: '', met: '', changed: false },
   'bonus.paid': (/** @type {unknown} */ v) => (v === 'yes' || v === 'no' ? v : ''),
+  rateFollow: (/** @type {unknown} */ v) => v === true,
   check: (/** @type {unknown} */ v) => (Array.isArray(v) ? v.filter(k => safeKey(k)) : []),
   ...offerSpecial('bonus.'),
 };
@@ -45,6 +49,7 @@ export function accountWorking(a) {
     name: str(a.name), bank: str(a.bank), ending: str(a.ending), kind: ACCOUNT_KINDS.includes(a.kind) ? a.kind : 'other',
     status: ACCOUNT_STATUS.includes(a.status) ? a.status : 'open', openDate: str(a.openDate), closeDate: str(a.closeDate),
     apy: num(a.apy), apyAt: str(a.apyAt), rateNote: str(a.rateNote), pubApy: num(a.pubApy), pubApyAt: str(a.pubApyAt), safeDays: num(a.safeDays),
+    product: str(a.product), rateFollow: a.rateFollow === true,
     'bonus.amount': num(b.amount), 'bonus.req': reqBody(b.req), 'bonus.promo': str(b.promo),
     'bonus.progress': { stage: bonusStage(a), paid: str(b.paid), met: str(b.met), changed: false },
     'bonus.deadlineMode': b.by || b.basis === 'unclear' ? 'date' : 'window',
@@ -70,7 +75,7 @@ export function accountInput(w) {
   return {
     name: w.name, bank: w.bank, ending: w.ending, kind: w.kind, status,
     openDate: str(w.openDate).trim(), closeDate: str(w.closeDate).trim(), apy: w.apy, apyAt: str(w.apyAt).trim(), rateNote: w.rateNote,
-    pubApy: w.pubApy, pubApyAt: str(w.pubApyAt).trim(), safeDays: w.safeDays,
+    pubApy: w.pubApy, pubApyAt: str(w.pubApyAt).trim(), product: str(w.product), rateFollow: w.rateFollow === true, safeDays: w.safeDays,
     bonus: { amount: w['bonus.amount'], req: w['bonus.req'], promo: w['bonus.promo'],
       months: months ? n : '', days: months ? '' : n, basis: explicit ? 'unclear' : '',
       by: explicit ? str(w['bonus.by']).trim() : '', payBy: str(w['bonus.payBy']).trim(), payDays: w['bonus.payDays'],
@@ -124,6 +129,21 @@ export function render(main, params, ctx, deps = {}) {
     // 两格并排时说明写在下面一整行（放在一格里太窄）
     const pairHelp = (/** @type {string} */ key) => h('p.f-help.ed-pair-help', null, t(key));
     const pubAtRow = field('pubApyAt', t('edit.pubApyAt'), form.date('pubApyAt'));
+    // 对应的公开产品：自己选（按银行名找到的候选排在前面、标「可能是」），不自动连；资料库里没有的旧 id 照样留着一项
+    const cands = depositCandidates({ bank: w.bank, kind: w.kind, product: '' });
+    const opt = (/** @type {any} */ d, /** @type {boolean} */ cand) => [d.id, t(cand ? 'edit.productCand' : 'edit.productOpt', { name: d.name + ' (' + d.brand + ')', bank: d.bank })];
+    const rest = allDeposits().filter(d => !cands.includes(d)).slice().sort((a, b) => (a.brand + a.name < b.brand + b.name ? -1 : 1));
+    const productRow = field('product', t('edit.product'), form.select('product', [['', t('edit.productNone')], ...cands.map(d => opt(d, true)), ...rest.map(d => opt(d, false))]),
+      { help: t('edit.productHelp') });
+    // 跟随官方利率：只有资料能可靠对应时才能勾（以前勾了、现在跟随不了的还能取消），下面说为什么
+    const followRow = form.check('rateFollow', t('edit.rateFollow'));
+    const followHelp = h('p.f-help.ed-live');
+    followRow.append(followHelp);
+    form.live(() => {
+      const f = followable({ kind: w.kind, product: w.product }, deposit(str(w.product)));
+      followRow.control.disabled = !f.ok && !w.rateFollow;
+      followHelp.textContent = f.ok ? t('edit.rateFollowHelp') : t('edit.rateFollowNo', { why: t('acct.followWhy.' + f.why) });
+    });
 
     // ---------- 开户奖励 ----------
     const amountRow = field('bonus.amount', t('edit.bonus.amount'), form.text('bonus.amount', { inputmode: 'decimal', maxlength: 20, placeholder: t('edit.bonus.amountPh') }),
@@ -185,7 +205,7 @@ export function render(main, params, ctx, deps = {}) {
     return [
       sec(t('edit.sec.account'), '', card(nameRow, bankRow, pair(endingRow, kindRow))),
       sec(t('edit.sec.status'), '', card(statusRow, pair(openRow, closeRow), safeRow)),
-      sec(t('edit.sec.rate'), '', card(pair(apyRow, apyAtRow), pairHelp('edit.apyHelp'), noteRow, pair(pubRow, pubAtRow), pairHelp('edit.pubApyHelp'))),
+      sec(t('edit.sec.rate'), '', card(pair(apyRow, apyAtRow), pairHelp('edit.apyHelp'), noteRow, pair(pubRow, pubAtRow), pairHelp('edit.pubApyHelp'), productRow, followRow)),
       sec(t('edit.sec.bonus'), '', card(amountRow, reqRow, promoRow, modeRow, winRow, byRow, paidRow, gotRow, ...offerRows(form, 'bonus.', { kind: 'account', lang }))),
       sec(t('edit.sec.accFee'), feeH, card(feeIn)),
       sec(t('edit.sec.notes'), notesH, card(notesIn)),

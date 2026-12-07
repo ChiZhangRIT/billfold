@@ -144,6 +144,8 @@
 | `apyAt` | string | `apy` 哪天确认的（看账户里、对账单）；`''` = 没写 |
 | `pubApy` / `pubApyAt` | number \| null / string | 银行网站上公开的利率、哪天看到的：可能是新开户、促销、某个余额档位的，**不一定是这个账户的**，只拿来对照，页面上另写一行，不会改 `apy` |
 | `rateNote` | string | 利率的补充，原样显示（「1.5% 借记卡返现（每月上限 $800）」） |
+| `product` | string | 对应的公开存款产品（`src/data/deposits.js` 的 id）；`''` = 没选。**只按用户选的连**：不凭银行名自动连（同一家银行有好几个产品），按银行名找到的只当候选（`core/deposits.js` 的 `depositCandidates`）；资料库里没有的 id 原样留着 |
+| `rateFollow` | boolean | 选了「跟随官方利率」（只有 `true` 算）。只在资料能可靠对应时才算：产品不是定存、官方利率核对过、不是促销、没有分档、`uniform`（老账户都是这个利率、没有条件），账户自己也不是定存（`followable`）；算得上时账户利率显示官方参考 APY（`accountRate`），**不写进 `apy`**；算不上时照旧显示 `apy`、说为什么 |
 | `safeDays` | number | 安全关户天数：开户满几天再关（默认 180，范围 1–3650），开户日期 + 它就是页面上的「安全关户日期」。天数只是自己定的规矩，银行条款可能写别的天数：页面上那一格下面照样说一句不代表银行保证、以条款为准；条款写的持有要求另记在 `bonus.holdMonths` / `holdDays`（`holdVsSafe` 比一下：自己设的早于条款的，账户页标出来、概览里说一句） |
 | `bonus` | AccBonus | 开户奖励（开户时那一份 offer 的个人记录，和开卡奖励一样不跟着新 offer、资料核对改） `{ amount, req, months, days, basis, by, payBy, payDays, paid, got, met?, promo?, ref, holdMonths, holdDays, holdNote, perks }`：`ref`、`hold*`、`perks` 和开卡奖励一样（`hold*` 是条款写的持有要求，和自己设的 `safeDays` 分开）；`amount` 美元（`null` = 没有 / 没写），`req` 要求（自己写的，不带「要求：」这几个字；以前存的带着的显示时去掉），以前存的 `terms`（条件原文）不再显示、不再写；`months` / `days`、`basis`、`by` 和开卡奖励一样（达标期限从开户日期算）；`payBy` / `payDays` 为旧版兼容保留，新界面不再编辑、显示，不用于状态和提醒；`paid` / `got` 和开卡奖励一样；可选的 `met` 是达标没有（`yes` / `no` / 空字符串，旧记录没这个字段不推断）；`promo` 是用户填的 Promo Code |
 | `fee` | string | 月费和免月费的条件，原样 |
@@ -151,7 +153,7 @@
 | `reminders` | Reminder[] | 提醒 |
 | `src`、`check`、`hintsOff` | | 和卡一样（账户的 `check` 只有 `'paid'`） |
 
-APY、利率说明是自己记的：资料库（信用卡的资料）更新不碰它。
+APY、利率说明是自己记的：资料库更新不碰它。官方参考 APY 在资料库（`src/data/deposits.js` 的 `apy`：数、哪天在官网看到 `seen`、官网写的生效日期 `from`、条件 `cond`、分档 `tiers`、`promo`、`uniform`、出处 `src`），只拿来对照；账户自己的 `product`、`rateFollow`、`apy` 都是用户的数据（同步、备份里，不进仓库）。
 
 ## usage：福利用掉的每一笔
 

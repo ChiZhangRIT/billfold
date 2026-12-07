@@ -1,13 +1,19 @@
 // 一个账户（views/account.js）在假 DOM 里：最上面（名字、银行 · 尾号、状态）、资料（开户日期和持有多久、利率和补充说明、安全关户的四种样子、
 // 天数不是 180 才写）、开户奖励（金额、要求、达标截止还有几天 / 过了几天、到没到账、「标记为已到账」）、月费、笔记、提醒（做完的划掉）、
 // 账户不在了回「银行账户」。数据是编的（tests/fixtures/demo.mjs 的 demoState，以 2026-12-03 为今天）；ctx 是假的
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import * as accountView from '../src/views/account.js';
 import { demoState, DEMO_DAY } from './fixtures/demo.mjs';
 import { deletedRecord } from '../src/core/store.js';
 import { setLang, t } from '../src/i18n.js';
 import { Element, all, find, installDom } from './helpers/dom.mjs';
+import { useDeposits } from '../src/core/catalog.js';
+import { L } from '../src/data/l.js';
+
+// 公开存款产品用编的（真实资料以后会加产品、改名单）：别的测试不受影响，专门的测试自己换
+useDeposits([]);
+after(() => useDeposits());
 
 const cls = (el, c) => (el.className || el.attrs.class || '').split(' ').includes(c);
 const byCls = (root, c) => find(root, el => cls(el, c));
@@ -396,4 +402,35 @@ test('以前导入的账户：条件原文里有、「要求」里没有的（�
     assert.equal(byCls(main, 'rv-req'), undefined, '不再问');
     assert.equal(env.state.data.accounts.a_demo_chase_chk.bonus.terms, '$300 开户 90 天内有一笔 $500 以上的直存，另外要开一张借记卡', '原文照样留着');
   } finally { env.done(); }
+});
+
+test('对应的公开产品和官方参考 APY：没选的列出按银行名找到的候选（不自动连）；选了的写官方名称和银行、官方参考 APY（哪天看到、官网写的生效日期、出处）另写一行，不改自己记的；跟随官方利率只在能可靠对应时才算', () => {
+  const D = (/** @type {any} */ over) => ({ id: 'x-save', name: 'Made-up Savings', brand: 'Demo Bank', bank: 'Demo Bank, N.A.', kind: 'savings', match: ['Demo Bank'], apy: null, asOf: '2026-06', ...over });
+  useDeposits([D(), D({ id: 'x-check', name: 'Made-up Checking', kind: 'checking' }),
+    D({ id: 'x-flat', name: 'Flat Savings', note: L('A made-up note', '编的一句说明', '編的一句說明'), apy: { value: 3.8, seen: '2026-11-16', from: '2026-11-01', uniform: true, src: 'https://example.com/rates' } }),
+    D({ id: 'x-tier', name: 'Tier Savings', apy: { value: 4.2, seen: '2026-11-16', tiers: [{ value: 4.2, max: 10000 }, { value: 3, min: 10000 }], uniform: true, src: 'https://example.com/tiers' } })]);
+  const st = demoState();
+  const acc = st.data.accounts.a_demo_ally_sav;
+  const mount = (/** @type {any} */ over, lang = 'zh-Hans') => {
+    Object.assign(acc, { bank: 'Demo Bank', product: '', rateFollow: false }, over);
+    const env = setup({ id: 'a_demo_ally_sav', state: st, lang });
+    try { return factsOf(env.mount()); } finally { env.done(); }
+  };
+  try {
+    const own = mount({}).账户利率;
+    assert.equal(mount({}).公开产品, '还没选可能是：Flat Savings (Demo Bank)、Made-up Savings (Demo Bank)、Tier Savings (Demo Bank)、Made-up Checking (Demo Bank)（在编辑里选；只是按银行名列出来，不会自动连）', '类型一样的在前，再按名字');
+    assert.equal(mount({ bank: 'Other Bank' }).公开产品, undefined, '银行名对不上：没有候选就不画');
+    const linked = mount({ product: 'x-flat' });
+    assert.equal(linked.公开产品, 'Flat SavingsDemo Bank · Demo Bank, N.A.编的一句说明');
+    assert.equal(linked['官方参考 APY'], '3.80% APY2026年11月16日在官网看到官网写的生效日期：2026年11月1日来源：example.com资料库照官网写的，只拿来对照；不会改你记的利率（除非在编辑里选了跟随，而且能跟随）。');
+    assert.equal(linked.账户利率, own, '没选跟随：照旧是自己记的');
+    assert.match(mount({ product: 'x-flat', rateFollow: true }).账户利率, /^3\.80% APY跟随官方利率（2026年11月16日在官网看到）/, '能跟随：显示官方的、说是跟随');
+    assert.equal(acc.apy, 3.6, '跟随不写进自己记的');
+    const tier = mount({ product: 'x-tier', rateFollow: true });
+    assert.ok(tier.账户利率.startsWith(own.slice(0, 9)) && tier.账户利率.endsWith('选了跟随官方利率，但现在跟随不了：官方利率分档，不知道这个账户在哪一档；照旧显示自己记的。'), tier.账户利率);
+    assert.match(tier['官方参考 APY'], /分档：\$0–\$10,000: 4\.20%; \$10,000\+: 3\.00%/);
+    assert.equal(mount({ product: 'x-save' })['官方参考 APY'], '还没核对资料库还没照官网写这个产品的利率；以银行官网为准。', '没核对过：照实说，不写数');
+    assert.equal(mount({ product: 'gone-id' }).公开产品, 'gone-id这个版本的资料库里没有这个产品（可能是更新的资料，更新 App 以后再看）');
+    assert.match(mount({ product: 'x-flat', rateFollow: true }, 'en')['Account rate'], /^3\.80% APYfollowing the official rate \(seen Nov 16, 2026\)/);
+  } finally { useDeposits([]); }
 });

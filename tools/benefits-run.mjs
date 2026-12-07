@@ -289,6 +289,17 @@ export function heldProducts(file) {
   const open = cards.filter(c => c.status !== 'closed').map(c => c.product), closed = cards.filter(c => c.status === 'closed').map(c => c.product);
   return [...new Set([...open, ...closed])];
 }
+/**
+ * 备份里没删除的账户连着的公开存款产品 → 'deposit:<id>'（在用的在前，关了的在后，去重）：先核对它们。
+ * 只拿产品 id：尾号、开户日期、余额、笔记一个字都不拿，也不发去搜索
+ * @param {any} file @returns {string[]}
+ */
+export function heldDeposits(file) {
+  const st = file && file.state ? file.state : file;
+  const accs = Object.values((st && st.data && st.data.accounts) || {}).filter(a => a && !a.deleted && typeof a.product === 'string' && a.product);
+  const open = accs.filter(a => a.status !== 'closed').map(a => a.product), closed = accs.filter(a => a.status === 'closed').map(a => a.product);
+  return [...new Set([...open, ...closed])].map(id => 'deposit:' + id);
+}
 /** ../billfold-data（或 BILLFOLD_DATA）里最新的 billfold*.json；没有 → null @param {string} dir */
 export function newestBackup(dir) {
   let names = [];
@@ -486,9 +497,11 @@ async function main(argv) {
     const linked = (/** @type {string} */ id) => linkedShared(CARDS.find((/** @type {any} */ c) => c.id === id), ent0);
     const dataDir = process.env.BILLFOLD_DATA || path.join(ROOT, '..', 'billfold-data');
     const backup = newestBackup(dataDir);
-    let held = /** @type {string[]} */ ([]);
-    if (backup) { try { held = heldProducts(JSON.parse(fs.readFileSync(backup, 'utf8'))); } catch (e) { say('读不了备份：' + /** @type {any} */ (e).message); } }
-    const plan = planScope(ids, held, args.only, { all: sharedAll, of: linked });
+    let held = /** @type {string[]} */ ([]), heldShared = /** @type {string[]} */ ([]);
+    if (backup) {
+      try { const f = JSON.parse(fs.readFileSync(backup, 'utf8')); held = heldProducts(f); heldShared = heldDeposits(f); } catch (e) { say('读不了备份：' + /** @type {any} */ (e).message); }
+    }
+    const plan = planScope(ids, held, args.only, { all: sharedAll, of: linked, heldShared });
     if (plan.unknown.length) return finish({ status: 'failed', reason: `资料库里没有这些：${plan.unknown.join('、')}`, exit: EXIT.setup });
     Object.assign(facts, { scope: plan.scope, expected: plan.expected.length, shared: plan.shared.length });
     say(plan.scope === 'all'

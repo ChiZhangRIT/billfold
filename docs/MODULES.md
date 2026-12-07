@@ -10,6 +10,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 - `issuers.js`：`ISSUERS`；`programs.js`：`PROGRAMS`；`cards-*.js`：各自的 `CARDS`
 - `catalog.js`：`CARDS`（全部，按发卡行、名字排；每张合上 `checks.js` 的 `verified`、`check`）、`ISSUERS`、`PROGRAMS`、`CATEGORIES`、`QUICK_CATS`、`COVERAGE`、`CATALOG_VERSION`
 - `checks.js`：`CHECKS`（卡 id → 最近一次联网核对 `{ ok, at, result, open }`）、`SHARED_CHECKS`（共用的实体 `'program:<键>'`、`'issuer:<键>'`、`'deposit:<id>'` → 同样的记录）；`tools/catalog-checks.mjs apply` 写，不手改
+- `deposits.js`：`DEPOSITS`（公开的存款产品：官方名称、品牌、银行、类型、`match` 候选字样、官方参考 APY；格式见 CATALOG「存款产品」）
 - `coverage.js`：`COVERAGE`（核对清单：`'card:<id>'` → `{ at, items: [{ name, src, kind, local, status, note? }] }`，官方完整清单的每一项对上本地哪一项；写法见 CATALOG「核对清单」）
 
 ## core/days.js（日期）
@@ -62,6 +63,16 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `coverageOf(key)` | 一个实体（`'card:<id>'`）的核对清单；没对照过 → `null` |
 | `productCoverage(prod, day)` | 这张卡和官方清单对照的结果：没对照过 → `null`；不然 `{ at, handled, missing, orphans, untracked }`（`missing` 官方列了还没处理 / 没能确认的，`orphans` 本地有、清单里没对上的） |
 | `useCoverage(map)` | 测试用：换成编的核对清单（不传换回真实的） |
+| `deposit(id)`、`allDeposits()`、`useDeposits(list)` | 公开的存款产品；没有 → `null`；测试用：换成编的几个 |
+
+## core/deposits.js（银行账户和公开存款产品）
+
+| 函数 | 说明 |
+| --- | --- |
+| `depositOf(acc)` | 账户选了的公开产品（`acc.product`）；没选、资料库里没有 → `null`（不按银行名猜） |
+| `depositCandidates(acc, list?)` | 候选：账户「银行」那一格写着产品 `match` 的字样（整个词）→ 类型一样的在前、再按名字；已经选了的没有候选 |
+| `followable(acc, dep?)` | 能不能跟随官方利率 `{ ok, why }`：`why` 是 `unlinked` / `cd` / `none`（没核对）/ `promo` / `tiers` / `cond` |
+| `accountRate(acc, dep?)` | 账户利率那一格：`{ value, at, follow, blocked }`（选了跟随而且能跟随 → 官方的；不然自己记的 `apy`，`blocked` 说为什么跟随不了） |
 
 ## core/coverage.js（两个方向的核对清单）
 
@@ -252,7 +263,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 
 ## tools（开发、每周核对用的命令行工具，不进 App）
 
-`catalog-report.mjs`（每张卡最近成功核对的日子）、`catalog-keys.mjs`（更新 `tests/fixtures/catalog-keys.json`）、`catalog-checks.mjs`（`apply` / `status` / `report`：一次联网核对的结果写进 `src/data/checks.js`，规矩见 CATALOG「定期核对」；结果写 ok、官方清单没对照完的降成 partial（`applyResults` 的 `complete`、`completeOn`）；共用的实体写在结果的 `shared` 里、记进 `SHARED_CHECKS`（`entitiesOf`、`linkedShared`）；`resultProblems`、`applyResults`、`completeOn`、`entitiesOf`、`linkedShared`、`checksSource`、`pendingRows` 导出给测试用）、`benefits-update.sh` → `benefits-run.mjs`（每周核对的执行器：卡和共用实体（积分计划、发卡行、存款产品，每个只核对一次）的预期名单、锁、仓库干不干净、获准访问 + 实际可读的探测、范围和预期名单、运行标识、提示词的占位符、开 Claude、超时、校验结果、写核对结果、提交、判定、记录；`readNetworkConfig`、`allowTextOf`（读仓库外的本机网络设置：允许列表文件、不用列也放行的域名）、`parseArgs`、`planScope`、`promptVars`、`buildPrompt`、`dryReason`、`probeSample`、`probePrompt`、`parseProbe`、`probeFailed`、`checkResults`、`catalogShape`、`sharedShape`、`coverageDone`、`changedOutside`、`commitMessage`、`bumpCatalogVersion`、`decide`、`CHECK_TOOLS` 这些导出给测试用；`tests/benefitsRunE2E.test.mjs` 在临时仓库里用假的 Claude 整个跑一遍）、`benefits-install.mjs`（装 / 看装不装得了 / 看 / 卸 launchd 的任务：`canInstall`、`plistFor`、`parsePrint`、`install`（launchctl 传进去，没装成删掉 plist））、`snapshot.swift`、`render-icons.swift`。
+`catalog-report.mjs`（每张卡最近成功核对的日子）、`catalog-keys.mjs`（更新 `tests/fixtures/catalog-keys.json`：卡 id、福利 key、攒点规则 key、存款产品 id）、`catalog-checks.mjs`（`apply` / `status` / `report`：一次联网核对的结果写进 `src/data/checks.js`，规矩见 CATALOG「定期核对」；结果写 ok、官方清单没对照完的降成 partial（`applyResults` 的 `complete`、`completeOn`）；共用的实体写在结果的 `shared` 里、记进 `SHARED_CHECKS`（`entitiesOf`、`linkedShared`）；`resultProblems`、`applyResults`、`completeOn`、`entitiesOf`、`linkedShared`、`checksSource`、`pendingRows` 导出给测试用）、`benefits-update.sh` → `benefits-run.mjs`（每周核对的执行器：卡和共用实体（积分计划、发卡行、存款产品，每个只核对一次）的预期名单、锁、仓库干不干净、获准访问 + 实际可读的探测、范围和预期名单、运行标识、提示词的占位符、开 Claude、超时、校验结果、写核对结果、提交、判定、记录；`heldProducts`、`heldDeposits`（备份里只读卡、存款产品的资料库 id）、`readNetworkConfig`、`allowTextOf`（读仓库外的本机网络设置：允许列表文件、不用列也放行的域名）、`parseArgs`、`planScope`、`promptVars`、`buildPrompt`、`dryReason`、`probeSample`、`probePrompt`、`parseProbe`、`probeFailed`、`checkResults`、`catalogShape`、`sharedShape`、`coverageDone`、`changedOutside`、`commitMessage`、`bumpCatalogVersion`、`decide`、`CHECK_TOOLS` 这些导出给测试用；`tests/benefitsRunE2E.test.mjs` 在临时仓库里用假的 Claude 整个跑一遍）、`benefits-install.mjs`（装 / 看装不装得了 / 看 / 卸 launchd 的任务：`canInstall`、`plistFor`、`parsePrint`、`install`（launchctl 传进去，没装成删掉 plist））、`snapshot.swift`、`render-icons.swift`。
 
 ## 页面（views）
 

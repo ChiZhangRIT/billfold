@@ -1,7 +1,7 @@
 // 添加 / 编辑账户（views/accountEdit.js + ui/editPage.js）在假 DOM 里，用真的 state.js（只用内存）和编的演示数据（tests/fixtures/demo.mjs）：
 // 新建（焦点给账户名、空着保存报错、APY / 天数读成数）、改账户（回填、关户日期什么时候显示、安全关户算出来的那天）、检查错误、
 // 草稿（接着改、放弃、保存后删掉）、离开前问、删除、别的设备改了 / 删了、地址里的账户不在。全是编的数据
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import * as editView from '../src/views/accountEdit.js';
 import * as state from '../src/core/state.js';
@@ -10,6 +10,11 @@ import { liveAccount } from '../src/core/accounts.js';
 import { setLang, t } from '../src/i18n.js';
 import { Element, all, find, installDom, fakeStorage } from './helpers/dom.mjs';
 import { demoState, DEMO_DAY } from './fixtures/demo.mjs';
+import { useDeposits } from '../src/core/catalog.js';
+
+// 公开存款产品用编的（真实资料以后会改名单）
+useDeposits([]);
+after(() => useDeposits());
 
 const settle = async (n = 5) => { for (let i = 0; i < n; i++) await new Promise(r => setTimeout(r, 0)); };
 const cls = (el, c) => (el.className || el.attrs.class || '').split(' ').includes(c);
@@ -397,4 +402,35 @@ test('以前导入的账户：条件原文里有、「要求」里没有的，�
     const a = S().data.accounts.a_demo_chase_chk;
     assert.deepEqual([a.bonus.req, a.hintsOff], ['开户 90 天内有一笔 $500 以上的直存，另外开一张编的借记卡', ['req']]);
   } finally { env.done(); }
+});
+
+test('对应的公开产品：自己选（按银行名找到的候选排在前面、标「可能是」，不自动连）；「跟随官方利率」只有资料能可靠对应时才能勾，下面说为什么；存了以后自己记的利率不变', async () => {
+  const D = (/** @type {any} */ over) => ({ id: 'x-save', name: 'Made-up Savings', brand: 'Demo Bank', bank: 'Demo Bank, N.A.', kind: 'savings', match: ['Demo Bank'], apy: null, asOf: '2026-06', ...over });
+  useDeposits([D({ id: 'x-other', name: 'Other Savings', brand: 'Other', bank: 'Other Bank', match: ['Other'] }), D(),
+    D({ id: 'x-flat', name: 'Flat Savings', apy: { value: 3.8, seen: '2026-11-16', uniform: true, src: 'https://example.com/rates' } })]);
+  const env = setup();
+  try {
+    const id = 'a_demo_ally_sav';
+    state.mutate(s => { s.data.accounts[id].bank = 'Demo Bank'; });
+    const main = env.mount({ id });
+    const sel = fid(main, 'ed-product');
+    assert.deepEqual(sel.children.map(o => [o.attrs.value ?? o.value, o.textContent]), [
+      ['', '不选'],
+      ['x-flat', 'Flat Savings (Demo Bank) · Demo Bank, N.A.（可能是）'], ['x-save', 'Made-up Savings (Demo Bank) · Demo Bank, N.A.（可能是）'],
+      ['x-other', 'Other Savings (Other) · Other Bank']]);
+    assert.deepEqual(sel.children.filter(o => o.selected).map(o => o.value), [''], '不自动连：候选只排在前面，选中的是「不选」');
+    const box = fid(main, 'ed-rateFollow');
+    const help = () => byCls(box.parent.parent, 'ed-live').textContent;
+    assert.equal(box.disabled, true);
+    assert.equal(help(), '现在跟随不了：没选公开产品。');
+    await choose(sel, 'x-save');
+    assert.deepEqual([box.disabled, help()], [true, '现在跟随不了：官方利率还没核对。']);
+    await choose(sel, 'x-flat');
+    assert.deepEqual([box.disabled, help()], [false, '账户页的利率显示官方参考 APY；上面自己记的照样留着，跟随不了时还用它。']);
+    box.checked = true; await box.fire('change');
+    fid(main, 'ed-save').click();
+    await settle();
+    const a = S().data.accounts[id];
+    assert.deepEqual([a.product, a.rateFollow, a.apy], ['x-flat', true, 3.6], '跟随不写进自己记的利率');
+  } finally { env.done(); useDeposits([]); }
 });

@@ -1,5 +1,5 @@
 {
-  "about": "内置资料的卡 id、「卡 id:福利 key」、「卡 id:攒点规则 / 上限的 key」：只能多不能少（tests/catalog.test.mjs 查）。加了卡、福利、规则以后跑 node tools/catalog-keys.mjs",
+  "about": "内置资料的卡 id、「卡 id:福利 key」、「卡 id:攒点规则 / 上限的 key」、存款产品的 id：只能多不能少（tests/catalog.test.mjs 查）。加了卡、福利、规则、存款产品以后跑 node tools/catalog-keys.mjs",
   "cards": [
     "amex-blue-business-plus",
     "amex-blue-cash-everyday",
@@ -187,5 +187,24 @@
     "usbank-altitude-go:dining4",
     "usbank-cash-plus:choice2",
     "usbank-cash-plus:choice5"
+  ],
+  "deposits": [
+    "ally-cd",
+    "ally-savings",
+    "amex-savings",
+    "apple-savings",
+    "barclays-savings",
+    "boa-advantage-banking",
+    "boa-advantage-savings",
+    "capone-360-checking",
+    "capone-360-savings",
+    "chase-savings",
+    "chase-total-checking",
+    "cit-platinum-savings",
+    "marcus-savings",
+    "sofi-checking-savings",
+    "synchrony-savings",
+    "wf-everyday-checking",
+    "wf-way2save"
   ]
 }
