@@ -303,3 +303,5 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 `benefits-agent.mjs`：`selectedEngine`、`agentBinary`、`agentArgs`、`promptFor` 统一 Codex / Claude 的命令适配，默认 Codex，CLI 搜索支持 App 内置位置。`benefits-run` 的结果记录 engine；`benefits-install` 校验 engine 与当前必需网站、固定 launchd 所用助手和 CLI 路径。两种助手共用锁和核对结果校验，保持不 push。
 
 `benefits-agent.usageFailure(engine, result)` 识别助手用量上限、提取重试时间；执行器保留 stderr 尾部以免长工具日志淹没最终错误，正式核对失败时在本机结果记录 usageLimited / retryHint / agentExit，不改资料核对状态。
+
+`benefits-run --economy --only …`：`parseArgs` 拒绝省略范围的节省模式；`planScope` 的 `includeLinked: false` 不自动带上关联实体，但保留明确点名的实体。正式运行只启动一次助手，`--probe` 可恢复独立探测；无探测时 `probed: 0`、`readHosts: []`、`unreadHosts` 为所需域名，不借用旧探测结果。范围、结果完整性、清单降级、测试、提交和安装条件照旧；提示词限制只核对名单内项目、失败网址最多两次、由执行器统一跑整套测试。临时仓库端到端测试记录助手调用次数，不运行真实模型或网络请求。

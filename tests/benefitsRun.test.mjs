@@ -43,8 +43,8 @@ test('仓库干不干净：git status --porcelain 有一行就不动；核对时
 });
 
 test('参数和范围：默认资料库全部（持有的在前）；--only 是部分范围（照给的顺序），资料库里没有的 id 说出来；认不出的参数说出来；运行标识带日期', () => {
-  assert.deepEqual(parseArgs([]), { dry: false, probe: false, only: null, errors: [] });
-  assert.deepEqual(parseArgs(['--dry-run', '--probe', '--only', 'b-card,a-card', '--only=c-card']), { dry: true, probe: true, only: ['b-card', 'a-card', 'c-card'], errors: [] });
+  assert.deepEqual(parseArgs([]), { dry: false, probe: false, economy: false, only: null, errors: [] });
+  assert.deepEqual(parseArgs(['--dry-run', '--probe', '--only', 'b-card,a-card', '--only=c-card']), { dry: true, probe: true, economy: false, only: ['b-card', 'a-card', 'c-card'], errors: [] });
   assert.deepEqual(parseArgs(['--only']).errors.length, 1);
   assert.deepEqual(parseArgs(['--force']).errors, ['认不出的参数：--force']);
   const ids = CARDS.map(c => c.id);
@@ -55,6 +55,10 @@ test('参数和范围：默认资料库全部（持有的在前）；--only 是�
   assert.deepEqual(planScope(ids, ['c-card'], null, ent).shared, ['issuer:jj', 'program:qq', 'program:pp', 'issuer:ii'], '持有的卡连着的在前、不重复');
   assert.deepEqual(planScope(ids, [], ['a-card', 'b-card'], ent), { scope: 'subset', expected: ['a-card', 'b-card'], shared: ['issuer:ii', 'program:pp', 'program:qq'], unknown: [] });
   assert.deepEqual(planScope(ids, [], ['program:qq', 'issuer:zz'], ent), { scope: 'subset', expected: [], shared: ['program:qq'], unknown: ['issuer:zz'] });
+  assert.equal(parseArgs(['--economy']).errors.length, 1);
+  assert.equal(parseArgs(['--economy', '--only', 'a-card']).economy, true);
+  assert.deepEqual(planScope(ids, [], ['a-card'], { ...ent, includeLinked: false }).shared, []);
+  assert.deepEqual(planScope(ids, [], ['a-card', 'program:pp'], { ...ent, includeLinked: false }).shared, ['program:pp']);
   assert.equal(makeRunId(DAY, 4242, 'abc123'), RUN);
 });
 

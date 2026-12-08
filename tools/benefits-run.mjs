@@ -1,10 +1,11 @@
 // 默认用 Codex CLI 的实时网页工具；BILLFOLD_ENGINE=claude 可显式选旧渠道。命令差异在 benefits-agent.mjs。
 // Codex 不套用 Claude 的代理允许列表；两种助手都必须实际打开网页，不能用摘要冒充核对。
 // 每周的「资料联网核对」的执行器（tools/benefits-update.sh 调它；launchd 每周跑一次，也可以手动跑）：
-//   node tools/benefits-run.mjs [--dry-run] [--probe] [--only id,id,…]
+//   node tools/benefits-run.mjs [--dry-run] [--probe] [--economy --only id,id,…]
 // 一次只跑一个（锁）；仓库有没提交的修改、不在 main 上就不动。
 // 联网分两步：先看本机的网络允许列表里有没有出处网站的域名（只说明「获准访问」：本机网络设置里列的允许列表文件，加上沙盒不用列也放行的域名）；再用正式任务同一个渠道
 // （无界面的 Claude 的 WebFetch）真的打开几个出处网页（「实际可读」：列表里一个都没有也照样试，列表可能不全）。一个都读不了就记成 blocked、不开始核对。
+// --economy 必须配合 --only：不自动附带共用实体；正式核对省去独立探测，显式 --probe 可恢复探测。
 // --dry-run 只做这些检查：不加 --probe 时不打开网页，也不说「能打开几个」。
 // 正式核对：这一轮要核对哪些卡（预期名单：默认资料库全部，持有的在前；--only 只核对指定的几张，明确记成「部分范围」）、运行标识、
 // 结果文件路径写进提示词（占位符全部替换，有没替换的就不开始）；Claude 只改资料、写结果，不提交（权限里没有 git commit；HEAD 动了就算没成功）。
@@ -33,15 +34,16 @@ export const EXIT = Object.freeze({ success: 0, setup: 2, partial: 3, failed: 4,
 
 // ---------- 参数、范围 ----------
 /**
- * 命令行参数：--dry-run、--probe、--only id,id（也认 --only=id,id）。认不出的参数说清楚
- * @param {string[]} argv @returns {{ dry: boolean, probe: boolean, only: string[] | null, errors: string[] }}
+ * 命令行参数：--dry-run、--probe、--economy、--only id,id（也认 --only=id,id）。认不出的参数说清楚
+ * @param {string[]} argv @returns {{ dry: boolean, probe: boolean, economy: boolean, only: string[] | null, errors: string[] }}
  */
 export function parseArgs(argv) {
-  const out = { dry: false, probe: false, only: /** @type {string[] | null} */ (null), errors: /** @type {string[]} */ ([]) };
+  const out = { dry: false, probe: false, economy: false, only: /** @type {string[] | null} */ (null), errors: /** @type {string[]} */ ([]) };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dry-run') out.dry = true;
     else if (a === '--probe') out.probe = true;
+    else if (a === '--economy') out.economy = true;
     else if (a === '--only' || a.startsWith('--only=')) {
       const v = a === '--only' ? argv[++i] : a.slice(7);
       const ids = String(v || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -49,15 +51,17 @@ export function parseArgs(argv) {
       else out.only = [...new Set([...(out.only || []), ...ids])];
     } else out.errors.push(`认不出的参数：${a}`);
   }
+  if (out.economy && !out.only) out.errors.push('--economy 必须配合 --only 明确指定范围，不启动全库核对');
   return out;
 }
 /**
  * 这一轮要核对哪些（预期名单）：卡（expected）和共用的实体（shared：积分计划、发卡行、存款产品，好几张卡共用，每一轮只核对一次）。
  * 不给 only → 资料库全部（scope all），持有的卡在前，共用实体里持有的卡连着的在前；
  * 给了 → 只那几项（scope subset，照给的顺序）：卡的 id 和共用实体的键都认，指定的卡连着的发卡行、积分计划也一起核对（卡片页上的「怎么花点」「申卡规则」就是它们）。
+ * includeLinked 为 false 时只核对点名的项目，避免分批时反复核对同一个积分计划；默认行为不变。
  * 资料库里没有的列进 unknown（不开始）
  * @param {string[]} ids 资料库的卡 id（资料库的顺序） @param {string[]} held
- * @param {string[] | null} only @param {{ all: string[], of: (id: string) => string[], heldShared?: string[] } | null} [ent] 共用的实体：全部、一张卡连着的、持有的（存款产品）
+ * @param {string[] | null} only @param {{ all: string[], of: (id: string) => string[], heldShared?: string[], includeLinked?: boolean } | null} [ent] 共用的实体：全部、一张卡连着的、持有的（存款产品）
  * @returns {{ scope: 'all' | 'subset', expected: string[], shared: string[], unknown: string[] }}
  */
 export function planScope(ids, held, only, ent = null) {
@@ -66,7 +70,7 @@ export function planScope(ids, held, only, ent = null) {
   const uniq = (/** @type {string[]} */ list) => [...new Set(list)];
   if (only) {
     const expected = only.filter(id => ids.includes(id));
-    const shared = uniq([...only.filter(id => all.includes(id)), ...expected.flatMap(of)]);
+    const shared = uniq([...only.filter(id => all.includes(id)), ...(ent?.includeLinked === false ? [] : expected.flatMap(of))]);
     return { scope: 'subset', expected, shared, unknown: only.filter(id => !ids.includes(id) && !all.includes(id)) };
   }
   const first = held.filter(id => ids.includes(id));
@@ -540,9 +544,9 @@ async function main(argv) {
     if (backup) {
       try { const f = JSON.parse(fs.readFileSync(backup, 'utf8')); held = heldProducts(f); heldShared = heldDeposits(f); } catch (e) { say('读不了备份：' + /** @type {any} */ (e).message); }
     }
-    const plan = planScope(ids, held, args.only, { all: sharedAll, of: linked, heldShared });
+    const plan = planScope(ids, held, args.only, { all: sharedAll, of: linked, heldShared, includeLinked: !args.economy });
     if (plan.unknown.length) return finish({ status: 'failed', reason: `资料库里没有这些：${plan.unknown.join('、')}`, exit: EXIT.setup });
-    Object.assign(facts, { scope: plan.scope, expected: plan.expected.length, shared: plan.shared.length });
+    Object.assign(facts, { scope: plan.scope, expected: plan.expected.length, shared: plan.shared.length, economy: args.economy });
     say(plan.scope === 'all'
       ? `范围：资料库全部 ${plan.expected.length} 张卡、${plan.shared.length} 个共用的实体（积分计划、发卡行、存款产品，每个只核对一次）${held.length ? `，先核对持有的 ${held.filter(id => ids.includes(id)).length} 张（从仓库外的备份只读出资料库 id）` : '（没找到用户的备份 ../billfold-data/billfold*.json：按资料库的顺序）'}`
       : `范围：只核对指定的 ${plan.expected.length} 张卡和 ${plan.shared.length} 个共用的实体（部分范围：不算一次完整的核对，不能拿来装定时任务）`);
@@ -570,21 +574,28 @@ async function main(argv) {
 
     // 联网第二步：实际可读——用正式任务同一个渠道（无界面的 Claude，只准用 WebFetch）真的打开几个出处网页。
     // 允许列表里一个都没有也照样试（列表可能不全）：读不了才算被拦
-    const sample = probeSample(net, urls);
-    if (sample.length < facts.hosts.length) { facts.probeCapped = facts.hosts.length - sample.length; say(`要用的网站有 ${facts.hosts.length} 个，这次只打开前 ${sample.length} 个（还有 ${facts.probeCapped} 个没试）`); }
-    say(`实际打开 ${sample.length} 个出处网页试试（任务要用的每个网站一个；正式任务的渠道：${agentChannel(engine)}）`);
-    const probeMin = Number(process.env.BILLFOLD_PROBE_MIN) || 6;
-    const p = await runChild(bin, agentArgs(engine, { prompt: probePrompt(sample, runId, engine), root: ROOT, probe: true, turns: sample.length * 2 + 4 }), probeMin * 60_000, log);
-    const probe = p.timedOut || p.code ? null : parseProbe(p.out, sample, runId);
-    if (!probe) return finish(probeFailed(net, p, engine));
-    facts.readable = probe.readable;
-    facts.probed = sample.length;
-    facts.readHosts = [...new Set(probe.results.filter(r => r.ok).map(r => hostOf(r.url)))].sort();
-    facts.unreadHosts = [...new Set([...probe.results.filter(r => !r.ok).map(r => hostOf(r.url)), ...facts.hosts.filter((/** @type {string} */ x) => !sample.some(u => hostOf(u) === x))])].sort();
-    for (const r of probe.results) say(`  ${r.ok ? '读到了' : '打不开'} ${r.url}${r.note ? `（${r.note}）` : ''}`);
-    say(`实际可读：${probe.readable} / ${sample.length}`);
-    if (!probe.readable) return finish(decideFor({ blocked: `网络被拦：实际打开的 ${sample.length} 个出处网页一个都读不了，没有开始核对` }));
-    if (dry) return finish({ status: 'dry-run', reason: `检查过了：实际打开 ${sample.length} 个出处网页，读到 ${probe.readable} 个`, exit: EXIT.success });
+    if (!args.economy || args.probe) {
+      const sample = probeSample(net, urls);
+      if (sample.length < facts.hosts.length) { facts.probeCapped = facts.hosts.length - sample.length; say(`要用的网站有 ${facts.hosts.length} 个，这次只打开前 ${sample.length} 个（还有 ${facts.probeCapped} 个没试）`); }
+      say(`实际打开 ${sample.length} 个出处网页试试（任务要用的每个网站一个；正式任务的渠道：${agentChannel(engine)}）`);
+      const probeMin = Number(process.env.BILLFOLD_PROBE_MIN) || 6;
+      const p = await runChild(bin, agentArgs(engine, { prompt: probePrompt(sample, runId, engine), root: ROOT, probe: true, turns: sample.length * 2 + 4 }), probeMin * 60_000, log);
+      const probe = p.timedOut || p.code ? null : parseProbe(p.out, sample, runId);
+      if (!probe) return finish(probeFailed(net, p, engine));
+      facts.readable = probe.readable;
+      facts.probed = sample.length;
+      facts.readHosts = [...new Set(probe.results.filter(r => r.ok).map(r => hostOf(r.url)))].sort();
+      facts.unreadHosts = [...new Set([...probe.results.filter(r => !r.ok).map(r => hostOf(r.url)), ...facts.hosts.filter((/** @type {string} */ x) => !sample.some(u => hostOf(u) === x))])].sort();
+      for (const r of probe.results) say(`  ${r.ok ? '读到了' : '打不开'} ${r.url}${r.note ? `（${r.note}）` : ''}`);
+      say(`实际可读：${probe.readable} / ${sample.length}`);
+      if (!probe.readable) return finish(decideFor({ blocked: `网络被拦：实际打开的 ${sample.length} 个出处网页一个都读不了，没有开始核对` }));
+      if (dry) return finish({ status: 'dry-run', reason: `检查过了：实际打开 ${sample.length} 个出处网页，读到 ${probe.readable} 个`, exit: EXIT.success });
+    } else {
+      facts.probed = 0;
+      facts.readHosts = [];
+      facts.unreadHosts = [...facts.hosts];
+      say('节省模式：省去独立探测，只启动一次正式核对；网站能否读取由核对结果说明，不预先声称可读');
+    }
 
     // 正式核对
     const results = path.join(os.tmpdir(), `billfold-checks-${runId}.json`);
@@ -597,7 +608,7 @@ async function main(argv) {
     // 权限只给核对要用的（读写文件、打开网页、跑那几个检查脚本和测试、看 git），没有 git commit。但 Edit / Write 能改任何文件，
     // node --test 也能跑自己写的文件（等于能跑任意代码），所以权限挡不住；真正的保证在后面：执行器自己查 HEAD 动没动、改了哪些文件，对得上才写核对结果、提交
     const head0 = git('rev-parse', 'HEAD').stdout.trim();
-    const c = await runChild(bin, agentArgs(engine, { prompt: prompt.text, root: ROOT, probe: false, tools: CHECK_TOOLS }), minutes * 60_000, log);
+    const c = await runChild(bin, agentArgs(engine, { prompt: (args.economy ? '节省模式：只核对下面预期名单明确列出的项目，不核对或修改未列出的共用实体；已有来源和待确认项作为导航，但本轮确认仍须实际读到官方正文。同一失败网址最多尝试两次，仍不可读就记录缺口，不循环重试。不自行运行发布脚本或全套测试（执行器统一执行），只运行必要的资料格式检查。\n\n' : '') + prompt.text, root: ROOT, probe: false, tools: CHECK_TOOLS }), minutes * 60_000, log);
     // 先看 HEAD：Claude 出错退出、超时以前也可能提交过，要说出来（不然下一次在它上面接着提交、没人发现）
     const head1 = git('rev-parse', 'HEAD').stdout.trim();
     if (head1 !== head0) return finish(decideFor({ claudeExit: 0, results: true, committed: head1.slice(0, 7) }), { claudeExit: c.code, timedOut: c.timedOut });

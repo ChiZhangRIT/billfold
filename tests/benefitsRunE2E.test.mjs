@@ -30,6 +30,7 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const i = process.argv.indexOf('-p');
 const prompt = i >= 0 ? process.argv[i + 1] : process.argv.at(-1);
+if (process.env.FAKE_CALL_LOG) fs.appendFileSync(process.env.FAKE_CALL_LOG, prompt.includes('BILLFOLD_PROBE') ? 'probe\\n' : 'formal\\n');
 if (prompt.includes('BILLFOLD_PROBE')) {
   const run = /"run":"([^"]+)"/.exec(prompt)[1];
   const urls = prompt.split('\\n').filter(l => l.startsWith('- https')).map(l => l.slice(2));
@@ -245,4 +246,37 @@ test('正式 Codex 核对触发额度上限：明确写原因和重试提示、�
   assert.equal(git('rev-parse', 'HEAD'), head);
   assert.equal(git('status', '--porcelain'), '');
   assert.equal(r.last.commit, undefined);
+});
+
+
+test('节省模式：只点名卡时不带共用实体、只启动一次助手；显式 probe 仍探测且明确点名的共用实体仍核对', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  clean();
+  const calls = path.join(T, 'economy-calls.txt');
+  const env = { BILLFOLD_ENGINE: 'codex', CODEX_BIN: FAKE, FAKE_CALL_LOG: calls };
+  const r = runner(['--economy', '--only', 'amex-green'], env);
+  assert.equal(r.code, 3, r.out);
+  assert.equal(fs.readFileSync(calls, 'utf8'), 'formal\n');
+  assert.equal(r.last.shared, 0);
+  assert.equal(r.last.scope, 'subset');
+  assert.equal(r.last.economy, true);
+  assert.equal(r.last.probed, 0);
+  assert.deepEqual(r.last.readHosts, []);
+  assert.ok(r.last.unreadHosts.length > 0);
+  assert.doesNotMatch(r.out, /实际可读：/);
+  assert.match(r.out, /省去独立探测/);
+  clean();
+  fs.writeFileSync(calls, '');
+  const explicit = runner(['--economy', '--probe', '--only', 'amex-green,issuer:amex'], env);
+  assert.equal(explicit.code, 3, explicit.out);
+  assert.equal(explicit.last.shared, 1);
+  assert.equal(fs.readFileSync(calls, 'utf8'), 'probe\nformal\n');
+  clean();
+  fs.writeFileSync(calls, '');
+  const dry = runner(['--economy', '--dry-run', '--only', 'amex-green'], env);
+  assert.equal(dry.code, 0, dry.out);
+  assert.equal(fs.readFileSync(calls, 'utf8'), '');
+  const invalid = runner(['--economy'], env);
+  assert.equal(invalid.code, 2, invalid.out);
+  assert.equal(fs.readFileSync(calls, 'utf8'), '');
 });
