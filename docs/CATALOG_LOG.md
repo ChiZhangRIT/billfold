@@ -2,6 +2,26 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+
+## 2026-12-08（Codex 执行器自动核对，运行标识 20261208-95661-bb9245）
+
+**范围**：部分范围，仅 1 张卡（chase-marriott-boundless），共用实体 0 项。**成功 0 项、部分 1 项、失败 0 项**。本轮实际 open 读取官方正文；未核对或修改范围外的共用实体，未写入新客 offer。
+
+**Boundless：partial。** 已读 [Chase 产品页及完整福利条款](https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/boundless)、[奖励协议 RPA0513](https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0513_Web.pdf)、[持卡人完整福利目录及脚注](https://marriott.chase.com/boundless/benefits)、[Marriott 补点说明及条款](https://www.marriott.com/offers/free-night-award-OFF-206324)、[DoorDash 官方联名卡说明](https://help.doordash.com/en-us/consumers/article/chase-partnership)中的联名卡部分。
+
+- 官方名仍为 Marriott Bonvoy Boundless Credit Card，旧名保留；补当前发卡银行 **JPMorgan Chase Bank, N.A.**，未发现需记录的换发卡行。年费 **$95 → $95**，未制造调费历史。
+- 攒点 **6x / 3x / 2x**、三类合计 **$6,000** 上限不变。已实际读到协议：首年开户日至当年 12 月账单日，之后从该账单日之后至下一年 12 月账单日的 12 个账单周期。保留 everyday3 及 statementYear，替换原先“协议打不开、未逐字核对”的注释，补清周期边界；17x 只是含会员和会籍的合计最高值，另有直订及品牌条件，不作为本卡倍数。
+- 周年房券 **1 张 / 35,000 点不变**；当前可自行补点上限 **15,000 → 25,000**，Chase 持卡人页与 Marriott 正文一致。补标准客房、周年后最多 8 周发放、12 个月有效、度假村费及杂费另付、周年时账户开立且无违约等条件。官网没有写明补点调整的历史生效日，旧值保留在提示及本日志，不编 from/until、不宣称旧周期条件已核实；benefit:fnr(unclear)。未改房券张数、周期和估算 worth。
+- 新增 airline，仅为官方单列的 **截至 2026-01-07 已持卡且合格者**的持续持卡活动，who:cohort、opened.until:2026-01-07；**2026-01-01 至 2026-12-31，每自然半年直付航空公司满 $250 返 $50，全年最多 $100**，须一次性登记。补账户状态、转卡不适用、6–8 周到账、退款及收到返还后 90 天内关卡可能追回等条件。2026 年消费窗口由正文明确，不把核对日当生效日，不延长到 2027 年，不导入申请附带的优惠。
+- 会籍条件补齐：15 晚按自然年、持续持卡于 3 月 1 日前到账、主卡和有效关联账户、个人卡之间不叠加且可叠加一张合格商业卡；每 $5,000 额外 1 晚无上限。Gold 的 $35,000 门槛明确按自然年、延迟入账可能计入次年。Silver 自动提供及无违约条件写入清单。
+- 补 12 个月免费 DashPass 激活窗口 **2025-02-01 至 2027-12-31**、之后付费自动续订、直接登记本卡及美国激活条件。$10 非餐厅订单优惠在清单分别说明：首次激活在 2025-02-01 至 2026-08-31 为每自然季，2026-09-01 至 2027-12-31 为每自然月；须保持 DashPass、用登记的卡付款并选择优惠，余值作废、不结转。当前结构不能按会员首次激活日自动选周期，列 untracked，不给所有卡生成统一额度；季度优惠本身的历史起始日未在正文找到，另列 unconfirmed，不生成过去的额度周期。
+- 官方产品及持卡人目录的保险、购物保障、网络服务、礼宾、账户及安全服务均在本卡 coverage 找到去处；理赔或服务项目列 untracked 并说明原因及已读摘要。完整当前 Guide to Benefits 未读到，官网脚注只指向随卡指南或电话，保留 unconfirmed。清单含历史日期和完整保单缺口，只能 partial，open 含 coverage(partial)。卡积分自动转入万豪已核实；共用积分计划的兑换、伙伴及期限不在本轮指定范围，未另行核对或修改。
+
+**未能读取所需正文**（均未循环重试）：Pricing & Terms 的 https://sites.chase.com/services/creatives/pricingandterms.html/content/dam/pricingandterms/LGC65195.html 不可访问；尝试的 https://www.chase.com/personal/credit-cards/marriott-bonvoy/boundless/benefits 不可访问，另从可读的 marriott.chase.com 持卡人页完成目录对照。https://www.chase.com/mybonus/marriott-airline-credit-c 仅返回 JavaScript/浏览器提示（带追踪参数的持卡人页链接亦无条款正文），登记资格及金额改由产品页完整条款核实。https://help.marriott.com/s/article/marriott-free-night-award 仅返回 Loading / CSS Error，补点上限另由 Marriott 正式说明及 Chase 持卡人页核实。上述入口缺口记 page(blocked)，未把搜索摘要当证据。
+
+**文件与验证**：仅改本卡资料、该卡 coverage、CATALOG_VERSION（2026-12-07 → 2026-12-08）、本日志及 catalog-keys 工具新增的 airline 福利 key；checks.js 不改。结果文件按指定路径写入，cards 正好 1 条、shared 为空。已运行 catalog-keys；资料及清单检查（tests/catalog.test.mjs、tests/coverage.test.mjs）32 / 32 通过，git diff --check 通过，结果 status 格式有效并返回 partial（退出码 3）；不跑 apply、发布脚本、全套测试、提交或 push，由执行器继续处理。
+
+
 ## 2026-12-07（Codex 执行器自动核对，运行标识 20261207-26532-84adc0）
 
 **范围**：部分范围，1 张卡（chase-sapphire-preferred）、2 个共用实体（issuer:chase、program:ur），各核对一次。**成功 0 项、部分 3 项、失败 0 项**（卡：0 / 1 / 0；共用实体：0 / 2 / 0）。只以实际 open 读到的官方正文修改资料；未把搜索摘要或第三方转述当成已核实的条款，未写入新客 offer。

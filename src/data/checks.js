@@ -48,7 +48,7 @@ export const CHECKS = Object.freeze({
   'chase-ink-preferred': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'chase-ink-unlimited': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'chase-marriott-bold': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
-  'chase-marriott-boundless': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
+  'chase-marriott-boundless': { ok: '', at: '2026-12-08', result: 'partial', open: [{ what: 'page', why: 'blocked' }, { what: 'benefit:fnr', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
   'chase-ritz-carlton': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'chase-sapphire-preferred': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'page', why: 'blocked' }, { what: 'benefit:hotel', why: 'partial' }, { what: 'redeem', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
   'chase-sapphire-reserve': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
