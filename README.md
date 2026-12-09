@@ -170,8 +170,8 @@ iPhone 上底栏五个：**概览** ｜ **信用卡** ｜ **账户** ｜ **福�
   - **节省用量**：`zsh tools/benefits-update.sh --economy --only chase-sapphire-preferred` 只核对点名的卡，不自动附带 Chase、UR 等共用资料；共用实体可另用 `--economy --only program:ur,issuer:chase` 核对。正式核对不另开一次模型做探测，直接由核对读取官方正文；加 `--probe` 可显式恢复探测。`--dry-run` 仍不调用模型（除非加 `--probe`）。节省模式必须指定 `--only`，始终是部分范围，不能作为安装定时任务的凭证，也不会把未探测的网站写成可读。每项仍须对照官方完整清单，已有缺口不会因此变成成功；未列出的共用资料保留原核对日期。它减少重复工作，不是固定 token 上限，也还没有网页变化缓存。
   - 运行标识、预期名单、结果文件路径写进提示词（占位符全部替换，有没替换的就不开始）；助手只改资料、写结果，不提交。执行器校验结果（日期、运行标识、每张卡正好一条：重复、范围以外的、漏掉的），对得上才写进核对结果（`src/data/checks.js`）、跑发布清单和测试、提交（**不 push**）；漏了卡记成「incomplete」，不算成功；最多跑 3 个小时
   - 每一次的结果（success 成功 / partial 部分 / incomplete 漏卡 / failed 没成功 / blocked 网络被拦 / timeout 超时 / skipped 跳过，和原因、范围、运行标识）记在 `~/Library/Logs/billfold-benefits.log`，最近一次另存在 `billfold-benefits-last.json`；退出码 0 成功、3 部分、4 没成功或被拦、5 已经有一个在跑、6 仓库有没提交的修改、7 超时、8 漏卡、2 用法不对或没装好。核对的经过写进 `docs/CATALOG_LOG.md`
-- **每周自动跑**：`node tools/benefits-install.mjs` 装 launchd 的任务（每周一 9:23，Mac 睡着就醒来以后补跑；以前装的是每月一次，要再跑一次它才换成每周），**只有最近一次是范围为全部、每张卡都有结果、成功或部分成功的手动核对，而且那一次用正式任务的渠道把要用的出处网站一个个打开过、都读得到，安装用的助手与那一次相同；当前新增的网站也必须实际读到，才装（Claude 渠道另外检查允许列表）**，装好以后用 `launchctl print` 确认真的加载了；`check` 只说装不装得了（列出任务要用的出处网站、不在允许列表里的），`status` 看装没装、最近一次的结果，`uninstall` 卸掉。**要在「终端」里跑**：在 Claude Code 里跑会被它的沙盒挡住（`launchctl bootstrap` 退出码 5），没装成就把写好的 plist 删掉，免得下次登录被 launchd 自己加载。现在**还没装、launchd 也没跑过**。切换到 Codex 后，需要用 Codex 的真实全部范围结果重新满足安装条件；此前 Claude 的运行记录不能复用。
-- 正式渠道须在普通「终端」验证：受限会话中启动本机助手可能被进程初始化或配置目录写权限挡住。本次交互式网页工具的手动核对不能代替 Codex CLI 的真实探测和实跑；Codex 尚未真实跑通前，不会宣称已自动更新。先运行 `zsh tools/benefits-update.sh --dry-run --probe --only amex-hilton-aspire`；探测通过后再运行不带 `--dry-run --probe` 的核对命令
+- **持有范围的每周自动核对**：`node tools/benefits-install.mjs` 安装 launchd。只从仓库外最新 `billfold*.json` 备份中提取未关闭、未删除记录的产品 id，核对关联的卡、存款产品和共用规则；不回退到全库。未关联记录会提示，需在 App 关联产品并更新备份。每周一划分新一轮，每天 9:23 接续，每次最多三批、每批两个项目，共用实体每轮一次。本周已经手动核对成功或部分成功的也不重复查；完成本轮后不再调用助手。未完成的旧轮跨周保留进度，因此用量不足或网站受限时不能保证七天内查完。每批由节省模式执行、独立校验测试和提交；用量上限、脏工作区或执行失败即停止本次后续批次，次日重试。状态在 `~/Library/Logs/billfold-benefits-weekly.json`，含持有产品关联，不进公开仓库。
+- **安装条件与验证**：使用相同助手在最近 40 天内完成过一批真实核对、名单无遗漏、未跳过测试并已提交（或确实无改动）即可证明助手能运行；不再要求先跑全库或所有网站可读。网站失败仍记录缺口，安装不代表资料全部核实，也不代表 launchd 已实际启动过助手。`check` 只检查条件，不联网、不调用模型；`status` 显示加载和续跑进度；`uninstall` 卸载。安装后仍用 `launchctl print` 确认加载，失败时删除 plist。首次后台实跑、登录及沙盒权限需本机验证；安装不是推送或发布。
 - 不是完全无人值守：核对提交了不等于你已经用上——要 Chi 在 GitHub Desktop 上推送，GitHub Pages 发布以后设备上的 App 才会发现新版（设置 → 关于说「新版本已下载」，关掉再打开用上），App 里写的核对日子是那时装着的资料版本的
 - 若显式选择 Claude 渠道，要先在本机 Claude Code 沙盒的网络允许列表里加上这些网站：`doctorofcredit.com`、`uscreditcardguide.com`、`frequentmiler.com`、`uscardforum.com`（美卡论坛）、`thepointsguy.com`、`nerdwallet.com`、`upgradedpoints.com`、`americanexpress.com`、`chase.com`、`citi.com`、`bankofamerica.com`、`wellsfargo.com`、`usbank.com`、`capitalone.com`、`discover.com`
 
@@ -208,10 +208,10 @@ node tools/catalog-report.mjs           # 资料库每张卡上次核对的日�
 swift tools/snapshot.swift out.png --width 390 --hash '#/cards' --state tests/fixtures/demo-state.json
 ```
 
-Codex 的登录、CLI 启动和 launchd 首次运行必须在本机实际验证；CLI 支持不等于已跑通。安装时固定助手及 CLI 路径，避免 launchd 的 PATH 不同而换到另一份程序。记录包含 engine；旧记录按 Claude 识别，不能拿来证明 Codex 已成功。运行中按 Ctrl+C 会先终止本轮助手的进程组，再释放锁，避免残留子进程继续改资料。
+Codex 的登录、CLI 启动和 launchd 首次运行必须在本机实际验证；CLI 支持不等于已跑通。安装时固定持有范围、备份目录、助手及 CLI 路径，避免 launchd 的 PATH 不同而换到另一份程序。记录包含 engine；旧记录按 Claude 识别，不能拿来证明 Codex 已成功。运行中按 Ctrl+C 会先终止本轮助手的进程组，再释放锁，避免残留子进程继续改资料。
 
 ### 核对用量
 
-全库核对涉及较多实体，可能在完成结果文件前耗尽助手额度。初次核对可用 `--only` 按 1–2 张卡或单个共用实体分批执行；每批独立校验、测试、提交，完成的批次无需重复跑。部分范围仍不能作为全库定时任务的安装凭证。
+全库核对涉及较多实体，可能在完成结果文件前耗尽助手额度。初次核对可用 `--only` 按 1–2 张卡或单个共用实体分批执行；每批独立校验、测试、提交，完成的批次无需重复跑。单批凭证仅证明助手可运行，不能把它记成全库资料核实成功。
 
 触发助手用量上限时，执行器仍以失败退出码 4 结束，但会明确写出“用量已达上限”及原始错误提供的重试时间；不会把它当成银行网站失败或核对成功。重试时间按 CLI 原文显示，以账户 Usage 页面为准。详细日志及额度状态只留在本机，不写进公开资料库。

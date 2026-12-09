@@ -182,9 +182,9 @@ test('设置的子页面（同步、备份与恢复、积分估值）：没有�
   } finally { dom.restore(); }
 });
 
-test('关于：资料怎么核对——每周一 Mac 上的定时任务、只核对已有的卡继续用的政策、开卡开户奖励不跟着改；定时任务装没装这里看不到（不猜），要推送发布才更新；三种语言', () => {
-  for (const [lang, keys] of [['zh-Hans', ['每周一', '看不到', 'node tools/benefits-install.mjs status', 'GitHub Desktop 推送']],
-    ['zh-Hant-TW', ['每週一', '看不到', '終端機', 'GitHub Desktop 推送']], ['en', ['every Monday', "can't see", 'Terminal', 'push in GitHub Desktop']]]) {
+test('关于：持有范围按周分轮、每天续跑、未关联产品明说、开卡开户奖励不跟着改；定时任务装没装这里看不到（不猜），要推送发布才更新；三种语言', () => {
+  for (const [lang, keys] of [['zh-Hans', ['每周', '每天', '未关联', 'APY', '看不到', 'node tools/benefits-install.mjs status', 'GitHub Desktop 推送']],
+    ['zh-Hant-TW', ['每週', '每天', '未連結', 'APY', '看不到', '終端機', 'GitHub Desktop 推送']], ['en', ['weekly round', 'daily batches', 'Unlinked', 'APYs', "can't see", 'Terminal', 'push in GitHub Desktop']]]) {
     const env = setup({ lang });
     try {
       const about = secOf(env.main, 'about');

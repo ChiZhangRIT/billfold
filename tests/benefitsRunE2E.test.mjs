@@ -193,7 +193,10 @@ test('全部范围、每张卡都有结果：记成完整；但这是试跑（�
   const r = runner([]);
   assert.equal(r.code, 3, r.out);
   assert.deepEqual([r.last.scope, r.last.complete, r.last.expected, r.last.missing, r.last.testsSkipped], ['all', true, N_CARDS, [], true]);
-  const check = spawnSync(process.execPath, ['tools/benefits-install.mjs', 'check'], { cwd: REPO, encoding: 'utf8', env: { ...process.env, BILLFOLD_ENGINE: 'claude', CLAUDE_BIN: FAKE, BILLFOLD_LOG_DIR: LOGS } });
+  const data = path.join(T, 'installer-data');
+  fs.mkdirSync(data, { recursive: true });
+  fs.writeFileSync(path.join(data, 'billfold-synthetic.json'), JSON.stringify({ data: { cards: { test: { product: 'amex-green' } } } }));
+  const check = spawnSync(process.execPath, ['tools/benefits-install.mjs', 'check'], { cwd: REPO, encoding: 'utf8', env: { ...process.env, BILLFOLD_ENGINE: 'claude', CLAUDE_BIN: FAKE, BILLFOLD_LOG_DIR: LOGS, BILLFOLD_DATA: data } });
   assert.equal(check.status, 1);
   assert.match(check.stdout, /试跑执行器（没跑整套测试）/);
 });
@@ -279,4 +282,28 @@ test('节省模式：只点名卡时不带共用实体、只启动一次助手�
   const invalid = runner(['--economy'], env);
   assert.equal(invalid.code, 2, invalid.out);
   assert.equal(fs.readFileSync(calls, 'utf8'), '');
+});
+
+
+test('持有范围协调器与真实执行器衔接：假助手试跑跳过测试时不得推进周轮，也不触碰系统定时任务', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  clean();
+  // 清掉前面假全库核对留下的本周记录，明确测试尚未核对过的项目。
+  fs.writeFileSync(path.join(REPO, 'src/data/checks.js'), 'export const CHECKS = {}; export const SHARED_CHECKS = {};\n');
+  execFileSync('git', ['add', 'src/data/checks.js'], { cwd: REPO });
+  execFileSync('git', ['commit', '-qm', 'synthetic-weekly-base'], { cwd: REPO, env: { ...process.env, ...GIT_ENV } });
+  const data = path.join(T, 'weekly-data'), logs = path.join(T, 'weekly-logs');
+  fs.mkdirSync(data, { recursive: true });
+  fs.writeFileSync(path.join(data, 'billfold-synthetic.json'), JSON.stringify({ data: { cards: { synthetic: { product: 'amex-green' } } } }));
+  const r = spawnSync(process.execPath, ['tools/benefits-weekly.mjs'], { cwd: REPO, encoding: 'utf8', env: { ...process.env, ...GIT_ENV, TMPDIR: T,
+    BILLFOLD_ENGINE: 'codex', CODEX_BIN: FAKE, BILLFOLD_DATA: data, BILLFOLD_LOG_DIR: logs, BILLFOLD_SKIP_TESTS: '1' } });
+  assert.equal(r.status, 3, r.stdout + r.stderr);
+  const progress = JSON.parse(fs.readFileSync(path.join(logs, 'billfold-benefits-weekly.json'), 'utf8'));
+  assert.equal(progress.status, 'paused');
+  assert.ok(progress.pending.includes('amex-green'));
+  assert.ok(!progress.attempted.includes('amex-green'));
+  const last = JSON.parse(fs.readFileSync(path.join(logs, 'billfold-benefits-last.json'), 'utf8'));
+  assert.equal(last.testsSkipped, true);
+  assert.equal(last.resultsComplete, true);
+  clean();
 });

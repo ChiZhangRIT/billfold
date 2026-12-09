@@ -546,7 +546,7 @@ async function main(argv) {
     }
     const plan = planScope(ids, held, args.only, { all: sharedAll, of: linked, heldShared, includeLinked: !args.economy });
     if (plan.unknown.length) return finish({ status: 'failed', reason: `资料库里没有这些：${plan.unknown.join('、')}`, exit: EXIT.setup });
-    Object.assign(facts, { scope: plan.scope, expected: plan.expected.length, shared: plan.shared.length, economy: args.economy });
+    Object.assign(facts, { scope: plan.scope, expected: plan.expected.length, shared: plan.shared.length, economy: args.economy, expectedIds: [...plan.expected, ...plan.shared] });
     say(plan.scope === 'all'
       ? `范围：资料库全部 ${plan.expected.length} 张卡、${plan.shared.length} 个共用的实体（积分计划、发卡行、存款产品，每个只核对一次）${held.length ? `，先核对持有的 ${held.filter(id => ids.includes(id)).length} 张（从仓库外的备份只读出资料库 id）` : '（没找到用户的备份 ../billfold-data/billfold*.json：按资料库的顺序）'}`
       : `范围：只核对指定的 ${plan.expected.length} 张卡和 ${plan.shared.length} 个共用的实体（部分范围：不算一次完整的核对，不能拿来装定时任务）`);
@@ -647,6 +647,8 @@ async function main(argv) {
     if (skipTests) facts.testsSkipped = true;
     const tests = rel.status !== 0 ? rel : skipTests ? { status: 0 } : run('node', ['--test', ...fs.readdirSync(path.join(ROOT, 'tests')).filter(n => n.endsWith('.test.mjs')).map(n => 'tests/' + n)]);
     if (tests.status !== 0) return finish(decideFor({ claudeExit: 0, results: true, testsOk: false }));
+    facts.testsPassed = !skipTests;
+    facts.resultsComplete = !chk.missing.length;
     git('add', '-A');
     const complete = plan.scope === 'all' && !chk.missing.length;
     const d = decideFor({ claudeExit: 0, results: true, missing: chk.missing, testsOk: true, summary: applied.summary });
