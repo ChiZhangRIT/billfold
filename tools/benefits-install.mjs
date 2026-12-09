@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { selectedEngine, agentBinary, agentName } from './benefits-agent.mjs';
-import { readHeldPlan, WEEKLY_FILE } from './benefits-weekly.mjs';
+import { readHeldPlan, WEEKLY_FILE, weekOf } from './benefits-weekly.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const LABEL = 'com.billfold.benefits';
@@ -67,16 +67,53 @@ export function plistFor(template, repo, { engine = 'codex', bin = '', scope = '
   return template.split('__SCOPE__').join(xml(scope)).split('__DATA__').join(xml(dataDir)).split('__REPO__').join(repo).split('__ENGINE__').join(engine).split('__BIN_ENV__').join(engine === 'codex' ? 'CODEX_BIN' : 'CLAUDE_BIN').split('__BIN__').join(xml(bin));
 }
 /**
- * launchctl print 的输出 → 加载了没有、状态、下次什么时候（launchd 写了的话）
+ * launchctl print 的输出 → 加载了没有、状态、启动过几次（runs）、最近一次退出码（没退出过是 null）、launchd 把输出写到哪（stderr path）。
+ * 只认顶层那几行（一个 tab 开头）：里面嵌套的 state = active 之类不算
  * @param {number} code 退出码 @param {string} out
- * @returns {{ loaded: boolean, state: string, program: string }}
+ * @returns {{ loaded: boolean, state: string, program: string, runs: number | null, lastExit: number | null, errPath: string }}
  */
 export function parsePrint(code, out) {
-  if (code !== 0) return { loaded: false, state: '', program: '' };
-  const state = (/\bstate = ([^\n]+)/.exec(out) || [])[1] || '';
-  const program = (/\bprogram = ([^\n]+)/.exec(out) || [])[1] || '';
-  return { loaded: true, state: state.trim(), program: program.trim() };
+  if (code !== 0) return { loaded: false, state: '', program: '', runs: null, lastExit: null, errPath: '' };
+  const top = (/** @type {string} */ key) => ((new RegExp('^\\t' + key + ' = ([^\\n]+)$', 'm').exec(out) || [])[1] || '').trim();
+  const runs = /^\d+$/.test(top('runs')) ? Number(top('runs')) : null;
+  const exit = top('last exit code');
+  return { loaded: true, state: top('state'), program: top('program'), runs, lastExit: /^-?\d+$/.test(exit) ? Number(exit) : null, errPath: top('stderr path') };
 }
+
+/**
+ * launchd 输出文件里最近一次失败的原因（最多 3 行，家目录写成 ~）：权限、找不到文件或命令这类，status 用；别的输出（核对过程）不摘
+ * @param {string} text @param {string} home
+ */
+export function launchErrors(text, home = os.homedir()) {
+  const want = /Operation not permitted|can't open input file|No such file or directory|command not found|Permission denied|找不到 node|status=failed/;
+  const lines = String(text).split('\n').map(l => l.trim()).filter(l => want.test(l)).map(l => l.split(home).join('~'));
+  return [...new Set(lines)].slice(-3);
+}
+
+/** 业务上的退出码（tools/benefits-run.mjs 的 EXIT）：拿到这些说明脚本真的跑起来了；别的（127 找不到脚本、126 不能执行、2 配置不对、被信号杀掉）算启动失败 */
+const RAN = new Set([0, 3, 4, 5, 6, 7, 8]);
+/**
+ * 后台任务现在是哪一种（status 用，不联网、不碰 launchd）：
+ *   not-installed 没装；running 正在核对（launchd 说在跑，或者每周任务的锁被活着的进程拿着）；never 尚未触发（launchd 一次都没启动过）；
+ *   failed 启动失败（启动过、但退出码不是业务上的，或者跑完了却没写进度）；done 本周已完成；pending 运行过、本周还没完成。
+ * 不能光凭进度文件不存在就说没运行过：launchd 自己记着启动次数和退出码
+ * @param {{ loaded: boolean, state?: string, runs?: number | null, lastExit?: number | null, weekly?: any, lockAlive?: boolean, week?: string }} o
+ * @returns {{ kind: 'not-installed' | 'running' | 'never' | 'failed' | 'done' | 'pending', exit?: number | null, noProgress?: boolean }}
+ */
+export function launchStatus({ loaded, state = '', runs = null, lastExit = null, weekly = null, lockAlive = false, week = '' }) {
+  if (!loaded) return { kind: 'not-installed' };
+  if (state === 'running' || lockAlive) return { kind: 'running' };
+  if (!runs) return { kind: 'never' };
+  if (lastExit == null || !RAN.has(lastExit)) return { kind: 'failed', exit: lastExit };
+  if (!weekly) return { kind: 'failed', exit: lastExit, noProgress: true };
+  if (weekly.finished && (!week || weekly.week === week)) return { kind: 'done', exit: lastExit };
+  return { kind: 'pending', exit: lastExit };
+}
+/** 退出码是什么意思（启动失败那几种） @param {number | null | undefined} code */
+const exitMeaning = code => (code === 127 ? '：找不到要运行的脚本或命令（常见原因：没有读取所在文件夹的权限）'
+  : code === 126 ? '：脚本不能执行' : code === 2 ? '：配置不对（比如找不到 node）' : code != null && code > 128 ? `：被信号 ${code - 128} 终止` : '');
+/** launchd 输出里有「Operation not permitted」而且是「文稿」等受保护的文件夹：macOS 隐私保护挡住了 @param {string[]} errors */
+export const privacyBlocked = errors => errors.some(l => /Operation not permitted/.test(l)) || errors.some(l => /can't open input file: ~\/(Documents|Desktop|Downloads)\//.test(l));
 
 /**
  * 安装：能装才写 plist、交给 launchd，launchctl print 看得到才算装上。没装成就把刚写的 plist 删掉——留在 LaunchAgents 里，
@@ -140,19 +177,40 @@ async function main(argv) {
   const bin = agentBinary(engine);
   if (cmd === 'status') {
     const s = printStatus();
+    const logDir = path.dirname(lastPath());
+    let weekly = null;
+    try { weekly = JSON.parse(fs.readFileSync(path.join(logDir, WEEKLY_FILE), 'utf8')); } catch { weekly = null; }
+    // 每周任务的锁：被活着的进程拿着就是正在核对
+    let lockAlive = false;
+    try { const pid = Number(fs.readFileSync(path.join(logDir, 'billfold-benefits-weekly.lock', 'pid'), 'utf8')); if (pid) { process.kill(pid, 0); lockAlive = true; } } catch (e) { lockAlive = /** @type {any} */ (e).code === 'EPERM'; }
+    let errors = /** @type {string[]} */ ([]);
+    try { if (s.errPath) errors = launchErrors(fs.readFileSync(s.errPath, 'utf8').split('\n').slice(-60).join('\n')); } catch { errors = []; }
+    const ls = launchStatus({ ...s, weekly, lockAlive, week: weekOf(new Date()) });
+    const runsText = s.runs != null ? `launchd 启动过 ${s.runs} 次${s.lastExit != null ? `，最近一次退出码 ${s.lastExit}` : ''}` : '';
+    console.log('后台状态：' + {
+      'not-installed': '没装（launchd 里没有这个任务）',
+      running: '正在核对',
+      // launchd 的启动次数在重新登录、重装后从 0 算：以前跑过的看下面的进度
+      never: '尚未触发（这次登录或安装以来 launchd 还没启动过它）',
+      failed: `启动失败（${runsText}${ls.noProgress ? '，但没有写下这一周的进度' : exitMeaning(ls.exit)}）`,
+      done: `本周已完成（${runsText}；有无缺口看核对结果）`,
+      pending: `运行过，本周还没完成（${runsText}）`,
+    }[ls.kind]);
+    if (ls.kind === 'failed' && errors.length) for (const l of errors) console.log('  ' + l);
+    if (ls.kind === 'failed' && privacyBlocked(errors)) console.log('  原因：后台进程没有读取「文稿」文件夹的权限（macOS 隐私保护）；授权步骤见 README「每周自动跑」');
     console.log('计划范围：只核对未关闭、已关联的卡和账户及关联资料（每次运行前从私人同步仓库取远端最新的，不动工作区）；每天 9:23 续跑，本周完成后等待下周');
     console.log(`当前选择：${agentName(engine)}；最近运行：${last ? last.engine || 'claude（旧记录）' : '无'}`);
     console.log(`plist：${fs.existsSync(plistPath()) ? plistPath() : '没有（没装）'}`);
-    console.log(`launchd：${s.loaded ? `已加载（state = ${s.state || '?'}）` : '没加载'}`);
+    console.log(`launchd：${s.loaded ? `已加载（state = ${s.state || '?'}${s.runs != null ? `，启动过 ${s.runs} 次` : ''}${s.lastExit != null ? `，最近退出码 ${s.lastExit}` : ''}）` : '没加载'}`);
     console.log(`最近一次核对：${last ? `${last.at} ${last.status}：${last.reason}${last.commit ? `（本地提交 ${last.commit}；未检查发布状态）` : ''}` : '没有记录'}`);
     if (last) console.log(`  范围：${last.scope === 'all' ? '资料库全部' : last.scope === 'subset' ? '部分范围（--only）' : '—'}；结果${last.complete ? '完整' : (last.scope === 'subset' && last.missing?.length === 0 ? '单批名单无遗漏，不代表全库完成' : '不完整或没跑到这一步')}${Array.isArray(last.missing) && last.missing.length ? `（漏了 ${last.missing.length} 张）` : ''}；运行 ${last.run || '—'}`);
-    try {
-      const w = JSON.parse(fs.readFileSync(path.join(path.dirname(lastPath()), WEEKLY_FILE), 'utf8'));
+    if (weekly) {
+      const w = weekly;
       if (w.unlinked) console.log(`有 ${w.unlinked} 条在用记录未关联资料库，未纳入本轮核对`);
       // 最近一次后台唤醒有没有取到同步仓库远端最新的持有范围（status 只读记录，不联网）
       if (w.heldFetch) console.log(w.heldFetch.ok ? `持有范围：${w.heldFetch.at} 取到远端最新（${w.heldFetch.upstream} ${w.heldFetch.commit}）` : `持有范围：${w.heldFetch.at} 未取得最新持有范围，那一次没有调用模型`);
-      console.log(`持有范围进度：${w.status}；剩余 ${w.pending.length} 项；${w.finished ? '本轮已结束（有无缺口看核对结果）' : '后续每日唤醒继续'}${w.reason ? '；' + w.reason : ''}`);
-    } catch { console.log('持有范围进度：尚未由后台运行；安装不代表已经实跑'); }
+      console.log(`持有范围进度：${w.status}；剩余 ${Array.isArray(w.pending) ? w.pending.length : '?'} 项；${w.finished ? '本轮已结束（有无缺口看核对结果）' : '后续每日唤醒继续'}${w.reason ? '；' + w.reason : ''}`);
+    } else console.log('持有范围进度：还没有进度记录（是不是启动过看上面的后台状态）');
     return s.loaded ? 0 : 1;
   }
   if (cmd === 'check') {

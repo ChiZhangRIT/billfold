@@ -15,7 +15,7 @@ import {
   probePrompt, parseProbe, heldProducts, newestBackup, checkResults, decide, statusLine, commitMessage, runChild, bumpCatalogVersion,
   promptVars, dryReason, probeSample, probeFailed, CHECK_TOOLS, hostOf, neededUrls,
 } from '../tools/benefits-run.mjs';
-import { canInstall, plistFor, parsePrint, install, LABEL } from '../tools/benefits-install.mjs';
+import { canInstall, plistFor, parsePrint, install, LABEL, launchStatus, launchErrors, privacyBlocked } from '../tools/benefits-install.mjs';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'billfold-run-test-'));
 const CARDS = [{ id: 'a-card', benefits: [{ key: 'dining' }] }, { id: 'b-card', benefits: [] }, { id: 'c-card', benefits: [] }];
@@ -279,12 +279,12 @@ test('安装：没跑过、最近一次被拦 / 没成功 / 超时 / 漏卡、�
   assert.deepEqual(canInstall(full, now), { ok: true, why: '' });
   assert.deepEqual(canInstall({ ...full, status: 'success' }, now), { ok: true, why: '' });
   const tpl = fs.readFileSync(new URL('../tools/com.billfold.benefits.plist', import.meta.url), 'utf8');
-  const out = plistFor(tpl, '/Users/someone/Repos/billfold');
-  assert.ok(!out.includes('__REPO__') && out.includes('<string>/Users/someone/Repos/billfold/tools/benefits-update.sh</string>'));
+  const out = plistFor(tpl, '/home/tester/Repos/billfold');
+  assert.ok(!out.includes('__REPO__') && out.includes('<string>/home/tester/Repos/billfold/tools/benefits-update.sh</string>'));
   assert.ok(out.includes(`<string>${LABEL}</string>`));
   assert.throws(() => plistFor(tpl, '/tmp/a&b'));
-  assert.deepEqual(parsePrint(113, 'Could not find service'), { loaded: false, state: '', program: '' });
-  assert.deepEqual(parsePrint(0, `gui/501/${LABEL} = {\n\tactive count = 0\n\tpath = /x.plist\n\tstate = not running\n\tprogram = /bin/zsh\n}`), { loaded: true, state: 'not running', program: '/bin/zsh' });
+  assert.deepEqual(parsePrint(113, 'Could not find service'), { loaded: false, state: '', program: '', runs: null, lastExit: null, errPath: '' });
+  assert.deepEqual(parsePrint(0, `gui/501/${LABEL} = {\n\tactive count = 0\n\tpath = /x.plist\n\tstate = not running\n\tprogram = /bin/zsh\n}`), { loaded: true, state: 'not running', program: '/bin/zsh', runs: null, lastExit: null, errPath: '' });
 });
 
 test('安装没成（真机上在 Claude Code 的沙盒里 launchctl bootstrap 退出码 5）：刚写的 plist 删掉，不然下次登录 launchd 自己加载它；装上了 plist 留着；不能装的不写 plist', () => {
@@ -301,7 +301,7 @@ test('安装没成（真机上在 Claude Code 的沙盒里 launchctl bootstrap �
     if (args[0] === 'print') return { status: codes.print, stdout: codes.print ? '' : `${args[1]} = {\n\tstate = not running\n}` };
     return { status: 0 };
   };
-  const o = { last, now, template: tpl, root: '/Users/someone/Repos/billfold', plist, domain: 'gui/501' };
+  const o = { last, now, template: tpl, root: '/home/tester/Repos/billfold', plist, domain: 'gui/501' };
   const bad = install({ ...o, launchctl: fake({ bootstrap: 5, print: 113 }) });
   assert.equal(bad.code, 1);
   assert.match(bad.msg, /退出码 5.*plist 已经删掉.*「终端」/s);
@@ -348,4 +348,29 @@ test('每周核对的范围（提示词、docs/CATALOG.md、README 都写着）�
   const plist = read('../tools/com.billfold.benefits.plist');
   assert.match(plist, /<key>Weekday<\/key>\s*<integer>1<\/integer>\s*<key>Hour<\/key>\s*<integer>9<\/integer>\s*<key>Minute<\/key>\s*<integer>23<\/integer>/, '每周一 9:23');
   assert.ok(!/<key>Day<\/key>/.test(plist), '不再是每月几号');
+});
+
+test('后台状态（status，不联网）：照 launchd 自己记的启动次数和退出码分清没装、尚未触发、启动失败、正在核对、本周已完成、本周没完成；不能光凭进度文件不存在就说没运行过', () => {
+  // launchctl print 的样子（编的）：只认顶层的几行，嵌套的 state = active 不算；没退出过的退出码是 null
+  const print = (runs, exit) => `gui/501/${LABEL} = {\n\tactive count = 0\n\tpath = /tmp/x.plist\n\tstate = not running\n\tprogram = /bin/zsh\n\tstderr path = /tmp/synthetic.log\n\truns = ${runs}\n\tlast exit code = ${exit}\n\tevent triggers = {\n\t\tstate = active\n\t}\n\tjob state = exited\n}`;
+  assert.deepEqual(parsePrint(0, print(1, 127)), { loaded: true, state: 'not running', program: '/bin/zsh', runs: 1, lastExit: 127, errPath: '/tmp/synthetic.log' });
+  assert.deepEqual([parsePrint(0, print(0, '(never exited)')).runs, parsePrint(0, print(0, '(never exited)')).lastExit], [0, null]);
+  const week = '2026-12-07';
+  const done = { version: 1, week, finished: true, status: 'partial', pending: [] };
+  assert.equal(launchStatus({ loaded: false }).kind, 'not-installed');
+  assert.equal(launchStatus({ loaded: true, runs: 0, lastExit: null }).kind, 'never', '装了、还没到时间');
+  assert.deepEqual(launchStatus({ loaded: true, runs: 1, lastExit: 127 }), { kind: 'failed', exit: 127 }, '没有进度文件也知道是启动失败，不是没运行过');
+  assert.equal(launchStatus({ loaded: true, runs: 1, lastExit: 127, weekly: done, week }).kind, 'failed', '以前手动跑出来的进度不算这次启动');
+  assert.deepEqual(launchStatus({ loaded: true, runs: 2, lastExit: 0 }), { kind: 'failed', exit: 0, noProgress: true }, '退出码正常却没写进度');
+  assert.equal(launchStatus({ loaded: true, state: 'running', runs: 3, lastExit: 127 }).kind, 'running');
+  assert.equal(launchStatus({ loaded: true, runs: 3, lastExit: 3, lockAlive: true }).kind, 'running', '锁被活着的进程拿着');
+  assert.equal(launchStatus({ loaded: true, runs: 3, lastExit: 3, weekly: done, week }).kind, 'done');
+  assert.equal(launchStatus({ loaded: true, runs: 3, lastExit: 4, weekly: { ...done, finished: false, pending: ['x'] }, week }).kind, 'pending', '取不到持有范围、用量到了：运行过但没完成');
+  assert.equal(launchStatus({ loaded: true, runs: 3, lastExit: 3, weekly: { ...done, week: '2026-11-23' }, week }).kind, 'pending', '上周做完的不算这周');
+  // 失败原因只摘权限、找不到文件这几种，家目录写成 ~；「文稿」等受保护文件夹被拒绝时说是隐私保护
+  const log = 'shell-init: error retrieving current directory: getcwd: cannot access parent directories: Operation not permitted\nsome normal output\n/bin/zsh: can\'t open input file: /home/tester/Documents/Repositories/billfold/tools/benefits-update.sh\n';
+  const errs = launchErrors(log, '/home/tester');
+  assert.deepEqual(errs, ['shell-init: error retrieving current directory: getcwd: cannot access parent directories: Operation not permitted', "/bin/zsh: can't open input file: ~/Documents/Repositories/billfold/tools/benefits-update.sh"]);
+  assert.equal(privacyBlocked(errs), true);
+  assert.equal(privacyBlocked(launchErrors('zsh: command not found: node\n', '/home/tester')), false);
 });
