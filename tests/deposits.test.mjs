@@ -5,7 +5,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { depositOf, followable, accountRate, depositCandidates } from '../src/core/deposits.js';
 import { useDeposits, useSharedChecks } from '../src/core/catalog.js';
-import { normalizeRecord } from '../src/core/store.js';
+import { normalizeRecord, normalizeState, mergeStates, blankState } from '../src/core/store.js';
 import { rateText } from '../src/core/accounts.js';
 import { heldDeposits } from '../tools/benefits-run.mjs';
 
@@ -84,4 +84,18 @@ test('参考利率有数字仍需核对记录：新利率不能借用旧成功�
     for (const apy of [{ ...APY, value: NaN }, { ...APY, value: Infinity }, { ...APY, value: -1 },
       { ...APY, src: '' }, { ...APY, seen: '' }]) assert.equal(followable(acc, D({ id: 'x-flat', apy })).ok, false);
   } finally { useSharedChecks(checks); }
+});
+
+test('同步：选了的产品合并后还在——较新的一份（另一台设备后来改了别的字段，不认识的字段原样留着）、较旧的一份（还没有这个字段）都不会把它弄丢', () => {
+  const st = blankState();
+  st.data.accounts.a_x = { id: 'a_x', createdAt: 1, updatedAt: 100, name: 'Rainy day', bank: 'Demo Bank', product: 'x-flat', rateFollow: true };
+  const mine = normalizeState(st);
+  const older = normalizeState(blankState());
+  older.data.accounts.a_x = { id: 'a_x', createdAt: 1, updatedAt: 50, name: 'Rainy day', bank: 'Demo Bank' };
+  const later = JSON.parse(JSON.stringify(mine));
+  later.data.accounts.a_x.notes = '另一台设备后来写的（编的）';
+  later.data.accounts.a_x.updatedAt = 200;
+  for (const m of [mergeStates(mine, older), mergeStates(older, mine), mergeStates(mine, later), mergeStates(later, mine)]) {
+    assert.deepEqual([m.data.accounts.a_x.product, m.data.accounts.a_x.rateFollow], ['x-flat', true]);
+  }
 });

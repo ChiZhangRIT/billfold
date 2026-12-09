@@ -60,9 +60,20 @@ const sharedOpenText = o => {
   return (kind === 'rule' ? t('card.chk.rule', { n: Number(n) + 1 }) : t('card.chk.' + kind)) + t('card.chk.why', { why: t('card.chk.why.' + o.why) });
 };
 
+/** 待确认的一项：「福利「机票额度」（条款不明确）」 @param {any} prod @param {{ what: string, why: string }} o @param {string} lang */
+function openText(prod, o, lang) {
+  const [kind, key] = String(o.what).split(':');
+  const b = key && prod ? (prod.benefits || []).find((/** @type {any} */ x) => x.key === key) : null;
+  const what = kind === 'benefit' || kind === 'who' ? t('card.chk.' + kind, { name: b ? text(b.name, lang) : key }) : t('card.chk.' + kind);
+  return what + t('card.chk.why', { why: t('card.chk.why.' + o.why) });
+}
+/** 卡的待确认项目哪几项属于哪个框：福利（福利、适用条件）、怎么攒点；权益没有单独的项目（官方清单的对照写在框里） */
+const SECTION_OPEN = { ben: (/** @type {string} */ w) => /^(benefit|who):/.test(w), earn: (/** @type {string} */ w) => w === 'earn', perks: () => false };
+
 /**
  * 资料库来的那几个框下面的一行来源（给人判断靠不靠得住）：
- *   card    这张卡的资料（福利、权益、怎么攒点）：出处网站；成功核对过的写哪天，没有的说按哪个月以前的资料、还没核对、以官网条款为准
+ *   card    这张卡的资料（福利、权益、怎么攒点）：出处网站；按这张卡自己的核对记录分清——完整核对成功过（哪天）、只核对了一部分（哪天，
+ *           这一节待确认的是哪几项，没有就照实说「这一节没有列为待确认的」，不说成全都确认了）、核对没成功、从来没核对；section 是哪个框
  *   tips    提示：多是用卡经验和社区数据点，不是发卡行的承诺
  *   program 怎么花点：积分计划的公开规则，每点价值是估算；积分计划自己的出处和核对记录（entity 是 'program:<键>'）
  *   rules   申卡规则：每条标了是条款、公告、经验还是估算；发卡行自己的出处和核对记录（entity 是 'issuer:<键>'）
@@ -78,17 +89,30 @@ export function srcFoot(kind, prod, lang, name = '', entity = '') {
     const ent = k === 'program' ? program(id) : k === 'issuer' ? issuer(id) : null;
     const where = whereOf(ent && ent.sources, lang);
     const base = kind === 'program' ? t('card.src.program', { name, where }) : t('card.src.rules', { where });
+    // 积分计划、发卡行用自己的核对记录（不借卡的日子、卡的「截至几月」）：完整成功、之后只核对了一部分 / 没成功、只核对过一部分、没成功过、没核对过分开说
     const ch = sharedCheck(entity);
     const open = ch && ch.result !== 'ok' && Array.isArray(ch.open) && ch.open.length ? listJoin(ch.open.map(sharedOpenText), lang) : '';
-    const when = !ch ? t('card.src.chkNever', { month })
+    const failed = ch && ch.result === 'failed';
+    const when = !ch ? t('card.src.chkNever')
       : isDay(ch.ok) && ch.result === 'ok' ? t('card.src.chkOk', { date: fmtDate(ch.ok, lang) })
-        : isDay(ch.ok) ? t('card.src.chkOkThen', { date: fmtDate(ch.ok, lang), at: fmtDate(ch.at, lang), open })
-          : t('card.src.chkTried', { date: fmtDate(ch.at, lang), open, month });
+        : isDay(ch.ok) ? t(failed ? 'card.src.chkOkThenFailed' : 'card.src.chkOkThen', { date: fmtDate(ch.ok, lang), at: fmtDate(ch.at, lang), open })
+          : t(failed ? 'card.src.chkTried' : 'card.src.chkPartial', { date: fmtDate(ch.at, lang), open });
     // 英文两句之间空一格，中文直接接上
     return base + (lang === 'en' ? ' ' : '') + when;
   }
   const where = whereOf(prod && prod.sources, lang);
-  return isDay(prod && prod.verified) ? t('card.src.ok', { where, date: fmtDate(prod.verified, lang) }) : t('card.src.none', { where, month });
+  const ok = isDay(prod && prod.verified) ? fmtDate(prod.verified, lang) : '';
+  const ch = prod && prod.check;
+  // 最近一次是完整成功、或者从来没核对过：照原来的两句
+  if (!ch || !isDay(ch.at) || ch.result === 'ok') return ok ? t('card.src.ok', { where, date: ok }) : t('card.src.none', { where, month });
+  const date = fmtDate(ch.at, lang);
+  if (ch.result === 'failed') return ok ? t('card.src.okThenFailed', { where, ok, date }) : t('card.src.failed', { where, date, month });
+  // 只核对了一部分：这一节待确认的照实列出来；没有的说「没有列为待确认的」，不说成已经全部确认
+  const fits = SECTION_OPEN[/** @type {'ben' | 'earn' | 'perks'} */ (entity)] || (() => false);
+  const mine = (Array.isArray(ch.open) ? ch.open : []).filter(o => fits(String(o.what)));
+  const list = listJoin(mine.map(o => openText(prod, o, lang)), lang);
+  return ok ? t(mine.length ? 'card.src.okThenPartial' : 'card.src.okThenPartialNone', { where, ok, date, list })
+    : t(mine.length ? 'card.src.partial' : 'card.src.partialNone', { where, date, list });
 }
 /** 申卡规则每条是哪一种（data/issuers.js 的 kind）→ 标签的颜色：条款绿、公告紫、经验琥珀、估算灰 */
 const RULE_TONE = { terms: 'ok', notice: 'done', exp: 'warn', est: 'muted' };
@@ -474,7 +498,7 @@ export function render(main, params, ctx, deps = {}) {
       h('ul.group.cd-list.cd-bens', { 'aria-label': t('card.h.ben') }, items),
       ended.length ? endedPart(c, ended) : null,
       hidden.length ? hiddenPart(hidden) : null,
-    ], { id: 'ben', action: manageBtn, foot: product(c.product) ? srcFoot('card', product(c.product), lang) : null });
+    ], { id: 'ben', action: manageBtn, foot: product(c.product) ? srcFoot('card', product(c.product), lang, '', 'ben') : null });
   }
   /** 已经结束的福利（资料库写了结束、产品变更以前那张卡的）：收着；点一项打开面板看以前每一期、改记过的，不写还剩多少 */
   function endedPart(c, ended) {
@@ -608,7 +632,7 @@ export function render(main, params, ctx, deps = {}) {
       perks.length ? bullets(perks) : null,
       extra.length ? h('div.cd-cov', null, h('p.cd-cov-h', null, t('card.cov.h')),
         h('ul.cd-bullets.cd-cov-list', null, extra.map(x => h('li.cd-cov-item.' + x.status, null, h('span.cd-cov-name', null, String(x.name)), h('span.cd-cov-why', null, why(x)))))) : null),
-    { id: 'perks', foot: srcFoot('card', prod, lang) });
+    { id: 'perks', foot: srcFoot('card', prod, lang, '', 'perks') });
   }
   /**
    * 每期自己填类别的那一条、有上限的那一条下面的一行：这一期填了什么（激活了没有）/ 还没填，这一期记了花多少 / 没记；右边「填这一期」「记一下」
@@ -673,7 +697,7 @@ export function render(main, params, ctx, deps = {}) {
           cap ? h('span.cd-earn-note', null, cap) : null,
           earnExtra(c, r))));
     }));
-    return sec(t('card.h.earn'), [lead, boost ? h('p.cd-lead.cd-boost', null, t('card.boostLine', { n: fmtNum(boost) })) : null, list], { id: 'earn', foot: srcFoot('card', prod, lang) });
+    return sec(t('card.h.earn'), [lead, boost ? h('p.cd-lead.cd-boost', null, t('card.boostLine', { n: fmtNum(boost) })) : null, list], { id: 'earn', foot: srcFoot('card', prod, lang, '', 'earn') });
   }
   /**
    * 没连资料库的卡：自己写怎么攒点（攒的是哪种积分、每一条：倍数和哪些消费，点了改），最后一行「添加攒点规则」。
@@ -808,21 +832,18 @@ export function render(main, params, ctx, deps = {}) {
   }
 
   // ---------- 最下面：资料核对的日期（最近一次成功的）、最近一次没核对成功的和待确认的项目、出处 ----------
-  /** 待确认的一项：「福利「机票额度」（条款不明确）」 @param {any} prod @param {{ what: string, why: string }} o */
-  function openText(prod, o) {
-    const [kind, key] = String(o.what).split(':');
-    const b = key && prod ? (prod.benefits || []).find(x => x.key === key) : null;
-    const what = kind === 'benefit' || kind === 'who' ? t('card.chk.' + kind, { name: b ? text(b.name, lang) : key }) : t('card.chk.' + kind);
-    return what + t('card.chk.why', { why: t('card.chk.why.' + o.why) });
-  }
   function footSec(prod) {
     if (!prod) return null;
     const ch = prod.check || null;
     const asOf = /^\d{4}-\d{2}$/.test(String(prod.asOf || '')) ? t('card.asOf', { month: fmtMonth(prod.asOf + '-01', lang) }) : '';
-    const when = isDay(prod.verified) ? t('card.verified', { date: day(prod.verified) }) : asOf;
+    // 完整核对成功过写哪天；没成功过但核对过的不再说「还没联网核对」：只核对了一部分的说还没有完整成功过，没成功的说截至几月、还没核对成功过
+    const month = /^\d{4}-\d{2}$/.test(String(prod.asOf || '')) ? fmtMonth(prod.asOf + '-01', lang) : '';
+    const tried = ch && ch.result !== 'ok' && isDay(ch.at);
+    const when = isDay(prod.verified) ? t('card.verified', { date: day(prod.verified) })
+      : tried ? (ch.result === 'partial' ? t('card.notFull') : month ? t('card.asOfTried', { month }) : '') : asOf;
     // 最近一次核对没成功（或者只核对了一部分）：成功的日子照旧写，另外说这一次哪几项没确认
     const lastTry = ch && ch.result !== 'ok' && isDay(ch.at) ? t(ch.result === 'failed' ? 'card.checkFailed' : 'card.checkPartial', { date: day(ch.at) }) : '';
-    const open = ch && ch.result !== 'ok' && Array.isArray(ch.open) && ch.open.length ? t('card.chkOpen', { list: listJoin(ch.open.map(o => openText(prod, o)), lang) }) : '';
+    const open = ch && ch.result !== 'ok' && Array.isArray(ch.open) && ch.open.length ? t('card.chkOpen', { list: listJoin(ch.open.map(o => openText(prod, o, lang)), lang) }) : '';
     const links = (Array.isArray(prod.sources) ? prod.sources : []).map(sourceOf).filter(Boolean);
     if (!when && !lastTry && !links.length) return null;
     // 两个方向的对照：官方完整清单对照过没有、还有几项没处理（没对照过的不能算完整核对）

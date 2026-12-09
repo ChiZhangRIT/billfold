@@ -623,9 +623,9 @@ test('资料库里有的卡：权益、怎么攒点（倍数、类别、条件�
     const cardSrc = '来源：americanexpress.com；2026年11月20日联网核对过。';
     assert.deepEqual(['ben', 'perks', 'earn'].map(sid => srcOf(main, sid)), [cardSrc, cardSrc, cardSrc]);
     // 积分计划、发卡行有自己的核对记录（几张卡共用）：没核对过照实说
-    assert.equal(srcOf(main, 'redeem'), `来源：钱夹内置资料。${ltext(program('marriott').name, 'zh-Hans')}的兑换方式、转点比例、过期规则是积分计划的公开规则；「每点大概值多少」是估算。按 2026年6月以前的资料整理，还没联网核对；以官网和条款为准。`);
+    assert.equal(srcOf(main, 'redeem'), `来源：钱夹内置资料。${ltext(program('marriott').name, 'zh-Hans')}的兑换方式、转点比例、过期规则是积分计划的公开规则；「每点大概值多少」是估算。还没联网核对；以官网和条款为准。`);
     assert.equal(srcOf(main, 'tips'), t('card.src.tips'));
-    assert.equal(srcOf(main, 'rules'), '来源：' + amexWhere() + '。每条标了是发卡行条款、正式公告、社区经验（美卡论坛、Doctor of Credit 这类）还是估算；经验和估算不是发卡行的保证，以申请页和条款为准。按 2026年6月以前的资料整理，还没联网核对；以官网和条款为准。');
+    assert.equal(srcOf(main, 'rules'), '来源：' + amexWhere() + '。每条标了是发卡行条款、正式公告、社区经验（美卡论坛、Doctor of Credit 这类）还是估算；经验和估算不是发卡行的保证，以申请页和条款为准。还没联网核对；以官网和条款为准。');
     // 怎么攒点：倍数从大到小，只写着 other 的放最后
     const earn = secOf(main, 'earn');
     const prog = program('marriott');
@@ -1033,8 +1033,8 @@ test('最下面：最近一次成功核对的日子照旧写；之后那一次�
   const env2 = setup({ lang: 'en' });
   try {
     const foot = byCls(env2.mount('c_demo_deltaplat'), 'cd-foot');
-    assert.deepEqual(foot.children.slice(0, 2).map(text), ['Details as of Jun 2026, not yet checked online', 'Online check on Dec 3, 2026 did not succeed To confirm: web page (couldn\'t open)'],
-      '没成功过：还是「截至几月的资料」，另外说那一次没成功');
+    assert.deepEqual(foot.children.slice(0, 2).map(text), ['Details as of Jun 2026, never checked successfully', 'Online check on Dec 3, 2026 did not succeed To confirm: web page (couldn\'t open)'],
+      '没成功过：截至几月的资料、还没核对成功过（不说「还没联网核对」），另外说那一次没成功');
   } finally { env2.done(); useCatalog(catalog); }
 });
 
@@ -1160,7 +1160,7 @@ test('积分计划、发卡行自己的核对记录（几张卡共用，每周�
     const srcOf = (sid) => text(byCls(secOf(main, sid), 'group-foot'));
     assert.equal(srcOf('redeem'), '来源：example.com。' + ltext(real.name, 'zh-Hans') + '的兑换方式、转点比例、过期规则是积分计划的公开规则；「每点大概值多少」是估算。2026年12月1日联网核对过。');
     assert.equal(srcOf('rules'), '来源：' + amexWhere() + '。每条标了是发卡行条款、正式公告、社区经验（美卡论坛、Doctor of Credit 这类）还是估算；经验和估算不是发卡行的保证，以申请页和条款为准。'
-      + '2026年12月2日联网核对没成功（网页（打不开）、第 2 条规则（条款不明确）），按 2026年6月以前的资料整理；以官网和条款为准。', '没成功过：不写成核对过');
+      + '2026年12月2日联网核对没成功（网页（打不开）、第 2 条规则（条款不明确）），还没核对成功过；以官网和条款为准。', '没成功过：不写成核对过，也不借卡的「截至几月」');
     const redeem = secOf(main, 'redeem');
     assert.equal(text(byCls(redeem, 'cd-expiry-text')), ltext(real.expiry, 'zh-Hans'), '过期规则单独一段');
     assert.deepEqual(byCls(redeem, 'cd-promos').querySelector('ul').children.map(text), ['编的转点加成 到 2026年12月31日'], '过了的、还没开始的不列');
@@ -1200,4 +1200,32 @@ test('名字和发卡行：设置选了官方名称时大字写官方名称、�
     const f = factsOf(env2.mount('c_demo_deltaplat'));
     assert.equal(f['发卡行'], 'American Express关卡时的发卡银行：Made-up National Bank', '2026-03-02 关卡，2026-11-01 才换：写当时的，不写以后的');
   } finally { env2.done(); useCatalog(catalog); }
+});
+
+test('核对状态分清：只核对了一部分的卡，各框按这张卡的待确认项目分节写（这一节有的列出来，没有的说没列，不说成全部确认），最下面不再说「还没联网核对」；积分计划只核对了一部分不说成没成功，也不借卡的「截至几月」', async () => {
+  const { useSharedChecks: useShared } = await import('../src/core/catalog.js');
+  useCatalog(catalog.map(p => (p.id !== 'amex-marriott-brilliant' ? p : { ...p, verified: '',
+    check: { ok: '', at: '2026-12-02', result: 'partial', open: [{ what: 'benefit:dining', why: 'unclear' }, { what: 'coverage', why: 'partial' }] } })));
+  useShared({ 'program:marriott': { ok: '', at: '2026-12-02', result: 'partial', open: [{ what: 'partners', why: 'blocked' }] } });
+  const env = setup();
+  try {
+    const main = env.mount('c_demo_brilliant');
+    const srcOf = (/** @type {string} */ sid) => text(byCls(secOf(main, sid), 'group-foot'));
+    assert.equal(srcOf('ben'), '来源：americanexpress.com；2026年12月2日联网核对过一部分（还没有一次完整核对成功）。这一节待确认：福利「餐饮额度」（条款不明确）。');
+    assert.equal(srcOf('earn'), '来源：americanexpress.com；2026年12月2日联网核对过一部分（还没有一次完整核对成功）。这一节没有列为待确认的项目，整张卡待确认的见最下面。');
+    assert.match(srcOf('redeem'), /2026年12月2日联网核对过一部分，待确认：转点伙伴（打不开）；以官网和条款为准。$/);
+    assert.doesNotMatch(srcOf('redeem'), /没成功|2026年6月/);
+    const foot = byCls(main, 'cd-foot');
+    assert.deepEqual(foot.children.slice(0, 2).map(text), ['还没有一次完整核对成功', '2026年12月2日核对时有几项没确认 待确认：福利「餐饮额度」（条款不明确）、官方完整清单的对照（只看到一部分）']);
+  } finally { env.done(); }
+  // 以前完整成功过、之后那一次只核对了一部分：成功的日子照旧写，这一节待确认的另外说
+  useCatalog(catalog.map(p => (p.id !== 'amex-marriott-brilliant' ? p : { ...p,
+    check: { ok: '2026-11-20', at: '2026-12-02', result: 'partial', open: [{ what: 'earn', why: 'conflict' }] } })));
+  const env2 = setup();
+  try {
+    const main = env2.mount('c_demo_brilliant');
+    const srcOf = (/** @type {string} */ sid) => text(byCls(secOf(main, sid), 'group-foot'));
+    assert.equal(srcOf('earn'), '来源：americanexpress.com；2026年11月20日联网核对过；2026年12月2日那次这一节待确认：攒点倍数（几处说法不一样）。');
+    assert.equal(srcOf('ben'), '来源：americanexpress.com；2026年11月20日联网核对过；2026年12月2日那次核对这一节没有列为待确认的项目。');
+  } finally { env2.done(); useCatalog(catalog); useShared(); }
 });

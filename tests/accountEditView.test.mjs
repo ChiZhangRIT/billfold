@@ -433,5 +433,35 @@ test('对应的公开产品：自己选（按银行名找到的候选排在前�
     await settle();
     const a = S().data.accounts[id];
     assert.deepEqual([a.product, a.rateFollow, a.apy], ['x-flat', true, 3.6], '跟随不写进自己记的利率');
+    // 重新打开编辑页：选的产品、跟随都还在
+    const again = env.mount({ id });
+    assert.deepEqual(fid(again, 'ed-product').children.filter(o => o.selected).map(o => o.value), ['x-flat']);
+    assert.equal(fid(again, 'ed-rateFollow').checked, true);
   } finally { env.done(); useDeposits([]); useSharedChecks(); }
+});
+
+test('什么都没改就保存：账户不盖新时间（以前没记「是否达标」、Promo Code 的不凭空写一个空值进去），另一台设备同时改的不会因此被盖掉；写过的清空照样能存', async () => {
+  const env = setup();
+  try {
+    const id = 'a_demo_ally_sav';
+    state.mutate(s => { delete s.data.accounts[id].bonus.met; });
+    const before = JSON.parse(JSON.stringify(S().data.accounts[id]));
+    const main = env.mount({ id });
+    fid(main, 'ed-save').click();
+    await settle();
+    const after = S().data.accounts[id];
+    assert.equal(after.updatedAt, before.updatedAt, '内容没变：不盖新时间');
+    assert.deepEqual(['met' in after.bonus, 'promo' in after.bonus], [false, false], '原来没有的不凭空写空值');
+  } finally { env.done(); }
+  // 写过的 Promo Code 清空了照样存成空的（不是留着旧的）
+  const env2 = setup();
+  try {
+    const id = 'a_demo_ally_sav';
+    state.mutate(s => { s.data.accounts[id].bonus.promo = 'SYNTH-OLD'; });
+    const main = env2.mount({ id });
+    await type(fid(main, 'ed-bonus-promo'), '');
+    fid(main, 'ed-save').click();
+    await settle();
+    assert.equal(S().data.accounts[id].bonus.promo, '');
+  } finally { env2.done(); }
 });

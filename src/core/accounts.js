@@ -296,8 +296,9 @@ function cleanAccount(f, prev) {
       months: numIn(b.days, { min: 1, max: 3650, int: true }) != null ? null : numIn(b.months, { min: 1, max: 120, int: true }),
       days: numIn(b.days, { min: 1, max: 3650, int: true }), basis: b.basis === 'unclear' ? 'unclear' : '',
       by: str(b.by).trim(), payBy: str(b.payBy).trim(), payDays: numIn(b.payDays, { min: 1, max: 3650, int: true }), paid: paidIn(b), got: str(b.got).trim(),
-      ...('met' in b ? { met: b.met === 'yes' || b.met === 'no' ? b.met : '' } : {}),
-      ...('promo' in b ? { promo: str(b.promo).trim() } : {}),
+      // 空值只在原来有这一项时才写（清空它）；原来没有的不凭空写一个空值：内容没变的保存不盖新时间，不会盖掉另一台设备同时做的修改
+      ...('met' in b && (b.met === 'yes' || b.met === 'no' || (prev && 'met' in prev.bonus)) ? { met: b.met === 'yes' || b.met === 'no' ? b.met : '' } : {}),
+      ...('promo' in b && (str(b.promo).trim() || (prev && 'promo' in prev.bonus)) ? { promo: str(b.promo).trim() } : {}),
       ...cleanOfferExtra(b, prev ? prev.bonus.perks : []) },
     fee: str(f.fee), notes: str(f.notes),
     reminders: cleanReminders(f.reminders, prev ? prev.reminders : []),
