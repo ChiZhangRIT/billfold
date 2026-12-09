@@ -121,11 +121,11 @@ async function sourcesNow(engine, scope = 'all') {
   const m = await import('../src/data/catalog.js');
   const cat = { cards: m.CARDS, programs: m.PROGRAMS, issuers: m.ISSUERS, deposits: m.DEPOSITS || [] };
   const ent = cc.entitiesOf(cat);
-  const plan = scope === 'held' ? (() => { const h = readHeldPlan(ROOT); if (!h.ids.length) throw new Error('备份中没有已关联的在用产品，不能安装持有范围任务'); return { expected: h.cards, shared: h.shared, unlinked: h.unlinked }; })() : run.planScope(m.CARDS.map((/** @type {any} */ c) => c.id), [], null, { all: Object.keys(ent), of: () => [] });
+  const plan = scope === 'held' ? (() => { const h = readHeldPlan(ROOT); if (!h.ids.length) throw new Error('备份中没有已关联的在用产品，不能安装持有范围任务'); return { expected: h.cards, shared: h.shared, unlinked: h.unlinked, source: h.source }; })() : run.planScope(m.CARDS.map((/** @type {any} */ c) => c.id), [], null, { all: Object.keys(ent), of: () => [] });
   const urls = run.neededUrls(cat, plan);
   const dataDir = process.env.BILLFOLD_DATA || path.join(ROOT, '..', 'billfold-data');
   const net = run.networkCheck(urls, engine === 'claude' ? run.allowTextOf(run.readNetworkConfig(process.env.BILLFOLD_NETWORK || path.join(dataDir, 'benefits-network.json'), ROOT, os.homedir())) : null);
-  return { hosts: [...new Set(urls.map(run.hostOf))].sort(), blocked: [...new Set(net.blocked.map(run.hostOf))].sort(), known: net.known, unlinked: plan.unlinked || 0 };
+  return { hosts: [...new Set(urls.map(run.hostOf))].sort(), blocked: [...new Set(net.blocked.map(run.hostOf))].sort(), known: net.known, unlinked: plan.unlinked || 0, source: plan.source || '' };
 }
 function printStatus() {
   const p = launchctl('print', `gui/${uid()}/${LABEL}`);
@@ -140,7 +140,7 @@ async function main(argv) {
   const bin = agentBinary(engine);
   if (cmd === 'status') {
     const s = printStatus();
-    console.log('计划范围：只核对仓库外最新备份中未关闭、已关联的卡和账户及关联资料；每天 9:23 续跑，本周完成后等待下周');
+    console.log('计划范围：只核对未关闭、已关联的卡和账户及关联资料（每次运行前从私人同步仓库取远端最新的，不动工作区）；每天 9:23 续跑，本周完成后等待下周');
     console.log(`当前选择：${agentName(engine)}；最近运行：${last ? last.engine || 'claude（旧记录）' : '无'}`);
     console.log(`plist：${fs.existsSync(plistPath()) ? plistPath() : '没有（没装）'}`);
     console.log(`launchd：${s.loaded ? `已加载（state = ${s.state || '?'}）` : '没加载'}`);
@@ -149,6 +149,8 @@ async function main(argv) {
     try {
       const w = JSON.parse(fs.readFileSync(path.join(path.dirname(lastPath()), WEEKLY_FILE), 'utf8'));
       if (w.unlinked) console.log(`有 ${w.unlinked} 条在用记录未关联资料库，未纳入本轮核对`);
+      // 最近一次后台唤醒有没有取到同步仓库远端最新的持有范围（status 只读记录，不联网）
+      if (w.heldFetch) console.log(w.heldFetch.ok ? `持有范围：${w.heldFetch.at} 取到远端最新（${w.heldFetch.upstream} ${w.heldFetch.commit}）` : `持有范围：${w.heldFetch.at} 未取得最新持有范围，那一次没有调用模型`);
       console.log(`持有范围进度：${w.status}；剩余 ${w.pending.length} 项；${w.finished ? '本轮已结束（有无缺口看核对结果）' : '后续每日唤醒继续'}${w.reason ? '；' + w.reason : ''}`);
     } catch { console.log('持有范围进度：尚未由后台运行；安装不代表已经实跑'); }
     return s.loaded ? 0 : 1;
@@ -156,7 +158,8 @@ async function main(argv) {
   if (cmd === 'check') {
     // 只说装不装得了（不碰 launchd）：最近一次的记录，加上资料库现在要用的出处网站在不在允许列表里
     const src = await sourcesNow(engine, scope);
-    if (src.unlinked) console.log(`有 ${src.unlinked} 条在用记录尚未关联资料库，不会自动核对它们；请在 App 编辑页关联产品并更新仓库外备份`);
+    console.log(`持有范围按${src.source === 'upstream-local' ? '同步仓库本机已取下的远端版本' : '仓库外目录里的备份文件'}（检查不联网；后台任务每次运行前会先取远端最新的）`);
+    if (src.unlinked) console.log(`有 ${src.unlinked} 条在用记录尚未关联资料库，不会自动核对它们；请在 App 编辑页关联产品`);
     console.log(`任务要用的出处网站 ${src.hosts.length} 个：${src.hosts.join('、')}`);
     console.log(src.known ? (src.blocked.length ? `不在允许列表里的 ${src.blocked.length} 个：${src.blocked.join('、')}` : '都在允许列表里（还要正式核对时实际打开过才算）') : engine === 'codex' ? 'Codex 不套用 Claude 的允许列表；以 Codex 的实际探测结果为准' : '没有本机的网络设置：不知道哪些在允许列表里');
     const can = bin ? canInstall(last, new Date(), { blockedNow: src.blocked, engine, requiredHosts: src.hosts, scope }) : { ok: false, why: `找不到 ${agentName(engine)} CLI` };
@@ -174,7 +177,7 @@ async function main(argv) {
   if (!bin) { console.error(`没装：找不到 ${agentName(engine)} CLI`); return 1; }
   const template = fs.readFileSync(path.join(ROOT, 'tools', LABEL + '.plist'), 'utf8');
   const src = await sourcesNow(engine, scope);
-  if (src.unlinked) console.log(`有 ${src.unlinked} 条在用记录未关联资料库，暂不自动核对；请在 App 关联产品后更新仓库外备份`);
+  if (src.unlinked) console.log(`有 ${src.unlinked} 条在用记录未关联资料库，暂不自动核对；请在 App 关联产品（后台任务会自己取同步仓库远端最新的）`);
   const r = install({ last, now: new Date(), template, root: ROOT, plist: plistPath(), domain: `gui/${uid()}`, launchctl, blockedNow: src.blocked, engine, bin, requiredHosts: src.hosts, scope, dataDir: process.env.BILLFOLD_DATA || path.resolve(ROOT, '..', 'billfold-data') });
   (r.code ? console.error : console.log)(r.msg);
   return r.code;

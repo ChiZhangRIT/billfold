@@ -1,5 +1,7 @@
 // 持有范围的后台核对：每天唤醒，已完成本周时不启动助手；未完成时接着上次的批次。
 // 进度只在仓库外保存。partial 是查过但有缺口，不等于资料全部确认。
+// 持有范围用私人同步仓库远端最新的 billfold.json（tools/held-sync.mjs：只 fetch、按提交读文件，不动用户的工作区）；
+// 取不到就记下「未取得最新持有范围」、这一次不调用模型，不拿工作区里的旧文件当最新的。取到的数据只提取产品 id。
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,10 +10,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CARDS, PROGRAMS, ISSUERS, DEPOSITS, SHARED_CHECKS } from '../src/data/catalog.js';
 import { entitiesOf, linkedShared } from './catalog-checks.mjs';
 import { newestBackup, acquireLock, releaseLock } from './benefits-run.mjs';
+import { latestSync, WHY, FETCH_TIMEOUT_MS } from './held-sync.mjs';
 import { selectedEngine } from './benefits-agent.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const WEEKLY_FILE = 'billfold-benefits-weekly.json';
+/** 交给单批执行器的持有范围快照（只有产品 id，仓库外、只有自己能读） */
+export const HELD_FILE = 'billfold-held-latest.json';
+const CATALOG = { cards: CARDS, programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS };
 
 /** 仅使用未删除、未关闭记录的产品 id，不把私人字段带到计划里。 */
 export function heldPlan(file, cat) {
@@ -29,12 +35,21 @@ export function heldPlan(file, cat) {
   return { cards: ids, shared, ids: [...ids, ...shared], unlinked: [...cards, ...accounts].filter(x => !x.product).length };
 }
 
-export function readHeldPlan(root = ROOT, dataDir = process.env.BILLFOLD_DATA || path.join(root, '..', 'billfold-data')) {
-  const backup = newestBackup(dataDir);
-  if (!backup) throw new Error('找不到仓库外的 billfold 备份，不能确定持有范围；不会核对整个资料库');
-  const plan = heldPlan(JSON.parse(fs.readFileSync(backup, 'utf8')), { cards: CARDS, programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS });
+/** 每一项最近的核对记录（本周手动查过的不再排队） @param {any} plan */
+function withRecent(plan) {
   plan.recent = Object.fromEntries(plan.ids.map(id => [id, id.includes(':') ? SHARED_CHECKS[id] : CARDS.find(c => c.id === id)?.check]));
   return plan;
+}
+/**
+ * 不联网读持有范围（安装检查用）：先读同步仓库本机已经取下来的上游那一份（不 fetch），没有再读目录里最新的 billfold*.json。
+ * source 说是哪一份：'upstream-local' / 'backup-file'（都可能不是最新的；后台任务运行前会先取远端最新的）
+ */
+export function readHeldPlan(root = ROOT, dataDir = process.env.BILLFOLD_DATA || path.join(root, '..', 'billfold-data')) {
+  const local = latestSync({ dir: dataDir, fetch: false, timeoutMs: 15_000 });
+  if (local.ok) return Object.assign(withRecent(heldPlan(local.data, CATALOG)), { source: 'upstream-local' });
+  const backup = newestBackup(dataDir);
+  if (!backup) throw new Error('找不到仓库外的 billfold 备份，不能确定持有范围；不会核对整个资料库');
+  return Object.assign(withRecent(heldPlan(JSON.parse(fs.readFileSync(backup, 'utf8')), CATALOG)), { source: 'backup-file' });
 }
 
 /** 星期一为每轮起点，按本机日历计算，不用 UTC 日期代替本地日期。 */
@@ -116,10 +131,37 @@ export async function runWeekly({ plan, logDir, engine, now = new Date(), maxBat
   return { code: progress.finished && progress.status === 'success' ? 0 : 3, progress };
 }
 
-async function child(ids, logDir) {
+/**
+ * 一次后台唤醒：先取同步仓库远端最新的持有范围，取到了才接着分批核对；取不到记下原因（进度不动、这一次不调用模型）。
+ * 取到的数据只提取产品 id；交给单批执行器的快照（HELD_FILE）也只有 id。runBatch(ids, heldFile) 跑一批
+ * @param {{ dataDir: string, logDir: string, engine: string, runBatch: (ids: string[], heldFile: string) => Promise<number>, now?: Date, cat?: any,
+ *   timeoutMs?: number, gitBin?: string, env?: NodeJS.ProcessEnv, maxBatches?: number, batchSize?: number }} o
+ */
+export async function weeklyOnce({ dataDir, logDir, engine, runBatch, now = new Date(), cat = CATALOG, timeoutMs = FETCH_TIMEOUT_MS, gitBin, env, maxBatches, batchSize }) {
+  fs.mkdirSync(logDir, { recursive: true });
+  const file = path.join(logDir, WEEKLY_FILE);
+  const got = latestSync({ dir: dataDir, timeoutMs, gitBin, env });
+  if (!got.ok) {
+    // 进度原样留着，只记下这一次没取到；不读工作区里的旧文件，也不启动助手
+    const reason = `未取得最新持有范围：${WHY[got.why] || got.why}；本次不调用模型，进度不变`;
+    const progress = { ...(readJSON(file) || {}), heldFetch: { ok: false, why: got.why, at: now.toISOString() }, reason };
+    save(file, progress);
+    fs.appendFileSync(path.join(logDir, 'billfold-benefits.log'), `${now.toISOString()} status=no-latest-held exit=4 ${reason}\n`);
+    return { code: 4, progress };
+  }
+  const plan = withRecent(heldPlan(got.data, cat));
+  const heldFile = path.join(logDir, HELD_FILE);
+  save(heldFile, { at: now.toISOString(), upstream: got.upstream, commit: got.sha.slice(0, 12), cards: plan.cards, deposits: plan.shared.filter(id => id.startsWith('deposit:')) });
+  const r = await runWeekly({ plan, logDir, engine, now, runBatch: ids => runBatch(ids, heldFile), ...(maxBatches ? { maxBatches } : {}), ...(batchSize ? { batchSize } : {}) });
+  r.progress.heldFetch = { ok: true, upstream: got.upstream, commit: got.sha.slice(0, 12), at: now.toISOString() };
+  save(file, r.progress);
+  return r;
+}
+
+async function child(ids, logDir, heldFile) {
   return new Promise(resolve => {
     const p = spawn(process.execPath, [path.join(ROOT, 'tools/benefits-run.mjs'), '--economy', '--only', ids.join(',')], {
-      cwd: ROOT, stdio: 'inherit', env: { ...process.env, BILLFOLD_LOG_DIR: logDir, BILLFOLD_TIMEOUT_MIN: process.env.BILLFOLD_TIMEOUT_MIN || '30' },
+      cwd: ROOT, stdio: 'inherit', env: { ...process.env, BILLFOLD_LOG_DIR: logDir, BILLFOLD_HELD_FILE: heldFile, BILLFOLD_TIMEOUT_MIN: process.env.BILLFOLD_TIMEOUT_MIN || '30' },
     });
     const stop = signal => p.kill(signal);
     const interrupt = () => stop('SIGINT'), terminate = () => stop('SIGTERM');
@@ -141,8 +183,9 @@ async function main() {
   });
   if (!lock.ok) return 5;
   try {
-    const plan = readHeldPlan();
-    const r = await runWeekly({ plan, logDir, engine: selectedEngine(), runBatch: ids => child(ids, logDir) });
+    const dataDir = process.env.BILLFOLD_DATA || path.join(ROOT, '..', 'billfold-data');
+    const timeoutMs = (Number(process.env.BILLFOLD_FETCH_TIMEOUT_SEC) || FETCH_TIMEOUT_MS / 1000) * 1000;
+    const r = await weeklyOnce({ dataDir, logDir, engine: selectedEngine(), timeoutMs, runBatch: (ids, heldFile) => child(ids, logDir, heldFile) });
     console.log(`持有范围核对：${r.progress.status}；剩余 ${r.progress.pending.length} 项。${r.progress.reason || ''}`);
     return r.code;
   } finally { releaseLock(lockDir); }

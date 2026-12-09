@@ -292,9 +292,14 @@ test('持有范围协调器与真实执行器衔接：假助手试跑跳过测�
   fs.writeFileSync(path.join(REPO, 'src/data/checks.js'), 'export const CHECKS = {}; export const SHARED_CHECKS = {};\n');
   execFileSync('git', ['add', 'src/data/checks.js'], { cwd: REPO });
   execFileSync('git', ['commit', '-qm', 'synthetic-weekly-base'], { cwd: REPO, env: { ...process.env, ...GIT_ENV } });
-  const data = path.join(T, 'weekly-data'), logs = path.join(T, 'weekly-logs');
-  fs.mkdirSync(data, { recursive: true });
-  fs.writeFileSync(path.join(data, 'billfold-synthetic.json'), JSON.stringify({ data: { cards: { synthetic: { product: 'amex-green' } } } }));
+  // 持有范围从临时的「私人同步仓库」远端取（编的数据）：协调器先 fetch 上游、按提交读 billfold.json，再把只有产品 id 的快照交给单批执行器
+  const remote = path.join(T, 'weekly-remote.git'), data = path.join(T, 'weekly-data'), logs = path.join(T, 'weekly-logs');
+  const g = (/** @type {string} */ cwd, /** @type {string[]} */ ...a) => execFileSync('git', a, { cwd, env: { ...process.env, ...GIT_ENV } });
+  g(T, 'init', '-q', '--bare', '-b', 'sync', remote);
+  g(T, 'clone', '-q', remote, data);
+  g(data, 'checkout', '-q', '-b', 'sync');
+  fs.writeFileSync(path.join(data, 'billfold.json'), JSON.stringify({ data: { cards: { synthetic: { product: 'amex-green' } } } }));
+  g(data, 'add', 'billfold.json'); g(data, 'commit', '-qm', 'synthetic sync'); g(data, 'push', '-q', '-u', 'origin', 'sync');
   const r = spawnSync(process.execPath, ['tools/benefits-weekly.mjs'], { cwd: REPO, encoding: 'utf8', env: { ...process.env, ...GIT_ENV, TMPDIR: T,
     BILLFOLD_ENGINE: 'codex', CODEX_BIN: FAKE, BILLFOLD_DATA: data, BILLFOLD_LOG_DIR: logs, BILLFOLD_SKIP_TESTS: '1' } });
   assert.equal(r.status, 3, r.stdout + r.stderr);
@@ -302,6 +307,7 @@ test('持有范围协调器与真实执行器衔接：假助手试跑跳过测�
   assert.equal(progress.status, 'paused');
   assert.ok(progress.pending.includes('amex-green'));
   assert.ok(!progress.attempted.includes('amex-green'));
+  assert.equal(progress.heldFetch.ok, true, '取到了远端最新的持有范围');
   const last = JSON.parse(fs.readFileSync(path.join(logs, 'billfold-benefits-last.json'), 'utf8'));
   assert.equal(last.testsSkipped, true);
   assert.equal(last.resultsComplete, true);
