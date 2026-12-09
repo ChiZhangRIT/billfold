@@ -61,7 +61,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `sharedCheck(key)` | 共用实体（`'program:ur'`、`'issuer:amex'`）最近的联网核对；没核对过 → `null` |
 | `usePrograms(map)`、`useSharedChecks(map)` | 测试用：换成编的积分计划、共用实体的核对记录（不传换回真实的） |
 | `coverageOf(key)` | 一个实体（`'card:<id>'`）的核对清单；没对照过 → `null` |
-| `productCoverage(prod, day)` | 这张卡和官方清单对照的结果：没对照过 → `null`；不然 `{ at, handled, missing, orphans, untracked }`（`missing` 官方列了还没处理 / 没能确认的，`orphans` 本地有、清单里没对上的） |
+| `productCoverage(prod, day)`（后台核对、测试用，卡片页不用） | 这张卡和官方清单对照的结果：没对照过 → `null`；不然 `{ at, handled, missing, orphans, untracked }`（`missing` 官方列了还没处理 / 没能确认的，`orphans` 本地有、清单里没对上的） |
 | `useCoverage(map)` | 测试用：换成编的核对清单（不传换回真实的） |
 | `productBank(prod, day)` | 资料库的卡 / 存款产品在 day 那天的银行 `{ bank, pending, done }`：只认实际生效（`effective ≤ day`）的换银行，公告了、预计了的放在 `pending` |
 | `deposit(id)`、`allDeposits()`、`useDeposits(list)` | 公开的存款产品；没有 → `null`；测试用：换成编的几个 |

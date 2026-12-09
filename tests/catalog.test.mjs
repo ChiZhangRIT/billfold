@@ -14,6 +14,7 @@ import { CHECKS } from '../src/data/checks.js';
 import { toTraditional, toSimplified } from '../src/core/hanzi.js';
 import { safeKey } from '../src/core/util.js';
 import { catalogKeys, missingKeys, lostNames, mergeNames, currentNames } from '../tools/catalog-keys.mjs';
+import { cardRefs, programRefs } from '../src/core/coverage.js';
 import { reportRows, parseArgs } from '../tools/catalog-report.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -21,7 +22,7 @@ const CAT_KEYS = new Set(CATEGORIES.map(c => c.key));
 const LANGS = ['en', 'zh-Hans', 'zh-Hant-TW'];
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 /** 认得的字段：多出来的多半是拼错了（benefit / verifed），App 读不到也不报错 */
-const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'face', 'earn', 'benefits', 'perks', 'tips', 'bank', 'transitions', 'sources', 'verified', 'asOf'];
+const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'face', 'earn', 'benefits', 'perks', 'tips', 'bank', 'transitions', 'pending', 'sources', 'verified', 'asOf'];
 const EARN_FIELDS = ['rate', 'cats', 'note', 'cap', 'portal', 'cond', 'key', 'limit', 'pick', 'src'];
 const BENEFIT_FIELDS = ['key', 'name', 'value', 'count', 'values', 'period', 'from', 'until', 'note', 'enroll', 'worth', 'afterAnniv', 'voucher', 'who', 'cond', 'opened', 'src'];
 /** values 的键是一期开始的月份：每季度只有 1、4、7、10 月开始，半年只有 1、7 月 */
@@ -295,7 +296,7 @@ test('PROGRAMS：unit 是 pt / cash；cpp 是正数（返现永远是 1）；怎
       assert.ok(Array.isArray(p.partners), `PROGRAMS.${k}.partners 是数组`);
       for (const x of p.partners) assert.ok(typeof x === 'string' && x.trim(), `PROGRAMS.${k}.partners 里有空的`);
     }
-    assert.deepEqual(Object.keys(p).filter(x => !['name', 'unit', 'cpp', 'redeem', 'partners', 'expiry', 'promos', 'tips', 'sources'].includes(x)), [], `PROGRAMS.${k} 有不认识的字段`);
+    assert.deepEqual(Object.keys(p).filter(x => !['name', 'unit', 'cpp', 'redeem', 'partners', 'expiry', 'promos', 'tips', 'pending', 'sources'].includes(x)), [], `PROGRAMS.${k} 有不认识的字段`);
     // 限时活动：写明了起止和出处的才写（不凭记忆写）；出处、积分计划的出处都是 https
     for (const x of p.promos || []) {
       assert.ok(isDay(x.until) && (x.from === undefined || isDay(x.from)) && /^https:\/\//.test(x.src), `PROGRAMS.${k}.promos：要写 until、src（from 可选）`);
@@ -557,4 +558,31 @@ test('tools/catalog-keys.mjs 的名字：发布过的官方名称只往里加；
   const old = { 'card:zz-card': ['Old Name Card'], 'card:yy-card': ['Gone Name Card'], 'deposit:xx-save': ['Old Savings'], 'issuer:ii': ['Brand / Bank'], 'card:deleted': ['Whatever'] };
   assert.deepEqual(lostNames(old, cards, deps, issuers), ['card:yy-card「Gone Name Card」'], '旧名字挪进 formerly / aka 的不算；实体不在了归 missingKeys 管');
   assert.deepEqual(mergeNames(old, currentNames(cards, deps, issuers))['card:zz-card'], ['Old Name Card', 'New Name Card'], '先后顺序留着，不重复');
+});
+
+test('卡片页上给人看的字：「待确认」写在对应的项目旁边（pending 对得上这张卡、这个积分计划真有的项目），不写开发上的解释（先没放进追踪、本轮、按已知的写、不生成历史额度……）', () => {
+  const DEV = /先没放进|暂时没放进|没放进追踪|先不追踪|本轮|按已知的|不生成历史|先作说明|待联网核对|待連網核對|旧资料|舊資料|核对日志|核对记录|核對紀錄|非政策生效日|官方复核|官方複核|已核实|已核實|not tracked (yet|here)|isn[’']t tracked|this review|to be verified online|audit log|prior catalog|Official review|not verified/;
+  const texts = [];
+  for (const c of CARDS) {
+    for (const x of [...(c.perks || []), ...(c.tips || [])]) texts.push([c.id, x]);
+    for (const b of c.benefits || []) for (const x of [b.note, b.cond]) if (x) texts.push([c.id + ':' + b.key, x]);
+    for (const r of c.earn || []) for (const x of [r.note, r.cap]) if (x) texts.push([c.id + ':earn', x]);
+    // 「资料变动」写卡的政策改了什么，不写资料库自己的核对、更正记录（那在 docs/CATALOG_LOG.md）
+    for (const x of c.changes || []) texts.push([c.id + ':change', x.what]);
+    const refs = [...cardRefs(c, CATALOG_VERSION), 'perks'];
+    for (const [i, p] of (c.pending || []).entries()) {
+      assert.ok(refs.includes(p.on), `${c.id}.pending[${i}]：没有「${p.on}」这一项`);
+      checkText(`${c.id}.pending[${i}].text`, p.text, { allowString: false });
+    }
+  }
+  for (const [k, p] of Object.entries(PROGRAMS)) {
+    for (const x of [...(p.tips || []), ...p.redeem.map(r => r.note)]) texts.push(['program:' + k, x]);
+    const refs = [...programRefs(p, CATALOG_VERSION), 'partners'];
+    for (const [i, x] of (p.pending || []).entries()) {
+      assert.ok(refs.includes(x.on), `PROGRAMS.${k}.pending[${i}]：没有「${x.on}」这一项`);
+      checkText(`PROGRAMS.${k}.pending[${i}].text`, x.text, { allowString: false });
+    }
+  }
+  for (const [k, iss] of Object.entries(ISSUERS)) for (const r of iss.rules) texts.push(['issuer:' + k, r.text]);
+  for (const [where, l] of texts) for (const lang of ['en', 'zh-Hans', 'zh-Hant-TW']) assert.doesNotMatch(String(typeof l === 'string' ? l : l[lang]), DEV, `${where}（${lang}）`);
 });

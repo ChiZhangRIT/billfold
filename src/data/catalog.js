@@ -14,7 +14,7 @@ import { DEPOSITS } from './deposits.js';
 export { ISSUERS, PROGRAMS, CATEGORIES, QUICK_CATS, COVERAGE, SHARED_CHECKS, DEPOSITS };
 
 /** 资料最后一次改的日期：改了任何一张卡、积分、发卡行就改成那天（关于里显示、每月核对时更新） */
-export const CATALOG_VERSION = '2026-12-08';
+export const CATALOG_VERSION = '2026-12-09';
 
 /** @typedef {import('./l.js').Text} Text */
 /**
@@ -56,10 +56,12 @@ export const CATALOG_VERSION = '2026-12-08';
  *   kind: 'personal' | 'business', report524?: boolean, fee: number, program: string, face: readonly [string, string],
  *   earn: readonly EarnRule[], benefits: readonly BenefitDef[], perks: readonly (Text | string)[], tips?: readonly (Text | string)[],
  *   fees?: readonly FeeWas[], changes?: readonly CatalogChange[],
- *   bank?: string, transitions?: readonly Transition[],
+ *   bank?: string, transitions?: readonly Transition[], pending?: readonly { on: string, text: Text }[],
  *   sources: readonly string[], verified: string, check?: import('./checks.js').Check | null, asOf: string }} Product
  * fees：以前的年费（按 until 从早到晚）：关掉的卡、跟着资料库的卡按那时的年费算，不跟着今天的变。
  * bank：现在的发卡银行（法律上的名字，照官网、协议写；没核对过的不写，页面就不写这一行）；transitions：换发卡行的记录（公告、预计、实际生效分开）
+ * pending：会影响现在怎么用的待确认（on 是 benefit:<key> / earn:<key 或序号> / perk:<序号> / perks，text 一句话说缺什么），卡片页写在那一项旁边；
+ * 历史调整日期、官方清单对照这类内部核对信息不写在这里
  */
 
 /**

@@ -95,12 +95,10 @@
 .cd-expiry, .cd-promos { margin-top: 12px; }
 .cd-expiry-text { margin: 0; }
 .cd-promo-until { color: var(--muted); font-size: 13.5px; }
-/* 官方清单里有、钱夹不追踪或还没处理的（卡片页「权益」里，两个方向的核对清单） */
-.cd-cov { margin-top: 10px; padding-top: 10px; border-top: .5px solid var(--line); }
-.cd-cov-h { color: var(--muted); font-size: 13px; font-weight: 600; }
-.cd-cov-item { display: flex; flex-wrap: wrap; gap: 2px 8px; }
-.cd-cov-why { color: var(--muted); font-size: 13.5px; }
-.cd-cov-item.missing .cd-cov-why, .cd-cov-item.unconfirmed .cd-cov-why { color: var(--warn); }
+/* 项目旁边的「待确认：…」（会影响现在怎么用的缺口）：琥珀色小字，福利、攒点、用点那几行里另起一行 */
+.cd-pending { color: var(--warn); font-size: 13px; }
+.cd-ben-main .cd-pending, .cd-earn-main .cd-pending, .cd-rd-main .cd-pending, .cd-partners-wrap .cd-pending { display: block; margin-top: 2px; }
+.cd-pending-all { margin-top: 8px; }
 .offer-ref, .offer-hold { overflow-wrap: anywhere; line-height: 1.55; }
 .offer-ref-a { display: inline-flex; align-items: baseline; gap: 2px; color: var(--accent-text); text-decoration: none; overflow-wrap: anywhere; }
 .offer-ref-a:hover span { text-decoration: underline; }
@@ -192,6 +190,13 @@
 
 /* 最下面：资料什么时候核对的、出处 */
 .cd-foot { margin: 30px 4px 0; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+/* 资料来源与核对详情：收起来的，点开看这张卡、积分计划、发卡行各自的核对记录和出处 */
+.cd-src-details > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink-2); list-style: none; }
+.cd-src-details > summary::-webkit-details-marker { display: none; }
+.cd-src-details > summary::before { content: "▸"; }
+.cd-src-details[open] > summary::before { content: "▾"; }
+.cd-det-part { margin-top: 6px; }
+.cd-det-part .cd-subh { margin: 8px 0 2px; font-size: 12.5px; }
 .cd-src { overflow-wrap: anywhere; }
 .cd-src-a { position: relative; display: inline-flex; align-items: center; gap: 3px; }
 .cd-src-a::after { content: ""; position: absolute; inset: -12px -4px; }   /* 点按区域 44px */

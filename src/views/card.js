@@ -33,7 +33,7 @@ import { vouchersOf, voucherState, voucherPeriod } from '../core/vouchers.js';
 import { cardStatuses, endedStatuses, optStatuses, setOpt, isVoucherDef, benefitDefs, usesOf, setHidden, validateExtra, addExtra, updateExtra, removeExtra } from '../core/benefits.js';
 import { earnRows, cppOf, programOf, setProgram } from '../core/earn.js';
 import { openPickSheet, openCapSheet, openRuleSheet } from '../ui/earnEdit.js';
-import { product, program, issuer, text, productChanges, allProducts, productCoverage, sharedCheck } from '../core/catalog.js';
+import { product, program, issuer, text, productChanges, sharedCheck } from '../core/catalog.js';
 import { PROGRAMS } from '../data/catalog.js';
 import { PERIODS, CATALOG_PERIODS } from '../core/periods.js';
 import { fmtDate, fmtMonth, heldFor, isDay, cmpDay } from '../core/days.js';
@@ -49,11 +49,6 @@ function sourceOf(s) {
   } catch (e) { return null; }
 }
 
-/** 出处网站（去重）；没有 → 「钱夹内置资料」 @param {unknown} list @param {string} lang */
-const whereOf = (list, lang) => {
-  const hosts = [...new Set((Array.isArray(list) ? list : []).map(sourceOf).filter(Boolean).map(u => u.host))];
-  return hosts.length ? listJoin(hosts, lang) : t('card.src.builtin');
-};
 /** 共用实体待确认的一项：「过期规则（打不开）」「第 2 条规则（条款不明确）」 @param {{ what: string, why: string }} o */
 const sharedOpenText = o => {
   const [kind, n] = String(o.what).split(':');
@@ -67,53 +62,44 @@ function openText(prod, o, lang) {
   const what = kind === 'benefit' || kind === 'who' ? t('card.chk.' + kind, { name: b ? text(b.name, lang) : key }) : t('card.chk.' + kind);
   return what + t('card.chk.why', { why: t('card.chk.why.' + o.why) });
 }
-/** 卡的待确认项目哪几项属于哪个框：福利（福利、适用条件）、怎么攒点；权益没有单独的项目（官方清单的对照写在框里） */
-const SECTION_OPEN = { ben: (/** @type {string} */ w) => /^(benefit|who):/.test(w), earn: (/** @type {string} */ w) => w === 'earn', perks: () => false };
+/**
+ * 一份核对记录现在是哪一种（短提示用）：ok 完整核对成功、okThen 成功过但最近一次没核对完、okThenFailed 成功过但最近一次没成功、partial 只核对过一部分、
+ * failed 没成功过、never 没核对过。
+ * 卡传 { verified, check }（资料库合好的），积分计划、发卡行传 SHARED_CHECKS 里的那一条：各用各的，不混日子
+ * @param {string} ok 最近完整成功的日子（'' = 没有） @param {any} ch 最近一次 { at, result }
+ */
+function checkKind(ok, ch) {
+  if (isDay(ok)) return ch && isDay(ch.at) && ch.result !== 'ok' ? (ch.result === 'failed' ? 'okThenFailed' : 'okThen') : 'ok';
+  if (!ch || !isDay(ch.at)) return 'never';
+  return ch.result === 'partial' ? 'partial' : ch.result === 'ok' ? 'ok' : 'failed';
+}
+/** 共用实体（'program:ur'、'issuer:amex'）的那一条核对记录是哪一种 @param {string} entity */
+const sharedKind = entity => { const ch = sharedCheck(entity); return checkKind(ch ? ch.ok : '', ch); };
 
 /**
- * 资料库来的那几个框下面的一行来源（给人判断靠不靠得住）：
- *   card    这张卡的资料（福利、权益、怎么攒点）：出处网站；按这张卡自己的核对记录分清——完整核对成功过（哪天）、只核对了一部分（哪天，
- *           这一节待确认的是哪几项，没有就照实说「这一节没有列为待确认的」，不说成全都确认了）、核对没成功、从来没核对；section 是哪个框
- *   tips    提示：多是用卡经验和社区数据点，不是发卡行的承诺
- *   program 怎么花点：积分计划的公开规则，每点价值是估算；积分计划自己的出处和核对记录（entity 是 'program:<键>'）
- *   rules   申卡规则：每条标了是条款、公告、经验还是估算；发卡行自己的出处和核对记录（entity 是 'issuer:<键>'）
- * 积分计划、发卡行好几张卡共用，每周只核对一次，核对记录在 src/data/checks.js 的 SHARED_CHECKS：最近成功的日子、之后没核对完的、待确认的照实说
- * @param {'card' | 'tips' | 'program' | 'rules'} kind @param {any} prod @param {string} lang @param {string} [name] 积分计划的名字 @param {string} [entity]
+ * 资料库来的那几个框下面的一行短提示（详细的日子、待确认项目、出处链接都在最下面「资料来源与核对详情」）：
+ *   card    福利、其他权益、怎么攒点：这张卡自己的核对记录是哪一种（已核对 / 部分核对 / 没成功 / 没核对过）
+ *   tips    提示：多是用卡经验，不是发卡行的承诺
+ *   program 怎么花点：积分计划自己的记录 + 每点价值是估算
+ *   rules   申卡规则：发卡行自己的记录 + 经验和估算不是保证
+ * 不说「钱夹不追踪」这类开发上的解释
+ * @param {'card' | 'tips' | 'program' | 'rules'} kind @param {any} prod @param {string} lang @param {string} [name] @param {string} [entity] 'program:<键>' / 'issuer:<键>'
  */
 export function srcFoot(kind, prod, lang, name = '', entity = '') {
-  const asOf = (prod && prod.asOf) || (allProducts().find(p => p && p.asOf) || {}).asOf || '';
-  const month = /^\d{4}-\d{2}$/.test(String(asOf)) ? fmtMonth(asOf + '-01', lang) : '';
   if (kind === 'tips') return t('card.src.tips');
-  if (kind === 'program' || kind === 'rules') {
-    const [k, id] = String(entity).split(':');
-    const ent = k === 'program' ? program(id) : k === 'issuer' ? issuer(id) : null;
-    const where = whereOf(ent && ent.sources, lang);
-    const base = kind === 'program' ? t('card.src.program', { name, where }) : t('card.src.rules', { where });
-    // 积分计划、发卡行用自己的核对记录（不借卡的日子、卡的「截至几月」）：完整成功、之后只核对了一部分 / 没成功、只核对过一部分、没成功过、没核对过分开说
-    const ch = sharedCheck(entity);
-    const open = ch && ch.result !== 'ok' && Array.isArray(ch.open) && ch.open.length ? listJoin(ch.open.map(sharedOpenText), lang) : '';
-    const failed = ch && ch.result === 'failed';
-    const when = !ch ? t('card.src.chkNever')
-      : isDay(ch.ok) && ch.result === 'ok' ? t('card.src.chkOk', { date: fmtDate(ch.ok, lang) })
-        : isDay(ch.ok) ? t(failed ? 'card.src.chkOkThenFailed' : 'card.src.chkOkThen', { date: fmtDate(ch.ok, lang), at: fmtDate(ch.at, lang), open })
-          : t(failed ? 'card.src.chkTried' : 'card.src.chkPartial', { date: fmtDate(ch.at, lang), open });
-    // 英文两句之间空一格，中文直接接上
-    return base + (lang === 'en' ? ' ' : '') + when;
-  }
-  const where = whereOf(prod && prod.sources, lang);
-  const ok = isDay(prod && prod.verified) ? fmtDate(prod.verified, lang) : '';
-  const ch = prod && prod.check;
-  // 最近一次是完整成功、或者从来没核对过：照原来的两句
-  if (!ch || !isDay(ch.at) || ch.result === 'ok') return ok ? t('card.src.ok', { where, date: ok }) : t('card.src.none', { where, month });
-  const date = fmtDate(ch.at, lang);
-  if (ch.result === 'failed') return ok ? t('card.src.okThenFailed', { where, ok, date }) : t('card.src.failed', { where, date, month });
-  // 只核对了一部分：这一节待确认的照实列出来；没有的说「没有列为待确认的」，不说成已经全部确认
-  const fits = SECTION_OPEN[/** @type {'ben' | 'earn' | 'perks'} */ (entity)] || (() => false);
-  const mine = (Array.isArray(ch.open) ? ch.open : []).filter(o => fits(String(o.what)));
-  const list = listJoin(mine.map(o => openText(prod, o, lang)), lang);
-  return ok ? t(mine.length ? 'card.src.okThenPartial' : 'card.src.okThenPartialNone', { where, ok, date, list })
-    : t(mine.length ? 'card.src.partial' : 'card.src.partialNone', { where, date, list });
+  if (kind === 'program') return t('card.src.prog', { status: t('card.src.s.' + sharedKind(entity)) });
+  if (kind === 'rules') return t('card.src.rul', { status: t('card.src.s.' + sharedKind(entity)) });
+  return t('card.src.s.' + checkKind(prod && prod.verified, prod && prod.check));
 }
+/**
+ * 资料库写的「待确认」（会影响现在怎么用的缺口，data 的 pending：{ on: 'benefit:<key>' | 'earn:<key 或序号>' | 'perk:<序号>' | 'perks' |
+ * 'redeem:<序号>' | 'partners' | 'expiry', text }）：放在对应项目旁边，一句话说缺什么
+ * @param {any} ent 卡或积分计划 @param {string} on @param {string} lang @returns {string[]}
+ */
+const pendingOf = (ent, on, lang) => (ent && Array.isArray(ent.pending) ? ent.pending.filter((/** @type {any} */ p) => p && p.on === on).map((/** @type {any} */ p) => text(p.text, lang)).filter(Boolean) : []);
+/** 一个项目旁边的「待确认：…」（没有 → null） @param {string[]} list */
+const pendingEl = list => (list.length ? h('span.cd-pending', null, list.map(why => t('card.pending', { why })).join(' ')) : null);
+
 /** 申卡规则每条是哪一种（data/issuers.js 的 kind）→ 标签的颜色：条款绿、公告紫、经验琥珀、估算灰 */
 const RULE_TONE = { terms: 'ok', notice: 'done', exp: 'warn', est: 'muted' };
 
@@ -136,7 +122,7 @@ export function render(main, params, ctx, deps = {}) {
   if (!card()) { gone(); return undefined; }
 
   // 这一页自己的开关：「管理」（隐藏 / 改 / 删福利）开着没有、「已隐藏」展开没有。重画时留着，换一张卡就是新的
-  const ui = { manage: false, hiddenOpen: false, endedOpen: false, noOpen: false };
+  const ui = { manage: false, hiddenOpen: false, endedOpen: false, noOpen: false, srcOpen: false };
   // 改完数据以后焦点要去的地方（刚点的按钮会跟着那一行一起没了）：下一次重画时用
   let pendingFocus = null;
 
@@ -412,7 +398,8 @@ export function render(main, params, ctx, deps = {}) {
         h('span.cd-ben-top', null,
           h('span.cd-ben-name', null, name, st.def.source === 'extra' ? [' ', h('span.tag.cd-tag', null, t('card.custom'))] : null),
           h('span.cd-ben-left.num' + (open.length ? '' : '.done'), null, open.length ? t('vch.left', { n: open.length }) : t('vch.leftNone'))),
-        h('span.cd-ben-sub', null, [per, when].filter(Boolean).join(' · ')))));
+        h('span.cd-ben-sub', null, [per, when].filter(Boolean).join(' · ')),
+        st.def.source === 'extra' ? null : pendingEl(pendingOf(product(c.product), 'benefit:' + st.def.key, lang)))));
   }
   /**
    * 按每一笔合格预订算的一行（Aspire 的 Property Credit）：右边「每笔最多 $100」；下面「按每笔合格预订 · 今年记了几笔、共多少」。
@@ -428,7 +415,8 @@ export function render(main, params, ctx, deps = {}) {
         h('span.cd-ben-top', null,
           h('span.cd-ben-name', null, name),
           h('span.cd-ben-left.num', null, t('ben.perUseCap', { amount: amountText(st.cap, st.unit) }))),
-        h('span.cd-ben-sub', null, [t('per.perUse'), used, st.ends && st.daysLeft != null ? t('ben.endsIn', { date: soon(st.ends), n: st.daysLeft }) : ''].filter(Boolean).join(' · ')))));
+        h('span.cd-ben-sub', null, [t('per.perUse'), used, st.ends && st.daysLeft != null ? t('ben.endsIn', { date: soon(st.ends), n: st.daysLeft }) : ''].filter(Boolean).join(' · ')),
+        pendingEl(pendingOf(product(c.product), 'benefit:' + st.def.key, lang)))));
   }
   /** 一行（整行是按钮）：福利名和右边还剩多少；下面多久重置 · 哪天重置；再下面进度条。不知道周年日的算不出这一期：不写还剩、不画进度条 */
   function benRow(c, st) {
@@ -441,6 +429,7 @@ export function render(main, params, ctx, deps = {}) {
           h('span.cd-ben-name', null, name, st.def.source === 'extra' ? [' ', h('span.tag.cd-tag', null, t('card.custom'))] : null),
           anchorless ? null : h('span.cd-ben-left.num' + (hasLeft(st) ? '' : '.done'), null, leftText(st))),
         h('span.cd-ben-sub', null, benWhen(st)),
+        st.def.source === 'extra' ? null : pendingEl(pendingOf(product(c.product), 'benefit:' + st.def.key, lang)),
         anchorless ? null : usageMeter(name, st))));
   }
   /** 「管理」时的一行：资料库的「隐藏」；自己加的「编辑」「删除」。按钮带名字（读屏念「隐藏「机票额度」」） */
@@ -498,7 +487,7 @@ export function render(main, params, ctx, deps = {}) {
       h('ul.group.cd-list.cd-bens', { 'aria-label': t('card.h.ben') }, items),
       ended.length ? endedPart(c, ended) : null,
       hidden.length ? hiddenPart(hidden) : null,
-    ], { id: 'ben', action: manageBtn, foot: product(c.product) ? srcFoot('card', product(c.product), lang, '', 'ben') : null });
+    ], { id: 'ben', action: manageBtn, foot: product(c.product) ? srcFoot('card', product(c.product), lang) : null });
   }
   /** 已经结束的福利（资料库写了结束、产品变更以前那张卡的）：收着；点一项打开面板看以前每一期、改记过的，不写还剩多少 */
   function endedPart(c, ended) {
@@ -622,17 +611,14 @@ export function render(main, params, ctx, deps = {}) {
   const bullets = (list, cls = '') => h('ul.cd-bullets' + cls, null, list.map(x => h('li', null, text(x, lang))));
   function perksSec(prod) {
     const perks = prod && Array.isArray(prod.perks) ? prod.perks : [];
-    // 官方清单里有、钱夹不追踪（或者还没处理、没能确认）的：照样列出来、说明为什么，不静默漏掉
-    const cov = productCoverage(prod, today());
-    const extra = cov ? [...cov.untracked, ...cov.missing] : [];
-    if (!perks.length && !extra.length) return null;
-    const why = (/** @type {any} */ x) => (x.status === 'untracked' ? (text(x.note, lang).trim() ? t('card.cov.untracked', { why: text(x.note, lang).trim() }) : t('card.cov.untrackedNoWhy'))
-      : x.status === 'missing' ? t('card.cov.missing') : t('card.cov.unconfirmed'));
+    if (!perks.length) return null;
+    // 其他权益：有用但不按额度追踪的（会籍、保险、酒店待遇、礼宾……），资料库写的一句一项；会影响怎么用的待确认写在那一项旁边。
+    // 后台核对用的官方完整清单（src/data/coverage.js）不在卡片页上
+    const all = pendingOf(prod, 'perks', lang);
     return sec(t('card.h.perks'), h('div.card.cd-prose', null,
-      perks.length ? bullets(perks) : null,
-      extra.length ? h('div.cd-cov', null, h('p.cd-cov-h', null, t('card.cov.h')),
-        h('ul.cd-bullets.cd-cov-list', null, extra.map(x => h('li.cd-cov-item.' + x.status, null, h('span.cd-cov-name', null, String(x.name)), h('span.cd-cov-why', null, why(x)))))) : null),
-    { id: 'perks', foot: srcFoot('card', prod, lang, '', 'perks') });
+      h('ul.cd-bullets', null, perks.map((x, i) => { const p = pendingEl(pendingOf(prod, 'perk:' + i, lang)); return h('li', null, text(x, lang), p ? [' ', p] : null); })),
+      all.length ? h('p.cd-pending-all', null, pendingEl(all)) : null),
+    { id: 'perks', foot: srcFoot('card', prod, lang) });
   }
   /**
    * 每期自己填类别的那一条、有上限的那一条下面的一行：这一期填了什么（激活了没有）/ 还没填，这一期记了花多少 / 没记；右边「填这一期」「记一下」
@@ -695,9 +681,10 @@ export function render(main, params, ctx, deps = {}) {
             cents ? h('span.cd-cents.num', null, t('card.perDollar', { c: cents })) : null),
           note ? h('span.cd-earn-note', null, note) : null,
           cap ? h('span.cd-earn-note', null, cap) : null,
+          pendingEl(pendingOf(prod, 'earn:' + (r.rule.key || prod.earn.indexOf(r.rule)), lang)),
           earnExtra(c, r))));
     }));
-    return sec(t('card.h.earn'), [lead, boost ? h('p.cd-lead.cd-boost', null, t('card.boostLine', { n: fmtNum(boost) })) : null, list], { id: 'earn', foot: srcFoot('card', prod, lang, '', 'earn') });
+    return sec(t('card.h.earn'), [lead, boost ? h('p.cd-lead.cd-boost', null, t('card.boostLine', { n: fmtNum(boost) })) : null, list], { id: 'earn', foot: srcFoot('card', prod, lang) });
   }
   /**
    * 没连资料库的卡：自己写怎么攒点（攒的是哪种积分、每一条：倍数和哪些消费，点了改），最后一行「添加攒点规则」。
@@ -743,14 +730,14 @@ export function render(main, params, ctx, deps = {}) {
     const promos = (Array.isArray(prog.promos) ? prog.promos : []).filter(p => isDay(p.until) && cmpDay(p.until, today()) >= 0 && !(isDay(p.from) && cmpDay(p.from, today()) > 0));
     if (!ways.length && !partners.length && !tips.length && !prog.expiry && !promos.length) return null;
     return sec(t('card.h.redeem'), [
-      ways.length ? h('ul.group.cd-list.cd-redeem', { 'aria-label': t('card.h.redeem') }, ways.map(w => h('li', null, h('div.group-row.cd-rd', null,
-        h('span.cd-rd-main', null, h('span.cd-rd-name', null, text(w.name, lang)), w.note ? h('span.cd-rd-note', null, text(w.note, lang)) : null),
+      ways.length ? h('ul.group.cd-list.cd-redeem', { 'aria-label': t('card.h.redeem') }, ways.map((w, i) => h('li', null, h('div.group-row.cd-rd', null,
+        h('span.cd-rd-main', null, h('span.cd-rd-name', null, text(w.name, lang)), w.note ? h('span.cd-rd-note', null, text(w.note, lang)) : null, pendingEl(pendingOf(prog, 'redeem:' + i, lang))),
         w.value ? h('span.cd-rd-val.num', null, text(w.value, lang)) : null)))) : null,
       partners.length ? h('div.cd-partners-wrap', null, h('h3.cd-subh', null, t('card.h.partners')),
-        h('ul.cd-partners', { 'aria-label': t('card.h.partners') }, partners.map(p => h('li.cd-partner', null, p)))) : null,
+        h('ul.cd-partners', { 'aria-label': t('card.h.partners') }, partners.map(p => h('li.cd-partner', null, p))), pendingEl(pendingOf(prog, 'partners', lang))) : null,
       promos.length ? h('div.cd-promos', null, h('h3.cd-subh', null, t('card.h.promos')),
         h('div.card.cd-prose', null, h('ul.cd-bullets', null, promos.map(p => h('li', null, text(p.name, lang), ' ', h('span.cd-promo-until', null, t('card.promoUntil', { date: day(p.until) }))))))) : null,
-      prog.expiry ? h('div.cd-expiry', null, h('h3.cd-subh', null, t('card.h.expiry')), h('div.card.cd-prose', null, h('p.cd-expiry-text', null, text(prog.expiry, lang)))) : null,
+      prog.expiry ? h('div.cd-expiry', null, h('h3.cd-subh', null, t('card.h.expiry')), h('div.card.cd-prose', null, h('p.cd-expiry-text', null, text(prog.expiry, lang), pendingOf(prog, 'expiry', lang).length ? [' ', pendingEl(pendingOf(prog, 'expiry', lang))] : null))) : null,
       tips.length ? h('div.card.cd-prose.cd-prog-tips', null, bullets(tips)) : null,
     ], { id: 'redeem', foot: srcFoot('program', prod, lang, text(prog.name, lang), 'program:' + prod.program) });
   }
@@ -831,31 +818,50 @@ export function render(main, params, ctx, deps = {}) {
       h('span.cd-change-date.num', null, day(x.date)), h('span.cd-change-main', null, text(x.what, lang)))))), { id: 'catchanges' });
   }
 
-  // ---------- 最下面：资料核对的日期（最近一次成功的）、最近一次没核对成功的和待确认的项目、出处 ----------
-  function footSec(prod) {
-    if (!prod) return null;
+  // ---------- 最下面：资料来源与核对详情（收起来的，点开看）：这张卡、积分计划、发卡行各用自己的核对记录和出处，不混日子 ----------
+  /** 出处链接（新标签页打开；只认 http / https） @param {unknown} list */
+  function srcLinks(list) {
+    const links = (Array.isArray(list) ? list : []).map(sourceOf).filter(Boolean);
+    // 同一个网站有好几页：在域名后面编号，不然看起来像重复的同一个链接
+    const total = links.reduce((m, u) => m.set(u.host, (m.get(u.host) || 0) + 1), new Map()), seen = new Map();
+    const label = (/** @type {{ host: string }} */ u) => { const n = (seen.get(u.host) || 0) + 1; seen.set(u.host, n); return total.get(u.host) > 1 ? `${u.host} ${n}` : u.host; };
+    return links.length ? h('p.cd-src', null, h('span', null, t('card.sources')), links.map((u, i) => [i ? ' · ' : null,
+      h('a.cd-src-a', { href: u.href, target: '_blank', rel: 'noopener noreferrer' }, h('span', null, label(u)), icon('open', { cls: 'cd-src-ic' }))])) : null;
+  }
+  /** 这张卡：完整核对成功过写哪天；只核对了一部分 / 没成功的写哪天、哪几项待确认（官方清单对照这种内部项目不列） @param {any} prod */
+  function cardCheckLines(prod) {
     const ch = prod.check || null;
-    const asOf = /^\d{4}-\d{2}$/.test(String(prod.asOf || '')) ? t('card.asOf', { month: fmtMonth(prod.asOf + '-01', lang) }) : '';
-    // 完整核对成功过写哪天；没成功过但核对过的不再说「还没联网核对」：只核对了一部分的说还没有完整成功过，没成功的说截至几月、还没核对成功过
     const month = /^\d{4}-\d{2}$/.test(String(prod.asOf || '')) ? fmtMonth(prod.asOf + '-01', lang) : '';
     const tried = ch && ch.result !== 'ok' && isDay(ch.at);
     const when = isDay(prod.verified) ? t('card.verified', { date: day(prod.verified) })
-      : tried ? (ch.result === 'partial' ? t('card.notFull') : month ? t('card.asOfTried', { month }) : '') : asOf;
-    // 最近一次核对没成功（或者只核对了一部分）：成功的日子照旧写，另外说这一次哪几项没确认
-    const lastTry = ch && ch.result !== 'ok' && isDay(ch.at) ? t(ch.result === 'failed' ? 'card.checkFailed' : 'card.checkPartial', { date: day(ch.at) }) : '';
-    const open = ch && ch.result !== 'ok' && Array.isArray(ch.open) && ch.open.length ? t('card.chkOpen', { list: listJoin(ch.open.map(o => openText(prod, o, lang)), lang) }) : '';
-    const links = (Array.isArray(prod.sources) ? prod.sources : []).map(sourceOf).filter(Boolean);
-    if (!when && !lastTry && !links.length) return null;
-    // 两个方向的对照：官方完整清单对照过没有、还有几项没处理（没对照过的不能算完整核对）
-    const cov = productCoverage(prod, today());
-    const todo = cov ? cov.missing.length + cov.orphans.length : 0;
-    const covLine = !cov ? t('card.cov.none') : todo ? t('card.cov.foot', { date: day(cov.at), n: cov.handled, m: todo }) : t('card.cov.footDone', { date: day(cov.at) });
-    return h('footer.cd-foot', null,
-      when ? h('p', null, when) : null,
-      lastTry ? h('p', null, lastTry, open ? h('span.cd-chk-open', null, ' ' + open) : null) : null,
-      h('p.cd-cov-foot', null, covLine),
-      links.length ? h('p.cd-src', null, h('span', null, t('card.sources')), links.map((u, i) => [i ? ' · ' : null,
-        h('a.cd-src-a', { href: u.href, target: '_blank', rel: 'noopener noreferrer' }, h('span', null, u.host), icon('open', { cls: 'cd-src-ic' }))])) : null);
+      : tried ? (ch.result === 'partial' ? t('card.notFull') : month ? t('card.asOfTried', { month }) : '') : month ? t('card.asOf', { month }) : '';
+    const shown = tried && Array.isArray(ch.open) ? ch.open.filter((/** @type {any} */ o) => o.what !== 'coverage') : [];
+    const lastTry = tried ? t(ch.result === 'failed' ? 'card.checkFailed' : 'card.checkPartial', { date: day(ch.at) }) : '';
+    const open = shown.length ? t('card.chkOpen', { list: listJoin(shown.map((/** @type {any} */ o) => openText(prod, o, lang)), lang) }) : '';
+    return [when ? h('p', null, when) : null, lastTry ? h('p', null, lastTry, open ? h('span.cd-chk-open', null, ' ' + open) : null) : null];
+  }
+  /** 积分计划、发卡行：它们自己的记录（最近完整成功、之后没核对完 / 没成功、只核对过一部分、没核对过） @param {string} entity */
+  function sharedCheckLine(entity) {
+    const ch = sharedCheck(entity);
+    const open = ch && ch.result !== 'ok' && Array.isArray(ch.open) ? listJoin(ch.open.filter((/** @type {any} */ o) => o.what !== 'coverage').map(sharedOpenText), lang) : '';
+    const failed = ch && ch.result === 'failed';
+    const key = (/** @type {string} */ withOpen, /** @type {string} */ none) => (open ? withOpen : none);
+    return !ch ? t('card.src.chkNever')
+      : isDay(ch.ok) && ch.result === 'ok' ? t('card.src.chkOk', { date: day(ch.ok) })
+        : isDay(ch.ok) ? t(failed ? key('card.src.chkOkThenFailed', 'card.src.chkOkThenFailedNone') : key('card.src.chkOkThen', 'card.src.chkOkThenNone'), { date: day(ch.ok), at: day(ch.at), open })
+          : t(failed ? key('card.src.chkTried', 'card.src.chkTriedNone') : key('card.src.chkPartial', 'card.src.chkPartialNone'), { date: day(ch.at), open });
+  }
+  function footSec(c, prod) {
+    const issKey = prod ? prod.issuer : issuerKeyOf(c), iss = issuer(issKey);
+    // 资料库里没有的卡：认得出发卡行、上面写了申卡规则的，详情里只有发卡行那一部分
+    if (!prod && !(iss && Array.isArray(iss.rules) && iss.rules.length)) return null;
+    const prog = prod ? program(prod.program) : null;
+    // 展开着的重画以后还展开着（同步、记一笔、撤销都会重画），点开、收起记在 ui 里
+    return h('footer.cd-foot', null, h('details.cd-src-details', { open: ui.srcOpen || null, ontoggle: (/** @type {any} */ e) => { ui.srcOpen = !!e.target.open; } },
+      h('summary', { dataset: { fid: 'cd-src-details' } }, t('card.det.h')),
+      prod ? h('div.cd-det-part', null, h('h3.cd-subh', null, t('card.det.card')), ...cardCheckLines(prod), srcLinks(prod.sources)) : null,
+      prog ? h('div.cd-det-part', null, h('h3.cd-subh', null, t('card.det.program', { name: text(prog.name, lang) })), h('p', null, sharedCheckLine('program:' + prod.program)), srcLinks(prog.sources)) : null,
+      iss ? h('div.cd-det-part', null, h('h3.cd-subh', null, t('card.det.issuer', { name: iss.short || iss.name })), h('p', null, sharedCheckLine('issuer:' + issKey)), srcLinks(iss.sources)) : null));
   }
 
   function draw() {
@@ -882,7 +888,7 @@ export function render(main, params, ctx, deps = {}) {
       notesSec(c),
       remSec(c),
       catChangesSec(prod),
-      footSec(prod),
+      footSec(c, prod),
     ].filter(Boolean));
   }
   /** 重画以后焦点回到 fid 那个控件（没有就算了） */

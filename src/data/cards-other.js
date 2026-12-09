@@ -46,18 +46,14 @@ const USB_POINTS = L('Points are worth 1¢ each toward travel, cash back or gift
   '积分每点 1 美分：订旅行、返现、换礼品卡都一样；没有转点伙伴。',
   '點數每點 1 美分：訂旅遊、換現金回饋、換禮品卡都一樣；沒有轉點夥伴。');
 // Capital One 2025 年 5 月收购了 Discover：以后卡的条款、发卡方都可能跟着改
-const CAPONE = L('Capital One completed its acquisition of Discover in May 2025; card terms may change — to be verified online.',
-  'Capital One 已在 2025 年 5 月完成收购 Discover，卡的条款可能会变，待联网核对。',
-  'Capital One 已在 2025 年 5 月完成收購 Discover，卡片條款可能會變，待連網核對。');
+const CAPONE = L('Capital One completed its acquisition of Discover in May 2025; card terms may change (to be confirmed).',
+  'Capital One 已在 2025 年 5 月完成收购 Discover，卡的条款可能会变，待确认。',
+  'Capital One 已在 2025 年 5 月完成收購 Discover，卡片條款可能會變，待確認。');
 // Global Entry 每张卡各写一条（额度各家改的时间不一样，核对时只改那一张）；名字和 note 里不写金额，所以能共用
 const GE_NAME = L('Global Entry / TSA PreCheck credit', 'Global Entry / TSA PreCheck 额度', 'Global Entry / TSA PreCheck 額度');
 const GE_NOTE = L('Pay the Global Entry or TSA PreCheck application fee with the card and get it back, once every 4 years.',
   '每 4 年一次：用这张卡付 Global Entry 或 TSA PreCheck 的申请费，返还申请费。',
   '每 4 年一次：用這張卡付 Global Entry 或 TSA PreCheck 的申請費，回饋申請費。');
-// Global Entry 2024 年 10 月起涨到 $120；这几张卡知道的额度是 $100，先照 $100 写（宁可少算），调没调等核对
-const GE_100 = L('Global Entry now costs $120, but the credit listed here is $100, the last known amount; whether the issuer raised it is to be verified online.',
-  'Global Entry 现在是 $120，这里的额度按已知的 $100 写；发卡行有没有调高待联网核对。',
-  'Global Entry 現在是 $120，這裡的額度按已知的 $100 寫；發卡銀行有沒有調高待連網核對。');
 
 /** @type {readonly import('./catalog.js').Product[]} */
 export const CARDS = Object.freeze([
@@ -155,9 +151,9 @@ export const CARDS = Object.freeze([
         '點數每點 1 美分：折抵過去 12 個月內的旅遊、餐飲消費（帳單回饋）；帳戶沒停就不會過期。'),
       L('With Preferred Rewards Platinum Honors (75%) this is 2.625x on everything.', '有 Preferred Rewards Platinum Honors（75%）时所有消费 2.625x。', '有 Preferred Rewards Platinum Honors（75%）時所有消費 2.625x。'),
       PREFERRED,
-      L('There may also be 3 points per $1 on travel booked through the Bank of America Travel Center — to be verified online.',
-        '可能还有：在 Bank of America Travel Center 订的旅行每美元 3 点，待联网核对。',
-        '可能還有：在 Bank of America Travel Center 訂的旅遊每美元 3 點，待連網核對。'),
+      L("There may also be 3 points per $1 on travel booked through the Bank of America Travel Center; to be confirmed.",
+        "可能还有：在 Bank of America Travel Center 订的旅行每美元 3 点，待确认。",
+        "可能還有：在 Bank of America Travel Center 訂的旅遊每美元 3 點，待確認。"),
     ],
     sources: ['https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/'],
     asOf: '2026-06',
@@ -187,7 +183,13 @@ export const CARDS = Object.freeze([
       { key: 'ge', name: GE_NAME, value: 100, period: '4y', note: GE_NOTE },
     ],
     perks: [TRIP, NO_FTF],
-    tips: [BOA_PREMIUM_BOOST, PREFERRED, BOA_POINTS, BOA_DOWNGRADE, GE_100],
+    tips: [BOA_PREMIUM_BOOST, PREFERRED, BOA_POINTS, BOA_DOWNGRADE,],
+    // 待确认：会影响现在怎么用的缺口，卡片页写在对应项目旁边
+    pending: [
+      { on: 'benefit:ge', text: L("Global Entry now costs $120; whether this card’s credit rose too",
+        "Global Entry 申请费现在是 $120，这张卡的报销是否也调到 $120",
+        "Global Entry 申請費現在是 $120，這張卡的報銷是否也調到 $120") },
+    ],
     sources: ['https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/'],
     asOf: '2025-12',
   },
@@ -227,7 +229,13 @@ export const CARDS = Object.freeze([
       TRIP,
       NO_FTF,
     ],
-    tips: [BOA_PREMIUM_BOOST, PREFERRED, BOA_POINTS, BOA_DOWNGRADE, GE_100],
+    tips: [BOA_PREMIUM_BOOST, PREFERRED, BOA_POINTS, BOA_DOWNGRADE,],
+    // 待确认：会影响现在怎么用的缺口，卡片页写在对应项目旁边
+    pending: [
+      { on: 'benefit:ge', text: L("Global Entry now costs $120; whether this card’s credit rose too",
+        "Global Entry 申请费现在是 $120，这张卡的报销是否也调到 $120",
+        "Global Entry 申請費現在是 $120，這張卡的報銷是否也調到 $120") },
+    ],
     sources: ['https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/'],
     asOf: '2025-12',
   },
@@ -317,9 +325,9 @@ export const CARDS = Object.freeze([
     perks: [CELL_600],
     tips: [
       FTF3,
-      L('Wells Fargo lets you combine rewards across your Wells Fargo cards; moving Active Cash rewards into an Autograph Journey may let you transfer them to airline partners — to be verified online.',
-        '富国名下几张卡的奖励能合并；把 Active Cash 的返现并到 Autograph Journey，也许就能转给航空公司，待联网核对。',
-        '富國名下幾張卡的回饋能合併；把 Active Cash 的回饋併到 Autograph Journey，也許就能轉給航空公司，待連網核對。'),
+      L("Wells Fargo lets you combine rewards across your Wells Fargo cards; moving Active Cash rewards into an Autograph Journey may let you transfer them to airline partners (to be confirmed).",
+        "富国名下几张卡的奖励能合并；把 Active Cash 的返现并到 Autograph Journey，也许就能转给航空公司，待确认。",
+        "富國名下幾張卡的回饋能合併；把 Active Cash 的回饋併到 Autograph Journey，也許就能轉給航空公司，待確認。"),
     ],
     sources: ['https://creditcards.wellsfargo.com/active-cash-credit-card/'],
     asOf: '2026-06',
@@ -382,9 +390,9 @@ export const CARDS = Object.freeze([
     ],
     tips: [
       // 额度知道，按自然年还是卡年重置拿不准：写错了「这一期」就算错，所以不进 benefits，让用户先自己加一项
-      L('$50 back once a year after a $50+ airline purchase. Whether it resets by calendar year or card year is to be verified online; until then you can track it as a custom benefit.',
-        '每年一次：买满 $50 的机票返还 $50。按自然年还是卡年重置待联网核对，可以先自己加一项自定义福利来追踪。',
-        '每年一次：買滿 $50 的機票回饋 $50。按日曆年還是持卡年度重置待連網核對，可以先自己加一項自訂福利來追蹤。'),
+      L("$50 back once a year after a $50+ airline purchase. Whether it resets by calendar year or card year is to be confirmed; until then you can track it as a custom benefit.",
+        "每年一次：买满 $50 的机票返还 $50。按自然年还是卡年重置待确认，可以先自己加一项自定义福利来追踪。",
+        "每年一次：買滿 $50 的機票回饋 $50。按日曆年還是持卡年度重置待確認，可以先自己加一項自訂福利來追蹤。"),
       L('Points transfer to airline and hotel partners such as Air France-KLM Flying Blue, British Airways, Avianca LifeMiles and Choice Privileges (check the current list), or are worth 1¢ each as cash back.',
         '积分能转给航空、酒店伙伴（比如 Air France-KLM Flying Blue、British Airways、Avianca LifeMiles、Choice Privileges，以官网现在的名单为准），或者每点 1 美分返现。',
         '點數能轉給航空、飯店夥伴（例如 Air France-KLM Flying Blue、British Airways、Avianca LifeMiles、Choice Privileges，以官網現在的名單為準），或每點 1 美分換現金回饋。'),
@@ -419,10 +427,15 @@ export const CARDS = Object.freeze([
     perks: [NO_FTF],
     tips: [
       USB_POINTS,
-      L('U.S. Bank has added quarterly caps to bonus categories on some of its cards; whether the 4x and 2x here are capped is to be verified online.',
-        'U.S. Bank 给自家几张卡的加倍类别加过每季度上限；这里的 4x、2x 有没有上限待联网核对。',
-        'U.S. Bank 替幾張卡的加倍類別加過每季上限；這裡的 4x、2x 有沒有上限待連網核對。'),
-      GE_100,
+      L("U.S. Bank has added quarterly caps to bonus categories on some of its cards; whether the 4x and 2x here are capped is to be confirmed.",
+        "U.S. Bank 给自家几张卡的加倍类别加过每季度上限；这里的 4x、2x 有没有上限待确认。",
+        "U.S. Bank 替幾張卡的加倍類別加過每季上限；這裡的 4x、2x 有沒有上限待確認。"),
+    ],
+    // 待确认：会影响现在怎么用的缺口，卡片页写在对应项目旁边
+    pending: [
+      { on: 'benefit:ge', text: L("Global Entry now costs $120; whether this card’s credit rose too",
+        "Global Entry 申请费现在是 $120，这张卡的报销是否也调到 $120",
+        "Global Entry 申請費現在是 $120，這張卡的報銷是否也調到 $120") },
     ],
     sources: ['https://www.usbank.com/credit-cards/altitude-connect-visa-signature-credit-card.html'],
     asOf: '2025-06',
@@ -450,9 +463,9 @@ export const CARDS = Object.freeze([
     perks: [NO_FTF],
     tips: [
       // 要连续 11 个月有流媒体消费才给，不是按日历的期：就算还有也追踪不了，只写提示
-      L('There may be a $15 credit each year after 11 consecutive months of streaming purchases on the card — to be verified online.',
-        '可能有：连续 11 个月用这张卡付流媒体，每年返还 $15，待联网核对。',
-        '可能有：連續 11 個月用這張卡付串流影音，每年回饋 $15，待連網核對。'),
+      L("There may be a $15 credit each year after 11 consecutive months of streaming purchases on the card; to be confirmed.",
+        "可能有：连续 11 个月用这张卡付流媒体，每年返还 $15，待确认。",
+        "可能有：連續 11 個月用這張卡付串流影音，每年回饋 $15，待確認。"),
       USB_POINTS,
     ],
     sources: ['https://www.usbank.com/credit-cards/altitude-go-visa-signature-credit-card.html'],
@@ -494,10 +507,15 @@ export const CARDS = Object.freeze([
       L('Points are worth 1.5¢ each toward travel: book in the Altitude Rewards Center, or use Real-Time Rewards to cover a travel purchase with points right after you make it. The default value for U.S. Bank points here is 1¢; raise it in point values if this is your main U.S. Bank card.',
         '积分订旅行每点 1.5 美分：在 Altitude Rewards Center 订，或者刷完旅行消费后用 Real-Time Rewards 拿积分抵。这里 U.S. Bank 积分默认按 1 美分算，这是你主要的 U.S. Bank 卡的话，在积分估值里调高。',
         '點數訂旅遊每點 1.5 美分：在 Altitude Rewards Center 訂，或刷完旅遊消費後用 Real-Time Rewards 拿點數折抵。這裡 U.S. Bank 點數預設按 1 美分算，這是你主要的 U.S. Bank 卡的話，在點數估值裡調高。'),
-      L('3x on mobile wallet purchases (Apple Pay, Google Pay, Samsung Pay), about 4.5% toward travel; whether this is still offered is to be verified online.',
-        '用手机钱包（Apple Pay、Google Pay、Samsung Pay）付的消费 3x，订旅行约合 4.5%；现在还有没有待联网核对。',
-        '用行動支付（Apple Pay、Google Pay、Samsung Pay）付的消費 3x，訂旅遊約合 4.5%；現在還有沒有待連網核對。'),
-      GE_100,
+      L("3x on mobile wallet purchases (Apple Pay, Google Pay, Samsung Pay), about 4.5% toward travel; whether this is still offered is to be confirmed.",
+        "用手机钱包（Apple Pay、Google Pay、Samsung Pay）付的消费 3x，订旅行约合 4.5%；现在还有没有待确认。",
+        "用行動支付（Apple Pay、Google Pay、Samsung Pay）付的消費 3x，訂旅遊約合 4.5%；現在還有沒有待確認。"),
+    ],
+    // 待确认：会影响现在怎么用的缺口，卡片页写在对应项目旁边
+    pending: [
+      { on: 'benefit:ge', text: L("Global Entry now costs $120; whether this card’s credit rose too",
+        "Global Entry 申请费现在是 $120，这张卡的报销是否也调到 $120",
+        "Global Entry 申請費現在是 $120，這張卡的報銷是否也調到 $120") },
     ],
     sources: ['https://www.usbank.com/credit-cards/altitude-reserve-visa-infinite-credit-card.html'],
     asOf: '2025-12',
@@ -559,9 +577,9 @@ export const CARDS = Object.freeze([
     benefits: [],
     perks: [],
     tips: [
-      L('The rate goes up with your U.S. Bank Smartly Savings balance, up to 4% at the top tier, on a limited amount of spending each billing cycle. The tiers and requirements are to be verified online.',
-        '返现比例和 U.S. Bank Smartly 储蓄账户的余额挂钩：余额越高越多，最高一档 4%，每个账单周期计入加成的消费有上限。档位和条件待联网核对。',
-        '回饋比例和 U.S. Bank Smartly 儲蓄帳戶的餘額掛鉤：餘額越高越多，最高一級 4%，每個帳單週期計入加成的消費有上限。級距和條件待連網核對。'),
+      L("The rate goes up with your U.S. Bank Smartly Savings balance, up to 4% at the top tier, on a limited amount of spending each billing cycle. The tiers and requirements are to be confirmed.",
+        "返现比例和 U.S. Bank Smartly 储蓄账户的余额挂钩：余额越高越多，最高一档 4%，每个账单周期计入加成的消费有上限。档位和条件待确认。",
+        "回饋比例和 U.S. Bank Smartly 儲蓄帳戶的餘額掛鉤：餘額越高越多，最高一級 4%，每個帳單週期計入加成的消費有上限。級距和條件待確認。"),
       // boost 是「多拿百分之几」，按 2% 的基础倍数换算
       L('Enter your tier as a boost when editing this card, as a percentage of the 2%: 3% is 50, 4% is 100.',
         '在编辑里把你那一档填成加成，按 2% 的百分比算：3% 填 50，4% 填 100。',

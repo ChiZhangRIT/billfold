@@ -14,7 +14,8 @@ import { L } from './l.js';
 /** 限时活动（转点加成、限时比例）：写明了起止的才写，过了 until 就不显示（留着当记录） @typedef {{ name: Text, from?: string, until: string, src: string }} Promo */
 /**
  * @typedef {{ name: Text, unit: 'pt' | 'cash', cpp: number, redeem: readonly { name: Text, note: Text, value: Text | string }[],
- *   partners?: readonly string[], expiry?: Text, promos?: readonly Promo[], tips?: readonly Text[], sources?: readonly string[] }} Program
+ *   partners?: readonly string[], expiry?: Text, promos?: readonly Promo[], tips?: readonly Text[], pending?: readonly { on: string, text: Text }[], sources?: readonly string[] }} Program
+ * pending：会影响现在怎么用的待确认（on 是 redeem:<序号> / partners / expiry），卡片页写在那一项旁边；历史日期、核对清单这类内部的不写在这里
  */
 
 // 几种积分共用的说法：同一句话三种语言只写一次，改的时候不会漏掉一处
@@ -83,6 +84,12 @@ export const PROGRAMS = Object.freeze({
       'The British Airways Club (formerly Executive Club) 1:1', 'Aer Lingus AerClub 1:1', 'Iberia Club (formerly Iberia Plus) 1:1', 'Virgin Atlantic Flying Club 1:1', 'Singapore KrisFlyer 1:1',
       'JetBlue TrueBlue 1:1', 'IHG One Rewards 1:1', 'Marriott Bonvoy 1:1', 'Wyndham Rewards (confirm ratio with Chase)'],
     expiry: L('Points do not expire while the account remains open. Misuse, fraud or specified account-status changes can forfeit points immediately. Under the Preferred rewards agreement, other closures or program cancellation allow at least 30 days to use points; legal exceptions may require cash redemption. Check the agreement for your card.', '账户保持开立时积分不过期；违规、欺诈或指定账户状态变化可立即失去积分。Preferred 奖励协议对其他原因关户或计划终止给予至少 30 天使用期，法律例外可能要求转为现金抵账单；以对应卡的协议为准。', '帳戶保持開立時點數不過期；違規、詐欺或指定帳戶狀態變化可立即失去點數。Preferred 獎勵協議對其他原因停卡或計畫終止給予至少 30 天使用期，法律例外可能要求轉為現金折抵帳單；以對應卡片的協議為準。'),
+    // 待确认：会影响现在怎么用的缺口，卡片页「怎么花点」里写在那一项旁边
+    pending: [
+      { on: 'redeem:5', text: L("the 0.8¢ per point rate",
+        "每点 0.8¢ 的比例",
+        "每點 0.8¢ 的比例") },
+    ],
     tips: [
       L('Freedom Flex, Freedom Unlimited, Ink Cash and Ink Unlimited points can only be transferred after you combine them (free, on chase.com) into a Sapphire Preferred, Sapphire Reserve, Sapphire Reserve for Business or Ink Preferred. With only no-fee cards, set this to 1¢ in Settings → Point values.',
         'Freedom Flex、Freedom Unlimited、Ink Cash、Ink Unlimited 攒的点，要先合并到 Sapphire Preferred、Sapphire Reserve、Sapphire Reserve for Business 或 Ink Preferred（在 chase.com 上免费合并）才能转点；只有免年费卡的话，在「设置 → 积分估值」里改成 1¢。',
@@ -90,7 +97,9 @@ export const PROGRAMS = Object.freeze({
       L('Before closing a card, move points to another eligible UR account belonging to you or one household member; closure can cause forfeiture, with the grace periods described in the rewards agreement. Travel-partner transfers are irreversible; verify the ratio and award availability first.',
         '关卡前先将积分转到本人或一位同住家庭成员的合格 UR 账户；关户可能失去积分，宽限期按奖励协议。转旅行伙伴不可撤销，先确认比例及奖励库存。',
         '停卡前先將點數轉到本人或一位同住家庭成員的合格 UR 帳戶；停卡可能失去點數，寬限期依獎勵協議。轉旅遊夥伴不可撤銷，先確認比例及獎勵庫存。'),
-      L('The older Preferred 1.25¢ travel transition, Amazon’s listed 0.8¢ rate, Wyndham’s exact ratio, and current dated transfer promotions remain pending official confirmation. Public pages do not expose the logged-in offers; do not assume there are no promotions.', 'Preferred 旧积分 1.25¢ 旅行兑换过渡、列出的 Amazon 0.8¢ 比例、Wyndham 确切比例及当前有起止日的转点活动，仍待正式条款确认。公开页面未显示登录后的活动，不代表没有活动。', 'Preferred 舊點數 1.25¢ 旅遊兌換過渡、列出的 Amazon 0.8¢ 比例、Wyndham 確切比例及目前有起止日的轉點活動，仍待正式條款確認。公開頁面未顯示登入後的活動，不代表沒有活動。'),
+      L("Limited-time transfer promotions may only show after you log in to Chase; not seeing one on the public pages doesn’t mean there isn’t one.",
+        "限时转点活动可能要登录 Chase 才看得到；公开页面上没有不代表没有。",
+        "限時轉點活動可能要登入 Chase 才看得到；公開頁面上沒有不代表沒有。"),
     ],
     sources: ['https://www.chase.com/personal/credit-cards/ultimate-rewards', 'https://www.chase.com/sapphirepreferred/rewardsagreement', 'https://www.chase.com/sapphire-cards/personal/preferred', 'https://www.chase.com/personal/credit-cards/education/basics/how-to-transfer-chase-ultimate-rewards-points', 'https://media.chase.com/news/Meet-the-New-Chase-Sapphire-Preferred', 'https://media.chase.com/news/the-most-rewarding-cards-are-here', 'https://media.chase.com/news/chase-expands-ultimate-rewards-with-new-invest-your-points-feature', 'https://www.wyndhamhotels.com/wyndham-rewards/earn/wyndham-rewards-point-transfer'],
   },
@@ -266,9 +275,15 @@ export const PROGRAMS = Object.freeze({
     expiry: L('Points are subject to forfeiture after 24 consecutive months without eligible activity. Qualifying stays, earning through Hilton or partners (including eligible Hilton Amex purchases), buying points, or donating through the Hilton Honors Giving Back Program can keep the balance active; not every card transaction qualifies.',
       '连续 24 个月没有合格活动，积分可能被清零；合格住宿、通过 Hilton 或伙伴攒点（含希尔顿 Amex 的合格消费）、买点，或通过 Hilton Honors Giving Back Program 捐点可保持活跃，不是所有刷卡交易都算。',
       '連續 24 個月沒有合格活動，點數可能被清零；合格住宿、透過 Hilton 或夥伴累積點數（含希爾頓 Amex 的合格消費）、買點，或透過 Hilton Honors Giving Back Program 捐點可保持活躍，不是所有刷卡交易都算。'),
+    // 待确认：会影响现在怎么用的缺口，卡片页「怎么花点」里写在那一项旁边
+    pending: [
+      { on: 'redeem:0', text: L("the highest points price per night",
+        "每晚最多要多少积分",
+        "每晚最多要多少點數") },
+    ],
     tips: [
       L('Pooling points with family and friends is free.', '可以免费和亲友合并积分（Points Pooling）。', '可以免費和親友合併點數（Points Pooling）。'),
-      L('Amex MR transfers into Hilton may be available. Check the current Amex transfer quote and any promotion before transferring; the previously recorded 1:2 ratio has not been reverified in this review.', 'Amex MR 可有转入 Hilton 的渠道；转前查看 Amex 当前报价及活动，本轮尚未重新核实旧资料的 1:2 比例。', 'Amex MR 可有轉入 Hilton 的管道；轉前查看 Amex 目前報價及活動，本輪尚未重新核實舊資料的 1:2 比例。'),
+      L('Amex MR may transfer into Hilton at 1:2 (ratio to be confirmed); check Amex’s current ratio and any promotion before transferring.', 'Amex MR 可以按 1:2 转入 Hilton（比例待确认）；转之前看 Amex 当前的比例和活动。', 'Amex MR 可以按 1:2 轉入 Hilton（比例待確認）；轉之前看 Amex 目前的比例和活動。'),
     ],
     sources: ['https://www.hilton.com/en/hilton-honors/terms/', 'https://www.hilton.com/en/hilton-honors/support-faq/', 'https://www.hilton.com/en/hilton-honors/points/', 'https://www.hilton.com/en/p/hilton-honors/partners/'],
   },
