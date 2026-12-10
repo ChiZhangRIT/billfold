@@ -30,6 +30,11 @@ const FAKE = [
   P('t-tie', 'ur', [{ rate: 2, cats: ['other'], note: 'base' }, { rate: 2, cats: ['travel'], note: 'travel' }]),
   P('t-empty', 'ur', []),
   P('t-weird', 'no-such-program', [{ rate: 5, cats: ['other'] }]),
+  // 有上限的：超过以后按下一条（基础 1%）；只有一条带上限的「其他消费」（后面没有能用的规则）；两条规则共用一个上限
+  P('t-cap', 'cash', [{ key: 'g3', rate: 3, cats: ['groceries'], limit: { usd: 6000, per: 'year' } }, { rate: 1, cats: ['other'] }]),
+  P('t-capall', 'cash', [{ key: 'all2', rate: 2, cats: ['other'], limit: { usd: 50000, per: 'year' } }]),
+  P('t-capkey', 'cash', [{ key: 'c3', rate: 3, cats: ['gas'], limit: { key: 'k', usd: 2500, per: 'quarter' } },
+    { key: 'g2', rate: 2, cats: ['gas', 'groceries'], limit: { key: 'k', usd: 2500, per: 'quarter' } }, { rate: 1, cats: ['other'] }]),
 ];
 useCatalog(FAKE);
 after(() => useCatalog());
@@ -215,4 +220,17 @@ test('capShared：上限是不是几类合用的（「用哪张卡」写「和�
     [{ key: 'a', rate: 5, cats: [], limit: lim, pick: { per: 'quarter', n: 1, also: { gas: ['ev'] } } }, true, '一个选项含好几类'],
   ];
   for (const [rule, want, why] of cases) assert.equal(capShared(/** @type {any} */ (rule)), want, why);
+});
+
+test('bestCards 的 after：上限用完以后这一类按几倍算，只从结构化的规则算（排在后面、不共用这个上限、自己没用完的下一条）；算不出 → null', () => {
+  const day = '2026-12-10';
+  const s = stateWith([card('c_cap', 't-cap'), card('c_all', 't-capall'), card('c_key', 't-capkey')]);
+  const row = (cat, id) => bestCards(s, cat, day).find(r => r.card.id === id);
+  assert.deepEqual([row('groceries', 'c_cap').rate, row('groceries', 'c_cap').after], [3, { rate: 1, cents: 1 }], '超过以后按基础的 1%');
+  assert.deepEqual([row('groceries', 'c_all').rate, row('groceries', 'c_all').after], [2, null], '后面没有别的规则：不写数');
+  assert.deepEqual([row('gas', 'c_key').rate, row('gas', 'c_key').after], [3, { rate: 1, cents: 1 }], '共用一个上限的 2x 也用完了：跳过它');
+  assert.equal(row('dining', 'c_cap').after, null, '没有上限的那条：不算');
+  // 这一期的上限记成用完了：已经按下一条排，那一条没有上限，也就没有「超过以后」
+  s.data.cards.c_cap.caps = { g3: { start: '2026-01-01', spent: 6000, full: false } };
+  assert.deepEqual([row('groceries', 'c_cap').rate, row('groceries', 'c_cap').cap, row('groceries', 'c_cap').after], [1, null, null]);
 });

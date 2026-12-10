@@ -844,3 +844,31 @@ test('更多设置：导入时写下的发卡行就是资料库那一家、名�
     } finally { env.done(); }
   }
 });
+
+test('接着草稿改：草稿里改过「更多设置」里的格子就展开（值、修改时间都不动）；只改了上面的照样收着', async () => {
+  const isOpen = el => el.open === true || (el.open !== false && 'open' in el.attrs);
+  const storage = fakeStorage();
+  let env = setup({ storage });
+  try {
+    let main = env.mount({ id: 'c_demo_hyatt' });
+    assert.equal(isOpen(byCls(main, 'ed-more-box')), false);
+    await type(fid(main, 'ed-anniv'), '03-15');              // 收在「更多设置」里的周年日
+    env.handle.flush();
+    const before = JSON.stringify(S().data.cards.c_demo_hyatt);
+    main = env.mount({ id: 'c_demo_hyatt' });
+    assert.ok(byCls(main, 'ed-draft'), '接着上次没保存的修改');
+    assert.equal(isOpen(byCls(main, 'ed-more-box')), true, '改过的格子在里面：展开');
+    assert.equal(fid(main, 'ed-anniv').value, '03-15', '值是草稿里的');
+    assert.equal(JSON.stringify(S().data.cards.c_demo_hyatt), before, '没存、没盖新时间');
+    btn(main, '放弃修改').click();
+  } finally { env.done(); }
+  env = setup({ storage });
+  try {
+    let main = env.mount({ id: 'c_demo_hyatt' });
+    await type(fid(main, 'ed-ending'), '9999');               // 上面的尾号
+    env.handle.flush();
+    main = env.mount({ id: 'c_demo_hyatt' });
+    assert.ok(byCls(main, 'ed-draft'));
+    assert.equal(isOpen(byCls(main, 'ed-more-box')), false, '只改了上面的：收着');
+  } finally { env.done(); }
+});

@@ -48,6 +48,7 @@ import { windowOf, anchorOf } from './periods.js';
  * @property {number} cpp      每点值几美分（用户改过的或默认的）
  * @property {number} cents    每美元大概值几美分：rate × cpp × (1 + boost/100)
  * @property {Cap | null} cap  这条有上限的话：上限和自己记的花了多少
+ * @property {{ rate: number, cents: number } | null} after  上限用完以后这一类按几倍算（结构化规则里排在它后面的那条；算不出 → null，不猜）
  * @property {{ rule: EarnRule, rate: number, cents: number, why: 'cond' | 'activate' }[]} maybe  比 rate 高、但要满足条件（cond）/ 激活以后（activate）才有的
  * @property {{ rule: EarnRule, rate: number, cents: number }[]} channels  比 rate 高、但要在指定渠道订 / 买才有的
  * @property {{ rule: EarnRule, rate: number, why: 'capFull' | 'notActive' }[]} skipped  比 rate 高、这一期用不上的：上限用完了（自己记的）、这一期没激活
@@ -358,15 +359,31 @@ function evaluate(card, rules, cat, day) {
   cands.sort((a, b) => b.rate - a.rate || a.at - b.at);
   /** @type {{ rule: EarnRule, rate: number, cap: Cap | null } | null} */
   let best = null;
-  for (const c of cands) {
+  let at = -1;
+  for (const [i, c] of cands.entries()) {
     const cap = capOf(card, c.rule, day);
     // 自己记了这一期的上限用完了：这条不算，按下一条（多半是基础倍数）
     if (cap && cap.full) { skipped.push({ rule: c.rule, rate: c.rate, why: 'capFull' }); continue; }
     best = { rule: c.rule, rate: c.rate, cap };
+    at = i;
     break;
   }
+  // 上限用完以后这一类按几倍算：和上限用完了时排名用的是同一条——排在它后面、不和它共用一个上限、自己的上限也没用完的下一条规则。
+  // 只从结构化的规则算（资料库那句上限的原话不拆）；后面没有能用的规则（只有一条「其他消费」带上限的那种）→ null，不写数
+  /** @type {{ rule: EarnRule, rate: number } | null} */
+  let after = null;
+  if (best && best.cap) {
+    const key = capKey(best.rule);
+    for (const c of cands.slice(at + 1)) {
+      if (c.rule.limit && capKey(c.rule) === key) continue;
+      const cap = capOf(card, c.rule, day);
+      if (cap && cap.full) continue;
+      after = { rule: c.rule, rate: c.rate };
+      break;
+    }
+  }
   const above = (/** @type {{ rate: number }} */ x) => !best || x.rate > best.rate;
-  return { best, maybe: maybe.filter(above).sort((a, b) => b.rate - a.rate), channels: channels.filter(above).sort((a, b) => b.rate - a.rate), skipped: skipped.filter(above) };
+  return { best, after, maybe: maybe.filter(above).sort((a, b) => b.rate - a.rate), channels: channels.filter(above).sort((a, b) => b.rate - a.rate), skipped: skipped.filter(above) };
 }
 
 /**
@@ -414,11 +431,12 @@ export function bestCards(state, cat, day = '') {
     const rules = rulesOf(card), prog = programOf(card);
     const cpp = prog ? cppOf(state, prog) : null;
     if (!rules.length || cpp == null) continue;
-    const { best, maybe, channels, skipped } = evaluate(card, rules, cat, day);
+    const { best, after, maybe, channels, skipped } = evaluate(card, rules, cat, day);
     if (!best) continue;
     const c = (/** @type {number} */ rate) => centsOf(rate, cpp, card.boost);
     rows.push({
       card, rule: best.rule, rate: best.rate, unit: unitOf(prog), program: prog, cpp, cents: c(best.rate), cap: best.cap,
+      after: after ? { rate: after.rate, cents: c(after.rate) } : null,
       maybe: maybe.map(m => ({ ...m, cents: c(m.rate) })), channels: channels.map(ch => ({ ...ch, cents: c(ch.rate) })), skipped,
     });
   }

@@ -246,20 +246,20 @@ test('排名以外的几句（复查补的）：上限写多少、哪种期（�
     let env = setup({ state: s, query: { c: 'groceries' } });
     const boundless = () => allCls(env.main, 'earn-row').find(li => text(byCls(li, 'rec-title')) === 'World of Hyatt');
     try {
-      assert.deepEqual(allCls(boundless(), 'earn-more').map(text), ['上限 $6,000（每个账单年度，和别的类别合计）：这一期起止待确认，按没超过算']);
-      assert.equal(text(byCls(boundless(), 'earn-note')), '上限 $6,000（每个账单年度，和别的类别合计）：这一期起止待确认，按没超过算', '原话不重复：只有结构化的那一行');
+      assert.deepEqual(allCls(boundless(), 'earn-more').map(text), ['上限 $6,000（每个账单年度，和别的类别合计），超过后 2x：这一期起止待确认，按没超过算'], '超过以后按下一条（2x）：从结构化的规则算出来的');
+      assert.equal(text(byCls(boundless(), 'earn-note')), '上限 $6,000（每个账单年度，和别的类别合计），超过后 2x：这一期起止待确认，按没超过算', '原话不重复：只有结构化的那一行');
       const bce = allCls(env.main, 'earn-row').find(li => text(byCls(li, 'rec-title')) === 'Blue Cash Everyday');
-      assert.deepEqual(allCls(bce, 'earn-more').map(text), ['上限 $6,000（每个自然年）：这一期花了多少没记，按没超过算'], '只有一类：不说合计');
+      assert.deepEqual(allCls(bce, 'earn-more').map(text), ['上限 $6,000（每个自然年），超过后 1%：这一期花了多少没记，按没超过算'], '只有一类：不说合计');
     } finally { env.done(); }
-    for (const [lang, want] of [['zh-Hant-TW', '上限 $6,000（每個帳單年度，和其他類別合計）：本期起訖待確認，按沒超過計算'],
-      ['en', 'Cap $6,000 (per statement year, shared with other categories): this period’s dates aren’t confirmed; ranked as if under the cap']]) {
+    for (const [lang, want] of [['zh-Hant-TW', '上限 $6,000（每個帳單年度，和其他類別合計），超過後 2x：本期起訖待確認，按沒超過計算'],
+      ['en', 'Cap $6,000 (per statement year, shared with other categories), then 2x: this period’s dates aren’t confirmed; ranked as if under the cap']]) {
       env = setup({ state: s, query: { c: 'groceries' }, lang });
       try { assert.deepEqual(allCls(boundless(), 'earn-more').map(text), [want], lang); } finally { env.done(); }
     }
     s.data.cards.c_demo_hyatt = { ...s.data.cards.c_demo_hyatt, caps: { everyday3: { start: '2026-10-25', end: '2027-10-24', spent: 1000, full: false } } };
     env = setup({ state: s, query: { c: 'groceries' } });
     try {
-      assert.deepEqual(allCls(boundless(), 'earn-more').map(text), ['上限 $6,000（每个账单年度，和别的类别合计）：这一期还剩 $5,000（自己记的）']);
+      assert.deepEqual(allCls(boundless(), 'earn-more').map(text), ['上限 $6,000（每个账单年度，和别的类别合计），超过后 2x：这一期还剩 $5,000（自己记的）']);
     } finally { env.done(); }
   } finally { useCatalog(demoCatalog.map(p => (EARN[p.id] ? { ...p, earn: EARN[p.id] } : p))); }
 });
@@ -282,4 +282,18 @@ test('最下面说比较范围：只按消费类别比，上面没单独列出�
   for (const c of Object.values(s.data.cards)) c.status = 'closed';
   const env = setup({ state: s });
   try { assert.ok(byCls(env.main, 'earn-scope')); } finally { env.done(); }
+});
+
+test('上限以后几倍算不出（后面没有别的规则）：不写数，只写上限', () => {
+  useCatalog(demoCatalog.map(p => (EARN[p.id] ? { ...p, earn: p.id === 'capone-quicksilver'
+    ? [{ key: 'all2', rate: 2, cats: ['other'], limit: { usd: 50000, per: 'year' }, cap: L('First $50,000 a year, then less', '每年前 $50,000，超过的少一些', '每年前 $50,000，超過的少一些') }]
+    : EARN[p.id] } : p)));
+  try {
+    const env = setup({ query: { c: 'groceries' } });
+    try {
+      const qs = allCls(env.main, 'earn-row').find(li => text(byCls(li, 'rec-title')) === 'Quicksilver');
+      assert.deepEqual(allCls(qs, 'earn-more').map(text), ['上限 $50,000（每个自然年，和别的类别合计）：这一期花了多少没记，按没超过算']);
+      assert.ok(!/超过后/.test(text(qs)), '不从说明文字里拆数');
+    } finally { env.done(); }
+  } finally { useCatalog(demoCatalog.map(p => (EARN[p.id] ? { ...p, earn: EARN[p.id] } : p))); }
 });

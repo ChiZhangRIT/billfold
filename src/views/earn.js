@@ -57,14 +57,16 @@ export function render(main, params, ctx) {
   /** 几倍 / 百分之几 @param {any} r @param {number} rate */
   const rateText = (r, rate) => fmtTimes(rate, r.unit === 'pct' ? 'cash' : 'pt');
   /**
-   * 排名以外要说的几句：上限（多少、多久一期；几类、几条规则合用一个上限的说合计）和这一期还剩多少（自己记的）/ 没记 / 起止待确认（都按没超过算）；
+   * 排名以外要说的几句：上限（多少、多久一期；几类、几条规则合用一个上限的说合计；超过以后几倍，算得出才写）和这一期还剩多少（自己记的）/ 没记 / 起止待确认（都按没超过算）；
    * 比它高、但要满足条件 / 激活以后才有的；要在指定渠道订才有的；这一期用不上的（上限用完了、没激活）
    * @param {any} r @returns {string[]}
    */
   function extraLines(r) {
     const out = [];
     if (r.cap) {
-      const cap = t(capShared(r.rule) ? 'earn.capLineShared' : 'earn.capLine', { usd: fmtUsd(r.cap.usd, { cents: false }), per: t('earn.per.' + r.cap.per) });
+      const line = t(capShared(r.rule) ? 'earn.capLineShared' : 'earn.capLine', { usd: fmtUsd(r.cap.usd, { cents: false }), per: t('earn.per.' + r.cap.per) });
+      // 超过以后几倍：core 从结构化的规则算出来的（和上限用完了时排名用的是同一条）；算不出就不写数
+      const cap = r.after ? t('earn.capAfter', { cap: line, rate: rateText(r, r.after.rate) }) : line;
       out.push(r.cap.pending ? t('earn.capPendingRow', { cap })
         : r.cap.left != null ? t('earn.capLeft', { cap, left: fmtUsd(r.cap.left) }) : t('earn.capNoLog', { cap }));
     }
@@ -81,8 +83,8 @@ export function render(main, params, ctx) {
   }
   /**
    * 一行：名次（一样划算的名次一样）、卡面、短名、几倍和哪种积分、条件和上限；右边每美元约几美分；下面是排名以外要说的几句。
-   * 规则自己的说明照写（「要用 Apple Pay」这种会改变能不能拿到）；有结构化上限的，上限在下面那一行写（多少、哪种期、合计），资料库那句上限的原话
-   * （账单年度怎么算、超过以后几倍）不在排名里重复，卡片页「怎么攒点」里照样有
+   * 规则自己的说明照写（「要用 Apple Pay」这种会改变能不能拿到）；有结构化上限的，上限在下面那一行写（多少、哪种期、合计、超过以后几倍），
+   * 资料库那句上限的原话（首年怎么算这种）不在排名里重复，卡片页「怎么攒点」里照样有
    * @param {any} r @param {number} rank
    */
   function row(r, rank) {

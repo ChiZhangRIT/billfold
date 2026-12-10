@@ -14,7 +14,8 @@
 // 关户提醒、开户奖励的状态都由 core/accounts.js 算，利率由 core/deposits.js 的 rateCompare 算（列表用同一个），这里只管怎么画。
 // 顶栏：返回（双栏右栏里 CSS 藏起来：左栏「银行账户」就是上一页）、「编辑」（#/a/<id>/edit）；删除在编辑页最下面（和信用卡一样）。
 // 账户不在了（地址错了、别的设备删掉了、同步来的删除）→ 回「银行账户」并提示。
-// 没有输入框：数据变了由 app 整页重画（按钮带 data-fid，重画后焦点放回去）。「标记为已到账」按完按钮就没了：用键盘、读屏按的，焦点先挪到
+// 没有输入框：数据变了由 app 整页重画（按钮带 data-fid，重画后焦点放回去）。「资料来源与核对详情」展开着的，同一栏重画以后还展开着
+// （记在这一栏的容器上：app 重画时还是同一个容器）；新打开这一页（land）收起来。「标记为已到账」按完按钮就没了：用键盘、读屏按的，焦点先挪到
 // 状态那一句（也带 data-fid），重画后停在「12月3日到账」上，不掉回页首。开户奖励的样子和一张卡的开卡奖励一样（css/cards.css 的 .cd-bonus）。
 import { h, icon, backText, copyText } from '../ui/dom.js';
 import { t, listJoin } from '../i18n.js';
@@ -36,6 +37,12 @@ const str = v => (typeof v === 'string' ? v.trim() : '');
 const STATUS_TONE = { open: 'ok', pending: 'warn', closed: 'done' };
 /** 删掉以后能撤销的时间（app 的撤销提示条留 10 秒） */
 const UNDO_MS = 10000;
+/**
+ * 「资料来源与核对详情」展开着没有：容器（app 的这一栏，重画时不换）→ { 哪个账户, 开着没有 }。
+ * 页面每次重画都是重新调 render（不返回 onChange），记在 render 里面的会丢
+ * @type {WeakMap<object, { id: string, open: boolean }>}
+ */
+const DET_OPEN = new WeakMap();
 /** 提醒的日子：还有几天 / 今天 / 过了几天 @param {number} d 那天 − 今天 */
 const relDays = d => (d > 0 ? t('acct.daysLeft', { n: d }) : d === 0 ? t('acct.today') : t('acct.daysAgo', { n: -d }));
 
@@ -282,7 +289,8 @@ export function render(main, params, ctx) {
   }
 
   // ---------- 最下面：资料来源与核对详情（收起来的；标题旁一句官网利率的核对状态） ----------
-  let detOpen = false;
+  const mem = DET_OPEN.get(main);
+  const detOpen = !!(mem && mem.id === id && mem.open);
   /** 连着公开产品、或者有银行全名可写时才有 */
   function detailsSec() {
     const b = accountBankInfo(acc, today);
@@ -304,7 +312,7 @@ export function render(main, params, ctx) {
     // 官网利率的核对状态：这个产品自己的记录（资料库的 deposit:<id>），和卡、积分计划的不混；说法和卡片页一样（成功过、最近一次没成功的也分开说）
     const ch = dep ? sharedCheck('deposit:' + dep.id) : null;
     const kind = dep ? checkKind(ch ? ch.ok : '', ch) : '';
-    return h('footer.acct-foot', null, h('details.acct-src-details', { open: detOpen || null, ontoggle: (/** @type {any} */ e) => { detOpen = !!e.target.open; } },
+    return h('footer.acct-foot', null, h('details.acct-src-details', { open: detOpen || null, ontoggle: (/** @type {any} */ e) => { DET_OPEN.set(main, { id, open: !!e.target.open }); } },
       h('summary', { dataset: { fid: 'acct-src-details' } }, h('span', null, t('card.det.h')),
         kind ? [h('span.cd-src-sep', { 'aria-hidden': 'true' }, '·'), h('span.cd-src-status', null, t('card.src.s.' + kind))] : null),
       h('div.acct-det', null, lines)));
@@ -319,5 +327,12 @@ export function render(main, params, ctx) {
     remindersSec(),
     detailsSec(),
   ].filter(Boolean)));
-  return undefined;
+  // 不返回 onChange：数据变了照样由 app 整页重画。新打开这一页（点进来，不是重画、不是后退回来）时详情收起
+  return {
+    land() {
+      DET_OPEN.delete(main);
+      const d = main.querySelector('.acct-src-details');
+      if (d) d.open = false;
+    },
+  };
 }

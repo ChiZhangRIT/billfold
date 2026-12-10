@@ -574,3 +574,18 @@ test('新建账户：常用的在前、「更多设置」收着（收着的值�
     } finally { e.done(); }
   }
 });
+
+test('接着草稿改（账户）：草稿里改过「更多设置」里的自设持有期就展开，值是草稿里的', async () => {
+  const isOpen = el => el.open === true || (el.open !== false && 'open' in el.attrs);
+  const storage = fakeStorage();
+  const env = setup({ storage });
+  try {
+    let main = env.mount({ id: 'a_demo_chase_chk' });
+    assert.equal(isOpen(byCls(main, 'ed-more-box')), false);
+    await type(fid(main, 'ed-safeDays'), '200');
+    env.handle.flush();
+    main = env.mount({ id: 'a_demo_chase_chk' });
+    assert.deepEqual([isOpen(byCls(main, 'ed-more-box')), fid(main, 'ed-safeDays').value], [true, '200']);
+    assert.equal(S().data.accounts.a_demo_chase_chk.safeDays, 180, '没存');
+  } finally { env.done(); }
+});

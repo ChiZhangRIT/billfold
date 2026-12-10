@@ -355,7 +355,9 @@ export function render(main, params, ctx, deps = {}) {
     const changed = !!rec0 && (rec0.count524 != null || rec0.au || !!str(rec0.anniv) || rec0.boost > 0
       || (!!p0 && ((rec0.fee != null && rec0.fee !== productFee(p0)) || (rec0.business != null && rec0.business !== (p0.kind === 'business'))
         || !!str(rec0.bankMode) || (!!str(rec0.issuer) && !issuerFollows(rec0)) || (!!str(rec0.name) && !namesProduct(rec0.name, rec0.issuer, rec0.product)))));
-    const moreBox = form.more(t('edit.more'), [bankRow, feeRow, kindRow, c524Row, auRow, auNoteRow, annivRow, boostRow], changed);
+    // 里面几格的字段键：接着草稿改时，草稿里改过其中哪一格就展开（名字、发卡行、年费、卡种只在选了资料库的卡时收在里面）
+    const moreKeys = () => ['bankMode', 'count524', 'au', 'auNote', 'anniv', 'boost', ...(prod() ? ['name', 'issuer', 'fee', 'business'] : [])];
+    const moreBox = form.more(t('edit.more'), [bankRow, feeRow, kindRow, c524Row, auRow, auNoteRow, annivRow, boostRow], changed, moreKeys);
     const moreCard = /** @type {any} */ (moreBox).children[1];
     // 选了资料库的卡：名字、发卡行、年费、卡种空着就跟着资料库，收进「更多设置」；自己填的卡（没有资料库的卡）没有资料可跟，这几格留在上面。
     // 只是挪位置，写着的值不动

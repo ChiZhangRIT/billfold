@@ -204,7 +204,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `setCpp(state, program, value, now)` | 改估值（`null` = 恢复默认） |
 | `ruleFor(product, cat)` | 这张卡在这个类别（含上级，最后 `other`）倍数最大的那条规则 |
 | `rulesOf(card)` / `programOf(card)` | 这张卡的攒点规则（资料库的；没连的是自己写的）、攒的积分 |
-| `bestCards(state, cat, day)` | `[{ card, rule, rate, unit: 'x' \| 'pct', program, cpp, cents, cap, maybe, channels, skipped }]`，按 `cents`（每美元值几美分，含 `boost`）从大到小；Costco、Costco 加油只排 Visa 卡；`portal: true` 的只在「发卡行旅行网站」这一类排（别的类别进 `channels`）；`cond` 的、待激活的进 `maybe`；上限用完了、没激活的进 `skipped`；`cap` 是排名那条的上限（`{ key, usd, per, win, spent, full, left }`） |
+| `bestCards(state, cat, day)` | `[{ card, rule, rate, unit: 'x' \| 'pct', program, cpp, cents, cap, after, maybe, channels, skipped }]`（`after`：上限用完以后这一类按几倍 `{ rate, cents }`，从结构化规则算，算不出是 `null`），按 `cents`（每美元值几美分，含 `boost`）从大到小；Costco、Costco 加油只排 Visa 卡；`portal: true` 的只在「发卡行旅行网站」这一类排（别的类别进 `channels`）；`cond` 的、待激活的进 `maybe`；上限用完了、没激活的进 `skipped`；`cap` 是排名那条的上限（`{ key, usd, per, win, spent, full, left }`） |
 | `unrankedCount(state)` | 在用的卡里没有攒点资料（不参与比较）的有几张 |
 | `earnRows(state, card, day)` | 卡片页「怎么攒点」：`[{ rule, rate, unit, cents, pick, cap }]`（每期自己填的在最前，按倍数从大到小，`other` 最后；`pick` 是 `{ win, pick }` 这一期填了什么） |
 | `pickCovers(rule, cats)` | 填的这几类实际算哪些类别（加上 `pick.also`） |
@@ -270,7 +270,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `voucherSheet.js` | `openVouchers(ctx, cardId, key)`：券的面板（可用几张、这一期预计 / 收到几张、收到一张、用掉了、就地改、用过的 / 过期的、以前按张数记的「补成券」） |
 | `earnEdit.js` | 卡片页「怎么攒点」的面板：`openPickSheet`（这一期的类别、激活了没有）、`openCapSheet`（上限这一期花了多少）、`openRuleSheet`（没连资料库的卡自己写的攒点规则） |
 | `productPicker.js` | `pickProduct(ctx, { current })` → `Promise<string \| null>`（选了 → id，「自己填」→ `''`，关掉 → `null`） |
-| `editPage.js` | 一整页编辑的外壳：`editPage(main, ctx, { title, draftKey, isNew, id, backTo, current, fix, build, validate, beforeSave, save, saved, gone, goneQ, remove, start })`（`beforeSave(input)` → `Promise<input | null>`：检查通过以后、存之前再问一句，编辑信用卡换了资料库的卡时问是改正还是产品变更；一行可以接好几个错误键，取有错的那个） → `{ onChange, flush, cleanup }`（顶栏「取消 · 标题 · 保存」、草稿、离开前问、保存时只把这一页改过的字段放到最新的记录上；见文件开头）；`build(form)` 里 `form.more(label, kids, open)` 是收起来的「更多设置」（`details`：收起只是不显示，值照样在、照样存；保存时第一个错的那一格在里面就先展开；回车跳格跳过收着的）；`focusAsked(form, focus, fids)`：地址带 `?focus=` 时焦点给那一格 |
+| `editPage.js` | 一整页编辑的外壳：`editPage(main, ctx, { title, draftKey, isNew, id, backTo, current, fix, build, validate, beforeSave, save, saved, gone, goneQ, remove, start })`（`beforeSave(input)` → `Promise<input | null>`：检查通过以后、存之前再问一句，编辑信用卡换了资料库的卡时问是改正还是产品变更；一行可以接好几个错误键，取有错的那个） → `{ onChange, flush, cleanup }`（顶栏「取消 · 标题 · 保存」、草稿、离开前问、保存时只把这一页改过的字段放到最新的记录上；见文件开头）；`build(form)` 里 `form.more(label, kids, open, keys)` 是收起来的「更多设置」（`details`：收起只是不显示，值照样在、照样存；保存时有错的格子在里面就展开、焦点按页面上的先后给第一个错的；回车跳格跳过收着的；`keys` 是里面几格的字段键或者返回它的函数，接着草稿改、草稿里改过其中哪一格时一打开就展开）；`focusAsked(form, focus, fids)`：地址带 `?focus=` 时焦点给那一格 |
 | `reminders.js` | 提醒的编辑（编辑页里用）和显示（详情页里用） |
 | `review.js` | `hintRow(ctx, item, opts)`（笔记里的一条建议：采用 / 编辑笔记 / 忽略）、`legacyReqRow(ctx, item, opts)`（以前的条件原文里的要求：补进要求 / 去编辑 / 不用了）、`paidActs(ctx, opts)`（到账的三个选择）、`editPath(item, focus)`（编辑页的地址，`?focus=notes` / `req`） |
 | `offer.js` | 开卡 / 开户 offer 里自己记的几项：`offerWorking` / `offerInput` / `offerSpecial`（记录 ↔ 编辑页工作副本）、`offerRows(form, pre, { kind, lang })`（编辑页里的依据、持有要求、原话、附带的权益）、`offerView(b, { openDate, today, lang, hold })`（详情页）、`holdText`、`legacyNote(form, key, input, req)`、`fixPerks` |

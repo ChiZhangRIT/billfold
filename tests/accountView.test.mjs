@@ -127,7 +127,7 @@ test('等待奖励的账户：最上面名字、银行 · 尾号、琥珀色状�
   const env = setup({ id: 'a_demo_chase_chk' });
   try {
     const main = env.mount();
-    assert.equal(env.ret, undefined, '不返回 onChange：数据变了由 app 整页重画');
+    assert.equal(env.ret.onChange, undefined, '不返回 onChange：数据变了由 app 整页重画');
     assert.ok(cls(main.children[0], 'lp-nav') && main.children[0].tag === 'header', '第一行是吸顶的顶栏');
     const h1 = main.querySelector('h1');
     assert.deepEqual([h1.textContent, h1.attrs.tabindex, h1.dataset.fid], ['Total Checking', '-1', 'lp-title']);
@@ -523,4 +523,37 @@ test('利率：跟随官网、自己记的不一样 → 另写一句你记的（
     assert.equal(same.账户利率, '3.80% APY2026年11月27日确认和官网一样（2026年11月16日在官网看到）');
     assert.ok(!same['官方参考 APY'].includes('3.80%'), same['官方参考 APY']);
   } finally { useDeposits([]); useSharedChecks(); }
+});
+
+test('资料来源与核对详情：展开以后，同一栏重画（app 整页重画用的是同一个容器）还展开着；换了账户、新打开这一页（land）收起来', () => {
+  useDeposits([{ id: 'x-flat', name: 'Flat Savings', brand: 'Demo Bank', bank: 'Demo Bank, N.A.', kind: 'savings', match: ['Demo Bank'], asOf: '2026-06',
+    apy: { value: 3.8, seen: '2026-11-16', uniform: true, src: 'https://example.com/rates' } }]);
+  const st = demoState();
+  Object.assign(st.data.accounts.a_demo_ally_sav, { bank: 'Demo Bank', product: 'x-flat' });
+  const env = setup({ id: 'a_demo_ally_sav', state: st });
+  const isOpen = el => el.open === true || (el.open !== false && 'open' in el.attrs);
+  /** 照 app 的重画：同一个容器清空、再画一遍 */
+  const redraw = () => { env.main.replaceChildren(); env.ret = accountView.render(env.main, { name: 'account', id: 'a_demo_ally_sav', pane: 'main', selected: 'a_demo_ally_sav' }, env.ctx); };
+  const det = () => byCls(env.main, 'acct-src-details');
+  try {
+    env.mount();
+    assert.equal(isOpen(det()), false, '默认收着');
+    det().open = true;
+    det().fire('toggle');
+    redraw();
+    assert.equal(isOpen(det()), true, '重画以后还展开着');
+    redraw();
+    assert.equal(isOpen(det()), true);
+    env.ret.land();
+    assert.equal(isOpen(det()), false, '新打开这一页：收起来');
+    redraw();
+    assert.equal(isOpen(det()), false);
+    // 同一个容器换成别的账户：不借上一个的
+    det().open = true;
+    det().fire('toggle');
+    Object.assign(st.data.accounts.a_demo_chase_sav, { bank: 'Demo Bank', product: 'x-flat' });
+    env.main.replaceChildren();
+    accountView.render(env.main, { name: 'account', id: 'a_demo_chase_sav', pane: 'main', selected: 'a_demo_chase_sav' }, env.ctx);
+    assert.equal(isOpen(det()), false);
+  } finally { env.done(); useDeposits([]); }
 });

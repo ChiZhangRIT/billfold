@@ -245,7 +245,7 @@ export function render(main, params, ctx, deps = {}) {
       sec(t('edit.sec.accFee'), feeH, card(feeIn)),
       sec(t('edit.sec.notes'), notesH, card(notesIn)),
       sec(t('edit.sec.reminders'), remH, card(rem, remErr), h('p.group-foot', null, t('edit.rem.help'))),
-      form.more(t('edit.more'), [safeRow, noteRow, pair(pubRow, pubAtRow), pairHelp('edit.pubApyHelp'), bankModeRow], changed),
+      form.more(t('edit.more'), [safeRow, noteRow, pair(pubRow, pubAtRow), pairHelp('edit.pubApyHelp'), bankModeRow], changed, ['safeDays', 'rateNote', 'pubApy', 'pubApyAt', 'bankMode']),
     ];
   }
 
