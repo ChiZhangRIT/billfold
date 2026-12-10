@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { runWeekly, heldPlan, WEEKLY_FILE } from '../tools/benefits-weekly.mjs';
+import { runWeekly, heldPlan, readBudget, WEEKLY_FILE, BUDGET_FILE } from '../tools/benefits-weekly.mjs';
 import { migrate, syncItems, planToday, overdueOf, dueOf, addDays, diffDays, resolveBudget, budgetConflict, startDay, coverageOf, CYCLE_DAYS } from '../tools/benefits-schedule.mjs';
 import { updateUrlCache, recentFailures, fetchedOf, batchBrief, dataFileOf } from '../tools/benefits-run.mjs';
 import { scheduleLines, launchStatus } from '../tools/benefits-install.mjs';
@@ -131,7 +131,7 @@ test('预算：每天最多几次调用、累计多少 tokens，每批开始之�
   let r = await runWeekly({ plan, logDir: dir, engine: 'codex', now: at('2026-12-01'), budget: { batchSize: 2, callsPerDay: 1 }, runBatch });
   assert.equal(calls.length, 1);
   assert.deepEqual([r.code, r.progress.status, r.progress.finished, r.progress.pending.length], [3, 'budget', false, 1]);
-  assert.match(r.progress.reason, /到了每天最多 1 次.*剩下的 1 项留到下一次唤醒，进度已保存/);
+  assert.match(r.progress.reason, /到了每天最多 1 次.*剩下的 1 项留到之后（照样排着，会逾期的照实记着），进度已保存/);
   assert.match(r.progress.plan.conflict, /每天至少要调用 2 次，现在每天最多 1 次：会有项目逾期/, '预算和七天覆盖冲突：照实说');
   assert.deepEqual(read(dir).today.done, calls[0], '做完的那一批存着');
   // 同一天再唤醒：预算还是到了，不调用
@@ -153,8 +153,9 @@ test('预算：每天最多几次调用、累计多少 tokens，每批开始之�
   assert.match(r.progress.plan.conflict, /每项平均约 400 tokens，每天 6 项约要 2400，超过每天最多 1000/, '第二天唤醒：按最近几天每批的用量算出冲突，写进进度');
   assert.ok(Array.isArray(read(dir2).days.at(-1).batches) && read(dir2).days.at(-1).batches.every(b => typeof b.n === 'number' && !('ids' in b)), '收起来的日子每批留几项和用量，不留 id');
   assert.match(budgetConflict(read(dir2), resolveBudget({ batchSize: 2, callsPerDay: 10, tokensPerDay: 1000 }, 42), 42), /超过每天最多 1000/);
-  // 没设调用次数：默认至少 3 次、每天要的两倍（逾期了能追上来）
-  assert.deepEqual([resolveBudget({}, 7).callsPerDay, resolveBudget({}, 21).callsPerDay, resolveBudget({}, 70).callsPerDay, resolveBudget({ batchSize: 'x' }, 70).batchSize], [3, 4, 10, 2]);
+  // 没设调用次数：就是正常每天的份额要几批（不乘倍数）：7 项每天 1 项 1 批；21 项每天 3 项 2 批；36 项每天 6 项 3 批；70 项每天 10 项 5 批
+  assert.deepEqual([resolveBudget({}, 7).callsPerDay, resolveBudget({}, 21).callsPerDay, resolveBudget({}, 36).callsPerDay, resolveBudget({}, 70).callsPerDay, resolveBudget({}, 0).callsPerDay], [1, 2, 3, 5, 0]);
+  assert.deepEqual([resolveBudget({ batchSize: 3 }, 36).callsPerDay, resolveBudget({ callsPerDay: 0 }, 36).paused, resolveBudget({ callsPerDay: 0 }, 36).callsPerDay], [2, true, 0], '写了 0 是暂停，不回退默认值');
 });
 
 test('批次失败（用量上限、没跑成）：这几项不算尝试，记下原因，停下来；下一次照样排在前面重试；连着失败两次以上的排在别的到期项目后面', async t => {
@@ -203,7 +204,7 @@ test('逾期的原因照实写：期间没运行（Mac 没开）、用量上限�
   startDay(s, '2026-12-06');
   Object.assign(s.today, { calls: 2, usage: { calls: 2, reported: 1, total: 22046, input: null, cachedInput: null, output: null } });
   const lines = scheduleLines({ ...s, pending: [], reason: '', plan: { quota: 1, picked: 1, batchSize: 2, callsPerDay: 3, tokensPerDay: null }, coverage: coverageOf(s, '2026-12-06'), overdue: od }, '2026-12-06').join('\n');
-  assert.match(lines, /逾期：最久 4 天；2 项期间后台任务没有运行（Mac 没开、休眠或没登录）；1 项助手的用量到了上限/);
+  assert.match(lines, /逾期：最久 4 天；原因：期间后台任务没有运行（Mac 没开、休眠或没登录）（3 项）；到了自己设的每日预算（调用次数或用量）（2 项）；助手的用量到了上限（1 项）/);
   assert.match(lines, /CLI 报告的 tokens 合计 22,046（CLI 只报了合计，分不出输入、缓存、输出）；有 1 次没报告用量，合计偏少。这是 CLI 报告的用量，不是套餐剩下多少，也不是费用/);
   assert.match(lines, /尝试过不等于核实了/);
   // 后台状态按今天：今天排到的做完了才是 done
@@ -303,14 +304,15 @@ test('status 的覆盖、逾期照今天现算（Mac 几天没开也看得出来
   const lines = scheduleLines(read(dir), '2026-12-13').join('\n');
   assert.match(lines, /逾期 \d+ 项/);
   assert.match(lines, /期间后台任务没有运行（Mac 没开、休眠或没登录）/);
-  assert.match(lines, /今天还没运行（最近一次 2026-12-07）/);
+  assert.match(lines, /今天的计划：今天还没运行（最近一次 2026-12-07）/);
   // 没设预算、积了很多到期的：碰到默认的调用上限
   const dir2 = temp(t);
   const f2 = fakeRunner(dir2);
   const recent = Object.fromEntries(ids(30).map(id => [id, { at: '2026-11-20', ok: '', result: 'partial' }]));
   const r = await runWeekly({ plan: planOf(ids(30), recent), logDir: dir2, engine: 'codex', now: at('2026-12-01'), runBatch: f2.runBatch });
   assert.equal(r.progress.today.stopped, 'budget-default');
-  assert.match(r.progress.reason, /没设预算时的默认上限/);
+  assert.match(r.progress.reason, /没设预算：按每天正常份额要的批数/);
+  assert.equal(f2.calls.length, 3, '30 项每天 5 项、每批 2 项 → 默认 3 次；30 项都逾期了也不会自动多调用');
   const od = overdueOf(read(dir2), '2026-12-02');
   assert.ok(od.some(x => x.whys.includes('budget-default')), '逾期的原因写默认上限，不说「自己设的预算」');
   // 今天没有到期的：状态 idle，后台状态不说「都核实了」（最近一次都是 partial）
@@ -321,4 +323,96 @@ test('status 的覆盖、逾期照今天现算（Mac 几天没开也看得出来
   assert.deepEqual([idle.progress.status, idle.progress.gaps, f3.calls.length], ['idle', 3, 0]);
   const ls = launchStatus({ loaded: true, runs: 1, lastExit: 0, weekly: read(dir3), day: '2026-12-01' });
   assert.deepEqual([ls.kind, ls.idle, ls.gaps, ls.gapCount], ['done', true, true, 3]);
+});
+
+test('默认调用上限 = 正常每天份额要的批数（36 项、每批 2 项 → 每天 3 次）：补账、失败重试都从这 3 次里出，不自动扩大；不够的留着待处理和逾期，status 照实说', async t => {
+  const list = ids(36);
+  // 36 项都逾期（上次 11 月 20 日）：今天要补做的远超份额
+  const recent = Object.fromEntries(list.map(id => [id, { at: '2026-11-20', ok: '', result: 'partial' }]));
+  const dir = temp(t);
+  let n = 0;
+  const { calls, runBatch } = fakeRunner(dir, { fail: () => (++n === 1 ? { code: 7, last: { engine: 'codex', status: 'timeout', agentCalls: 1 } } : null) });
+  const r = await runWeekly({ plan: planOf(list, recent), logDir: dir, engine: 'codex', now: at('2026-12-01'), runBatch });
+  assert.equal(r.progress.plan.callsPerDay, 3);
+  assert.equal(calls.length, 3, '第一批超时、后面单独重试也一样：一天最多 3 次');
+  assert.deepEqual([r.progress.status, r.progress.today.stopped, r.progress.finished], ['budget', 'budget-default', false], '没做完：不当成完成');
+  assert.equal(r.progress.plan.picked, 36);
+  assert.equal(r.progress.plan.catchUp, 36, '补账 36 项（排的时候都已经逾期）');
+  assert.equal(r.progress.pending.length, 36 - 4, '做了 2 批（4 项），超时那一批的 2 项也留着');
+  assert.deepEqual([r.progress.plan.callsUsed, r.progress.plan.callsLeft], [3, 0]);
+  assert.match(r.progress.plan.todayNote, /今天排了 36 项（其中补账 36 项），剩下的 32 项大约要 16 次调用，今天只剩 0 次：约 32 项留到之后，会逾期，照实记着/);
+  assert.equal(r.progress.coverage.overdue, 32, '没做的照样是逾期');
+  const lines = scheduleLines(read(dir), '2026-12-01').join('\n');
+  assert.match(lines, /今天的计划：排了 36 项（正常每天 6 项；其中补账 36 项，是排的时候已经逾期的），已核对 4 项，剩 32 项/);
+  assert.match(lines, /今天的调用额度：每天最多 3 次（没设预算：按每天正常份额要的批数（每天 6 项、每批 2 项）），已用 3 次，还剩 0 次；剩下的 32 项大约要 16 次。补账、失败重试也从这里面出，不会自动多调用/);
+  assert.match(lines, /今天不够：/);
+  assert.match(lines, /逾期：最久 4 天；原因：.*到了默认的每日调用上限（没设预算：按每天正常份额要的批数）/);
+  // 第二天：照样每天 3 次，不因为积了补账就多调用
+  const before = calls.length;
+  const r2 = await runWeekly({ plan: planOf(list, recent), logDir: dir, engine: 'codex', now: at('2026-12-02'), runBatch });
+  assert.equal(calls.length - before, 3);
+  assert.equal(r2.progress.plan.callsPerDay, 3);
+});
+
+test('预算文件：不存在用默认的；在、却读不出来、不是 JSON、字段不对（包括拼错的字段名）：今天一次都不调用模型、明说哪里不对，不悄悄放宽；callsPerDay: 0 是暂停', async t => {
+  const data = temp(t);
+  const file = path.join(data, BUDGET_FILE);
+  assert.deepEqual(readBudget(data, {}), { state: 'default', file, cfg: {}, errors: [] }, '没有预算文件：默认');
+  const cases = [
+    ['{ "callsPerDay": 3,', /不是有效的 JSON/],
+    ['[]', /内容要是一个 JSON 对象/],
+    ['{ "callPerDay": 10 }', /认不出的字段「callPerDay」/],
+    ['{ "callsPerDay": -1 }', /callsPerDay 要是不小于 0 的整数/],
+    ['{ "callsPerDay": "3" }', /callsPerDay 要是不小于 0 的整数/],
+    ['{ "callsPerDay": 2.5 }', /callsPerDay 要是不小于 0 的整数/],
+    ['{ "batchSize": 0 }', /batchSize 要是 1 到 20 的整数/],
+    ['{ "tokensPerDay": 0 }', /tokensPerDay 要是正整数，或者 null/],
+    ['{ "usageDetail": "yes" }', /usageDetail 要是 true 或 false/],
+  ];
+  for (const [text, re] of cases) {
+    fs.writeFileSync(file, text);
+    const b = readBudget(data, {});
+    assert.equal(b.state, 'invalid', text);
+    assert.match(b.errors.join('；'), re, text);
+  }
+  fs.rmSync(file);
+  fs.mkdirSync(file);                                         // 同名的是个文件夹：读不了
+  assert.deepEqual([readBudget(data, {}).state, /读不了/.test(readBudget(data, {}).errors[0])], ['invalid', true]);
+  fs.rmSync(file, { recursive: true });
+  assert.deepEqual(readBudget(data, { BILLFOLD_BUDGET: path.join(data, 'no-such.json') }).errors, ['BILLFOLD_BUDGET 指定的文件不存在'], '明确指定了却不在：不当成没有');
+  fs.writeFileSync(file, '{ "batchSize": 3, "callsPerDay": 4, "tokensPerDay": null, "usageDetail": false }');
+  assert.deepEqual(readBudget(data, {}).cfg, { batchSize: 3, callsPerDay: 4, tokensPerDay: null, usageDetail: false });
+
+  // 无效：一次都不调用，排到的留着，status 说清楚
+  fs.writeFileSync(file, '{ "callPerDay": 10 }');
+  const dir = temp(t);
+  const { calls, runBatch } = fakeRunner(dir);
+  const r = await runWeekly({ plan: planOf(ids(14)), logDir: dir, engine: 'codex', now: at('2026-12-01'), budget: readBudget(data, {}), runBatch });
+  assert.deepEqual([calls.length, r.code, r.progress.status, r.progress.today.stopped, r.progress.finished], [0, 4, 'budget-invalid', 'budget-invalid', false]);
+  assert.equal(r.progress.pending.length, 2, '排到的照样留着');
+  assert.match(r.progress.reason, /预算文件 .*benefits-budget\.json 有问题：认不出的字段「callPerDay」.*今天不调用模型/);
+  let lines = scheduleLines(read(dir), '2026-12-01', readBudget(data, {})).join('\n');
+  assert.match(lines, /预算文件有问题（.*）：认不出的字段「callPerDay」/);
+  assert.match(lines, /现在的预算文件有问题.*改好以前每天都不调用模型（不换成默认的）/);
+  // 改好了：status 说下一次按它
+  fs.writeFileSync(file, '{ "callsPerDay": 1 }');
+  lines = scheduleLines(read(dir), '2026-12-01', readBudget(data, {})).join('\n');
+  assert.match(lines, /现在的预算文件检查通过：下一次唤醒按它/);
+  // 直接给的设置写得不对也一样
+  const r2 = await runWeekly({ plan: planOf(ids(14)), logDir: temp(t), engine: 'codex', now: at('2026-12-01'), budget: { callsPerDay: -2 }, runBatch });
+  assert.equal(r2.progress.status, 'budget-invalid');
+  assert.equal(calls.length, 0);
+
+  // 暂停：callsPerDay: 0，不回退默认值；排到的留着、会逾期，原因写暂停
+  fs.writeFileSync(file, '{ "callsPerDay": 0 }');
+  const dir3 = temp(t);
+  const recent = Object.fromEntries(ids(14).map(id => [id, { at: '2026-11-20', ok: '', result: 'partial' }]));
+  const r3 = await runWeekly({ plan: planOf(ids(14), recent), logDir: dir3, engine: 'codex', now: at('2026-12-01'), budget: readBudget(data, {}), runBatch });
+  assert.deepEqual([calls.length, r3.progress.status, r3.progress.plan.callsPerDay, r3.progress.plan.paused], [0, 'budget-paused', 0, true]);
+  assert.match(r3.progress.plan.conflict, /预算设成暂停（callsPerDay: 0）：七天覆盖 14 项每天要调用 1 次，暂停期间所有项目都会逾期/);
+  assert.match(r3.progress.plan.todayNote, /预算设成暂停：今天排到的 14 项都不做，会逾期/);
+  assert.ok(overdueOf(read(dir3), '2026-12-02').every(x => x.whys.includes('budget-paused')));
+  lines = scheduleLines(read(dir3), '2026-12-01').join('\n');
+  assert.match(lines, /今天的调用额度：每天最多 0 次（预算设成暂停（callsPerDay: 0）），已用 0 次，还剩 0 次/);
+  assert.match(lines, /预算设成暂停（callsPerDay: 0），没有调用模型（14 项）/);
 });

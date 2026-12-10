@@ -4,7 +4,9 @@
 // 持有范围用私人同步仓库远端最新的 billfold.json（tools/held-sync.mjs：只 fetch、按提交读文件，不动用户的工作区）；
 // 取不到就记下「未取得最新持有范围」、这一次不调用模型，不拿工作区里的旧文件当最新的。取到的数据只提取产品 id。
 // 预算（可以不写）：仓库外私人目录里的 benefits-budget.json（或 BILLFOLD_BUDGET 指的文件）：{ batchSize, callsPerDay, tokensPerDay, usageDetail }，
-// 每一批开始之前看，到了就停、保存进度；单次调用可能超出，不是精确的硬上限。预算不够七天覆盖时照实写出来，不跳过项目。
+// 每一批开始之前看，到了就停、保存进度；单次调用可能超出，不是精确的硬上限。没有这个文件就用默认的（每天的调用次数 = 正常份额要的批数）；
+// 文件在、却读不出来、不是 JSON、字段写得不对：今天一次都不调用模型、明说哪里不对，不悄悄换成默认的（那可能比你写的宽）。callsPerDay: 0 是暂停。
+// 预算不够七天覆盖、不够今天排到的（补账、重试）时照实写出来，留着待处理和逾期，不跳过项目、不当成做完了。
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,7 +17,7 @@ import { entitiesOf, linkedShared } from './catalog-checks.mjs';
 import { newestBackup, acquireLock, releaseLock } from './benefits-run.mjs';
 import { latestSync, WHY, FETCH_TIMEOUT_MS } from './held-sync.mjs';
 import { selectedEngine } from './benefits-agent.mjs';
-import { migrate, syncItems, startDay, planToday, overdueOf, coverageOf, resolveBudget, budgetStop, budgetConflict, addUsage, dayOf, nextBatch, gapsOf } from './benefits-schedule.mjs';
+import { migrate, syncItems, startDay, planToday, overdueOf, coverageOf, resolveBudget, budgetStop, budgetConflict, addUsage, dayOf, nextBatch, gapsOf, parseBudget, todayPlan, dueOf } from './benefits-schedule.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const WEEKLY_FILE = 'billfold-benefits-weekly.json';
@@ -93,12 +95,33 @@ function save(file, value) {
   fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
   fs.renameSync(tmp, file);
 }
-/** 预算设置：BILLFOLD_BUDGET 指的文件，没有就在私人目录里找 benefits-budget.json；读不出来 → {}（用默认的） @param {string} dataDir @param {NodeJS.ProcessEnv} [env] */
+/**
+ * 预算设置：BILLFOLD_BUDGET 指的文件，没指定就是私人目录里的 benefits-budget.json。
+ * state：default（默认位置没有这个文件：用默认的）、file（读到了、检查过了）、invalid（文件在却读不了、不是 JSON、字段不对；
+ * 或者 BILLFOLD_BUDGET 指定了、文件却不在）——invalid 时今天不调用模型，errors 说哪里不对
+ * @param {string} dataDir @param {NodeJS.ProcessEnv} [env]
+ * @returns {{ state: 'default' | 'file' | 'invalid', file: string, cfg: Record<string, any>, errors: string[] }}
+ */
 export function readBudget(dataDir, env = process.env) {
   const file = env.BILLFOLD_BUDGET || path.join(dataDir, BUDGET_FILE);
-  const j = readJSON(file);
-  return j && typeof j === 'object' && !Array.isArray(j) ? j : {};
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch (e) {
+    if (e.code === 'ENOENT' && !env.BILLFOLD_BUDGET) return { state: 'default', file, cfg: {}, errors: [] };
+    return { state: 'invalid', file, cfg: {}, errors: [e.code === 'ENOENT' ? 'BILLFOLD_BUDGET 指定的文件不存在' : `读不了（${e.code || e.message}）`] };
+  }
+  let raw;
+  try { raw = JSON.parse(text); } catch { return { state: 'invalid', file, cfg: {}, errors: ['不是有效的 JSON'] }; }
+  const p = parseBudget(raw);
+  return p.ok ? { state: 'file', file, cfg: p.cfg, errors: [] } : { state: 'invalid', file, cfg: {}, errors: p.errors };
 }
+/** runWeekly 收的预算：readBudget 的结果照用；直接给的设置（测试、手动）先检查，写得不对的一样当成无效 @param {any} budget */
+function budgetFrom(budget) {
+  if (budget && typeof budget === 'object' && typeof budget.state === 'string' && 'cfg' in budget) return budget;
+  const p = parseBudget(budget || {});
+  return p.ok ? { state: budget ? 'file' : 'default', file: '', cfg: p.cfg, errors: [] } : { state: 'invalid', file: '', cfg: {}, errors: p.errors };
+}
+/** 给人看的路径：家目录写成 ~ @param {string} f */
+const tilde = f => String(f || '').split(os.homedir()).join('~');
 
 /** 批次的结果 → 这一项的结果（执行器在最近一次记录的 items 里写着每一项的；旧记录没有就照整批的） @param {any} last @param {string} id */
 const itemResult = (last, id) => {
@@ -118,14 +141,18 @@ const globalFailure = (code, why, fresh) => why === 'usage-limit' || [2, 5, 6].i
 function snapshot(s, now, o) {
   const today = dayOf(now);
   const total = Object.keys(s.items).length;
+  const tp = todayPlan(s, today, o.picked, o.budget, o.catchUp || 0);
   return {
     ...s,
     week: weekOf(now), at: now.toISOString(),
     status: o.status, reason: o.reason, unlinked: o.unlinked,
     // 今天排到的：做了的、剩下的（status 写「剩余几项」）；finished = 今天排到的都做完了
     attempted: s.today ? s.today.done.slice() : [], pending: o.left.slice(), finished: !o.left.length,
-    plan: { quota: o.quota, picked: o.picked.length, batchSize: o.budget.batchSize, callsPerDay: o.budget.callsPerDay, callsSet: o.budget.callsSet, tokensPerDay: o.budget.tokensPerDay,
-      conflict: budgetConflict(s, o.budget, total) },
+    plan: { quota: o.quota, picked: o.picked.length, catchUp: tp.catchUp, remaining: tp.remaining, needCalls: tp.needCalls, callsUsed: tp.callsUsed, callsLeft: tp.callsLeft,
+      batchSize: o.budget.batchSize, callsPerDay: o.budget.callsPerDay, callsSet: o.budget.callsSet, paused: o.budget.paused, need: o.budget.need, tokensPerDay: o.budget.tokensPerDay,
+      conflict: budgetConflict(s, o.budget, total), todayNote: tp.note },
+    // 预算从哪来：默认（没有预算文件）、预算文件、预算文件无效（今天没调用模型）
+    budget: { state: o.budgetState.state, file: tilde(o.budgetState.file), errors: o.budgetState.errors },
     // 有缺口的（最近一次不是完整成功、从来没尝试过）：「今天做完了」不等于「都核实了」
     gaps: gapsOf(s),
     coverage: coverageOf(s, today), overdue: overdueOf(s, today),
@@ -145,15 +172,26 @@ export async function runWeekly({ plan, logDir, engine, now = new Date(), budget
   const s = migrate(readJSON(file), engine, today);
   const changes = syncItems(s, plan, today);
   const day = startDay(s, today);
-  const b = resolveBudget(budget, plan.ids.length);
+  const bs = budgetFrom(budget);
+  const b = resolveBudget(bs.cfg, plan.ids.length);
   const p = planToday(s, today);
-  const base = { picked: p.picked, budget: b, unlinked: plan.unlinked, quota: p.quota };
+  // 补账：排的时候已经逾期的（做完以后到期日就往后挪了，所以在开始之前数）
+  const catchUp = p.picked.filter(id => dueOf(s.items[id]) < today).length;
+  const base = { picked: p.picked, budget: b, budgetState: bs, catchUp, unlinked: plan.unlinked, quota: p.quota };
   if (plan.recentIgnored) s.recentIgnored = now.toISOString(); else delete s.recentIgnored;
   if (changes.added.length || changes.removed.length) s.lastScopeChange = { at: now.toISOString(), added: changes.added.length, removed: changes.removed.length };
   if (!plan.ids.length) {
     const out = snapshot(s, now, { ...base, left: [], status: 'skipped', reason: '备份没有关联到资料库的在用产品，不启动助手' });
     save(file, out);
     return { code: 0, progress: out };
+  }
+  // 预算文件写得不对：今天一次都不调用模型（不换成默认的：默认的可能比你写的宽），排到的照样留着、会逾期
+  if (bs.state === 'invalid') {
+    day.stopped = 'budget-invalid';
+    day.reason = `预算文件${bs.file ? ` ${tilde(bs.file)} ` : ''}有问题：${bs.errors.join('；')}。今天不调用模型；改好它（或者删掉它用默认的）以后，下一次唤醒照常做`;
+    const out = snapshot(s, now, { ...base, left: p.picked, status: 'budget-invalid', reason: day.reason });
+    save(file, out);
+    return { code: 4, progress: out };
   }
   let queue = p.picked.slice();
   // 今天已经做完的批次（没跑成的不算）：最后的状态看它们
@@ -165,7 +203,8 @@ export async function runWeekly({ plan, logDir, engine, now = new Date(), budget
     const stop = budgetStop(day, b);
     if (stop) {
       day.stopped = stop.why; day.reason = stop.text;
-      const out = snapshot(s, now, { ...base, left: [...queue, ...failed], status: 'budget', reason: `${stop.text}；剩下的 ${queue.length + failed.length} 项留到下一次唤醒，进度已保存` });
+      const out = snapshot(s, now, { ...base, left: [...queue, ...failed], status: stop.why === 'budget-paused' ? 'budget-paused' : 'budget',
+        reason: `${stop.text}；剩下的 ${queue.length + failed.length} 项留到之后（照样排着，会逾期的照实记着），进度已保存` });
       save(file, out);
       return { code: 3, progress: out };
     }
@@ -295,7 +334,7 @@ async function main() {
     const dataDir = process.env.BILLFOLD_DATA || path.join(ROOT, '..', 'billfold-data');
     const timeoutMs = (Number(process.env.BILLFOLD_FETCH_TIMEOUT_SEC) || FETCH_TIMEOUT_MS / 1000) * 1000;
     const budget = readBudget(dataDir);
-    const r = await weeklyOnce({ dataDir, logDir, engine: selectedEngine(), timeoutMs, budget, runBatch: (ids, heldFile) => child(ids, logDir, heldFile, budget.usageDetail === true) });
+    const r = await weeklyOnce({ dataDir, logDir, engine: selectedEngine(), timeoutMs, budget, runBatch: (ids, heldFile) => child(ids, logDir, heldFile, budget.cfg.usageDetail === true) });
     const w = r.progress;
     const cov = w.coverage || { total: 0, fresh: 0, overdue: 0 };
     console.log(`持有范围核对：${w.status}；今天剩余 ${(w.pending || []).length} 项；共 ${cov.total} 项，7 天内尝试过 ${cov.fresh} 项，逾期 ${cov.overdue} 项。${w.reason || ''}${w.plan && w.plan.conflict ? ' 预算冲突：' + w.plan.conflict : ''}`);

@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { selectedEngine, agentBinary, agentName } from './benefits-agent.mjs';
-import { readHeldPlan, WEEKLY_FILE, weekOf } from './benefits-weekly.mjs';
+import { readHeldPlan, WEEKLY_FILE, weekOf, readBudget } from './benefits-weekly.mjs';
 import { WHY_OVERDUE, dayOf, coverageOf, overdueOf, gapsOf } from './benefits-schedule.mjs';
 import { denies } from './background-check.mjs';
 
@@ -133,15 +133,28 @@ export function launchStatus({ loaded, state = '', runs = null, lastExit = null,
 /** 一个数加上千分位 @param {number} n */
 const big = n => Number(n).toLocaleString('en-US');
 /**
- * 七天排班的几行（status 用，只读进度文件，不联网）：今天排了几项、做了几项、剩几项；七天内的覆盖、逾期的（逾期几天、为什么）；
- * 今天的用量（CLI 报告的 tokens：不是剩余额度、不是费用；分项有才写）和预算；预算和七天覆盖冲突时照实写
- * @param {any} w @param {string} today
+ * 七天排班的几行（status 用，只读进度文件和预算文件，不联网）：今天的计划（排了几项、其中补账几项、做了几项、剩几项）、今天的调用额度
+ * （每天最多几次、从哪来、用了几次、还剩几次、剩下的大约要几次，不够就照实说）、预算文件有没有问题、七天内的覆盖、逾期的（逾期几天、为什么）、
+ * 今天的用量（CLI 报告的 tokens：不是剩余额度、不是费用；分项有才写）、预算和七天覆盖冲突。覆盖、逾期照今天现算
+ * @param {any} w 进度文件 @param {string} today @param {{ state: string, file: string, errors: string[] } | null} [budgetNow] 现在的预算文件（readBudget；不给就不写）
  */
-export function scheduleLines(w, today) {
+export function scheduleLines(w, today, budgetNow = null) {
   const out = [];
   const t = w.today && w.today.date === today ? w.today : null;
   const p = w.plan || {};
-  out.push(`持有范围进度：${t ? `今天排了 ${p.picked ?? '?'} 项（每天的份额 ${p.quota ?? '?'} 项，到期的都在里面），已核对 ${t.done.length} 项，剩 ${Array.isArray(w.pending) ? w.pending.length : '?'} 项` : `今天还没运行（最近一次 ${w.today ? w.today.date : '—'}）`}${w.reason ? '；' + w.reason : ''}`);
+  const left = Array.isArray(w.pending) ? w.pending.length : '?';
+  out.push(t ? `今天的计划：排了 ${p.picked ?? '?'} 项（正常每天 ${p.quota ?? '?'} 项；其中补账 ${p.catchUp ?? 0} 项，是排的时候已经逾期的），已核对 ${t.done.length} 项，剩 ${left} 项${w.reason ? '；' + w.reason : ''}`
+    : `今天的计划：今天还没运行（最近一次 ${w.today ? w.today.date : '—'}${w.reason ? '：' + w.reason : ''}）`);
+  if (t) {
+    const from = p.paused ? '预算设成暂停（callsPerDay: 0）' : p.callsSet ? '预算文件写的' : `没设预算：按每天正常份额要的批数（每天 ${p.quota ?? '?'} 项、每批 ${p.batchSize ?? '?'} 项）`;
+    out.push(`今天的调用额度：每天最多 ${p.callsPerDay ?? '?'} 次（${from}），已用 ${p.callsUsed ?? t.calls} 次，还剩 ${p.callsLeft ?? '?'} 次${p.remaining ? `；剩下的 ${p.remaining} 项大约要 ${p.needCalls} 次` : ''}。补账、失败重试也从这里面出，不会自动多调用`);
+    if (p.todayNote) out.push(`  今天不够：${p.todayNote}`);
+  }
+  if (w.budget && w.budget.state === 'invalid') out.push(`预算文件有问题（${w.budget.file || '?'}）：${(w.budget.errors || []).join('；')}；那一次没有调用模型`);
+  if (budgetNow) {
+    if (budgetNow.state === 'invalid') out.push(`现在的预算文件有问题（${tildeOf(budgetNow.file)}）：${budgetNow.errors.join('；')}；改好以前每天都不调用模型（不换成默认的）`);
+    else if (w.budget && w.budget.state === 'invalid') out.push(`现在的预算文件${budgetNow.state === 'default' ? '不在了：下一次唤醒用默认的' : '检查通过：下一次唤醒按它'}`);
+  }
   // 覆盖、逾期照今天现算（存着的是上次运行时的：Mac 几天没开，存着的数看不出逾期）
   const c = w.items ? coverageOf(w, today) : w.coverage;
   if (c) out.push(`七天覆盖：共 ${c.total} 项，7 天内尝试过 ${c.fresh} 项，逾期 ${c.overdue} 项${c.never ? `，从来没尝试过 ${c.never} 项` : ''}；完整核实成功过的 ${c.verified} 项（尝试过不等于核实了）`);
@@ -149,8 +162,8 @@ export function scheduleLines(w, today) {
   if (od.length) {
     /** @type {Record<string, number>} */
     const by = {};
-    for (const x of od) by[x.why] = (by[x.why] || 0) + 1;
-    out.push(`  逾期：最久 ${od[0].days} 天；${Object.entries(by).map(([why, n]) => `${n} 项${/** @type {any} */ (WHY_OVERDUE)[why] || why}`).join('；')}（照实记着，先补做，不会悄悄拉长周期）`);
+    for (const x of od) for (const why of x.whys || [x.why]) by[why] = (by[why] || 0) + 1;
+    out.push(`  逾期：最久 ${od[0].days} 天；原因：${Object.entries(by).map(([why, n]) => `${/** @type {any} */ (WHY_OVERDUE)[why] || why}（${n} 项）`).join('；')}（照实记着，先补做，不会悄悄拉长周期）`);
   }
   if (t) {
     const u = t.usage || {};
@@ -158,7 +171,7 @@ export function scheduleLines(w, today) {
     const unreported = (u.calls || 0) - (u.reported || 0);
     out.push(`今天的用量：调用助手 ${t.calls} 次；CLI 报告的 tokens 合计 ${big(u.total || 0)}${parts.length ? `（${parts.join('，')}）` : '（CLI 只报了合计，分不出输入、缓存、输出）'}${unreported > 0 ? `；有 ${unreported} 次没报告用量，合计偏少` : ''}。这是 CLI 报告的用量，不是套餐剩下多少，也不是费用`);
   }
-  out.push(`预算：每批 ${p.batchSize ?? '?'} 项；每天最多调用 ${p.callsPerDay ?? '?'} 次${p.callsSet ? '' : '（没设，默认）'}${p.tokensPerDay ? `、累计 ${big(p.tokensPerDay)} tokens` : '，用量不设上限'}。每批开始之前看，到了就停、保存进度；单次调用可能超出，不是精确的硬上限`);
+  out.push(`预算：每批 ${p.batchSize ?? '?'} 项；每天最多调用 ${p.callsPerDay ?? '?'} 次${p.paused ? '（暂停）' : p.callsSet ? '' : '（没设，默认）'}${p.tokensPerDay ? `、累计 ${big(p.tokensPerDay)} tokens` : '，用量不设上限'}。每批开始之前看，到了就停、保存进度；单次调用可能超出，不是精确的硬上限`);
   if (p.conflict) out.push(`  预算和七天覆盖冲突：${p.conflict}`);
   return out;
 }
@@ -512,7 +525,7 @@ async function main(argv) {
       if (w.unlinked) console.log(`有 ${w.unlinked} 条在用记录未关联资料库，未纳入本轮核对`);
       // 最近一次后台唤醒有没有取到同步仓库远端最新的持有范围（status 只读记录，不联网）
       if (w.heldFetch) console.log(w.heldFetch.ok ? `持有范围：${w.heldFetch.at} 取到远端最新（${w.heldFetch.upstream} ${w.heldFetch.commit}）` : `持有范围：${w.heldFetch.at} 未取得最新持有范围，那一次没有调用模型`);
-      if (w.version === 2) for (const l of scheduleLines(w, dayOf(new Date()))) console.log(l);
+      if (w.version === 2) for (const l of scheduleLines(w, dayOf(new Date()), readBudget(dataDirNow()))) console.log(l);
       else console.log(`持有范围进度：${w.status}；剩余 ${Array.isArray(w.pending) ? w.pending.length : '?'} 项；${w.finished ? '本轮已结束（有无缺口看核对结果）' : '后续每日唤醒继续'}${w.reason ? '；' + w.reason : ''}`);
     } else console.log('持有范围进度：还没有进度记录（是不是启动过看上面的后台状态）');
     return s.loaded ? 0 : 1;

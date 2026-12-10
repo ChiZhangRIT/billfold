@@ -78,7 +78,7 @@ test('关联新增、关闭：后台这一次的范围跟着远端变（关掉�
   assert.equal(first.progress.heldFetch.ok, true);
   // App 那边：card-a 关掉，账户连上 deposit-a
   r.write(state({ c1: { product: 'card-a', status: 'closed', ...SECRET } }, { a1: { product: 'deposit-a', status: 'open', ...SECRET } }), 'v2');
-  await weeklyOnce({ dataDir: r.work, logDir, engine: 'codex', runBatch, now, cat, budget: { batchSize: 1 } });
+  await weeklyOnce({ dataDir: r.work, logDir, engine: 'codex', runBatch, now, cat, budget: { batchSize: 1, callsPerDay: 2 } });
   assert.deepEqual(calls.slice(1).map(c => c.ids), [['deposit:deposit-a']], '关掉的卡不再核对；新关联的进队列');
   assert.deepEqual(calls[1].snap, { held: [], heldShared: ['deposit:deposit-a'] });
   const files = [WEEKLY_FILE, HELD_FILE].map(f => fs.readFileSync(path.join(logDir, f), 'utf8')).join('\n');

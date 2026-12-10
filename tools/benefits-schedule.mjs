@@ -7,7 +7,8 @@
 // 最近一次尝试（lastAttempt：执行器校验过结果、提交了的一次，failed 也算尝试过）和最近一次完整核实成功（lastOk）分开记；
 // 批次没跑成（用量上限、超时、仓库不干净……）不算尝试，记在 failure 里，第二天照样排在前面；失败过的单独成批（只把真正出问题的那一项记成连着失败），
 // 连着失败两次以上的排在别的项目后面，不挡住别人。
-// 预算（每天几次调用、累计多少 tokens）是在开始每一批之前看的软上限：一次调用本身可能超出，不是精确的硬上限。
+// 预算（每天几次调用、累计多少 tokens）是在开始每一批之前看的软上限：一次调用本身可能超出，不是精确的硬上限。没设调用次数时，默认就是
+// 正常每天的份额要几批（总数 ÷ 7 进一，再 ÷ 每批几项进一）：补账、失败重试都从这几次里出，不会自动多调用；不够的照实报告、留着逾期。
 // 用量是助手 CLI 自己报告的 tokens（benefits-agent.mjs 的 agentUsage）：不是套餐剩下多少，也不是费用。
 
 export const CYCLE_DAYS = 7;
@@ -15,8 +16,6 @@ export const CYCLE_DAYS = 7;
 export const SCHEDULE_VERSION = 2;
 /** 保留几天的每日记录、几次唤醒的日子 */
 const KEEP_DAYS = 14, KEEP_WAKES = 60;
-/** 不设预算时每天最多几次调用：至少 3 次，正常每天要的批数的两倍（逾期了能追上来） */
-export const MIN_DEFAULT_CALLS = 3;
 
 const pad = (/** @type {number} */ n) => String(n).padStart(2, '0');
 /** 本机日历的日子（不用 UTC 代替本地日期） @param {Date} d */
@@ -150,7 +149,9 @@ export const WHY_OVERDUE = Object.freeze({
   'not-run': '期间后台任务没有运行（Mac 没开、休眠或没登录）',
   'usage-limit': '助手的用量到了上限',
   budget: '到了自己设的每日预算（调用次数或用量）',
-  'budget-default': '到了默认的每日调用上限（没设预算）',
+  'budget-default': '到了默认的每日调用上限（没设预算：按每天正常份额要的批数）',
+  'budget-paused': '预算设成暂停（callsPerDay: 0），没有调用模型',
+  'budget-invalid': '预算文件读不出来或写得不对，没有调用模型',
   'no-held': '没取到最新的持有范围',
   timeout: '批次超时',
   paused: '批次没完成（看执行器日志）',
@@ -184,25 +185,43 @@ export function overdueOf(s, today) {
     .sort((a, b) => b.days - a.days || (a.id < b.id ? -1 : 1));
 }
 
+/** 预算文件里认得的字段：写错了名字（callPerDay 这种）那一项就不起作用、预算会被悄悄放宽，所以认不出的字段也算写得不对 */
+export const BUDGET_KEYS = Object.freeze(['batchSize', 'callsPerDay', 'tokensPerDay', 'usageDetail']);
 /**
- * 预算（仓库外的设置文件，可以不写）→ 整理好的：每批几项、每天最多几次调用、每天累计最多多少 tokens、要不要让 Codex 输出分项的用量（--json，未在真实 CLI 上验证）。
- * 没写调用次数时：至少 3 次，正常每天要的批数的两倍
- * @param {any} raw @param {number} total 排班里一共几项
+ * 检查预算文件的内容：要是一个对象，只有认得的字段；batchSize 是 1–20 的整数；callsPerDay 是不小于 0 的整数（0 = 暂停调用模型）；
+ * tokensPerDay 是正整数或者 null（不设上限）；usageDetail 是 true / false。有问题 → errors（一条一条说哪里不对），不替人猜、不回退到默认值
+ * @param {unknown} raw @returns {{ ok: true, cfg: Record<string, any> } | { ok: false, errors: string[] }}
  */
-export function resolveBudget(raw, total) {
-  const pos = (/** @type {unknown} */ v) => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null);
-  const r = raw && typeof raw === 'object' ? raw : {};
-  const batchSize = pos(r.batchSize) || 2;
-  const perDay = Math.ceil(Math.ceil(total / CYCLE_DAYS) / batchSize);
-  const callsPerDay = pos(r.callsPerDay);
-  return { batchSize, callsPerDay: callsPerDay || Math.max(MIN_DEFAULT_CALLS, 2 * perDay), callsSet: !!callsPerDay, tokensPerDay: pos(r.tokensPerDay), usageDetail: r.usageDetail === true, need: perDay };
+export function parseBudget(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, errors: ['内容要是一个 JSON 对象（{ … }）'] };
+  const r = /** @type {Record<string, unknown>} */ (raw), errors = [];
+  const int = (/** @type {unknown} */ v) => typeof v === 'number' && Number.isInteger(v);
+  for (const k of Object.keys(r)) if (!BUDGET_KEYS.includes(k)) errors.push(`认不出的字段「${k}」（只认 ${BUDGET_KEYS.join('、')}）`);
+  if ('batchSize' in r && !(int(r.batchSize) && /** @type {number} */ (r.batchSize) >= 1 && /** @type {number} */ (r.batchSize) <= 20)) errors.push('batchSize 要是 1 到 20 的整数');
+  if ('callsPerDay' in r && !(int(r.callsPerDay) && /** @type {number} */ (r.callsPerDay) >= 0)) errors.push('callsPerDay 要是不小于 0 的整数（0 是暂停调用模型）');
+  if ('tokensPerDay' in r && r.tokensPerDay !== null && !(int(r.tokensPerDay) && /** @type {number} */ (r.tokensPerDay) >= 1)) errors.push('tokensPerDay 要是正整数，或者 null（不设上限）；要暂停请写 callsPerDay: 0');
+  if ('usageDetail' in r && typeof r.usageDetail !== 'boolean') errors.push('usageDetail 要是 true 或 false');
+  return errors.length ? { ok: false, errors } : { ok: true, cfg: { ...r } };
 }
 /**
- * 开始下一批之前：今天的调用次数、累计用量到了没有（软上限：一批本身可能超出）。why 分清是自己设的预算还是没设时的默认上限；没到 → null
- * @param {Day} day @param {ReturnType<typeof resolveBudget>} b @returns {{ why: 'budget' | 'budget-default', text: string } | null}
+ * 预算（检查过的设置；没有预算文件就是 {}）→ 整理好的：每批几项、每天最多几次调用、每天累计最多多少 tokens、要不要让 Codex 输出分项的用量（--json，未在真实 CLI 上验证）。
+ * 没写调用次数时：正常每天的份额要几批（不乘倍数；补账、失败重试也从这里面出）。写了 0：暂停（paused），一次都不调用
+ * @param {Record<string, any>} cfg @param {number} total 排班里一共几项
+ */
+export function resolveBudget(cfg, total) {
+  const batchSize = cfg.batchSize || 2;
+  const need = total ? Math.ceil(Math.ceil(total / CYCLE_DAYS) / batchSize) : 0;
+  const callsSet = typeof cfg.callsPerDay === 'number';
+  const callsPerDay = callsSet ? cfg.callsPerDay : need;
+  return { batchSize, callsPerDay, callsSet, paused: callsSet && callsPerDay === 0, tokensPerDay: typeof cfg.tokensPerDay === 'number' ? cfg.tokensPerDay : null, usageDetail: cfg.usageDetail === true, need };
+}
+/**
+ * 开始下一批之前：暂停了没有、今天的调用次数、累计用量到了没有（软上限：一批本身可能超出）。why 分清是自己设的预算还是没设时的默认上限；没到 → null
+ * @param {Day} day @param {ReturnType<typeof resolveBudget>} b @returns {{ why: 'budget' | 'budget-default' | 'budget-paused', text: string } | null}
  */
 export function budgetStop(day, b) {
-  if (day.calls >= b.callsPerDay) return { why: b.callsSet ? 'budget' : 'budget-default', text: `今天已经调用 ${day.calls} 次助手，到了每天最多 ${b.callsPerDay} 次${b.callsSet ? '' : '（没设预算时的默认上限）'}` };
+  if (b.paused) return { why: 'budget-paused', text: '预算设成暂停（callsPerDay: 0），今天不调用模型' };
+  if (day.calls >= b.callsPerDay) return { why: b.callsSet ? 'budget' : 'budget-default', text: `今天已经调用 ${day.calls} 次助手，到了每天最多 ${b.callsPerDay} 次${b.callsSet ? '' : '（没设预算：按每天正常份额要的批数）'}` };
   if (b.tokensPerDay && day.usage.total >= b.tokensPerDay) return { why: 'budget', text: `今天助手 CLI 报告的用量累计 ${day.usage.total} tokens，到了每天最多 ${b.tokensPerDay}（这是开始下一批之前看的，单次调用可能超出）` };
   return null;
 }
@@ -213,7 +232,8 @@ export function budgetStop(day, b) {
 export function budgetConflict(s, b, total) {
   const quota = Math.ceil(total / CYCLE_DAYS);
   const out = [];
-  if (b.callsPerDay < b.need) out.push(`七天覆盖 ${total} 项、每批 ${b.batchSize} 项，每天至少要调用 ${b.need} 次，现在每天最多 ${b.callsPerDay} 次：会有项目逾期`);
+  if (b.paused) out.push(`预算设成暂停（callsPerDay: 0）：七天覆盖 ${total} 项每天要调用 ${b.need} 次，暂停期间所有项目都会逾期`);
+  else if (b.callsPerDay < b.need) out.push(`七天覆盖 ${total} 项、每批 ${b.batchSize} 项，每天至少要调用 ${b.need} 次，现在每天最多 ${b.callsPerDay} 次：会有项目逾期`);
   const per = perItemTokens(s);
   if (b.tokensPerDay && per && quota * per > b.tokensPerDay) out.push(`按最近每项平均约 ${per} tokens，每天 ${quota} 项约要 ${quota * per}，超过每天最多 ${b.tokensPerDay}：会有项目逾期`);
   return out.join('；');
@@ -272,3 +292,22 @@ export function nextBatch(queue, items, size) {
 }
 /** 有缺口的：最近一次尝试的结果不是完整成功（部分、没成功），和从来没尝试过的 @param {any} s */
 export const gapsOf = s => Object.values(s.items).filter((/** @type {Item} */ it) => !isDay(it.lastAttempt) || it.lastResult !== 'ok').length;
+
+/**
+ * 今天的计划和调用额度（status、进度文件给人看）：排了几项、其中补账几项（排的时候已经逾期的）、大约要几次调用、已经用了几次、还能用几次；
+ * 额度不够今天排到的就照实说剩几项留到之后（会逾期），不当成做完了
+ * catchUp 要在开始做之前算（做完的到期日就往后挪了）
+ * @param {any} s @param {string} today @param {string[]} picked @param {ReturnType<typeof resolveBudget>} b @param {number} catchUp
+ */
+export function todayPlan(s, today, picked, b, catchUp) {
+  const day = s.today && s.today.date === today ? s.today : null;
+  const used = day ? day.calls : 0;
+  const left = Math.max(0, b.callsPerDay - used);
+  const doneIds = new Set(day ? day.done : []);
+  const remaining = picked.filter(id => !doneIds.has(id));
+  const needCalls = Math.ceil(remaining.length / b.batchSize);
+  const short = remaining.length && needCalls > left ? remaining.length - left * b.batchSize : 0;
+  return { picked: picked.length, catchUp, remaining: remaining.length, callsUsed: used, callsLeft: left, needCalls,
+    note: b.paused ? `预算设成暂停：今天排到的 ${remaining.length} 项都不做，会逾期`
+      : short > 0 ? `今天排了 ${picked.length} 项（其中补账 ${catchUp} 项），剩下的 ${remaining.length} 项大约要 ${needCalls} 次调用，今天只剩 ${left} 次：约 ${short} 项留到之后，会逾期，照实记着` : '' };
+}
