@@ -91,7 +91,11 @@ export function render(main, params, ctx, deps = {}) {
       h('div.ov-welcome-btns', null,
         h('a.btn.primary', go('/c/new'), icon('card'), t('ov.addCard')),
         h('a.btn', go('/a/new'), icon('bank'), t('ov.addAccount')),
-        h('a.btn', go('/settings/data'), icon('download'), t('ov.importNotion'))));
+        h('a.btn', go('/settings/data'), icon('download'), t('ov.importNotion'))),
+      // 换了新设备、以前用过的：从别的设备同步过来，或者从备份恢复（同步可以以后再设）
+      h('p.ov-welcome-have', null, h('span.ov-welcome-q', null, t('ov.haveData')),
+        h('a.link-btn', { ...go('/settings/sync'), dataset: { fid: 'ov-welcome-sync' } }, t('set.sync')), h('span', { 'aria-hidden': 'true' }, ' · '),
+        h('a.link-btn', { ...go('/settings/data'), dataset: { fid: 'ov-welcome-restore' } }, t('data.restoreH'))));
   }
 
   // ---------- 三个数 ----------

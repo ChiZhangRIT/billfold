@@ -53,12 +53,13 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `matchProduct(name, issuerText)` | 只要自动连上的 id（`productMatch(…).id`） |
 | `namesProduct(name, issuerText, id)` | 这个名字是不是就是这张资料库的卡（复核旧版连上的卡用） |
 | `productBenefitDefs(prod)` | 这张卡的福利，按 `key` 合起来：`[{ key, versions: [def…]（按 from 排） }]` |
-| `catalogStats()` | `{ cards, verified, unverified, newest, oldest, version, tried, pending }`（verified 的日期范围；tried 最近一次核对的日子，pending 最近一次没核对成功的张数） |
+| `catalogStats()` | `{ cards, verified, unverified, newest, oldest, version, tried, pending, byResult }`（verified 的日期范围；tried 最近一次核对的日子，pending 最近一次没核对成功的张数；`byResult: { ok, partial, failed, never }` 按每张卡最近一次核对的结果数，设置 → 关于用它） |
 | `productFee(prod, day)` | 资料库这张卡在 day 那天的年费（`fees` 里以前的年费 → 现在的） |
 | `productChanges(prod)` | 资料变动，新的在前 |
 | `useCatalog(list)` | 测试用：换成编的几张卡（不传换回真实资料）。测试不要依赖真实资料里某张卡的具体福利 |
 | `allIssuers()` | 全部发卡行（键 → 发卡行） |
-| `sharedCheck(key)` | 共用实体（`'program:ur'`、`'issuer:amex'`）最近的联网核对；没核对过 → `null` |
+| `sharedCheck(key)` | 共用实体（`'program:ur'`、`'issuer:amex'`、`'deposit:<id>'`）最近的联网核对；没核对过 → `null` |
+| `checkKind(ok, ch)` / `sharedKind(entity)` | 一份核对记录是哪一种：`ok` / `okThen` / `okThenFailed` / `partial` / `failed` / `never`（卡片页、账户页的「资料来源与核对详情」标题旁用） |
 | `usePrograms(map)`、`useSharedChecks(map)` | 测试用：换成编的积分计划、共用实体的核对记录（不传换回真实的） |
 | `coverageOf(key)` | 一个实体（`'card:<id>'`）的核对清单；没对照过 → `null` |
 | `productCoverage(prod, day)`（后台核对、测试用，卡片页不用） | 这张卡和官方清单对照的结果：没对照过 → `null`；不然 `{ at, handled, missing, orphans, untracked }`（`missing` 官方列了还没处理 / 没能确认的，`orphans` 本地有、清单里没对上的） |
@@ -81,7 +82,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | --- | --- |
 | `depositOf(acc)` | 账户选了的公开产品（`acc.product`）；没选、资料库里没有 → `null`（不按银行名猜） |
 | `depositCandidates(acc, list?)` | 候选：账户「银行」那一格写着产品 `match` 的字样（整个词）→ 类型一样的在前、再按名字；已经选了的没有候选 |
-| `followable(acc, dep?)` | 能不能跟随官方利率 `{ ok, why }`：`why` 是 `unlinked` / `cd` / `none`（没核对）/ `promo` / `tiers` / `cond` |
+| `followable(acc, dep?)` | 能不能跟随官方利率 `{ ok, why }`：`why` 是 `unlinked` / `cd` / `none`（没核对）/ `unclear`（核对过、官网的数没确认下来）/ `promo` / `tiers` / `cond` |
 | `accountRate(acc, dep?)` | 账户利率那一格：`{ value, at, follow, blocked }`（选了跟随而且能跟随 → 官方的；不然自己记的 `apy`，`blocked` 说为什么跟随不了）。账户列表、账户页都用它，数一样 |
 | `rateCompare(acc)` | `{ rate: accountRate, official: { value, seen, from, cond, tiers, promo, src } \| null, same, showValue }`：跟随着、或者自己记的和官网一样时，「官方参考 APY」不再写一遍数（`showValue` false）；条件照写 |
 
@@ -209,6 +210,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `pickCovers(rule, cats)` | 填的这几类实际算哪些类别（加上 `pick.also`） |
 | `pickWindow(rule, day)` / `pickOn(card, rule, day)` / `setPick(state, cardId, ruleKey, { cats, active }, day, now)` | 每期自己填的类别：这一期是哪一段、这一天用哪一次填的、填（`cats` 空 = 清掉；只留能选的、最多 `n` 个；同一期再填是换掉） |
 | `suggestPeriod(last, day)` | 账单年度过去了：按上一期一年一年推到包括今天的那一期（面板的建议） |
+| `capShared(rule)` | 上限是不是几类合用的（`limit.key`、好几类、`other`、每期自己选不止一类）：「用哪张卡」写「和别的类别合计」 |
 | `capOf(card, rule, day)` / `validateCapUse(rule, input, day)` / `setCapUse(state, cardId, key, { spent, full, start?, end? }, day, now)` | 上限这一期的样子（账单年度：`userPeriod`、`pending` 起止待确认、`last` 上一次填的那一期）、检查（`earn.capErr`、`earn.err.cap*`）、记这一期花了多少（空 = 不知道；账单年度要照账单填起止；写错了 → `null`） |
 | `validateEarnRule(input)` / `saveEarnRule(state, cardId, key, input \| null, now)` / `setProgram(state, cardId, program, now)` | 没连资料库的卡自己写的攒点规则（`key` 是 `null` = 加，`input` 是 `null` = 删；错误键 `earn.err.rate` / `earn.err.cats`）、攒的积分 |
 
@@ -262,13 +264,13 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | --- | --- |
 | `dom.js` | `h`、`icon`、`toast`、`sheet`、`confirmDialog`、`topBar`、`pushFrame`、`backText`、`linkTo`、`download`、`copyText`（照 PickNest；图标见 `ICONS`） |
 | `form.js` | `field`、`showErr`、`onEnter`、`discardGuard`、`closeThen`、`askDiscard`（问「放弃没保存的修改？」）、`isNewKey`、`isTextField` |
-| `parts.js` | `pill(text, tone)`（`tone`: `ok` 绿、`warn` 琥珀、`hot` 红、`done` 紫、`muted` 灰）、`meter(used, cap, { label })`（进度条，`role=progressbar`）、`facts(rows)`（左边标签、右边值的一组）、`sec(title, kids, { foot, id })`（一节：组名 + 内容） |
+| `parts.js` | `pill(text, tone)`（`tone`: `ok` 绿、`warn` 琥珀、`hot` 红、`done` 紫、`muted` 灰）、`meter(used, cap, { label })`（进度条，`role=progressbar`）、`facts(rows)`（左边标签、右边值的一组）、`sec(title, kids, { foot, id })`（一节：组名 + 内容）、`fold(title, kids, { id, open, onToggle, mark, cls })`（收起来的一节：点组名展开，`mark` 是收着时组名旁的一句，比如「有待确认」；`onToggle(open)` 让页面记住开着没有） |
 | `cardTile.js` | `cardFaceEl(card, { size: 'mini' \| 'hero' })`、`productFaceEl(prod, { size })`（小卡面左上角写发卡行的字样）、`bankTileEl(bank, { size: 'sm' \| 'lg' })`（认得出的银行：品牌色 + 名字字样，别的首字母）、`bankBrand(bank)`、`bankInitials(bank)`、`markPx(mark, width, max, min)` |
 | `usageSheet.js` | `openUsage(ctx, cardId, key)`：记一笔的面板（这一期记的、以前每一期展开到每一笔、不在任何一期里的记录；每一笔就地改、删）；券的福利转到 `voucherSheet.js` |
 | `voucherSheet.js` | `openVouchers(ctx, cardId, key)`：券的面板（可用几张、这一期预计 / 收到几张、收到一张、用掉了、就地改、用过的 / 过期的、以前按张数记的「补成券」） |
 | `earnEdit.js` | 卡片页「怎么攒点」的面板：`openPickSheet`（这一期的类别、激活了没有）、`openCapSheet`（上限这一期花了多少）、`openRuleSheet`（没连资料库的卡自己写的攒点规则） |
 | `productPicker.js` | `pickProduct(ctx, { current })` → `Promise<string \| null>`（选了 → id，「自己填」→ `''`，关掉 → `null`） |
-| `editPage.js` | 一整页编辑的外壳：`editPage(main, ctx, { title, draftKey, isNew, id, backTo, current, fix, build, validate, beforeSave, save, saved, gone, goneQ, remove, start })`（`beforeSave(input)` → `Promise<input | null>`：检查通过以后、存之前再问一句，编辑信用卡换了资料库的卡时问是改正还是产品变更；一行可以接好几个错误键，取有错的那个） → `{ onChange, flush, cleanup }`（顶栏「取消 · 标题 · 保存」、草稿、离开前问、保存时只把这一页改过的字段放到最新的记录上；见文件开头）；`focusAsked(form, focus, fids)`：地址带 `?focus=` 时焦点给那一格 |
+| `editPage.js` | 一整页编辑的外壳：`editPage(main, ctx, { title, draftKey, isNew, id, backTo, current, fix, build, validate, beforeSave, save, saved, gone, goneQ, remove, start })`（`beforeSave(input)` → `Promise<input | null>`：检查通过以后、存之前再问一句，编辑信用卡换了资料库的卡时问是改正还是产品变更；一行可以接好几个错误键，取有错的那个） → `{ onChange, flush, cleanup }`（顶栏「取消 · 标题 · 保存」、草稿、离开前问、保存时只把这一页改过的字段放到最新的记录上；见文件开头）；`build(form)` 里 `form.more(label, kids, open)` 是收起来的「更多设置」（`details`：收起只是不显示，值照样在、照样存；保存时第一个错的那一格在里面就先展开；回车跳格跳过收着的）；`focusAsked(form, focus, fids)`：地址带 `?focus=` 时焦点给那一格 |
 | `reminders.js` | 提醒的编辑（编辑页里用）和显示（详情页里用） |
 | `review.js` | `hintRow(ctx, item, opts)`（笔记里的一条建议：采用 / 编辑笔记 / 忽略）、`legacyReqRow(ctx, item, opts)`（以前的条件原文里的要求：补进要求 / 去编辑 / 不用了）、`paidActs(ctx, opts)`（到账的三个选择）、`editPath(item, focus)`（编辑页的地址，`?focus=notes` / `req`） |
 | `offer.js` | 开卡 / 开户 offer 里自己记的几项：`offerWorking` / `offerInput` / `offerSpecial`（记录 ↔ 编辑页工作副本）、`offerRows(form, pre, { kind, lang })`（编辑页里的依据、持有要求、原话、附带的权益）、`offerView(b, { openDate, today, lang, hold })`（详情页）、`holdText`、`legacyNote(form, key, input, req)`、`fixPerks` |

@@ -1,18 +1,17 @@
 // 设置（#/settings），从上到下和 PickNest 一样：语言（没有组名）、同步（「多设备同步」，右边是同步状态的小标签，进 #/settings/sync，views/sync.js）、
 // 积分估值（进 #/settings/values，views/values.js：每种积分每点值几美分，「用哪张卡」按它算）、外观、数据（「备份与恢复」进 #/settings/data，views/data.js，
-// 里面也有「从 Notion 导入」；「最近删除」进 #/deleted，「需要复核」进 #/review，后面都是几项）、关于（版本号、内置的信用卡资料有几张卡、什么时候核对的、
-// 怎么核对：Mac 上的每周核对与每日分批续跑、装没装这里看不到（不猜）、要推送发布才更新；新版本下载好了也在这里说）。
+// 里面也有「从 Notion 导入」；「最近删除」进 #/deleted，「需要复核」进 #/review，后面都是几项）、关于（版本号、内置的信用卡资料有几张卡、
+// 每张卡最近一次联网核对的结果各有几张；新版本下载好了也在这里说。Mac 上怎么核对、怎么装、怎么发布是操作说明，在 README，日常用不着）。
 // 每组下面一句：同步说仓库 / 没开时说是什么，积分估值说改过几种（没改过说这是什么），数据说上次备份是几天前。
 // 语言、外观是本机设置（billfold.local），改了不通知订阅者：外观换完就地更新这一组按钮（不换掉按钮，焦点和读屏的位置不丢），
 // 换语言由 app 就地重画所有页面（保留滚动；下拉框带 data-fid，重画后焦点回到它上面）。
 // 自己管更新（返回 onChange）：数据变了（别的设备同步来的、撤销）只改「最近删除」后面的数和几组下面的那句，不整页重画。
 import { h, linkTo, topBar } from '../ui/dom.js';
-import { LANGS, LANG_LABELS, t } from '../i18n.js';
+import { LANGS, LANG_LABELS, t, listJoin } from '../i18n.js';
 import { deletedCount } from '../core/deleted.js';
 import { reviewItems } from '../core/review.js';
 import { catalogStats } from '../core/catalog.js';
 import { cppOf, cppDefault } from '../core/earn.js';
-import { fmtDate } from '../core/days.js';
 import { syncPage } from './sync.js';
 import { dataPage, backupReminder } from './data.js';
 import { valuesPage } from './values.js';
@@ -37,15 +36,15 @@ const changedValues = state => Object.keys((state && state.settings) || {})
   .filter(k => { const p = k.slice(4), d = cppDefault(p); return d != null && cppOf(state, p) !== d; }).length;
 
 /**
- * 关于里那一句：内置的信用卡资料有几张卡、最近一次成功核对是哪天、还有几张没核对成功；最近一次核对没成功（网页打不开、只核对了一部分）的另说一句
- * （core/catalog.js 的 catalogStats，按这台设备现在装着的资料版本；离线 App，不放链接） @param {string} lang
+ * 关于里那一句：内置的信用卡资料有几张卡、每张卡最近一次联网核对的结果各有几张（没有的几种不写）
+ * （core/catalog.js 的 catalogStats，按这台设备现在装着的资料版本；离线 App，不放链接）。
+ * 不拿某一张卡核对成功的日子代表全库；没核对成功的照实数，不因为看着不放心就不写 @param {string} lang
  */
 function catalogLine(lang) {
-  const st = catalogStats();
-  const tried = st.tried && st.pending ? t('set.catalogPending', { date: fmtDate(st.tried, lang), m: st.pending }) : '';
-  if (!st.verified) return t('set.catalogNone', { n: st.cards }) + tried;
-  const date = fmtDate(st.newest, lang);
-  return (st.unverified ? t('set.catalogSome', { n: st.cards, date, m: st.unverified }) : t('set.catalogAll', { n: st.cards, date })) + tried;
+  const st = catalogStats(), r = st.byResult;
+  if (r.never === st.cards) return t('set.catalogNone', { n: st.cards });
+  const parts = [['ok', r.ok], ['partial', r.partial], ['failed', r.failed], ['never', r.never]].filter(([, n]) => n > 0).map(([k, n]) => t('set.catalog.' + k, { n }));
+  return t('set.catalogLine', { n: st.cards, list: listJoin(parts, lang) });
 }
 
 export function render(main, params, ctx) {
@@ -128,8 +127,6 @@ export function render(main, params, ctx) {
           h('div', null, h('b', null, t('common.appName')), h('p.small.muted', null, t('set.aboutLine')))),
         h('p.small', null, t('set.about1')),
         h('p.small.muted.set-catalog', null, catalogLine(ctx.lang())),
-        // 网页 App 不知道 Mac 上的定时任务装没装、跑没跑：只说怎么核对、怎么查、怎么才会更新，不显示猜的状态
-        h('div.set-check', null, ['set.checkHow', 'set.checkTask', 'set.checkPush'].map(k => h('p.small.muted', { dataset: { k } }, t(k)))),
         h('p.small.muted.set-version', null, t('set.version', { v: ctx.build })),
         updateLine)),
   );

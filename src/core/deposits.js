@@ -11,9 +11,9 @@ import { str } from './util.js';
 /** @typedef {import('../data/deposits.js').Deposit} Deposit */
 /** @typedef {import('./store.js').Account} Account */
 /**
- * 跟随不了的原因：unlinked 没连公开产品；cd 定存（利率锁定）；none 官方利率还没核对；promo 促销利率；tiers 分档（不知道在哪一档）；
- * cond 有条件（直接存款、会员、地区、新老客户）
- * @typedef {'' | 'unlinked' | 'cd' | 'none' | 'promo' | 'tiers' | 'cond'} FollowBlock
+ * 跟随不了的原因：unlinked 没连公开产品；cd 定存（利率锁定）；none 官方利率还没核对；unclear 核对过、但官网的数没确认下来（核对有缺口、没成功）；
+ * promo 促销利率；tiers 分档（不知道在哪一档）；cond 有条件（直接存款、会员、地区、新老客户）
+ * @typedef {'' | 'unlinked' | 'cd' | 'none' | 'unclear' | 'promo' | 'tiers' | 'cond'} FollowBlock
  */
 
 /** 账户连着的公开产品；没连、资料库里没有 → null @param {Partial<Account> | null | undefined} acc @returns {Deposit | null} */
@@ -27,13 +27,15 @@ export function followable(acc, dep = depositOf(acc)) {
   if (!dep) return { ok: false, why: 'unlinked' };
   if (dep.kind === 'cd' || (acc && acc.kind === 'cd')) return { ok: false, why: 'cd' };
   const a = dep.apy;
-  if (!a || !Number.isFinite(a.value) || a.value === null || a.value < 0 || !isDay(a.seen) || !/^https:\/\//.test(a.src)) return { ok: false, why: 'none' };
+  const check = sharedCheck('deposit:' + dep.id);
+  // 核对过（这个产品有核对记录，或者资料库写了哪天在官网看到）还是没有：没确认下来不能说成「还没核对」
+  const tried = !!(check && isDay(check.at)) || !!(a && isDay(a.seen));
+  if (!a || !Number.isFinite(a.value) || a.value === null || a.value < 0 || !isDay(a.seen) || !/^https:\/\//.test(a.src)) return { ok: false, why: tried ? 'unclear' : 'none' };
   if (a.promo) return { ok: false, why: 'promo' };
   if (Array.isArray(a.tiers) && a.tiers.length) return { ok: false, why: 'tiers' };
   if (a.uniform !== true) return { ok: false, why: 'cond' };
   // 有数值不等于核对过：最近一轮有缺口或失败时先退回个人利率，不能用旧的成功日期替新利率背书。
-  const check = sharedCheck('deposit:' + dep.id);
-  if (!check || check.result !== 'ok' || check.ok !== a.seen || check.at !== a.seen || (check.open || []).length) return { ok: false, why: 'none' };
+  if (!check || check.result !== 'ok' || check.ok !== a.seen || check.at !== a.seen || (check.open || []).length) return { ok: false, why: check && isDay(check.at) ? 'unclear' : 'none' };
   return { ok: true, why: '' };
 }
 

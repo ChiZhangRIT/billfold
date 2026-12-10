@@ -1,13 +1,16 @@
-// 一个账户（#/a/<id>，README「一个账户」）：最上面银行的方块、名字（大字）、银行 · 尾号、状态；
-// 资料（银行、尾号、类型、状态、开户日期和持有多久、关户日期、账户利率（哪天确认的；选了跟随官方利率而且能跟随的写跟随，跟随不了的说为什么）和补充说明、
-// 对应的公开产品（没选的列出按银行名找到的候选，不自动连）、官方参考 APY（资料库照官网写的：哪天看到、官网写的生效日期、条件、出处）、官网公开利率（另写一行，不当成这个账户的）、
+// 一个账户（#/a/<id>，README「一个账户」）：最上面银行的方块、名字（大字；和官方名称不一样时下面一行另一个）、银行 · 尾号、状态；
+// 资料（类型、开户日期和持有多久、关户日期、账户利率（哪天确认的；选了跟随官方利率而且能跟随的写跟随，跟随不了的说为什么）和补充说明、
+// 银行那一格只在宣布了 / 生效了换银行时才有；没选公开产品的列出按银行名找到的候选（不自动连）；官方参考 APY（资料库照官网写的：数、官网写的生效日期、条件、分档、促销）、
+// 官网公开利率（自己记的，另写一行，不当成这个账户的）、
 // 关户提醒（core/accounts.js 的 closeInfo：自设持有期、条款写的持有要求各写一行；有没到的日子写「哪天前先别关」，都满了只说满了、
 // 不说「可以关户」；奖励待到账、进度待确认另写一行））；
 // 开户奖励：金额、要求、Promo Code（能复制）、达标截止（已达标后不再催）、依据、附带的权益（ui/offer.js）；
 // 一个分体按钮：左边紫色的做下一步（先达标再到账），右边连着的 ▾ 弹出四个状态、能直接改回任一步（到账以后同样的样子换成绿色「已到账 ▾」，整块点了弹出选单）；
 // 旧记录是否达标不知道的仍待确认；
 // 以前的条件原文里还有、「要求」里没有的；笔记里写着的建议）；
-// 月费和免月费的条件、策略与笔记（原样，保留换行）、提醒（日期 + 字，做完的划掉；改提醒在编辑页）。
+// 月费和免月费的条件、策略与笔记（原样，保留换行）、提醒（日期 + 字，做完的划掉；改提醒在编辑页）；
+// 最下面「资料来源与核对详情」（收起来的，标题旁一句官网利率的核对状态）：公开产品的官方名称、品牌、银行全名、开户时记的银行、官网利率哪天看到的、出处。
+// 银行、尾号、状态最上面写着，资料里不重复；编辑页已经解释过的（资料库怎么存、跟随不会改你记的……）这里不再说。
 // 关户提醒、开户奖励的状态都由 core/accounts.js 算，利率由 core/deposits.js 的 rateCompare 算（列表用同一个），这里只管怎么画。
 // 顶栏：返回（双栏右栏里 CSS 藏起来：左栏「银行账户」就是上一页）、「编辑」（#/a/<id>/edit）；删除在编辑页最下面（和信用卡一样）。
 // 账户不在了（地址错了、别的设备删掉了、同步来的删除）→ 回「银行账户」并提示。
@@ -17,7 +20,7 @@ import { h, icon, backText, copyText } from '../ui/dom.js';
 import { t, listJoin } from '../i18n.js';
 import { liveAccount, accountName, accountOfficialName, accountBank, accountBankInfo, closeInfo, bonusInfo, rateText, bonusStage, setBonusStage, BONUS_STAGES } from '../core/accounts.js';
 import { depositOf, depositCandidates, rateCompare } from '../core/deposits.js';
-import { text } from '../core/catalog.js';
+import { text, sharedCheck, checkKind } from '../core/catalog.js';
 import { reviewFor } from '../core/review.js';
 import { hintRow, legacyReqRow } from '../ui/review.js';
 import { offerView } from '../ui/offer.js';
@@ -121,27 +124,27 @@ export function render(main, params, ctx) {
   const rateSame = rc.same && rc.official && isDay(rc.official.seen) ? t('acct.rateSame', { date: fmtDate(rc.official.seen, lang) }) : '';
   // 跟随着官网、自己记的又不一样：另写一句自己记的，对照不丢
   const rateMine = rc.mine ? (isDay(rc.mine.at) ? t('acct.rateMine', { rate: fmtRate(rc.mine.value) + ' APY', date: fmtDate(rc.mine.at, lang) }) : t('acct.rateMineNoDate', { rate: fmtRate(rc.mine.value) + ' APY' })) : '';
-  // 选了跟随、现在跟随不了（资料库没核对、分档、有条件、促销、定存）：照实说，照旧显示自己记的
-  const followNo = rr.blocked ? t('acct.followNo', { why: t('acct.followWhy.' + rr.blocked) }) : '';
+  // 选了跟随、现在跟随不了（资料库没核对、没确认下来、分档、有条件、促销、定存）：照实说，照旧显示自己记的；自己也没记的说没记，不说「显示的是你记的」
+  const followNo = rr.blocked ? t(rate ? 'acct.followNo' : 'acct.followNoNone', { why: t('acct.followWhy.' + rr.blocked) }) : '';
   const dep = depositOf(acc);
   /**
-   * 银行：品牌（或者自己写的）；下面小字：现在提供账户的银行（资料库的；关了的写关户时的）、开户时自己记的、宣布了还没生效的换银行、生效了的（历史）
+   * 银行那一格：只在宣布了还没生效的换银行、生效了的（历史）时才有——品牌最上面写着；银行的全名、开户时自己记的放在最下面的详情里
    */
   function bankEl() {
     const b = accountBankInfo(acc, today);
-    if (!b.brand && !b.bank) return '';
-    const closed = acc.status === 'closed';
+    if (!b.pending.length && !b.done.length) return '';
     const eta = (/** @type {any} */ x) => (x.expected ? text(x.expected, lang) : '');
     return [b.brand,
-      b.bank ? h('small', null, t(closed ? 'acct.bankAtClose' : 'acct.bankNow', { bank: b.bank })) : null,
-      b.recorded ? h('small', null, t('acct.bankRecorded', { name: b.recorded })) : null,
       ...b.pending.map(x => h('small', null, eta(x) ? t('acct.bankPending', { date: fmtDate(x.announced, lang), to: x.to, eta: eta(x) }) : t('acct.bankPendingNoEta', { date: fmtDate(x.announced, lang), to: x.to }))),
       ...b.done.map(x => h('small', null, t('acct.bankDone', { date: fmtDate(x.effective, lang), to: x.to, announced: fmtDate(x.announced, lang) })))];
   }
-  /** 对应的公开产品：选了的写官方名称、品牌 · 银行；没选的列出按银行名找到的候选（只是候选，在编辑里选） */
+  /**
+   * 对应的公开产品：选了的、官方名称最上面已经写着（大字，或者下面那一行「官方名称：…」）就不在资料里重复（品牌、银行全名在详情里）；
+   * 最上面没写（自己没起名字、又没选显示官方名称，大字是「未命名账户」；关了的账户照旧写当时记的名字）的照样写一行；
+   * 资料库里找不到了的说一句；没选的列出按银行名找到的候选（只是候选，在编辑里选）
+   */
   function productFact() {
-    if (dep) return [t('acct.f.product'), [h('span', null, dep.name), h('small', null, t('acct.productBank', { brand: dep.brand, bank: dep.bank })),
-      dep.note ? h('small', null, text(dep.note, lang)) : null], { cls: 'acct-product' }];
+    if (dep) return name === official || (!!alt && name !== official) ? null : [t('acct.f.product'), h('span', null, dep.name), { cls: 'acct-product' }];
     if (str(acc.product)) return [t('acct.f.product'), [h('span', null, str(acc.product)), h('small', null, t('acct.productGone'))], { cls: 'acct-product' }];
     const cands = depositCandidates(acc);
     return cands.length ? [t('acct.f.product'), [h('span', null, t('acct.productNone')),
@@ -154,37 +157,35 @@ export function render(main, params, ctx) {
   function refFact() {
     if (!dep) return null;
     const a = dep.apy;
-    if (!a || typeof a.value !== 'number') return [t('acct.f.refApy'), [h('span', null, t('acct.refNone')), h('small', null, t('acct.refNoneNote'))], { cls: 'acct-ref' }];
-    let host = '', href = '';
-    try { const u = new URL(String(a.src)); if (u.protocol === 'https:') { host = u.hostname.replace(/^www\./, ''); href = u.href; } } catch (e) { host = ''; }
+    // 没有数：核对过（有核对记录、写了哪天在官网看到）但没确认下来的写「待确认」，和真的没核对过的分开（页底的核对状态写着是哪一种）
+    if (!a || typeof a.value !== 'number') {
+      const ch = sharedCheck('deposit:' + dep.id);
+      const tried = !!(ch && isDay(ch.at)) || !!(a && isDay(a.seen));
+      return [t('acct.f.refApy'), h('span', null, t(tried ? 'acct.refUnclear' : 'acct.refNone')), { cls: 'acct-ref' }];
+    }
     const tiers = Array.isArray(a.tiers) ? a.tiers.map(x => `${fmtUsd(typeof x.min === 'number' ? x.min : 0)}${typeof x.max === 'number' ? '–' + fmtUsd(x.max) : '+'}: ${fmtRate(x.value)}`) : [];
     const conds = [
       isDay(a.from) ? h('small', null, t('acct.refFrom', { date: fmtDate(a.from, lang) })) : null,
       a.cond ? h('small', null, text(a.cond, lang)) : null,
       tiers.length ? h('small', null, t('acct.refTiers', { list: tiers.join('; ') })) : null,
       a.promo ? h('small', null, t('acct.refPromo')) : null].filter(Boolean);
-    if (!rc.showValue && !conds.length && !host) return null;
-    return [t('acct.f.refApy'), [rc.showValue ? h('span.num', null, fmtRate(a.value) + ' APY') : null,
-      rc.showValue && isDay(a.seen) ? h('small', null, t('acct.refSeen', { date: fmtDate(a.seen, lang) })) : null,
-      ...conds,
-      host ? h('small', null, t('acct.refSrc'), h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, host)) : null,
-      rc.showValue ? h('small', null, t('acct.refNote')) : null], { cls: 'acct-ref' }];
+    if (!rc.showValue && !conds.length) return null;
+    return [t('acct.f.refApy'), [rc.showValue ? h('span.num', null, fmtRate(a.value) + ' APY') : null, ...conds], { cls: 'acct-ref' }];
   }
   // 官网公开的利率另写一行：可能是新开户、促销、某个余额档位的，不当成这个账户的
   const pub = typeof acc.pubApy === 'number' ? fmtRate(acc.pubApy) + ' APY' : '';
   const pubAt = isDay(acc.pubApyAt) ? t('acct.pubRateAt', { date: fmtDate(acc.pubApyAt, lang) }) : '';
+  // 银行、尾号、状态最上面写着，这里不重复
   const factsSec = sec(t('acct.secFacts'), facts([
     [t('acct.f.bank'), bankEl()],
-    [t('acct.f.ending'), ending],
     [t('acct.f.kind'), t('acct.kind.' + acc.kind)],
-    [t('acct.f.status'), statusPill()],
     [t('acct.f.opened'), acc.openDate ? [h('span.num', null, fmtDate(acc.openDate, lang)), held ? h('small', null, t('acct.held', { y: held.years, m: held.months })) : null] : ''],
     [t('acct.f.closed'), acc.closeDate ? h('span.num', null, fmtDate(acc.closeDate, lang)) : ''],
     [t('acct.f.rate'), rate ? [h('span.num', null, rate), rateAt ? h('small', null, rateAt) : null, rateSame ? h('small', null, rateSame) : null, rateMine ? h('small.acct-rate-mine', null, rateMine) : null, note ? h('small', null, note) : null, followNo ? h('small.acct-follow-no', null, followNo) : null]
       : followNo ? h('small.acct-follow-no', null, followNo) : ''],
     productFact(),
     refFact(),
-    pub ? [t('acct.f.pubRate'), [h('span.num', null, pub), pubAt ? h('small', null, pubAt) : null, h('small', null, t('acct.pubRateNote'))], { cls: 'acct-pub' }] : null,
+    pub ? [t('acct.f.pubRate'), [h('span.num', null, pub), pubAt ? h('small', null, pubAt) : null], { cls: 'acct-pub' }] : null,
     // 关户提醒：自设持有期、条款的持有要求、奖励到账没有放在一格里（以前分成「安全关户日期」「条款的持有要求」两格，日子过了还会一直说「先别关」）
     [t('acct.f.safe'), closeEl(), { cls: 'acct-safe' }],
   ]), { id: 'acct-facts' });
@@ -280,6 +281,35 @@ export function render(main, params, ctx) {
     })), { id: 'acct-reminders' });
   }
 
+  // ---------- 最下面：资料来源与核对详情（收起来的；标题旁一句官网利率的核对状态） ----------
+  let detOpen = false;
+  /** 连着公开产品、或者有银行全名可写时才有 */
+  function detailsSec() {
+    const b = accountBankInfo(acc, today);
+    const lines = [];
+    if (dep) {
+      lines.push(h('p', null, t('acct.det.product', { name: dep.name, brand: dep.brand })));
+      if (dep.note) lines.push(h('p', null, text(dep.note, lang)));
+    }
+    // 银行的全名按日子算（宣布了、生效了的换银行照 accountBankInfo）：关了的写关户时的，和上面资料里那一格对得上
+    const fullBank = b.bank || (dep ? dep.bank : '');
+    if (fullBank) lines.push(h('p', null, t(acc.status === 'closed' ? 'acct.bankAtClose' : 'acct.bankNow', { bank: fullBank })));
+    if (b.recorded) lines.push(h('p', null, t('acct.bankRecorded', { name: b.recorded })));
+    const a = dep && dep.apy;
+    if (a && typeof a.value === 'number' && isDay(a.seen)) lines.push(h('p', null, t('acct.det.seen', { rate: fmtRate(a.value) + ' APY', date: fmtDate(a.seen, lang) })));
+    let host = '', href = '';
+    try { const u = new URL(String(a && a.src)); if (u.protocol === 'https:') { host = u.hostname.replace(/^www\./, ''); href = u.href; } } catch (e) { host = ''; }
+    if (host) lines.push(h('p', null, t('acct.refSrc'), h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, host)));
+    if (!lines.length) return null;
+    // 官网利率的核对状态：这个产品自己的记录（资料库的 deposit:<id>），和卡、积分计划的不混；说法和卡片页一样（成功过、最近一次没成功的也分开说）
+    const ch = dep ? sharedCheck('deposit:' + dep.id) : null;
+    const kind = dep ? checkKind(ch ? ch.ok : '', ch) : '';
+    return h('footer.acct-foot', null, h('details.acct-src-details', { open: detOpen || null, ontoggle: (/** @type {any} */ e) => { detOpen = !!e.target.open; } },
+      h('summary', { dataset: { fid: 'acct-src-details' } }, h('span', null, t('card.det.h')),
+        kind ? [h('span.cd-src-sep', { 'aria-hidden': 'true' }, '·'), h('span.cd-src-status', null, t('card.src.s.' + kind))] : null),
+      h('div.acct-det', null, lines)));
+  }
+
   const prose = (key, text, secId) => (str(text) ? sec(t(key), h('div.card.acct-prose', null, str(text)), { id: secId }) : null);
   // 没有的几节是 null：先 filter 掉（只有 h() 会跳过 null）
   main.append(h('div.page.acct-page', null, ...[
@@ -287,6 +317,7 @@ export function render(main, params, ctx) {
     prose('acct.secFee', acc.fee, 'acct-fee'),
     prose('acct.secNotes', acc.notes, 'acct-notes'),
     remindersSec(),
+    detailsSec(),
   ].filter(Boolean)));
   return undefined;
 }

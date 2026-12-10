@@ -310,7 +310,7 @@ test('只有账户、没有卡：三个数是 0，福利、5/24 写一句，没�
   } finally { env.done(); }
 });
 
-test('第一次打开（没有卡也没有账户；删掉的不算）：上面这些换成欢迎卡片，三个按钮去添加信用卡、添加账户、从 Notion 导入', () => {
+test('第一次打开（没有卡也没有账户；删掉的不算）：上面这些换成欢迎卡片，三个按钮去添加信用卡、添加账户、从 Notion 导入；已经有数据的从多设备同步、从备份恢复过来', () => {
   const s = blankState();
   s.data.cards.c_gone = deletedRecord(normalizeRecord('cards', { id: 'c_gone', name: 'Gone', updatedAt: 1 }), 5);
   const env = setup({ state: s });
@@ -320,11 +320,15 @@ test('第一次打开（没有卡也没有账户；删掉的不算）：上面�
     assert.equal(text(w.querySelector('h2')), '欢迎使用钱夹');
     assert.equal(w.attrs['aria-labelledby'], w.querySelector('h2').id);
     const links = all(w, el => el.tag === 'a');
-    assert.deepEqual(links.map(a => [a.attrs.href, text(a)]), [['#/c/new', '添加信用卡'], ['#/a/new', '添加账户'], ['#/settings/data', '从 Notion 导入']]);
+    assert.deepEqual(links.map(a => [a.attrs.href, text(a)]), [['#/c/new', '添加信用卡'], ['#/a/new', '添加账户'], ['#/settings/data', '从 Notion 导入'],
+      ['#/settings/sync', '多设备同步'], ['#/settings/data', '从备份恢复']]);
     assert.ok(cls(links[0], 'primary'), '添加信用卡是主要的那个');
+    assert.equal(text(byCls(w, 'ov-welcome-have')), '已经有数据：多设备同步 · 从备份恢复');
     links[0].fire('click');
     links[2].fire('click');
-    assert.deepEqual(env.navs, ['/c/new', '/settings/data']);
+    links[3].fire('click');
+    links[4].fire('click');
+    assert.deepEqual(env.navs, ['/c/new', '/settings/data', '/settings/sync', '/settings/data']);
     assert.equal(byCls(env.main, 'ov-stats'), undefined);
     assert.equal(all(env.main, el => cls(el, 'sec')).length, 0, '没有别的几节');
     assert.equal(text(env.main.querySelector('h1')), '概览', '大标题、右上角照样在');

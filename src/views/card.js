@@ -1,5 +1,6 @@
 // 一张卡（#/c/<id>）：最上面是卡面（近似那张卡的颜色）、卡名（全名：自己起的 → 资料库的）、发卡行 · 尾号、状态；下面一节一节：
-//   资料：发卡行、尾号、状态、开卡（持卡多久）、关卡、年费（下次大概哪天扣）、Chase 5/24（和 Notion 的公式一样）、卡种、加成
+//   资料：开卡（持卡多久）、关卡、年费（下次大概哪天扣；算不出写缺什么）、Chase 5/24（和 Notion 的公式一样）、卡种、加成；发卡行、尾号、状态在最上面已经写了，
+//     这里不重复（只有宣布了 / 生效了的换发卡行另写一行，影响怎么用）
 //   要复核的（core/review.js，写在资料上面）：年费是导入时自动改成跟着资料库的、连着的资料库的卡和名字对不上、笔记里提到以前换过卡
 //   产品变更（升级 / 降级过的才有）：哪天、从哪张换过来的；开卡日期不变
 //   开卡奖励（写了奖励或要花多少才有；申请时那一份 offer，资料核对不改它）：奖励、要求（自己写的；没写就按几个月 / 几天内消费多少拼一句，照条款写的单位）、
@@ -8,9 +9,10 @@
 //     笔记里写着的已到账、已花、截止日（建议：采用 / 编辑笔记 / 忽略）
 //   福利：这一期用了多少、还剩多少、哪天重置，点一行打开记一笔的面板（ui/usageSheet.js）；「管理」里隐藏资料库的、改 / 删自己加的；
 //         「已隐藏（N）」能重新追踪；「添加自定义福利」。关掉的卡不再追踪，只淡淡地列出以前用过的
-//   权益、怎么攒点（每类几倍、每美元大概值几美分，按设置里的积分估值）、怎么花点（怎么用最划算、转点伙伴）、提示、发卡行的申卡规则、笔记、提醒；
-//   最下面资料什么时候核对的（或者截至哪个月、还没核对）、出处（新标签页打开）。
-//   资料库来的几个框（福利、权益、怎么攒点、怎么花点、提示、申卡规则）下面各写一行来源：哪里来的、核对过没有、是官方的还是经验（srcFoot）。
+//   其他权益、怎么攒点（每类几倍、每美元大概值几美分，按设置里的积分估值）、限时活动（有起止的，不收起来）；
+//   参考资料默认收起（ui/parts.js 的 fold，点组名展开）：怎么花点（怎么用最划算、转点伙伴、过期规则）、提示、发卡行的申卡规则、资料变动；笔记、提醒；
+//   最下面「资料来源与核对详情」（收起来的，标题旁一句这张卡的核对状态）：这张卡、积分计划、发卡行各自核对过没有、待确认哪几项、发卡银行的全名、出处（新标签页打开）。
+//   每一节下面不再写来源（三处都是同一句，读起来是噪音）；会影响怎么用的缺口写在那一项旁边（「待确认：…」）。
 //   资料库里没有的卡：攒点、花点换成一句「在编辑里选一张」。关掉的卡：权益、攒点、花点上面说一句那是资料库现在的样子（持卡时可能不一样）。
 // 顶栏：返回（双栏右栏里 CSS 藏起来：左栏「信用卡」就是上一页）、「编辑」（#/c/<id>/edit）。卡不在了（地址错了、别的设备删掉了）→ 回「信用卡」并提示。
 // 自己管更新（返回 onChange）：数据变了（记了一笔、同步来的、撤销）就地重画，焦点按 data-fid 放回；「管理」开着没有、「已隐藏」展开没有留在这一页里。
@@ -20,7 +22,7 @@
 // 隐藏、重新追踪、删掉自己加的福利，提示条和确认框的话也和面板里的一样（ben.*）。
 import { h, icon, backText, linkTo } from '../ui/dom.js';
 import { t, listJoin } from '../i18n.js';
-import { pill, meter, facts, sec } from '../ui/parts.js';
+import { pill, meter, facts, sec, fold } from '../ui/parts.js';
 import { field, showErr, onEnter, discardGuard } from '../ui/form.js';
 import { cardFaceEl } from '../ui/cardTile.js';
 import { openUsage, benefitName, leftText, hasLeft, usageMeter, dayText, amountText, rangeText } from '../ui/usageSheet.js';
@@ -33,7 +35,7 @@ import { vouchersOf, voucherState, voucherPeriod } from '../core/vouchers.js';
 import { cardStatuses, endedStatuses, optStatuses, setOpt, isVoucherDef, benefitDefs, usesOf, setHidden, validateExtra, addExtra, updateExtra, removeExtra } from '../core/benefits.js';
 import { earnRows, cppOf, programOf, setProgram } from '../core/earn.js';
 import { openPickSheet, openCapSheet, openRuleSheet } from '../ui/earnEdit.js';
-import { product, program, issuer, text, productChanges, sharedCheck } from '../core/catalog.js';
+import { product, program, issuer, text, productChanges, sharedCheck, checkKind, sharedKind } from '../core/catalog.js';
 import { PROGRAMS } from '../data/catalog.js';
 import { PERIODS, CATALOG_PERIODS } from '../core/periods.js';
 import { fmtDate, fmtMonth, heldFor, isDay, cmpDay } from '../core/days.js';
@@ -63,33 +65,16 @@ function openText(prod, o, lang) {
   return what + t('card.chk.why', { why: t('card.chk.why.' + o.why) });
 }
 /**
- * 一份核对记录现在是哪一种（短提示用）：ok 完整核对成功、okThen 成功过但最近一次没核对完、okThenFailed 成功过但最近一次没成功、partial 只核对过一部分、
- * failed 没成功过、never 没核对过。
- * 卡传 { verified, check }（资料库合好的），积分计划、发卡行传 SHARED_CHECKS 里的那一条：各用各的，不混日子
- * @param {string} ok 最近完整成功的日子（'' = 没有） @param {any} ch 最近一次 { at, result }
+ * 「资料来源与核对详情」标题旁那一句：这张卡自己的核对记录是哪一种（core/catalog.js 的 checkKind：已核对 / 部分核对 / 没成功 / 没核对过）；
+ * 资料库里没有的卡写发卡行规则的。标题管的是展开以后的几部分：这张卡完整核对过、可是页面上用到的积分计划或发卡行规则没核对完整的，
+ * 写「部分已联网核对」，不让人以为全都核对过。各自的日子在展开以后分开写，不混
+ * @param {any} prod @param {string} issuerKey
  */
-function checkKind(ok, ch) {
-  if (isDay(ok)) return ch && isDay(ch.at) && ch.result !== 'ok' ? (ch.result === 'failed' ? 'okThenFailed' : 'okThen') : 'ok';
-  if (!ch || !isDay(ch.at)) return 'never';
-  return ch.result === 'partial' ? 'partial' : ch.result === 'ok' ? 'ok' : 'failed';
-}
-/** 共用实体（'program:ur'、'issuer:amex'）的那一条核对记录是哪一种 @param {string} entity */
-const sharedKind = entity => { const ch = sharedCheck(entity); return checkKind(ch ? ch.ok : '', ch); };
-
-/**
- * 资料库来的那几个框下面的一行短提示（详细的日子、待确认项目、出处链接都在最下面「资料来源与核对详情」）：
- *   card    福利、其他权益、怎么攒点：这张卡自己的核对记录是哪一种（已核对 / 部分核对 / 没成功 / 没核对过）
- *   tips    提示：多是用卡经验，不是发卡行的承诺
- *   program 怎么花点：积分计划自己的记录 + 每点价值是估算
- *   rules   申卡规则：发卡行自己的记录 + 经验和估算不是保证
- * 不说「钱夹不追踪」这类开发上的解释
- * @param {'card' | 'tips' | 'program' | 'rules'} kind @param {any} prod @param {string} lang @param {string} [name] @param {string} [entity] 'program:<键>' / 'issuer:<键>'
- */
-export function srcFoot(kind, prod, lang, name = '', entity = '') {
-  if (kind === 'tips') return t('card.src.tips');
-  if (kind === 'program') return t('card.src.prog', { status: t('card.src.s.' + sharedKind(entity)) });
-  if (kind === 'rules') return t('card.src.rul', { status: t('card.src.s.' + sharedKind(entity)) });
-  return t('card.src.s.' + checkKind(prod && prod.verified, prod && prod.check));
+export function srcStatus(prod, issuerKey) {
+  if (!prod) return t('card.src.s.' + sharedKind('issuer:' + issuerKey));
+  const kind = checkKind(prod.verified, prod.check);
+  const parts = [program(prod.program) ? 'program:' + prod.program : '', issuer(issuerKey) ? 'issuer:' + issuerKey : ''].filter(Boolean);
+  return t('card.src.s.' + (kind === 'ok' && parts.some(e => sharedKind(e) !== 'ok') ? 'partial' : kind));
 }
 /**
  * 资料库写的「待确认」（会影响现在怎么用的缺口，data 的 pending：{ on: 'benefit:<key>' | 'earn:<key 或序号>' | 'perk:<序号>' | 'perks' |
@@ -122,7 +107,7 @@ export function render(main, params, ctx, deps = {}) {
   if (!card()) { gone(); return undefined; }
 
   // 这一页自己的开关：「管理」（隐藏 / 改 / 删福利）开着没有、「已隐藏」展开没有。重画时留着，换一张卡就是新的
-  const ui = { manage: false, hiddenOpen: false, endedOpen: false, noOpen: false, srcOpen: false };
+  const ui = { manage: false, hiddenOpen: false, endedOpen: false, noOpen: false, srcOpen: false, fold: /** @type {Record<string, boolean>} */ ({}) };
   // 改完数据以后焦点要去的地方（刚点的按钮会跟着那一行一起没了）：下一次重画时用
   let pendingFocus = null;
 
@@ -159,10 +144,9 @@ export function render(main, params, ctx, deps = {}) {
     const held = isDay(c.openDate) ? heldFor(c.openDate, closed && isDay(c.closeDate) ? c.closeDate : today()) : null;
     const kind = c.au ? 'au' : isBusiness(c) ? 'business' : 'personal';
     const kindText = t('card.kind.' + kind) + (c.au && String(c.auNote || '').trim() ? ' · ' + String(c.auNote).trim() : '');
+    // 发卡行、尾号、状态最上面写着，这里不重复；宣布了 / 生效了的换发卡行影响怎么用，另写一行
     return sec(t('card.h.facts'), h('div.cd-facts', null, facts([
       [t('card.f.issuer'), issuerEl(c)],
-      [t('card.f.ending'), endingText(c.ending)],
-      [t('card.f.status'), pill(t('card.status.' + c.status), STATUS_TONE[c.status] || 'muted')],
       // 导入的旧写法（不是 YYYY-MM-DD）原样写出来，不吞掉
       [t('card.f.opened'), isDay(c.openDate) ? [day(c.openDate), held ? h('small', null, t('card.held', { y: held.years, m: held.months })) : null] : c.openDate],
       [t('card.f.closed'), isDay(c.closeDate) ? day(c.closeDate) : c.closeDate],
@@ -173,19 +157,22 @@ export function render(main, params, ctx, deps = {}) {
     ])), { id: 'facts' });
   }
   /**
-   * 发卡行：品牌（跟随资料库的写资料库的，自定义的写自己的）；下面小字：发卡银行（资料库写了的；关掉的卡写关卡时的）、申请时自己记的、
-   * 宣布了还没生效的换发卡行（公告日期、预计；预计的时间到了也不当成换了）、生效了的（历史）
+   * 发卡行那一格：只在宣布了还没生效的换发卡行（公告日期、预计；预计的时间到了也不当成换了）、生效了的（历史）时才有——品牌最上面写着；
+   * 发卡银行的全名、申请时自己记的放在最下面的详情里（bankLines）
    */
   function issuerEl(c) {
     const b = bankInfo(c, today());
-    if (!b.brand && !b.bank) return '';
-    const closed = c.status === 'closed';
+    if (!b.pending.length && !b.done.length) return '';
     const eta = (/** @type {any} */ x) => (x.expected ? text(x.expected, lang) : '');
     return [b.brand,
-      b.bank ? h('small', null, t(closed ? 'card.bankAtClose' : 'card.bankNow', { bank: b.bank })) : null,
-      b.recorded ? h('small', null, t('card.bankRecorded', { name: b.recorded })) : null,
       ...b.pending.map(x => h('small.cd-bank-pending', null, eta(x) ? t('card.bankPending', { date: day(x.announced), to: x.to, eta: eta(x) }) : t('card.bankPendingNoEta', { date: day(x.announced), to: x.to }))),
       ...b.done.map(x => h('small', null, t('card.bankDone', { date: day(x.effective), to: x.to, announced: day(x.announced) })))];
+  }
+  /** 详情里的发卡银行全名（关掉的卡写关卡时的）、申请时自己记的 @param {any} c */
+  function bankLines(c) {
+    const b = bankInfo(c, today());
+    return [b.bank ? h('p', null, t(c.status === 'closed' ? 'card.bankAtClose' : 'card.bankNow', { bank: b.bank })) : null,
+      b.recorded ? h('p', null, t('card.bankRecorded', { name: b.recorded })) : null];
   }
   /**
    * 年费：$550（下面一小行：下次大概哪天扣）；0 写免年费；不知道写不知道。跟着资料库的写一句（资料库改了会跟着变）：
@@ -195,7 +182,8 @@ export function render(main, params, ctx, deps = {}) {
     const fee = cardFee(c);
     if (fee == null) return h('span.muted', null, t('card.feeUnknownShort'));
     const from = feeSource(c);
-    const srcNote = from === 'catalog' ? h('small', null, t(c.status === 'closed' ? 'card.feeCatalogClosed' : 'card.feeCatalog')) : null;
+    // 跟着资料库的年费：关掉的卡说一句那是资料库现在的、不一定是当时付的；在用的卡不解释（编辑页的年费框旁边说了）
+    const srcNote = from === 'catalog' && c.status === 'closed' ? h('small', null, t('card.feeCatalogClosed')) : null;
     if (!(fee > 0)) return [t('card.feeNone'), srcNote];
     const next = nextFee(c, today());
     // 算不出扣费日：说缺什么（开卡日期或卡年从哪天开始），不空着
@@ -495,7 +483,7 @@ export function render(main, params, ctx, deps = {}) {
       h('ul.group.cd-list.cd-bens', { 'aria-label': t('card.h.ben') }, items),
       ended.length ? endedPart(c, ended) : null,
       hidden.length ? hiddenPart(hidden) : null,
-    ], { id: 'ben', action: manageBtn, foot: product(c.product) ? srcFoot('card', product(c.product), lang) : null });
+    ], { id: 'ben', action: manageBtn });
   }
   /** 已经结束的福利（资料库写了结束、产品变更以前那张卡的）：收着；点一项打开面板看以前每一期、改记过的，不写还剩多少 */
   function endedPart(c, ended) {
@@ -626,7 +614,7 @@ export function render(main, params, ctx, deps = {}) {
     return sec(t('card.h.perks'), h('div.card.cd-prose', null,
       h('ul.cd-bullets', null, perks.map((x, i) => { const p = pendingEl(pendingOf(prod, 'perk:' + i, lang)); return h('li', null, text(x, lang), p ? [' ', p] : null); })),
       all.length ? h('p.cd-pending-all', null, pendingEl(all)) : null),
-    { id: 'perks', foot: srcFoot('card', prod, lang) });
+    { id: 'perks' });
   }
   /**
    * 每期自己填类别的那一条、有上限的那一条下面的一行：这一期填了什么（激活了没有）/ 还没填，这一期记了花多少 / 没记；右边「填这一期」「记一下」
@@ -692,7 +680,7 @@ export function render(main, params, ctx, deps = {}) {
           pendingEl(pendingOf(prod, 'earn:' + (r.rule.key || prod.earn.indexOf(r.rule)), lang)),
           earnExtra(c, r))));
     }));
-    return sec(t('card.h.earn'), [lead, boost ? h('p.cd-lead.cd-boost', null, t('card.boostLine', { n: fmtNum(boost) })) : null, list], { id: 'earn', foot: srcFoot('card', prod, lang) });
+    return sec(t('card.h.earn'), [lead, boost ? h('p.cd-lead.cd-boost', null, t('card.boostLine', { n: fmtNum(boost) })) : null, list], { id: 'earn' });
   }
   /**
    * 没连资料库的卡：自己写怎么攒点（攒的是哪种积分、每一条：倍数和哪些消费，点了改），最后一行「添加攒点规则」。
@@ -728,30 +716,49 @@ export function render(main, params, ctx, deps = {}) {
       h('ul.group.cd-list.cd-earn', { 'aria-label': t('card.h.earn') }, items),
     ], { id: 'earn' });
   }
+  /** 写明了起止的限时活动（今天还在的）：有实际期限，不跟着参考资料收起来 @param {any} prod */
+  function promosOf(prod) {
+    const prog = prod ? program(prod.program) : null;
+    return prog ? (Array.isArray(prog.promos) ? prog.promos : []).filter(p => isDay(p.until) && cmpDay(p.until, today()) >= 0 && !(isDay(p.from) && cmpDay(p.from, today()) > 0)) : [];
+  }
+  /** 这张卡写明了期限的提示（资料库的 timed：「到 2027 年 9 月 30 日都是 10x」）：还没过期的；字里已经写着日子，不另加「到哪天」 @param {any} prod */
+  const timedOf = prod => (prod && Array.isArray(prod.timed) ? prod.timed : []).filter((/** @type {any} */ x) => isDay(x.until) && cmpDay(x.until, today()) >= 0);
+  // 有实际期限的不跟着「怎么花点」「提示」收起来
+  function promosSec(prod) {
+    const promos = promosOf(prod), timed = timedOf(prod);
+    if (!promos.length && !timed.length) return null;
+    return sec(t('card.h.promos'), h('div.card.cd-prose.cd-promos', null, h('ul.cd-bullets', null,
+      timed.map((/** @type {any} */ x) => h('li', null, text(x.text, lang))),
+      promos.map(p => h('li', null, text(p.name, lang), ' ', h('span.cd-promo-until', null, t('card.promoUntil', { date: day(p.until) })))))), { id: 'promos' });
+  }
+  /** 参考资料收起来（ui/parts.js 的 fold）：开着没有记在 ui.fold 里，重画以后还是那样；里面有待确认的，收起时组名旁边说一句 */
+  const foldSec = (/** @type {string} */ key, /** @type {string} */ title, /** @type {any} */ body, pending = false) =>
+    fold(title, body, { id: key, open: !!ui.fold[key], onToggle: v => { ui.fold[key] = v; }, mark: pending ? t('card.foldPending') : '' });
   function redeemSec(prod) {
     const prog = program(prod.program);
     if (!prog) return null;
     const ways = Array.isArray(prog.redeem) ? prog.redeem : [];
     const partners = Array.isArray(prog.partners) ? prog.partners : [];
     const tips = Array.isArray(prog.tips) ? prog.tips : [];
-    // 过期规则（写了的才有：没写 = 还没核对，不是不会过期）、写明了起止的限时活动（今天还在的）
-    const promos = (Array.isArray(prog.promos) ? prog.promos : []).filter(p => isDay(p.until) && cmpDay(p.until, today()) >= 0 && !(isDay(p.from) && cmpDay(p.from, today()) > 0));
-    if (!ways.length && !partners.length && !tips.length && !prog.expiry && !promos.length) return null;
-    return sec(t('card.h.redeem'), [
+    // 过期规则（写了的才有：没写 = 还没核对，不是不会过期）
+    if (!ways.length && !partners.length && !tips.length && !prog.expiry) return null;
+    const pending = Array.isArray(prog.pending) && prog.pending.some((/** @type {any} */ p) => p && /^(redeem:|partners$|expiry$)/.test(String(p.on)));
+    return foldSec('redeem', t('card.h.redeem'), [
+      // 每点值多少是估算：展开以后最前面说一句（不再每节下面写来源，这句是对内容本身的提醒）
+      ways.some((/** @type {any} */ w) => w.value) ? h('p.cd-note.cd-redeem-note', null, t('card.src.redeemEst')) : null,
       ways.length ? h('ul.group.cd-list.cd-redeem', { 'aria-label': t('card.h.redeem') }, ways.map((w, i) => h('li', null, h('div.group-row.cd-rd', null,
         h('span.cd-rd-main', null, h('span.cd-rd-name', null, text(w.name, lang)), w.note ? h('span.cd-rd-note', null, text(w.note, lang)) : null, pendingEl(pendingOf(prog, 'redeem:' + i, lang))),
         w.value ? h('span.cd-rd-val.num', null, text(w.value, lang)) : null)))) : null,
       partners.length ? h('div.cd-partners-wrap', null, h('h3.cd-subh', null, t('card.h.partners')),
         h('ul.cd-partners', { 'aria-label': t('card.h.partners') }, partners.map(p => h('li.cd-partner', null, p))), pendingEl(pendingOf(prog, 'partners', lang))) : null,
-      promos.length ? h('div.cd-promos', null, h('h3.cd-subh', null, t('card.h.promos')),
-        h('div.card.cd-prose', null, h('ul.cd-bullets', null, promos.map(p => h('li', null, text(p.name, lang), ' ', h('span.cd-promo-until', null, t('card.promoUntil', { date: day(p.until) }))))))) : null,
       prog.expiry ? h('div.cd-expiry', null, h('h3.cd-subh', null, t('card.h.expiry')), h('div.card.cd-prose', null, h('p.cd-expiry-text', null, text(prog.expiry, lang), pendingOf(prog, 'expiry', lang).length ? [' ', pendingEl(pendingOf(prog, 'expiry', lang))] : null))) : null,
       tips.length ? h('div.card.cd-prose.cd-prog-tips', null, bullets(tips)) : null,
-    ], { id: 'redeem', foot: srcFoot('program', prod, lang, text(prog.name, lang), 'program:' + prod.program) });
+    ], pending);
   }
+  // 提示多是用卡经验：这一句放在展开以后的最前面（不再每节下面写一行来源）
   function tipsSec(prod) {
     const tips = prod && Array.isArray(prod.tips) ? prod.tips : [];
-    return tips.length ? sec(t('card.h.tips'), h('div.card.cd-prose', null, bullets(tips)), { id: 'tips', foot: srcFoot('tips', prod, lang) }) : null;
+    return tips.length ? foldSec('tips', t('card.h.tips'), [h('p.cd-note.cd-tips-note', null, t('card.src.tips')), h('div.card.cd-prose', null, bullets(tips))]) : null;
   }
   /** 发卡行的申卡规则：资料库里没有这张卡、但写的发卡行认得出（「Barclays」「Synchrony」）也写 */
   function rulesSec(c, prod) {
@@ -761,8 +768,8 @@ export function render(main, params, ctx, deps = {}) {
     // 每条前面标是哪一种：条款、正式公告写的，和论坛经验、估算分开（经验不是发卡行的保证）
     const items = rules.map(r => h('li.cd-rule', null, RULE_TONE[r.kind] ? pill(t('card.rule.' + r.kind), RULE_TONE[r.kind], { cls: 'cd-rule-kind' }) : null,
       h('span.cd-rule-text', null, text(r.text, lang))));
-    return rules.length ? sec(t('card.h.rules', { issuer: iss.short || iss.name }), h('div.card.cd-prose', null, h('ul.cd-bullets.cd-rules', null, items)),
-      { id: 'rules', foot: srcFoot('rules', prod, lang, '', 'issuer:' + key) }) : null;
+    // 每条前面的「条款 / 公告 / 经验」标签已经说明是哪一种，不再另写一句
+    return rules.length ? foldSec('rules', t('card.h.rules', { issuer: iss.short || iss.name }), h('div.card.cd-prose', null, h('ul.cd-bullets.cd-rules', null, items))) : null;
   }
   function noCatalogSec() {
     return h('section.sec.cd-nocat', { id: 'sec-nocat' }, h('div.card.cd-nocat-card', null, icon('info'),
@@ -822,8 +829,8 @@ export function render(main, params, ctx, deps = {}) {
   function catChangesSec(prod) {
     const list = productChanges(prod).slice(0, 6);
     if (!list.length) return null;
-    return sec(t('card.h.catChanges'), h('ul.group.cd-list.cd-changes', { 'aria-label': t('card.h.catChanges') }, list.map(x => h('li', null, h('div.group-row.cd-change', null,
-      h('span.cd-change-date.num', null, day(x.date)), h('span.cd-change-main', null, text(x.what, lang)))))), { id: 'catchanges' });
+    return foldSec('catchanges', t('card.h.catChanges'), h('ul.group.cd-list.cd-changes', { 'aria-label': t('card.h.catChanges') }, list.map(x => h('li', null, h('div.group-row.cd-change', null,
+      h('span.cd-change-date.num', null, day(x.date)), h('span.cd-change-main', null, text(x.what, lang)))))));
   }
 
   // ---------- 最下面：资料来源与核对详情（收起来的，点开看）：这张卡、积分计划、发卡行各用自己的核对记录和出处，不混日子 ----------
@@ -866,8 +873,8 @@ export function render(main, params, ctx, deps = {}) {
     const prog = prod ? program(prod.program) : null;
     // 展开着的重画以后还展开着（同步、记一笔、撤销都会重画），点开、收起记在 ui 里
     return h('footer.cd-foot', null, h('details.cd-src-details', { open: ui.srcOpen || null, ontoggle: (/** @type {any} */ e) => { ui.srcOpen = !!e.target.open; } },
-      h('summary', { dataset: { fid: 'cd-src-details' } }, t('card.det.h')),
-      prod ? h('div.cd-det-part', null, h('h3.cd-subh', null, t('card.det.card')), ...cardCheckLines(prod), srcLinks(prod.sources)) : null,
+      h('summary', { dataset: { fid: 'cd-src-details' } }, h('span', null, t('card.det.h')), h('span.cd-src-sep', { 'aria-hidden': 'true' }, '·'), h('span.cd-src-status', null, srcStatus(prod, issKey))),
+      prod ? h('div.cd-det-part', null, h('h3.cd-subh', null, t('card.det.card')), ...cardCheckLines(prod), ...bankLines(c), srcLinks(prod.sources)) : null,
       prog ? h('div.cd-det-part', null, h('h3.cd-subh', null, t('card.det.program', { name: text(prog.name, lang) })), h('p', null, sharedCheckLine('program:' + prod.program)), srcLinks(prog.sources)) : null,
       iss ? h('div.cd-det-part', null, h('h3.cd-subh', null, t('card.det.issuer', { name: iss.short || iss.name })), h('p', null, sharedCheckLine('issuer:' + issKey)), srcLinks(iss.sources)) : null));
   }
@@ -890,6 +897,7 @@ export function render(main, params, ctx, deps = {}) {
       perksSec(prod),
       prod ? earnSec(c, prod) : noCatalogSec(),
       !c.product ? ownEarnSec(c) : null,
+      promosSec(prod),
       prod ? redeemSec(prod) : null,
       tipsSec(prod),
       rulesSec(c, prod),

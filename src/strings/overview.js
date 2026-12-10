@@ -47,7 +47,7 @@ export const STRINGS = {
     'ov.welcomeH': '欢迎使用钱夹',
     // 「Chase 5/24」中间是不换行的空格：不要折成两行
     'ov.welcome': '把信用卡和银行账户记在这里：年费、Chase\u00a05/24、开卡奖励、每项福利哪天重置、账户的持有期哪天满，打开就能看到。',
-    'ov.addCard': '添加信用卡', 'ov.addAccount': '添加账户', 'ov.importNotion': '从 Notion 导入',
+    'ov.addCard': '添加信用卡', 'ov.addAccount': '添加账户', 'ov.importNotion': '从 Notion 导入', 'ov.haveData': '已经有数据：',
     // 在浏览器标签页里打开（和 PickNest 一样）
     'ov.tabNote': '这是在浏览器里打开的钱夹，和主屏幕上的钱夹不是同一份数据，浏览器还可能过一阵子清掉它。要一直用的话：分享 → 添加到主屏幕。',
     'ov.tabNoteMac': '这是在 Safari 标签页里打开的钱夹，和程序坞上的钱夹不是同一份数据，Safari 还可能过一阵子清掉它。要一直用的话：文件 → 添加到程序坞。',
@@ -83,7 +83,7 @@ export const STRINGS = {
     'ov.retH': '今年回報', 'ov.retLine': '年費 {fee} · 今年用了 {used} 福利', 'ov.retMeter': '{name}：今年用了 {used} 福利，年費 {fee}', 'ov.retPaid': '已回本',
     'ov.welcomeH': '歡迎使用錢夾',
     'ov.welcome': '把信用卡和銀行帳戶記在這裡：年費、Chase\u00a05/24、首刷禮、每項福利哪天重置、帳戶的持有期哪天滿，打開就看得到。',
-    'ov.addCard': '新增信用卡', 'ov.addAccount': '新增帳戶', 'ov.importNotion': '從 Notion 匯入',
+    'ov.addCard': '新增信用卡', 'ov.addAccount': '新增帳戶', 'ov.importNotion': '從 Notion 匯入', 'ov.haveData': '已經有資料：',
     'ov.tabNote': '這是在瀏覽器裡開啟的錢夾，和主畫面上的錢夾不是同一份資料，瀏覽器還可能過一陣子清掉它。要一直使用的話：分享 → 加入主畫面。',
     'ov.tabNoteMac': '這是在 Safari 分頁裡開啟的錢夾，和 Dock 上的錢夾不是同一份資料，Safari 還可能過一陣子清掉它。要一直使用的話：檔案 → 加入 Dock。',
     'ov.tabNoteOk': '知道了',
@@ -120,7 +120,7 @@ export const STRINGS = {
     'ov.retH': 'Value this year', 'ov.retLine': '{fee} fee · {used} in benefits used this year', 'ov.retMeter': '{name}: {used} in benefits used this year, {fee} annual fee', 'ov.retPaid': 'Paid off',
     'ov.welcomeH': 'Welcome to Billfold',
     'ov.welcome': 'Keep your credit cards and bank accounts here: annual fees, Chase\u00a05/24, welcome bonuses, when each benefit resets and when an account reaches your holding period, all on one page.',
-    'ov.addCard': 'Add a card', 'ov.addAccount': 'Add an account', 'ov.importNotion': 'Import from Notion',
+    'ov.addCard': 'Add a card', 'ov.addAccount': 'Add an account', 'ov.importNotion': 'Import from Notion', 'ov.haveData': 'Already have data?',
     'ov.tabNote': "This Billfold is open in the browser. It doesn't share data with the one on your Home Screen, and the browser may clear it after a while. To keep using it: Share → Add to Home Screen.",
     'ov.tabNoteMac': "This Billfold is open in a Safari tab. It doesn't share data with the one in your Dock, and Safari may clear it after a while. To keep using it: File → Add to Dock.",
     'ov.tabNoteOk': 'Got it',

@@ -35,6 +35,19 @@ export function facts(rows) {
 }
 
 /**
+ * 能收起来的一节（参考资料：怎么花点、提示、申卡规则、资料来源……日常不用看的）：组名在 summary 里，默认收起；
+ * open / onToggle 让重画以后还是原来的样子（同步、记一笔都会重画）；mark 是收起时也看得到的一句（「有待确认」、核对状态）。
+ * 收起只是不显示，里面的东西照样在（读屏、查找都还能看到展开后的内容）
+ * @param {string} title @param {any} kids @param {{ id?: string, open?: boolean, onToggle?: ((open: boolean) => void) | null, mark?: string, cls?: string }} [opts]
+ */
+export function fold(title, kids, { id = '', open = false, onToggle = null, mark = '', cls = '' } = {}) {
+  return h('section.sec.fold' + (cls ? '.' + cls : ''), { id: id ? 'sec-' + id : null },
+    h('details.fold-d', { open: open || null, ontoggle: (/** @type {any} */ e) => { if (onToggle) onToggle(!!e.target.open); } },
+      h('summary.fold-s', { dataset: { fid: 'fold-' + (id || title) } }, h('h2.group-h', null, title), mark ? h('span.fold-mark', null, mark) : null),
+      h('div.fold-body', null, kids)));
+}
+
+/**
  * 一节：组名（h2.group-h）+ 内容 + 下面一句小字。id 给了就是 sec-<id>（概览、卡片页滚到某一节用）
  * @param {string | null} title @param {any} kids @param {{ foot?: any, id?: string, cls?: string, action?: any }} [opts] action：组名右边的按钮（「全部福利 ›」）
  */

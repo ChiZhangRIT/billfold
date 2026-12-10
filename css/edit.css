@@ -146,3 +146,10 @@ dialog.pp-sheet .sheet-body { flex: 1; padding-top: 0; }
 @container (min-width: 560px) {
   .perk-row { grid-template-columns: minmax(0, 1fr) 56px auto auto 168px 44px; grid-template-areas: "name n unit or until del"; }
 }
+
+/* 编辑页收起来的「更多设置」（ui/editPage.js 的 form.more）：▸ / ▾，展开以后和别的组一样是一张卡片 */
+.ed-more-box { margin-top: 22px; }
+.ed-more-s { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.ed-more-s::-webkit-details-marker { display: none; }
+.ed-more-s::before { content: "▸"; font-size: 12px; }
+.ed-more-box[open] > .ed-more-s::before { content: "▾"; }

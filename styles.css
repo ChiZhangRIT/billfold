@@ -355,7 +355,6 @@ select.f-in { width: 100%; }
 .set-about-top img { border-radius: 11px; box-shadow: var(--shadow-card); }
 .set-about-top b { font-size: 18px; font-weight: 650; }
 .set-about .small { line-height: 1.6; }
-.set-check > * + * { margin-top: 6px; }
 .set-version { font-variant-numeric: tabular-nums; }
 
 /* 推入的页面里的大标题（一张卡、一个账户）；设置的子页面、最近删除的标题在顶栏中间（.nb-title） */
@@ -455,6 +454,16 @@ body .recovery-screen .page { padding: 0 max(16px, env(safe-area-inset-right)) m
 
 /* 一节：组名 + 右边一个小按钮（「全部福利 ›」），下面是内容 */
 .sec { margin-top: 22px; }
+/* 能收起来的一节（ui/parts.js 的 fold）：组名就是开关，▸ / ▾；收起时右边可以有一句（「有待确认」） */
+.fold-s { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0 4px; }
+.fold-s::-webkit-details-marker { display: none; }
+.fold-s::before { content: "▸"; color: var(--ink-2); font-size: 12px; }
+.fold-d[open] > .fold-s::before { content: "▾"; }
+.fold-s .group-h { margin: 0; }
+.fold-mark { font-size: 12px; color: var(--warn); }
+.fold-body { margin-top: 4px; }
+/* 几个收着的连在一起：一行一行挨着（点的区域还是 44px 高），不像几个空的分节 */
+.sec.fold + .sec.fold { margin-top: 2px; }
 .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 0 4px 8px; }
 .sec-head .group-h { margin: 0; }
 .sec-head .link-btn { min-height: 32px; padding: 0 2px; font-size: 14px; }

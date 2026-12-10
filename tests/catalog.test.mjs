@@ -22,7 +22,7 @@ const CAT_KEYS = new Set(CATEGORIES.map(c => c.key));
 const LANGS = ['en', 'zh-Hans', 'zh-Hant-TW'];
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 /** 认得的字段：多出来的多半是拼错了（benefit / verifed），App 读不到也不报错 */
-const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'face', 'earn', 'benefits', 'perks', 'tips', 'bank', 'transitions', 'pending', 'sources', 'verified', 'asOf'];
+const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'face', 'earn', 'benefits', 'perks', 'tips', 'timed', 'bank', 'transitions', 'pending', 'sources', 'verified', 'asOf'];
 const EARN_FIELDS = ['rate', 'cats', 'note', 'cap', 'portal', 'cond', 'key', 'limit', 'pick', 'src'];
 const BENEFIT_FIELDS = ['key', 'name', 'value', 'count', 'values', 'period', 'from', 'until', 'note', 'enroll', 'worth', 'afterAnniv', 'voucher', 'who', 'cond', 'opened', 'src'];
 /** values 的键是一期开始的月份：每季度只有 1、4、7、10 月开始，半年只有 1、7 月 */
@@ -92,6 +92,7 @@ function cardTexts(c) {
   (c.changes || []).forEach((x, i) => out.push([`${c.id}.changes[${i}].what`, x.what, true]));
   c.perks.forEach((p, i) => out.push([`${c.id}.perks[${i}]`, p, true]));
   (c.tips || []).forEach((p, i) => out.push([`${c.id}.tips[${i}]`, p, true]));
+  (c.timed || []).forEach((p, i) => out.push([`${c.id}.timed[${i}].text`, p.text, false]));
   return out;
 }
 
@@ -137,6 +138,10 @@ test('每张卡：认得的字段；发卡行、积分存在；名字、短名�
     assert.ok(Array.isArray(c.face) && c.face.length === 2 && c.face.every(x => /^#[0-9a-f]{6}$/i.test(x)), `${c.id}：face 要两个 #rrggbb`);
     assert.ok(Array.isArray(c.perks), `${c.id}：perks 是数组（没有就写 []）`);
     assert.ok(c.tips === undefined || Array.isArray(c.tips), `${c.id}：tips 是数组`);
+    for (const [i, x] of (c.timed || []).entries()) {
+      assert.ok(isDay(x.until), `${c.id}.timed[${i}]：要写 until`);
+      assert.deepEqual(Object.keys(x).filter(y => !['text', 'until'].includes(y)), [], `${c.id}.timed[${i}] 有不认识的字段`);
+    }
   }
 });
 
@@ -564,7 +569,7 @@ test('卡片页上给人看的字：「待确认」写在对应的项目旁边�
   const DEV = /先没放进|暂时没放进|没放进追踪|先不追踪|本轮|按已知的|不生成历史|先作说明|待联网核对|待連網核對|旧资料|舊資料|核对日志|核对记录|核對紀錄|非政策生效日|官方复核|官方複核|已核实|已核實|not tracked (yet|here)|isn[’']t tracked|this review|to be verified online|audit log|prior catalog|Official review|not verified/;
   const texts = [];
   for (const c of CARDS) {
-    for (const x of [...(c.perks || []), ...(c.tips || [])]) texts.push([c.id, x]);
+    for (const x of [...(c.perks || []), ...(c.tips || []), ...(c.timed || []).map(y => y.text)]) texts.push([c.id, x]);
     for (const b of c.benefits || []) for (const x of [b.note, b.cond]) if (x) texts.push([c.id + ':' + b.key, x]);
     for (const r of c.earn || []) for (const x of [r.note, r.cap]) if (x) texts.push([c.id + ':earn', x]);
     // 「资料变动」写卡的政策改了什么，不写资料库自己的核对、更正记录（那在 docs/CATALOG_LOG.md）

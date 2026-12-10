@@ -94,7 +94,7 @@ test('积分估值下面一句：没改过说是什么；改过几种写几种�
   }
 });
 
-test('关于：内置资料有几张卡、还没联网核对 / 最近核对哪天（有几张没核对），三种语言；不放链接', () => {
+test('关于：内置资料有几张卡、每张卡最近一次联网核对的结果各几张（没有的几种不写；不拿某一张卡的日子代表全库），三种语言；不放链接', () => {
   const env = setup();
   try {
     const about = secOf(env.main, 'about');
@@ -103,21 +103,30 @@ test('关于：内置资料有几张卡、还没联网核对 / 最近核对哪�
     const lines = about.querySelectorAll('p').map(text);
     assert.ok(lines.indexOf(text(about.querySelector('.set-catalog'))) < lines.indexOf(text(about.querySelector('.set-version'))), '在版本号上面');
   } finally { env.done(); }
-  // 核对过几张：写最近的那天和还有几张没核对
-  useCatalog(demoCatalog.map((p, i) => (i < 3 ? { ...p, verified: ['2026-11-02', '2026-11-20', '2026-10-15'][i] } : p)));
+  // 编的核对结果：一张完整、两张部分、一张没成功，其余没核对过；有一张以前成功过、最近一次没成功的，按最近一次算
+  const checks = [
+    { verified: '2026-09-03', check: { ok: '2026-09-03', at: '2026-09-03', result: 'ok', open: [] } },
+    { verified: '', check: { ok: '', at: '2026-11-21', result: 'partial', open: ['fee'] } },
+    { verified: '2026-10-02', check: { ok: '2026-10-02', at: '2026-11-21', result: 'partial', open: ['earn'] } },
+    { verified: '2026-09-14', check: { ok: '2026-09-14', at: '2026-11-22', result: 'failed', open: [] } },
+  ];
+  useCatalog(demoCatalog.map((p, i) => (checks[i] ? { ...p, ...checks[i] } : p)));
   try {
     const n = demoCatalog.length;
-    const want = { 'zh-Hans': `内置资料：${n} 张卡 · 最近核对 2026年11月20日（${n - 3} 张没核对）`, 'zh-Hant-TW': `內建資料：${n} 張卡 · 最近核對 2026年11月20日（${n - 3} 張還沒核對）`,
-      en: `Built-in card data: ${n} cards · last checked Nov 20, 2026 (${n - 3} not checked yet)` };
+    const want = { 'zh-Hans': `内置资料：${n} 张卡 · 最近一次联网核对：1 张完整、2 张部分完成、1 张没成功、${n - 4} 张没核对过`,
+      'zh-Hant-TW': `內建資料：${n} 張卡 · 最近一次連網核對：1 張完整、2 張部分完成、1 張沒成功、${n - 4} 張還沒核對過`,
+      en: `Built-in card data: ${n} cards · latest online check: 1 complete, 2 partial, 1 unsuccessful, ${n - 4} not checked yet` };
     for (const [lang, line] of Object.entries(want)) {
       const e = setup({ lang });
-      try { assert.equal(text(e.main.querySelector('.set-catalog')), line, lang); } finally { e.done(); }
+      try {
+        const got = text(e.main.querySelector('.set-catalog'));
+        assert.equal(got, line, lang);
+        assert.ok(!/2026/.test(got), '不写某一张卡核对的日子');
+      } finally { e.done(); }
     }
-    useCatalog(demoCatalog.map(p => ({ ...p, verified: '2026-12-01' })));
+    useCatalog(demoCatalog.map(p => ({ ...p, ...checks[0] })));
     const e = setup();
-    try { assert.equal(text(e.main.querySelector('.set-catalog')), `内置资料：${n} 张卡 · 最近核对 2026年12月1日`, '全都核对过：不说几张没核对'); } finally { e.done(); }
-    const en = setup({ lang: 'en' });
-    try { assert.equal(text(en.main.querySelector('.set-catalog')), `Built-in card data: ${n} cards · last checked Dec 1, 2026`); } finally { en.done(); }
+    try { assert.equal(text(e.main.querySelector('.set-catalog')), `内置资料：${n} 张卡 · 最近一次联网核对：${n} 张完整`, '全都完整：别的几种不写'); } finally { e.done(); }
   } finally { useCatalog(demoCatalog); }
 });
 
@@ -182,20 +191,14 @@ test('设置的子页面（同步、备份与恢复、积分估值）：没有�
   } finally { dom.restore(); }
 });
 
-test('关于：持有范围按周分轮、每天续跑、未关联产品明说、开卡开户奖励不跟着改；定时任务装没装这里看不到（不猜），要推送发布才更新；三种语言', () => {
-  for (const [lang, keys] of [['zh-Hans', ['每周', '每天', '未关联', 'APY', '看不到', 'node tools/benefits-install.mjs status', 'GitHub Desktop 推送']],
-    ['zh-Hant-TW', ['每週', '每天', '未連結', 'APY', '看不到', '終端機', 'GitHub Desktop 推送']], ['en', ['weekly round', 'daily batches', 'Unlinked', 'APYs', "can't see", 'Terminal', 'push in GitHub Desktop']]]) {
+test('关于：不放 Mac 上怎么核对、终端命令、推送发布这些操作说明（在 README），三种语言', () => {
+  for (const lang of ['zh-Hans', 'zh-Hant-TW', 'en']) {
     const env = setup({ lang });
     try {
       const about = secOf(env.main, 'about');
-      const check = about.querySelector('.set-check');
-      const lines = check.querySelectorAll('p').map(text);
-      assert.deepEqual(check.querySelectorAll('p').map(p => p.dataset.k), ['set.checkHow', 'set.checkTask', 'set.checkPush'], lang);
-      const all = lines.join('\n');
-      for (const k of keys) assert.ok(all.includes(k), `${lang}：${k}`);
-      assert.ok(!/已安装|已经装好|已裝好|已經裝好|Installed/.test(all), '不说装好了：网页 App 不知道');
-      const order = about.querySelectorAll('p').map(text);
-      assert.ok(order.indexOf(text(about.querySelector('.set-catalog'))) < order.indexOf(lines[0]), '在资料那一句下面');
+      assert.equal(about.querySelector('.set-check'), null, lang);
+      const all = about.querySelectorAll('p').map(text).join('\n');
+      assert.ok(!/node tools|终端|終端機|Terminal|GitHub Desktop|launchd/.test(all), `${lang}：${all}`);
     } finally { env.done(); }
   }
 });

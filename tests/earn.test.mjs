@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { normalizeState, deletedRecord } from '../src/core/store.js';
 import { useCatalog, product } from '../src/core/catalog.js';
 import { PROGRAMS } from '../src/data/catalog.js';
-import { cppDefault, cppOf, setCpp, ruleFor, bestCards, earnRows } from '../src/core/earn.js';
+import { cppDefault, cppOf, setCpp, ruleFor, bestCards, earnRows, capShared } from '../src/core/earn.js';
 
 const T0 = 1_800_000_000_000;
 /** 编的一张资料库的卡（只填 earn.js 用得到的，别的给个样子） */
@@ -199,4 +199,20 @@ test('earnRows：没连资料库、资料库里没有、没有规则 → []；�
   assert.deepEqual(earnRows(s, /** @type {any} */ (card('c_x', 't-empty'))), []);
   assert.deepEqual(earnRows(s, /** @type {any} */ (null)), []);
   assert.deepEqual(earnRows(s, /** @type {any} */ (card('c_w', 't-weird'))).map(r => [r.rate, r.cents]), [[5, null]]);
+});
+
+test('capShared：上限是不是几类合用的（「用哪张卡」写「和别的类别合计」）', () => {
+  const lim = { usd: 1500, per: 'quarter' };
+  const cases = [
+    [{ key: 'a', rate: 3, cats: ['groceries'], limit: lim }, false, '只有一类'],
+    [{ key: 'a', rate: 3, cats: ['groceries'] }, false, '没有上限'],
+    [{ key: 'a', rate: 3, cats: ['groceries'], limit: { ...lim, key: 'shared' } }, true, '几条规则共用（limit.key）'],
+    [{ key: 'a', rate: 3, cats: ['groceries', 'gas'], limit: lim }, true, '一条写了好几类'],
+    [{ key: 'a', rate: 2, cats: ['other'], limit: lim }, true, '其他消费：所有消费加起来'],
+    [{ key: 'a', rate: 5, cats: [], limit: lim, pick: { per: 'quarter', n: 2 } }, true, '每期自己选两类'],
+    [{ key: 'a', rate: 5, cats: [], limit: lim, pick: { per: 'quarter' } }, true, '轮换的（n 没写，最多 3 类）'],
+    [{ key: 'a', rate: 5, cats: [], limit: lim, pick: { per: 'quarter', n: 1 } }, false, '只选一类'],
+    [{ key: 'a', rate: 5, cats: [], limit: lim, pick: { per: 'quarter', n: 1, also: { gas: ['ev'] } } }, true, '一个选项含好几类'],
+  ];
+  for (const [rule, want, why] of cases) assert.equal(capShared(/** @type {any} */ (rule)), want, why);
 });

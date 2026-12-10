@@ -46,6 +46,20 @@ export function useSharedChecks(map = null) { shared = map || SHARED_CHECKS; }
  * @param {string} key @returns {{ ok: string, at: string, result: string, open: readonly { what: string, why: string }[] } | null}
  */
 export const sharedCheck = key => (typeof key === 'string' ? own(shared, key) || null : null);
+/**
+ * 一份核对记录现在是哪一种（短提示用）：ok 完整核对成功、okThen 成功过但最近一次没核对完、okThenFailed 成功过但最近一次没成功、partial 只核对过一部分、
+ * failed 没成功过、never 没核对过。
+ * 卡传 { verified, check }（资料库合好的），积分计划、发卡行、存款产品传共用的那一条：各用各的，不混日子
+ * @param {string} ok 最近完整成功的日子（'' = 没有） @param {any} ch 最近一次 { at, result }
+ * @returns {'ok' | 'okThen' | 'okThenFailed' | 'partial' | 'failed' | 'never'}
+ */
+export function checkKind(ok, ch) {
+  if (isDay(ok)) return ch && isDay(ch.at) && ch.result !== 'ok' ? (ch.result === 'failed' ? 'okThenFailed' : 'okThen') : 'ok';
+  if (!ch || !isDay(ch.at)) return 'never';
+  return ch.result === 'partial' ? 'partial' : ch.result === 'ok' ? 'ok' : 'failed';
+}
+/** 共用实体（'program:ur'、'issuer:amex'、'deposit:<id>'）的那一条核对记录是哪一种 @param {string} entity */
+export const sharedKind = entity => { const ch = sharedCheck(entity); return checkKind(ch ? ch.ok : '', ch); };
 
 /**
  * 测试用：换成编的几张卡（不传 = 换回真实资料）。真实资料以后改了福利，测试不跟着坏
@@ -273,8 +287,12 @@ export function catalogStats() {
   const days = cards.map(c => c.verified).filter(isDay).sort(cmpDay);
   const tries = cards.map(c => (c.check ? c.check.at : '')).filter(isDay).sort(cmpDay);
   const pending = cards.filter(c => c.check && c.check.result !== 'ok').length;
+  // 每张卡最近一次联网核对的结果：完整 / 部分 / 没成功 / 没核对过（关于里照实数，不拿某一张卡的日子代表全库）
+  const last = (/** @type {any} */ c) => (c.check && isDay(c.check.at) ? c.check.result : '');
+  const byResult = { ok: cards.filter(c => last(c) === 'ok').length, partial: cards.filter(c => last(c) === 'partial').length,
+    failed: cards.filter(c => last(c) && last(c) !== 'ok' && last(c) !== 'partial').length, never: cards.filter(c => !last(c)).length };
   return { cards: cards.length, verified: days.length, unverified: cards.length - days.length, newest: days[days.length - 1] || '', oldest: days[0] || '', version: CATALOG_VERSION,
-    tried: tries[tries.length - 1] || '', pending };
+    tried: tries[tries.length - 1] || '', pending, byResult };
 }
 
 /**

@@ -453,14 +453,20 @@ test('回车（iPhone 键盘上的「下一项」）不保存，跳到下一个�
   const env = setup();
   try {
     const main = env.mount({ id: 'c_demo_double' });
+    const ending = fid(main, 'ed-ending');
+    ending.focus();
+    key(main, 'Enter', { target: ending });
+    assert.equal(document.activeElement, fid(main, 'ed-sub-offer'), '跳过日期框、分段按钮');
+    // 选了资料库的卡：名字、发卡行收在「更多设置」里；收着的时候回车不跳进去，展开以后：名字 → 发卡行 → 年费
+    const more = byCls(main, 'ed-more-box');
+    assert.ok(more && !more.open && !('open' in more.attrs), '这张卡里面的值和资料库一样：收着');
+    more.open = true;
     const name = fid(main, 'ed-name');
     name.focus();
     key(main, 'Enter', { target: name });
     assert.equal(document.activeElement, fid(main, 'ed-issuer'));
     key(main, 'Enter', { target: fid(main, 'ed-issuer') });
-    assert.equal(document.activeElement, fid(main, 'ed-ending'));
-    key(main, 'Enter', { target: fid(main, 'ed-ending') });
-    assert.equal(document.activeElement, fid(main, 'ed-fee'), '跳过日期框、分段按钮');
+    assert.equal(document.activeElement, fid(main, 'ed-fee'), '跳过分段按钮');
     await settle();
     assert.deepEqual(env.navs, [], '回车不保存');
   } finally { env.done(); }
@@ -766,4 +772,75 @@ test('以前的卡（只记了「还没到账」、没有 met）打开就保存�
     const main = env2.mount({ sub: 'new', query: { product: 'amex-marriott-brilliant' } });
     assert.equal(fid(main, 'ed-openDate').value, '', '开卡日期不默认今天');
   } finally { env2.done(); }
+});
+
+test('更多设置：新建的卡收着（选了资料库的卡时名字、发卡行、年费、卡种在里面）；自己填的卡这几格在上面；收起、换位置不清空值；保存时里面有错先展开、焦点给那一格；和资料库不一样的才展开', async () => {
+  const env = setup();
+  const inMore = (main, f) => !!find(byCls(main, 'ed-more-box'), el => el === fid(main, f));
+  const isOpen = el => el.open === true || (el.open !== false && 'open' in el.attrs);
+  try {
+    let main = env.mount({ sub: 'new', query: { product: 'chase-hyatt' } });
+    const more = byCls(main, 'ed-more-box');
+    assert.equal(isOpen(more), false, '新建：收着');
+    assert.equal(more.children[0].textContent, '更多设置');
+    assert.deepEqual(['ed-name', 'ed-issuer', 'ed-fee', 'ed-business-null', 'ed-anniv'].map(f => inMore(main, f)), [true, true, true, true, true]);
+    assert.equal(inMore(main, 'ed-ending'), false, '尾号常用：在上面');
+    await type(fid(main, 'ed-fee'), 'abc');
+    fid(main, 'ed-save').click();
+    await settle();
+    assert.equal(isOpen(more), true, '里面有错：先展开');
+    assert.equal(document.activeElement, fid(main, 'ed-fee'));
+    assert.notEqual(errOf(fid(main, 'ed-fee')), '');
+    await type(fid(main, 'ed-fee'), '120');
+    more.open = false;                                     // 收起来：只是不显示
+    assert.equal(fid(main, 'ed-fee').value, '120');
+    fid(main, 'ed-save').click();
+    await settle();
+    const saved = Object.values(S().data.cards).find(c => c.product === 'chase-hyatt' && c.fee === 120);
+    assert.ok(saved, '收着的值照样存');
+    // 自己填的卡：名字、发卡行、年费、卡种没有资料可跟，留在上面；换成资料库的卡时挪进「更多设置」，写着的值不动
+    main = env.mount({ sub: 'new' });
+    env.sheet().close();
+    await settle();
+    assert.deepEqual(['ed-name', 'ed-issuer', 'ed-fee', 'ed-business-false'].map(f => inMore(main, f)), [false, false, false, false]);
+    await type(fid(main, 'ed-fee'), '49');
+    fid(main, 'ed-product').click();
+    await env.pick('chase-hyatt');
+    assert.deepEqual([inMore(main, 'ed-fee'), fid(main, 'ed-fee').value], [true, '49']);
+    assert.equal(isOpen(byCls(main, 'ed-more-box')), false, '换位置不自己展开');
+    fid(main, 'ed-product').click();
+    await env.pick('');
+    assert.deepEqual([inMore(main, 'ed-fee'), fid(main, 'ed-fee').value], [false, '49']);
+  } finally { env.done(); }
+  // 已有的卡：照资料库写下的年费（导入的）不算改过；和资料库不一样的年费、AU 才展开
+  for (const [id, want] of [['c_demo_hyatt', false], ['c_demo_double', false], ['c_demo_brilliant', false], ['c_demo_aeroplan_au', true]]) {
+    const e = setup();
+    try { assert.equal(isOpen(byCls(e.mount({ id }), 'ed-more-box')), want, id); } finally { e.done(); }
+  }
+});
+
+test('保存有错：焦点给页面上第一个错的（「更多设置」在最下面，里面的格子建得早也排在后面）；有错的格子收在里面的也展开', async () => {
+  const env = setup();
+  try {
+    const main = env.mount({ sub: 'new', query: { product: 'chase-hyatt' } });
+    await type(fid(main, 'ed-sub-offer'), '60k');
+    await type(fid(main, 'ed-sub-spend'), 'zzz');
+    await type(fid(main, 'ed-fee'), 'abc');
+    fid(main, 'ed-save').click();
+    await settle();
+    assert.equal(document.activeElement, fid(main, 'ed-sub-spend'), '开卡奖励在「更多设置」上面');
+    assert.notEqual(errOf(fid(main, 'ed-fee')), '');
+    assert.equal(byCls(main, 'ed-more-box').open, true, '年费也错了：展开给人看');
+  } finally { env.done(); }
+});
+
+test('更多设置：导入时写下的发卡行就是资料库那一家、名字就是这张卡的叫法，不算改过（收着）；写了别家发卡行、自己起的名字才展开', async () => {
+  const isOpen = el => el.open === true || (el.open !== false && 'open' in el.attrs);
+  for (const [over, want, why] of [[{ issuer: 'Chase' }, false, '同一家'], [{ issuer: 'Barclays' }, true, '别家'], [{ name: 'World of Hyatt' }, false, '资料库的短名'], [{ name: '凯悦那张' }, true, '自己起的']]) {
+    const env = setup();
+    try {
+      state.mutate(s => { Object.assign(s.data.cards.c_demo_hyatt, over); });
+      assert.equal(isOpen(byCls(env.mount({ id: 'c_demo_hyatt' }), 'ed-more-box')), want, why);
+    } finally { env.done(); }
+  }
 });

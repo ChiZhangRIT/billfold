@@ -536,3 +536,41 @@ test('开户奖励的进度：已有账户新写金额要选进度；只写要�
     assert.ok(Object.values(S().data.accounts).some(x => x.name === '编的新账户'));
   } finally { env3.done(); }
 });
+
+test('新建账户：常用的在前、「更多设置」收着（收着的值照样存）；银行名一写，公开产品的候选马上排到前面（不自动连）；没写开户奖励时奖励只露出金额和要求', async () => {
+  const D = (/** @type {any} */ over) => ({ id: 'x-save', name: 'Made-up Savings', brand: 'Demo Bank', bank: 'Demo Bank, N.A.', kind: 'savings', match: ['Demo Bank'], apy: null, asOf: '2026-06', ...over });
+  useDeposits([D({ id: 'x-other', name: 'Other Savings', brand: 'Other', bank: 'Other Bank', match: ['Other'] }), D()]);
+  const env = setup();
+  const isOpen = el => el.open === true || (el.open !== false && 'open' in el.attrs);
+  try {
+    const main = env.mount({ sub: 'new' });
+    const more = byCls(main, 'ed-more-box');
+    assert.equal(isOpen(more), false, '新建：收着');
+    assert.ok(find(more, el => el === fid(main, 'ed-safeDays')), '自设持有期的天数在「更多设置」里（默认 180）');
+    const sel = fid(main, 'ed-product');
+    const opts = () => sel.children.map(o => o.textContent);
+    assert.deepEqual(opts(), ['不选', 'Made-up Savings (Demo Bank) · Demo Bank, N.A.', 'Other Savings (Other) · Other Bank'], '还没写银行：没有候选');
+    await type(fid(main, 'ed-bank'), 'Demo Bank');
+    assert.deepEqual(opts(), ['不选', 'Made-up Savings (Demo Bank) · Demo Bank, N.A.（可能是）', 'Other Savings (Other) · Other Bank'], '一写银行名：候选排到前面');
+    assert.deepEqual(sel.children.filter(o => o.selected).map(o => o.value ?? o.attrs.value), [''], '不自动连');
+    // 开户奖励：没写时只露出金额和要求，别的几格收着；写了金额就露出来
+    assert.deepEqual([rowHidden(fid(main, 'ed-bonus-amount')), rowHidden(fid(main, 'ed-bonus-req')), rowHidden(fid(main, 'ed-bonus-promo')), rowHidden(fid(main, 'ed-bonus-stage'))],
+      [false, false, true, true]);
+    await type(fid(main, 'ed-bonus-req'), '存入 $5,000 保持 60 天');
+    assert.equal(rowHidden(fid(main, 'ed-bonus-promo')), false, '写了要求：别的几格露出来');
+    await type(fid(main, 'ed-name'), 'Demo Savings');
+    await type(fid(main, 'ed-safeDays'), '200');               // 收着的格子里改的值
+    fid(main, 'ed-save').click();
+    await settle();
+    const a = Object.values(S().data.accounts).find(x => x.name === 'Demo Savings');
+    assert.deepEqual([a.bank, a.product, a.safeDays], ['Demo Bank', '', 200]);
+  } finally { env.done(); useDeposits([]); }
+  // 已有的账户：没有奖励的，奖励只露出金额和要求；以前写过「更多设置」里的值（官网公开利率、利率补充）就展开
+  for (const [id, bonusOpen, moreOpen] of [['a_demo_ally_sav', false, true], ['a_demo_chase_chk', true, false], ['a_demo_fidelity', false, true]]) {
+    const e = setup();
+    try {
+      const m = e.mount({ id });
+      assert.deepEqual([!rowHidden(fid(m, 'ed-bonus-promo')), isOpen(byCls(m, 'ed-more-box'))], [bonusOpen, moreOpen], id);
+    } finally { e.done(); }
+  }
+});

@@ -3,9 +3,10 @@
 //   资料库里的卡：一整行的按钮（卡面的小图、短名、全名小字），点了打开选卡面板（ui/productPicker.js）。新建时没有草稿就一打开先弹它
 //     （关掉面板 = 自己填），地址带 ?product=<id> 时直接选好那张。选了资料库的卡：名字、发卡行、年费空着就跟着资料库（存 '' / null），
 //     输入框里的占位字写着资料库的（「跟着资料：Marriott Brilliant」「跟着资料：$650」）；卡种多一个「跟资料」
-//   这张卡：名字、发卡行、尾号
+//   这张卡：尾号（没选资料库的卡时还有名字、发卡行、年费、卡种：没有资料可跟，是要自己写的）
 //   状态和日期：状态（正常持卡 / 刚开卡消费中 / 已关卡）、开卡日期、关卡日期（已关卡或者填了才显示）
-//   年费和卡种：年费（写了数就是自己的，0 也是；连着资料库时有「用资料库的年费」把它清空 = 以后跟着资料库；导入时被自动改成跟着资料库的，
+//   更多设置（收起来的，form.more；以前改得和资料库不一样、保存时里面有错就展开；收起只是不显示，值照样存）：选了资料库的卡时的名字、发卡行（空着跟着资料库）、
+//     发卡行那一格跟随还是自定义、年费（写了数就是自己的，0 也是；连着资料库时有「用资料库的年费」把它清空 = 以后跟着资料库；导入时被自动改成跟着资料库的，
 //     这里说一句、能确认）、卡种（跟资料 / 个人卡 / 商业卡 → business null / false / true）、计不计入 5/24（自动 / 计入 / 不计入）、
 //     AU 附属卡（勾了才露出 AU 的备注）、卡年从哪天开始（MM-DD）、加成（BoA Preferred Rewards）
 //   开卡奖励（申请时那一份 offer：资料核对、新客 offer 都不改它）：奖励；写了奖励（或者别的几项有值）才露出要求（自己写的一句话；以前导入的条件原文里
@@ -27,7 +28,7 @@ import { productFaceEl } from '../ui/cardTile.js';
 import { offerWorking, offerInput, offerSpecial, offerRows, legacyNote } from '../ui/offer.js';
 import { legacyReqOf } from '../core/review.js';
 import { liveCard, blankCard, validateCard, saveCard, cardName, deadlineOf, status524, CARD_STATUS, issuerFollows, BONUS_STAGES, bonusProgress, stageOf, subStage, hasSub, stageRequired } from '../core/cards.js';
-import { product, issuer } from '../core/catalog.js';
+import { product, issuer, productFee, namesProduct } from '../core/catalog.js';
 import { fmtUsd, readNumber } from '../core/money.js';
 import { fmtDate, monthDayOf, isDay } from '../core/days.js';
 import { str, safeKey, reqBody, isObj } from '../core/util.js';
@@ -345,14 +346,38 @@ export function render(main, params, ctx, deps = {}) {
       }
     });
 
+    // 常用的在前：资料库的卡、尾号、状态和日期、开卡奖励、笔记、提醒；不常用的收进「更多设置」。
+    // 以前改得和资料库不一样就展开（导入时照资料库写下的年费、卡种，写的发卡行认得出就是资料库那一家、名字就是这张卡的叫法，都不算改过：
+    // Notion 导入的卡几乎都写着发卡行，不然每张都展开，等于没收）
+    const cardBox = card(nameRow, issuerRow, endingRow);
+    const rec0 = isNew ? null : liveCard(ctx.state, id);
+    const p0 = rec0 && rec0.product ? product(rec0.product) : null;
+    const changed = !!rec0 && (rec0.count524 != null || rec0.au || !!str(rec0.anniv) || rec0.boost > 0
+      || (!!p0 && ((rec0.fee != null && rec0.fee !== productFee(p0)) || (rec0.business != null && rec0.business !== (p0.kind === 'business'))
+        || !!str(rec0.bankMode) || (!!str(rec0.issuer) && !issuerFollows(rec0)) || (!!str(rec0.name) && !namesProduct(rec0.name, rec0.issuer, rec0.product)))));
+    const moreBox = form.more(t('edit.more'), [bankRow, feeRow, kindRow, c524Row, auRow, auNoteRow, annivRow, boostRow], changed);
+    const moreCard = /** @type {any} */ (moreBox).children[1];
+    // 选了资料库的卡：名字、发卡行、年费、卡种空着就跟着资料库，收进「更多设置」；自己填的卡（没有资料库的卡）没有资料可跟，这几格留在上面。
+    // 只是挪位置，写着的值不动
+    let at = '';
+    form.live((/** @type {string | null} */ key) => {
+      if (key !== null && key !== 'product') return;
+      const where = prod() ? 'more' : 'card';
+      if (where === at) return;
+      at = where;
+      const to = where === 'more' ? moreCard : cardBox;
+      to.insertBefore(issuerRow, to.children[0] || null);
+      to.insertBefore(nameRow, issuerRow);
+      if (where === 'more') { moreCard.insertBefore(feeRow, c524Row); moreCard.insertBefore(kindRow, c524Row); } else cardBox.append(feeRow, kindRow);
+    });
     return [
       sec(t('edit.sec.product'), prodH, h('div.group.ed-prod-group', null, prodBtn), prodHelp),
-      sec(t('edit.sec.card'), '', card(nameRow, issuerRow, bankRow, endingRow)),
+      sec(t('edit.sec.card'), '', cardBox),
       sec(t('edit.sec.status'), '', card(statusRow, pair(openRow, closeRow))),
-      sec(t('edit.sec.fee'), '', card(feeRow, kindRow, c524Row, auRow, auNoteRow, annivRow, boostRow)),
       sec(t('edit.sec.sub'), '', card(offerRow, subMore)),
       sec(t('edit.sec.notes'), notesH, card(notesIn)),
       sec(t('edit.sec.reminders'), remH, card(rem, remErr), h('p.group-foot', null, t('edit.rem.help'))),
+      moreBox,
     ];
   }
 

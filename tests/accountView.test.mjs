@@ -81,6 +81,8 @@ const pillIn = (main, label) => {
 };
 /** 安全关户日期那一格下面一行：开户满几天、还剩几天 */
 /** 关户提醒里的一行（own 自设持有期 / terms 条款 / note 条款原话 / bonus 奖励）：没有 → null */
+/** 最下面「资料来源与核对详情」：[标题那一行, 展开以后的每一行]；没有 → null */
+const detOf = main => { const d = byCls(main, 'acct-src-details'); return d ? [d.children[0].textContent, ...byCls(d, 'acct-det').children.map(x => x.textContent)] : null; };
 const closeLine = (main, what) => { const el = byCls(secOf(main, 'acct-facts'), 'acct-close-' + what); return el ? el.textContent : null; };
 /** 开户奖励这一节：金额、要求、状态那一句（[字, 样子]）、按钮 */
 const bonusOf = main => {
@@ -134,10 +136,9 @@ test('等待奖励的账户：最上面名字、银行 · 尾号、琥珀色状�
     assert.deepEqual([status.textContent, cls(status, 'pill-warn')], ['等待奖励入账', true]);
     assert.equal(byCls(main, 'btile').attrs['aria-hidden'], 'true', '银行的方块是装饰');
     assert.deepEqual(factsOf(main), {
-      银行: 'Chase', 尾号: '…7731', 类型: '支票账户', 状态: '等待奖励入账', 开户日期: '2026年10月2日持有 2 个月',
+      类型: '支票账户', 开户日期: '2026年10月2日持有 2 个月',
       关户提醒: '2027年4月2日前先别关自设持有期 180 天：2027年3月31日满（还有 118 天）条款要求的持有期2027年4月2日满（还有 120 天）条款写的持有要求：开户 6 个月内关户，奖励会被扣回开户奖励待到账',
-    }, '没有关户日期、利率的不画；自设持有期、条款的持有要求各一行，不再有「不代表银行保证」那种免责声明');
-    assert.deepEqual(pillIn(main, '状态'), ['等待奖励入账', 'warn'], '资料里的状态也是小标签（和一张卡一样）');
+    }, '银行、尾号、状态最上面写着，资料里不重复；没有关户日期、利率的不画；自设持有期、条款的持有要求各一行，不再有「不代表银行保证」那种免责声明');
     assert.deepEqual(pillIn(main, '关户提醒'), ['2027年4月2日前先别关', 'warn'], '提醒按已知日子里晚的那个（条款的），不说「哪天起可以关」');
     assert.equal(closeLine(main, 'own'), '自设持有期 180 天：2027年3月31日满（还有 118 天）');
     assert.equal(closeLine(main, 'terms'), '条款要求的持有期2027年4月2日满（还有 120 天）');
@@ -176,7 +177,7 @@ test('标记为已到账：今天到账、等待奖励入账改成正常持有�
     assert.deepEqual(bonusOf(main), { amount: '$300', req: ['要求', '开户 90 天内有一笔 $500 以上的直存'], state: ['2026年12月3日到账', 'done'], button: null },
       '到账了：没有按钮，不再数日子');
     assert.equal(fid(main, 'acct-bonus-state').attrs.tabindex, '-1');
-    assert.deepEqual([byCls(byCls(main, 'acct-hero'), 'pill').textContent, factsOf(main).状态], ['正常持有', '正常持有']);
+    assert.deepEqual([byCls(byCls(main, 'acct-hero'), 'pill').textContent, factsOf(main).状态], ['正常持有', undefined], '状态只在最上面写一次');
   } finally { env.done(); }
   // 鼠标点的（Safari 点按钮不给焦点）：焦点不在这一页里，不去动它
   const env2 = setup({ id: 'a_demo_sofi' });
@@ -354,7 +355,7 @@ test('English / 繁體：标签、持有期限、奖励的说法跟着界面语�
   try {
     const main = env.mount();
     assert.deepEqual(factsOf(main), {
-      Bank: 'Chase', 'Ending in': '…7731', Type: 'Checking', Status: 'Bonus pending', Opened: 'Oct 2, 2026Held 2 months',
+      Type: 'Checking', Opened: 'Oct 2, 2026Held 2 months',
       'Closing reminder': "Don't close before Apr 2, 2027Your holding period (180 days): ends Mar 31, 2027 (118 days left)The terms' holding period ends Apr 2, 2027 (120 days left)"
         + 'Holding requirement in the terms: 开户 6 个月内关户，奖励会被扣回Opening bonus not received yet',
     }, '条款的原话（自己写的）不翻译');
@@ -365,7 +366,7 @@ test('English / 繁體：标签、持有期限、奖励的说法跟着界面语�
   try {
     const main = env.mount();
     const f = factsOf(main);
-    assert.equal(f.帳號末碼, '…2290');
+    assert.equal(f.帳號末碼, undefined, '尾号最上面写着，资料里不重复');
     assert.equal(f.開戶日期, '2023年4月12日持有 3 年 7 個月');
     assert.deepEqual(pillIn(main, '銷戶提醒'), ['自訂持有期已滿', 'muted']);
     assert.equal(closeLine(main, 'own'), '自訂持有期 180 天：2023年10月9日已滿');
@@ -424,24 +425,38 @@ test('对应的公开产品和官方参考 APY：没选的列出按银行名找�
   };
   try {
     const own = mount({}).账户利率;
-    assert.equal(mount({}).公开产品, '还没选可能是：Flat Savings (Demo Bank)、Made-up Savings (Demo Bank)、Tier Savings (Demo Bank)、Made-up Checking (Demo Bank)（在编辑里选；只是按银行名列出来，不会自动连）', '类型一样的在前，再按名字');
+    assert.equal(mount({}).公开产品, '还没选可能是：Flat Savings (Demo Bank)、Made-up Savings (Demo Bank)、Tier Savings (Demo Bank)、Made-up Checking (Demo Bank)，在编辑里选', '类型一样的在前，再按名字；不再解释怎么连'); 
     assert.equal(mount({ bank: 'Other Bank' }).公开产品, undefined, '银行名对不上：没有候选就不画');
     const linked = mount({ product: 'x-flat' });
-    assert.equal(linked.公开产品, 'Flat SavingsDemo Bank · Demo Bank, N.A.编的一句说明');
-    assert.equal(linked['官方参考 APY'], '3.80% APY2026年11月16日在官网看到官网写的生效日期：2026年11月1日来源：example.com资料库照官网写的，只拿来对照；不会改你记的利率（除非在编辑里选了跟随，而且能跟随）。');
+    assert.equal(linked.公开产品, undefined, '选了的不在资料里重复（官方名称最上面写着）');
+    assert.equal(linked['官方参考 APY'], '3.80% APY官网写的生效日期：2026年11月1日', '和自己记的不一样：留着对照；哪天看到、出处在详情里，资料库怎么存的说明不写');
+    const det = (() => { Object.assign(acc, { product: 'x-flat', rateFollow: false }); const env = setup({ id: 'a_demo_ally_sav', state: st }); try { return detOf(env.mount()); } finally { env.done(); } })();
+    assert.deepEqual(det, ['资料来源与核对详情·已联网核对', '公开产品：Flat Savings（Demo Bank）', '编的一句说明', '现在提供账户的银行：Demo Bank, N.A.', '官网利率 3.80% APY：2026年11月16日在官网看到', '来源：example.com']);
     assert.equal(linked.账户利率, own, '没选跟随：照旧是自己记的');
     assert.match(mount({ product: 'x-flat', rateFollow: true }).账户利率, /^3\.80% APY跟随官方利率（2026年11月16日在官网看到）/, '能跟随：显示官方的、说是跟随');
     assert.equal(acc.apy, 3.6, '跟随不写进自己记的');
     const tier = mount({ product: 'x-tier', rateFollow: true });
-    assert.ok(tier.账户利率.startsWith(own.slice(0, 9)) && tier.账户利率.endsWith('选了跟随官方利率，但现在跟随不了：官方利率分档，不知道这个账户在哪一档；照旧显示自己记的。'), tier.账户利率);
+    assert.ok(tier.账户利率.startsWith(own.slice(0, 9)) && tier.账户利率.endsWith('跟随不了官方利率：官方利率分档，不知道这个账户在哪一档；显示的是你记的'), tier.账户利率);
     assert.match(tier['官方参考 APY'], /分档：\$0–\$10,000: 4\.20%; \$10,000\+: 3\.00%/);
-    assert.equal(mount({ product: 'x-save' })['官方参考 APY'], '还没核对资料库还没照官网写这个产品的利率；以银行官网为准。', '没核对过：照实说，不写数');
-    assert.equal(mount({ product: 'gone-id' }).公开产品, 'gone-id这个版本的资料库里没有这个产品（可能是更新的资料，更新 App 以后再看）');
+    assert.equal(mount({ product: 'x-save' })['官方参考 APY'], '还没核对', '没核对过：照实说，不写数');
+    assert.equal(mount({ product: 'gone-id' }).公开产品, 'gone-id资料库里没有这个产品，更新 App 以后再看');
     assert.match(mount({ product: 'x-flat', rateFollow: true }, 'en')['Account rate'], /^3\.80% APYfollowing the official rate \(seen Nov 16, 2026\)/);
+    // 自己没记利率、又跟随不了：不说「显示的是你记的」
+    const saved = { apy: acc.apy, apyAt: acc.apyAt, rateNote: acc.rateNote, name: acc.name };
+    assert.equal(mount({ product: 'x-tier', rateFollow: true, apy: null, apyAt: '', rateNote: '' }).账户利率, '跟随不了官方利率：官方利率分档，不知道这个账户在哪一档；你也还没记这个账户的利率');
+    assert.equal(mount({ product: 'x-tier', rateFollow: true }, 'en')['Account rate'], "Can't follow the official rate: the official rate is tiered and this account's tier is unknown; you haven't recorded this account's rate either");
+    Object.assign(acc, saved);
+    // 核对过、但官网的数没确认下来：写「待确认」，不说「还没核对」；页底照实写部分核对
+    useSharedChecks({ 'deposit:x-flat': { ok: '2026-11-16', at: '2026-11-16', result: 'ok', open: [] }, 'deposit:x-save': { ok: '', at: '2026-12-01', result: 'partial', open: [{ what: 'apy', why: 'unclear' }] } });
+    assert.equal(mount({ product: 'x-save' })['官方参考 APY'], '待确认（核对时没确认下来）');
+    assert.match(mount({ product: 'x-save', rateFollow: true }).账户利率, /跟随不了官方利率：官方利率核对时没确认下来；显示的是你记的$/);
+    // 自己没起名字、又没选显示官方名称：最上面是「未命名账户」，公开产品照样在资料里写一行
+    assert.equal(mount({ product: 'x-flat', name: '' }).公开产品, 'Flat Savings');
+    Object.assign(acc, saved);
   } finally { useDeposits([]); useSharedChecks(); }
 });
 
-test('银行：选了公开产品、写的银行认得出是那一家 → 跟随资料库（写品牌，下面写现在提供账户的银行、开户时记的）；换银行只认实际生效的；自己选了自定义的写自己的', () => {
+test('银行：选了公开产品、写的银行认得出是那一家 → 跟随资料库（最上面写品牌；资料里只在宣布了换银行时写，银行全名、开户时记的在详情里）；自己选了自定义的写自己的', () => {
   useDeposits([{ id: 'x-save', name: 'Made-up Savings', brand: 'Demo', bank: 'Demo Bank, N.A.', kind: 'savings', match: ['Demo', 'Demo Bank'], apy: null, asOf: '2026-06',
     transitions: [{ to: 'Next Bank, N.A.', announced: '2026-02-03', effective: '', src: ['https://example.com/news'] }] }]);
   const st = demoState();
@@ -449,13 +464,14 @@ test('银行：选了公开产品、写的银行认得出是那一家 → 跟随
   const view = (/** @type {any} */ over) => {
     Object.assign(acc, { bank: 'Demo Bank', product: 'x-save', bankMode: '' }, over);
     const env = setup({ id: 'a_demo_ally_sav', state: st });
-    try { const main = env.mount(); return { f: factsOf(main), sub: byCls(main, 'acct-hero-sub').textContent }; } finally { env.done(); }
+    try { const main = env.mount(); return { f: factsOf(main), sub: byCls(main, 'acct-hero-sub').textContent, det: detOf(main) }; } finally { env.done(); }
   };
   try {
     const a = view({});
-    assert.equal(a.f.银行, 'Demo现在提供账户的银行：Demo Bank, N.A.开户时记的：Demo Bank2026年2月3日正式宣布将换成 Next Bank, N.A.；还没生效，以正式通知为准');
+    assert.equal(a.f.银行, 'Demo2026年2月3日正式宣布将换成 Next Bank, N.A.；还没生效，以正式通知为准', '宣布了换银行：影响怎么用，写在资料里');
+    assert.ok(a.det.includes('公开产品：Made-up Savings（Demo）') && a.det.includes('现在提供账户的银行：Demo Bank, N.A.') && a.det.includes('开户时记的：Demo Bank'), a.det.join(' / '));
     assert.ok(a.sub.startsWith('Demo · '), '最上面也写品牌');
-    assert.equal(view({ bankMode: 'custom' }).f.银行.split('现在')[0], 'Demo Bank', '自定义：写自己写的');
+    assert.ok(view({ bankMode: 'custom' }).sub.startsWith('Demo Bank · '), '自定义：写自己写的');
     assert.equal(acc.bank, 'Demo Bank', '写的字一直留着');
   } finally { useDeposits([]); }
 });
@@ -502,7 +518,7 @@ test('利率：跟随官网、自己记的不一样 → 另写一句你记的（
   try {
     const follow = mount({ product: 'x-flat', rateFollow: true, apy: 3.6, apyAt: '2026-11-27' });
     assert.equal(follow.账户利率, '3.80% APY跟随官方利率（2026年11月16日在官网看到）你记的是 3.60% APY（2026年11月27日确认）');
-    assert.equal(follow['官方参考 APY'], '官网写的生效日期：2026年11月1日来源：example.com', '跟随：官方那格不再写数，生效日期、来源照留');
+    assert.equal(follow['官方参考 APY'], '官网写的生效日期：2026年11月1日', '跟随：官方那格不再写数，生效日期照留（来源在详情里）');
     const same = mount({ product: 'x-flat', rateFollow: false, apy: 3.8, apyAt: '2026-11-27' });
     assert.equal(same.账户利率, '3.80% APY2026年11月27日确认和官网一样（2026年11月16日在官网看到）');
     assert.ok(!same['官方参考 APY'].includes('3.80%'), same['官方参考 APY']);

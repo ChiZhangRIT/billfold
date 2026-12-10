@@ -195,6 +195,8 @@
 .cd-src-details > summary::-webkit-details-marker { display: none; }
 .cd-src-details > summary::before { content: "▸"; }
 .cd-src-details[open] > summary::before { content: "▾"; }
+.cd-src-status { font-weight: 400; color: var(--muted); }
+.cd-tips-note { margin: 0 4px 8px; }
 .cd-det-part { margin-top: 6px; }
 .cd-det-part .cd-subh { margin: 8px 0 2px; font-size: 12.5px; }
 .cd-src { overflow-wrap: anywhere; }

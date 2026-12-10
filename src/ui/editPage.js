@@ -32,6 +32,7 @@
 // form（交给 build / start）：w（工作副本）、isNew、resumed（接着草稿改的）、touched(key)（改了 w 以后调：存草稿、去掉这一格的错、跑 live）、
 //   live(fn)（改了东西以后要跟着变的：说明、显示哪几格；fn(key)，画好时调一次 fn(null)）、field(key, label, control, opts)（一行，key 给了错误就标在这一行）、
 //   register(key, row)（自己做的一行也能接错误：{ err, control, focusEl?, mark? }）、text / date / area / select / seg / check（和 w[key] 绑好的控件）、
+//   more(label, kids, open)（收起来的「更多设置」：不常用的几格放进去，收起只是不显示，值照样在、照样存；保存时有错的那一格在里面就先展开）、
 //   focusFid(fid)、sid(name)（这一页里不重复的 id）
 import { h, icon } from './dom.js';
 import { t } from '../i18n.js';
@@ -85,13 +86,13 @@ export function focusAsked(form, focus, fids) {
   if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'center' });
 }
 
-/** 回车跳到下一个能打字的框：单行的输入框和多行文本框，藏起来的、禁用的不算 @param {any} root */
+/** 回车跳到下一个能打字的框：单行的输入框和多行文本框，藏起来的、禁用的、收起来的「更多设置」里的不算 @param {any} root */
 function textFields(root) {
   /** @type {any[]} */
   const out = [];
   (function walk(el) {
     for (const c of el.children || []) {
-      if (c.hidden) continue;
+      if (c.hidden || (c.tagName === 'DETAILS' && !c.open)) continue;
       if (c.tagName === 'TEXTAREA' || (c.tagName === 'INPUT' && isLineType(c))) { if (!c.disabled) out.push(c); } else walk(c);
     }
   })(root);
@@ -148,7 +149,7 @@ export function editPage(main, ctx, opts) {
     h('button.tb-btn.ed-save', { type: 'button', dataset: { fid: 'ed-save' }, onclick: () => save() }, t('common.save')));
 
   // ---------- 表单 ----------
-  /** @type {Map<string, any>} 字段键 → 那一行（错误标在这里；Map 的顺序就是页面上的顺序，焦点给第一个错的） */
+  /** @type {Map<string, any>} 字段键 → 那一行（错误标在这里）。Map 是建控件的先后，不一定是页面上的（「更多设置」里的格子建得早、放在最下面）：焦点按 DOM 找 */
   const rows = new Map();
   /** @type {((key: string | null) => void)[]} */
   let lives = [];
@@ -222,6 +223,10 @@ export function editPage(main, ctx, opts) {
       return row;
     },
     register(key, row) { rows.set(key, row); return row; },
+    /** 收起来的一组（「更多设置」）：open 给 true 的一打开就展开（以前改过里面的值）；展开、收起不改任何值 */
+    more(label, kids, open = false) {
+      return h('details.ed-more-box', { open: open || null }, h('summary.ed-more-s', { dataset: { fid: fidOf('more') } }, label), h('div.ed-card', null, ...kids.filter(Boolean)));
+    },
   };
   function draw() {
     rows.clear();
@@ -256,8 +261,13 @@ export function editPage(main, ctx, opts) {
     for (const [row, e] of byRow) { showErr(row, e); if (row.mark) row.mark(e); }
     const keys = Object.keys(errs);
     if (keys.length) {
-      const first = [...rows].find(([key]) => errs[key]);
-      const el = first ? (first[1].focusEl ? first[1].focusEl() : first[1].control) : null;
+      // 页面上第一个有错的那一行：按 DOM 从上往下找（不在页面上的退回建控件的先后）
+      const bad = new Set([...byRow].filter(([, e]) => e).map(([row]) => row));
+      const walk = (/** @type {any} */ el) => { if (bad.has(el)) return el; for (const c of el.children || []) { const r = walk(c); if (r) return r; } return null; };
+      const row = bad.size ? walk(body) || [...bad][0] : null;
+      const el = row ? (row.focusEl ? row.focusEl() : row.control) : null;
+      // 有错的格子收在「更多设置」里：展开（每个有错的都是，不然改完上面那个再存才看得到下一个错），焦点给页面上第一个
+      for (const r of bad) for (let p = r; p; p = p.parentNode) if (String(p.tagName || p.tag || '').toLowerCase() === 'details') p.open = true;
       if (el) el.focus();
       // 页面上没有那一格的错（不该有）：至少说一声，不能点了保存没反应
       const stray = keys.find(k => !rows.has(k));

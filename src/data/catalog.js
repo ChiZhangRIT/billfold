@@ -54,7 +54,7 @@ export const CATALOG_VERSION = '2026-12-09';
 /**
  * @typedef {{ id: string, issuer: string, name: string, short: string, nick?: Text, aliases?: readonly string[], formerly?: readonly string[], network: 'visa' | 'mastercard' | 'amex' | 'discover',
  *   kind: 'personal' | 'business', report524?: boolean, fee: number, program: string, face: readonly [string, string],
- *   earn: readonly EarnRule[], benefits: readonly BenefitDef[], perks: readonly (Text | string)[], tips?: readonly (Text | string)[],
+ *   earn: readonly EarnRule[], benefits: readonly BenefitDef[], perks: readonly (Text | string)[], tips?: readonly (Text | string)[], timed?: readonly { text: Text, until: string }[],
  *   fees?: readonly FeeWas[], changes?: readonly CatalogChange[],
  *   bank?: string, transitions?: readonly Transition[], pending?: readonly { on: string, text: Text }[],
  *   sources: readonly string[], verified: string, check?: import('./checks.js').Check | null, asOf: string }} Product

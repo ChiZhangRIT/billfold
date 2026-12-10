@@ -1,6 +1,7 @@
 // 添加 / 编辑账户（#/a/new、#/a/<id>/edit）：外壳（顶栏「取消 · 标题 · 保存」、草稿、离开前问、别的设备改了怎么办）在 ui/editPage.js，这里只管表单。
 // 从上到下：
-//   这个账户：账户名、银行、尾号、类型（支票 / 储蓄 / 定存 / 货币市场 / 证券 / 其他）
+//   这个账户：账户名、银行、对应的公开产品（紧跟在银行后面；按银行名、类型找到的候选排在前面、标「可能是」，银行名、类型一改候选跟着变，不自动连）、
+//     尾号、类型（支票 / 储蓄 / 定存 / 货币市场 / 证券 / 其他）
 //   状态和日期：状态（正常持有 / 等待奖励入账 / 已关户）、开户日期、关户日期（已关户或者填了才显示）、自设持有期（开户满几天再关，默认 180：
 //     自己定的规矩，不是银行的保证；条款写的持有要求在开户奖励里另记；有开户日期时下面写着哪天满：core/accounts.js 的 safeInfo）
 //   利率：这个账户的 APY（%，0–100）和哪天确认的、补充说明（原样）；官网公开的利率和哪天看到的另记（新客、促销、档位的利率，只拿来对照，不改上面的）。
@@ -132,11 +133,21 @@ export function render(main, params, ctx, deps = {}) {
     const pairHelp = (/** @type {string} */ key) => h('p.f-help.ed-pair-help', null, t(key));
     const pubAtRow = field('pubApyAt', t('edit.pubApyAt'), form.date('pubApyAt'));
     // 对应的公开产品：自己选（按银行名找到的候选排在前面、标「可能是」），不自动连；资料库里没有的旧 id 照样留着一项
-    const cands = depositCandidates({ bank: w.bank, kind: w.kind, product: '' });
     const opt = (/** @type {any} */ d, /** @type {boolean} */ cand) => [d.id, t(cand ? 'edit.productCand' : 'edit.productOpt', { name: d.name + ' (' + d.brand + ')', bank: d.bank })];
-    const rest = allDeposits().filter(d => !cands.includes(d)).slice().sort((a, b) => (a.brand + a.name < b.brand + b.name ? -1 : 1));
-    const productRow = field('product', t('edit.product'), form.select('product', [['', t('edit.productNone')], ...cands.map(d => opt(d, true)), ...rest.map(d => opt(d, false))]),
-      { help: t('edit.productHelp') });
+    /** 下拉框的几项：不选、按现在写的银行名和类型找到的候选（标「可能是」）、别的；资料库里没有的旧 id 照样留一项 */
+    const productChoices = () => {
+      const cands = depositCandidates({ bank: w.bank, kind: w.kind, product: '' });
+      const rest = allDeposits().filter(d => !cands.includes(d)).slice().sort((a, b) => (a.brand + a.name < b.brand + b.name ? -1 : 1));
+      const list = [['', t('edit.productNone')], ...cands.map(d => opt(d, true)), ...rest.map(d => opt(d, false))];
+      return list.some(([v]) => v === w.product) ? list : [...list, [w.product, String(w.product)]];
+    };
+    const productSel = form.select('product', productChoices());
+    const productRow = field('product', t('edit.product'), productSel, { help: t('edit.productHelp') });
+    // 银行名、类型一改：候选重排（选中的不动，不自动连）
+    form.live((/** @type {string | null} */ key) => {
+      if (key !== 'bank' && key !== 'kind') return;
+      productSel.replaceChildren(...productChoices().map(([v, label]) => h('option', { value: v, selected: v === w.product }, label)));
+    });
     // 跟随官方利率：只有资料能可靠对应时才能勾（以前勾了、现在跟随不了的还能取消），下面说为什么
     const followRow = form.check('rateFollow', t('edit.rateFollow'));
     const followHelp = h('p.f-help.ed-live');
@@ -161,6 +172,10 @@ export function render(main, params, ctx, deps = {}) {
     // ---------- 开户奖励 ----------
     const amountRow = field('bonus.amount', t('edit.bonus.amount'), form.text('bonus.amount', { inputmode: 'decimal', maxlength: 20, placeholder: t('edit.bonus.amountPh') }),
       { help: t('edit.bonus.amountHelp') });
+    // 没写奖励：这一组只露出金额和要求（积分、免房这类没有金额的奖励写在要求里）；写了一样、原来就有奖励记录、草稿里填过别的几项，露出全部；露出来以后不再收起
+    const bonusMore = h('div.ed-more');
+    const anyBonus = () => !!str(w['bonus.amount']).trim() || !!str(w['bonus.req']).trim() || !!str(w['bonus.promo']).trim() || !!str(w['bonus.n']).trim() || !!str(w['bonus.by']).trim()
+      || !!w['bonus.progress'].stage || !!str(w['bonus.ref']).trim() || !!str(w['bonus.holdN']).trim() || !!str(w['bonus.holdNote']).trim() || w['bonus.perks'].length > 0;
     const reqIn = form.area('bonus.req', { rows: 3, maxlength: 4000, placeholder: t('edit.bonus.reqPh') });
     const reqRow = field('bonus.req', t('edit.bonus.req'), reqIn, { extra: legacyNote(form, 'bonus.req', reqIn, legacyReqOf('accounts', rec)) });
     const promoRow = field('bonus.promo', t('acct.promo'), form.text('bonus.promo', { maxlength: 200, autocapitalize: 'off', spellcheck: 'false' }));
@@ -194,6 +209,7 @@ export function render(main, params, ctx, deps = {}) {
       const all = key === null;
       // 只在状态变了（和画好时）决定显示不显示：正在清空日期时这一格不能在手指底下消失
       if (all || key === 'status') closeRow.hidden = !(w.status === 'closed' || str(w.closeDate).trim());
+      if (all) bonusMore.hidden = !anyBonus() && !(rec && hasBonus(rec)) && (params.query || {}).focus !== 'req'; else if (bonusMore.hidden && anyBonus()) bonusMore.hidden = false;
       if (all || key === 'bonus.progress') {
         gotRow.hidden = w['bonus.progress'].stage !== 'received';
         if (!all) w.check = w.check.filter(k => k !== 'paid');
@@ -218,14 +234,18 @@ export function render(main, params, ctx, deps = {}) {
       }
     });
 
+    bonusMore.append(promoRow, modeRow, winRow, byRow, paidRow, gotRow, ...offerRows(form, 'bonus.', { kind: 'account', lang }));
+    // 不常用的收进「更多设置」：自设持有期的天数、利率补充、官网公开利率、银行那一格跟随还是自定义（以前改过就展开）
+    const changed = !!rec && ((Number.isInteger(rec.safeDays) && rec.safeDays !== 180) || !!str(rec.rateNote) || rec.pubApy != null || !!str(rec.pubApyAt) || !!str(rec.bankMode));
     return [
-      sec(t('edit.sec.account'), '', card(nameRow, bankRow, pair(endingRow, kindRow))),
-      sec(t('edit.sec.status'), '', card(statusRow, pair(openRow, closeRow), safeRow)),
-      sec(t('edit.sec.rate'), '', card(pair(apyRow, apyAtRow), pairHelp('edit.apyHelp'), noteRow, pair(pubRow, pubAtRow), pairHelp('edit.pubApyHelp'), productRow, bankModeRow, followRow)),
-      sec(t('edit.sec.bonus'), '', card(amountRow, reqRow, promoRow, modeRow, winRow, byRow, paidRow, gotRow, ...offerRows(form, 'bonus.', { kind: 'account', lang }))),
+      sec(t('edit.sec.account'), '', card(nameRow, bankRow, productRow, pair(endingRow, kindRow))),
+      sec(t('edit.sec.status'), '', card(statusRow, pair(openRow, closeRow))),
+      sec(t('edit.sec.rate'), '', card(pair(apyRow, apyAtRow), pairHelp('edit.apyHelp'), followRow)),
+      sec(t('edit.sec.bonus'), '', card(amountRow, reqRow, bonusMore)),
       sec(t('edit.sec.accFee'), feeH, card(feeIn)),
       sec(t('edit.sec.notes'), notesH, card(notesIn)),
       sec(t('edit.sec.reminders'), remH, card(rem, remErr), h('p.group-foot', null, t('edit.rem.help'))),
+      form.more(t('edit.more'), [safeRow, noteRow, pair(pubRow, pubAtRow), pairHelp('edit.pubApyHelp'), bankModeRow], changed),
     ];
   }
 

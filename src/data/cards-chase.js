@@ -145,11 +145,14 @@ export const CARDS = Object.freeze([
       L('Primary rental car coverage; trip cancellation, trip delay, lost luggage and emergency evacuation coverage', '租车险是 primary（直接由卡赔）；行程取消、延误、行李遗失、紧急医疗撤离保险', '租車險是 primary（直接由卡片理賠）；行程取消、延誤、行李遺失、緊急醫療後送保險'),
       NO_FTF,
     ],
+    // 写明了期限的：卡片页放在不收起的「限时活动」里，过了 until 不显示
+    timed: [
+      { text: L('Cards opened before Jun 23, 2025: points earned before Oct 26, 2025 still get 1.5¢ in Chase Travel until Oct 26, 2027; points earned later use Points Boost.',
+          '2025 年 6 月 23 日前开的卡：2025 年 10 月 26 日前攒的点，到 2027 年 10 月 26 日前在 Chase Travel 照样每点 1.5¢；之后攒的点改用 Points Boost。',
+          '2025 年 6 月 23 日前開的卡：2025 年 10 月 26 日前累積的點數，到 2027 年 10 月 26 日前在 Chase Travel 照樣每點 1.5¢；之後累積的點數改用 Points Boost。'), until: '2027-10-26' },
+      { text: L('Lyft rides earn 10x through Sep 30, 2027.', 'Lyft 打车到 2027 年 9 月 30 日都是 10x。', 'Lyft 叫車到 2027 年 9 月 30 日都是 10x。'), until: '2027-09-30' },
+    ],
     tips: [
-      L('Cards opened before Jun 23, 2025: points earned before Oct 26, 2025 still get 1.5¢ in Chase Travel until Oct 26, 2027; points earned later use Points Boost.',
-        '2025 年 6 月 23 日前开的卡：2025 年 10 月 26 日前攒的点，到 2027 年 10 月 26 日前在 Chase Travel 照样每点 1.5¢；之后攒的点改用 Points Boost。',
-        '2025 年 6 月 23 日前開的卡：2025 年 10 月 26 日前累積的點數，到 2027 年 10 月 26 日前在 Chase Travel 照樣每點 1.5¢；之後累積的點數改用 Points Boost。'),
-      L('Lyft rides earn 10x through Sep 30, 2027.', 'Lyft 打车到 2027 年 9 月 30 日都是 10x。', 'Lyft 叫車到 2027 年 9 月 30 日都是 10x。'),
       SAPPHIRE_RULE,
       L('Each authorized user costs $195 a year.', '每张附属卡（AU）一年 $195。', '每張附卡一年 $195。'),
       L('To stop paying $795 without losing points, product change to the Sapphire Preferred or a Freedom card instead of closing.',
@@ -228,12 +231,14 @@ export const CARDS = Object.freeze([
         "旅行紧急援助、道路救援：帮忙转介和派遣，服务费用自己付。",
         "旅遊緊急援助、道路救援：協助轉介和派遣，服務費用自付。"),
     ],
+    timed: [
+      { text: L("Cards opened before Jun 23, 2025: points earned before Oct 26, 2025 still get 1.25¢ in Chase Travel until Oct 26, 2027 (this transition is to be confirmed).",
+          "2025 年 6 月 23 日前开的卡：2025 年 10 月 26 日前攒的点，到 2027 年 10 月 26 日前在 Chase Travel 照样每点 1.25¢（这项过渡安排待确认）。",
+          "2025 年 6 月 23 日前開的卡：2025 年 10 月 26 日前累積的點數，到 2027 年 10 月 26 日前在 Chase Travel 照樣每點 1.25¢（這項過渡安排待確認）。"), until: '2027-10-26' },
+    ],
     tips: [
       L('Combine eligible UR points here to transfer to travel partners. Most partners are 1:1; World of Hyatt is 4:3 for all Preferred cardmembers from October 1, 2026. Transfers are final, in 1,000-point increments.', '合并合格 UR 积分到本卡可转旅行伙伴。大多数为 1:1；2026-10-01 起所有 Preferred 持卡人转凯悦为 4:3。以 1,000 点为单位，转出不可撤销。', '合併合格 UR 點數到本卡可轉旅遊夥伴。大多數為 1:1；2026-10-01 起所有 Preferred 持卡人轉凱悅為 4:3。以 1,000 點為單位，轉出不可撤銷。'),
       L('An application for this card is unavailable if you already have this same card open; see the issuer rules and current application terms.', '现在已持有同一款卡时不可再申请此卡；详见发卡行规则及当前申请条款。', '目前已持有同款卡片時不可再申請此卡；詳見發卡行規則及目前申請條款。'),
-      L("Cards opened before Jun 23, 2025: points earned before Oct 26, 2025 still get 1.25¢ in Chase Travel until Oct 26, 2027 (this transition is to be confirmed).",
-        "2025 年 6 月 23 日前开的卡：2025 年 10 月 26 日前攒的点，到 2027 年 10 月 26 日前在 Chase Travel 照样每点 1.25¢（这项过渡安排待确认）。",
-        "2025 年 6 月 23 日前開的卡：2025 年 10 月 26 日前累積的點數，到 2027 年 10 月 26 日前在 Chase Travel 照樣每點 1.25¢（這項過渡安排待確認）。"),
       L("Don't want the fee anymore? Product change to Freedom Unlimited or Freedom Flex instead of closing.", '不想付年费：降级成 Freedom Unlimited 或 Freedom Flex，不要直接关卡。', '不想付年費：降級成 Freedom Unlimited 或 Freedom Flex，不要直接停卡。'),
     ],
     changes: [

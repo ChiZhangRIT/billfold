@@ -85,3 +85,8 @@
 .ov-welcome p { max-width: 26em; color: var(--ink-2); font-size: 15px; line-height: 1.6; }
 .ov-welcome-btns { display: grid; gap: 10px; width: 100%; max-width: 320px; margin-top: 8px; }
 .ov-welcome-btns .ic { width: 20px; height: 20px; }
+
+/* 欢迎卡最下面：已经有数据的从同步、备份恢复过来 */
+.ov-welcome-have { margin-top: 14px; font-size: 14px; color: var(--ink-2); }
+.ov-welcome-have .link-btn { font-size: 14px; white-space: nowrap; }
+.ov-welcome-q { margin-inline-end: 6px; }

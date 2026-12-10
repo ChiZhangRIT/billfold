@@ -211,6 +211,17 @@ const MAX_PERIOD_DAYS = 400;
 /** 记下的那一期（用户填的起止）：两头都是合法的日子、不倒过来 → { start, end }；不然 null @param {any} use @returns {Win | null} */
 const userWin = use => (use && isDay(use.start) && isDay(use.end) && use.start <= use.end ? { start: use.start, end: use.end } : null);
 /**
+ * 这条规则的上限是不是几类合用的（「用哪张卡」写「和别的类别合计」：每类各有一份还是加起来算，会改变能不能拿到这个倍数）：
+ * 几条规则共用一个上限（limit.key）、一条规则写了好几类、「其他消费」（所有消费加起来）、每期自己填的能选不止一类（pick.n 没写时最多 3 类，
+ * 或者一个选项含好几类）都算；只有一类、有自己上限的不算
+ * @param {EarnRule} rule @returns {boolean}
+ */
+export function capShared(rule) {
+  if (!rule || !rule.limit) return false;
+  const p = rule.pick;
+  return !!rule.limit.key || rule.cats.length > 1 || rule.cats.includes('other') || !!(p && ((p.n || 3) > 1 || (p.also && Object.keys(p.also).length)));
+}
+/**
  * 这条规则这一期的上限：没有上限 → null。这一期的花费是用户自己记的（card.caps[键]，start 是记的那一期的第一天）：
  * 上一期记的不算这一期（spent 是 null，不知道）。账单年度这种算不出来的期：用户填的起止包括这一天才是这一期，
  * 没填、填的那一期过去了 → pending（起止日期待确认），不知道这一期花了多少
