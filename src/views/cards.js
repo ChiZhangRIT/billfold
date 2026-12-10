@@ -50,7 +50,7 @@ export function render(main, params, ctx) {
     if (!closed) {
       const s = subInfo(c, today);
       // 开卡奖励在进行中：还差多少（钱已经花够、等到账的写「已达标」）；没写要花多少的「刚开卡消费中」照写状态
-      if (s.state === 'active' && s.left != null) tags.push(pill(s.left > 0 ? t('card.subLeftPill', { left: fmtUsd(s.left) }) : t('card.subMetPill'), 'warn'));
+      if (s.state === 'active' && (s.qualified || s.left != null)) tags.push(pill(s.qualified ? t('card.subQualifiedPill') : s.left > 0 ? t('card.subLeftPill', { left: fmtUsd(s.left) }) : t('card.subMetPill'), 'warn'));
       else if (c.status === 'spending') tags.push(pill(t('card.status.spending'), 'warn'));
     }
     if (c.au) tags.push(pill(t('card.auTag'), 'muted'));
@@ -137,6 +137,8 @@ export function render(main, params, ctx) {
       t('card.sumOpen', { n: tot.open }),
       tot.fees > 0 ? t('card.sumFees', { fee: fmtUsd(tot.fees) }) : null,
       s.countAU > s.count ? t('card.sum524AU', { n: s.count, m: s.countAU }) : t('card.sum524', { n: s.count }),
+      // 缺开卡日期的没算进去：说出来，不当成 0
+      s.unknown + s.unknownAU ? t('card.sum524Unknown', { n: s.unknown + s.unknownAU }) : null,
     ].filter(Boolean);
   }
   /** 只改显示的开关（分组、展开）：就地重画，焦点回到刚点的那个控件（重画以后是新的按钮） */

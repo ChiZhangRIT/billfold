@@ -50,6 +50,9 @@ export function tabNoteKind(nav, mm) {
  * @param {{ openUsage?: typeof openUsageSheet, nav?: any, matchMedia?: any }} [deps]
  *   测试用：假的「记一笔」面板、假的 navigator / matchMedia（在不在浏览器标签页里）
  */
+/** 5/24 缺开卡日期、该计入的有几张（个人卡和 AU 一起；core/cards.js 的 summary524） @param {any} s */
+const unknown524 = s => (s.unknown || 0) + (s.unknownAU || 0);
+
 export function render(main, params, ctx, deps = {}) {
   const openUsage = deps.openUsage || openUsageSheet;
   const go = (/** @type {string} */ path) => ({ href: '#' + path, onclick: linkTo(ctx, path) });
@@ -110,8 +113,10 @@ export function render(main, params, ctx, deps = {}) {
     return h('div.ov-stats', null,
       tile(go('/cards'), t('ov.statCards'), String(tot.open), [tot.fees > 0 ? t('ov.statFees', { fee: fmtUsd(tot.fees, { cents: false }) }) : t('ov.statNoFees')]),
       // 下面一行：算上 AU 是几张（和不算的不一样时）；不然哪天起降到 4 张 / 不到 5 张（哪天降到 4 张在下面那一节也写着）
+      // 缺开卡日期的另说一句：数的只是已知的，不能当成它们不计入——这时也不下「不到 5 张」「哪天起 4 张」的结论
       tile({ href: '#/cards', onclick: to524 }, t('ov.stat524'), [String(s.count), h('span.ov-stat-of', null, '/24')], [
-        s.countAU > s.count ? t('ov.stat524AU', { n: s.countAU }) : s.under5 ? t('ov.stat524Drop', { date: dateOf(s.under5) }) : t('ov.stat524Under')]),
+        s.countAU > s.count ? t('ov.stat524AU', { n: s.countAU }) : unknown524(s) ? null : s.under5 ? t('ov.stat524Drop', { date: dateOf(s.under5) }) : t('ov.stat524Under'),
+        unknown524(s) ? t('ov.stat524Unknown', { n: unknown524(s) }) : null]),
       tile(go('/benefits'), t('ov.statBen'), fmtUsd(left.usd, { cents: false }), [
         !rows.length && !vouchers.length ? t('ov.statBenNone') : items ? t('ov.statBenItems', { n: items }) : t('ov.statBenDone')]));
   }
@@ -203,8 +208,11 @@ export function render(main, params, ctx, deps = {}) {
           h('span.rec-sub', null, t('ov.s524Drop', { date: dateOf(drop) }))),
         st.months == null ? null : h('span.ov-days.num', null, t('ov.s524Months', { n: st.months }))));
     };
-    return sec(t('ov.s524H'), h('ul.group.ov-list.ov-faces.ov-524', null, now, s.rows.map(row)), {
-      id: 's524', foot: s.under5 ? t('ov.s524Under5', { date: dateOf(s.under5) }) : null,
+    const n = unknown524(s);
+    const unknown = n ? h('li.group-row.ov-524-unknown', null, s.unknownAU ? t('ov.s524UnknownAU', { n, m: s.unknownAU }) : t('ov.s524Unknown', { n })) : null;
+    return sec(t('ov.s524H'), h('ul.group.ov-list.ov-faces.ov-524', null, now, unknown, s.rows.map(row)), {
+      // 有缺开卡日期的卡：哪天降到 4 张只是按已知的卡算的，照实说
+      id: 's524', foot: s.under5 ? t(n ? 'ov.s524Under5Known' : 'ov.s524Under5', { date: dateOf(s.under5) }) : null,
     });
   }
 

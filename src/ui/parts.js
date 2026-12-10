@@ -3,7 +3,7 @@
 import { h } from './dom.js';
 
 /**
- * 状态的小标签：tone 是 ok 绿（正常、已出 5/24、可以关户）、warn 琥珀（消费中、等待奖励、AU）、hot 红（计入 5/24）、
+ * 状态的小标签：tone 是 ok 绿（正常、已出 5/24）、warn 琥珀（消费中、等待奖励、AU）、hot 红（计入 5/24）、
  * done 紫（已关户）、muted 灰（已关卡、不知道）。颜色只是辅助，字本身要说清楚（读屏、色弱）
  * @param {string} text @param {'ok' | 'warn' | 'hot' | 'done' | 'muted'} [tone] @param {{ cls?: string }} [opts]
  */

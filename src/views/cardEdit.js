@@ -11,7 +11,8 @@
 //   开卡奖励（申请时那一份 offer：资料核对、新客 offer 都不改它）：奖励；写了奖励（或者别的几项有值）才露出要求（自己写的一句话；以前导入的条件原文里
 //     还有、「要求」里没有的，下面说一句、能补进来）、要消费多少、开卡后几个（月 / 天）以内（单位照条款：90 天和 3 个月不一样）、
 //     起算日不是开卡日（批准、激活、账单日：不估截止日）、截止日期（空着时下面写着按开卡日期估出来的那天）、已经花了多少、
-//     到账没有（待确认 / 还没到账 / 已到账 + 到账日期；旧版推断的说一句）、依据、条款的持有要求和原话、附带的权益（ui/offer.js）
+//     奖励进度（待确认 / 未达标 / 已达标 / 已到账 + 到账日期；新写的奖励要自己选一个，不按卡的状态猜；以前的记录不改就照原样；旧版推断的说一句）、
+//     依据、条款的持有要求和原话、附带的权益（ui/offer.js）
 //   换了资料库的卡（已有的卡）：保存前问是「改正：原来连错了」还是「产品变更：升级 / 降级」（记下哪天换的；开卡日期不变，以前的福利记录还算在原来那张卡下面）
 //   策略与笔记、提醒（ui/reminders.js）；已有的卡最下面「删除这张卡」（10 秒内能撤销，之后在「最近删除」里）
 // 地址带 ?focus=notes / req（复核里的「编辑笔记」「去编辑」）：打开时焦点给「策略与笔记」/「要求」
@@ -25,11 +26,11 @@ import { remindersField, fixReminders } from '../ui/reminders.js';
 import { productFaceEl } from '../ui/cardTile.js';
 import { offerWorking, offerInput, offerSpecial, offerRows, legacyNote } from '../ui/offer.js';
 import { legacyReqOf } from '../core/review.js';
-import { liveCard, blankCard, validateCard, saveCard, cardName, deadlineOf, status524, CARD_STATUS, issuerFollows } from '../core/cards.js';
+import { liveCard, blankCard, validateCard, saveCard, cardName, deadlineOf, status524, CARD_STATUS, issuerFollows, BONUS_STAGES, bonusProgress, stageOf, subStage, hasSub, stageRequired } from '../core/cards.js';
 import { product, issuer } from '../core/catalog.js';
 import { fmtUsd, readNumber } from '../core/money.js';
 import { fmtDate, monthDayOf, isDay } from '../core/days.js';
-import { str, safeKey, reqBody } from '../core/util.js';
+import { str, safeKey, reqBody, isObj } from '../core/util.js';
 
 export const DRAFT_PREFIX = 'billfold.draft.card.';
 /** 加成的几档（Bank of America Preferred Rewards）；别处写进来的别的数照样留着一项 */
@@ -40,12 +41,11 @@ const SPECIAL = {
   status: (/** @type {unknown} */ v) => (CARD_STATUS.includes(/** @type {any} */ (v)) ? v : 'active'),
   reminders: (/** @type {unknown} */ v) => fixReminders(v),
   'sub.unit': (/** @type {unknown} */ v) => (v === 'days' ? 'days' : 'months'),
-  'sub.paid': (/** @type {unknown} */ v) => (v === 'yes' || v === 'no' ? v : ''),
+  'sub.progress': (/** @type {any} */ v) => (isObj(v) && (BONUS_STAGES.includes(v.stage) || v.stage === '')
+    ? { stage: v.stage, paid: str(v.paid), met: str(v.met), hadMet: !!v.hadMet, changed: !!v.changed } : { stage: '', paid: '', met: '', hadMet: false, changed: false }),
   check: (/** @type {unknown} */ v) => (Array.isArray(v) ? v.filter(k => safeKey(k)) : []),
   ...offerSpecial('sub.'),
 };
-/** 到账的三种（分段按钮） */
-const PAID = /** @type {const} */ ([['', 'paid.unknown'], ['no', 'paid.no'], ['yes', 'paid.yes']]);
 
 /**
  * 卡 → 编辑页的工作副本：输入框里的字（年费、金额、月数是字，没写是 ''）、开关，开卡奖励拆成 'sub.offer' 这样的键（和 validateCard 的错误键一样）
@@ -63,7 +63,10 @@ export function cardWorking(c) {
     // 期限是一个数 + 单位（个月 / 天）：条款写的是天就存天
     'sub.n': days ? num(s.days) : num(s.months), 'sub.unit': days ? 'days' : 'months', 'sub.basis': s.basis === 'unclear',
     'sub.by': str(s.by), 'sub.spent': num(s.spent),
-    'sub.paid': s.paid === 'yes' || s.paid === 'no' ? s.paid : '', 'sub.got': str(s.got), ...offerWorking(s, 'sub.'),
+    // 奖励进度：记录上的达标、到账（stage 是给人选的那一种）。没有奖励的是 ''：新写奖励时要自己选，不替人猜
+    // 旧版推断的到账（check 里有 'paid'）也是 ''：用「已到账？」那一项占着，选了任何一种才算确认过
+    'sub.progress': { stage: hasSub(c) && !(Array.isArray(c.check) && c.check.includes('paid')) ? subStage(c) : '', paid: s.paid === 'yes' || s.paid === 'no' ? s.paid : '', met: str(s.met), hadMet: 'met' in s, changed: false },
+    'sub.got': str(s.got), ...offerWorking(s, 'sub.'),
     notes: str(c.notes), reminders: fixReminders(c.reminders),
     check: Array.isArray(c.check) ? c.check.slice() : [],
   };
@@ -82,13 +85,16 @@ export function annivText(s) {
 /** 工作副本 → validateCard / saveCard 收的样子（数还是字，core 读） @param {Record<string, any>} w */
 export function cardInput(w) {
   const days = w['sub.unit'] === 'days';
+  // 没碰进度：原样交回（以前的记录没有 met 的不补）；选过：照选的那一种，改回上一步时清掉后一步
+  const pr = w['sub.progress'];
+  const payout = pr.changed ? bonusProgress(pr.stage) : { paid: pr.paid, ...(pr.hadMet ? { met: pr.met } : {}) };
   return {
     product: w.product, name: w.name, issuer: w.issuer, bankMode: w.bankMode, ending: w.ending, status: w.status,
     openDate: str(w.openDate).trim(), closeDate: str(w.closeDate).trim(), fee: w.fee, business: w.business, count524: w.count524, au: w.au,
     auNote: w.au ? w.auNote : '', anniv: annivText(w.anniv), boost: w.boost,
     sub: { offer: w['sub.offer'], req: w['sub.req'], spend: w['sub.spend'], months: days ? '' : w['sub.n'], days: days ? w['sub.n'] : '',
       basis: w['sub.basis'] ? 'unclear' : '', by: str(w['sub.by']).trim(), spent: w['sub.spent'],
-      paid: w['sub.paid'], got: w['sub.paid'] === 'yes' ? str(w['sub.got']).trim() : '', ...offerInput(w, 'sub.') },
+      ...payout, got: payout.paid === 'yes' ? str(w['sub.got']).trim() : '', ...offerInput(w, 'sub.') },
     notes: w.notes, reminders: w.reminders, check: w.check,
   };
 }
@@ -249,11 +255,18 @@ export function render(main, params, ctx, deps = {}) {
     const byRow = field('sub.by', t('edit.sub.by'), form.date('sub.by'), { extra: byHelp });
     const spentRow = field('sub.spent', t('edit.sub.spent'), form.text('sub.spent', { inputmode: 'decimal', maxlength: 20, placeholder: '0' }));
     const paidHelp = h('p.f-help');
-    const paidRow = field('sub.paid', t('edit.paid'), form.seg('sub.paid', PAID.map(([v, k]) => [v, t(k)]), { label: t('edit.paid') }), { extra: paidHelp });
+    // 奖励进度：四种明确的选择；新写的奖励一开始什么都没选（stageChoose 那一项只在没选时有），保存时要求选一个
+    const stageChoose = w['sub.progress'].stage ? null : h('option', { value: '', selected: true, disabled: true }, t(w.check.includes('paid') ? 'edit.stageGuess' : 'edit.stageChoose'));
+    const stageIn = h('select.f-in', { dataset: { fid: 'ed-sub-stage' }, onchange: () => {
+      w['sub.progress'] = { ...w['sub.progress'], stage: stageIn.value, ...bonusProgress(stageIn.value), changed: true };
+      if (stageChoose) stageChoose.remove();
+      form.touched('sub.progress');
+    } }, [stageChoose, ...BONUS_STAGES.map(v => h('option', { value: v, selected: v === w['sub.progress'].stage }, t('acct.stage.' + v)))]);
+    const paidRow = field('sub.progress', t('edit.paid'), stageIn, { extra: paidHelp });
     const gotRow = field('sub.got', t('edit.receivedOn'), form.date('sub.got'));
     const subMore = h('div.ed-more', null, reqRow, pair(spendRow, winRow), basisRow, byRow, spentRow, paidRow, gotRow, ...offerRows(form, 'sub.', { kind: 'card', lang }));
     const anySub = () => ['sub.offer', 'sub.req', 'sub.spend', 'sub.n', 'sub.by', 'sub.spent', 'sub.got', 'sub.ref', 'sub.holdN', 'sub.holdNote'].some(k => str(w[k]).trim())
-      || !!w['sub.paid'] || w['sub.perks'].length > 0;
+      || !!w['sub.progress'].stage || w['sub.perks'].length > 0;
 
     // ---------- 策略与笔记、提醒 ----------
     const notesH = form.sid('notes'), remH = form.sid('rem');
@@ -299,11 +312,14 @@ export function render(main, params, ctx, deps = {}) {
       }
       if (all || key === 'status') closeRow.hidden = !(w.status === 'closed' || str(w.closeDate).trim());
       if (all || key === 'au') auNoteRow.hidden = !w.au;
-      if (all || key === 'sub.paid') {
-        gotRow.hidden = w['sub.paid'] !== 'yes';
-        // 点了到账的任何一个：就是复核过了（旧版推断的那一句不再说）
+      if (all || key === 'sub.progress') {
+        const pr = w['sub.progress'];
+        gotRow.hidden = pr.stage !== 'received';
+        // 选了进度的任何一种：就是复核过了（旧版推断的那一句不再说）
         if (!all) w.check = w.check.filter(k => k !== 'paid');
-        paidHelp.textContent = w.check.includes('paid') ? t('edit.paidGuess') : t('edit.paidHelp');
+        // 以前只记了「还没到账」、没记达标没有的：照实说，不改就原样留着
+        const legacyNo = !pr.changed && !pr.hadMet && pr.paid === 'no' && pr.stage === 'unknown';
+        paidHelp.textContent = w.check.includes('paid') ? t('edit.paidGuess') : legacyNo ? t('edit.stageLegacy') : t('edit.paidHelp');
       }
       if (all || ['product', 'business', 'au', 'openDate', 'count524'].includes(/** @type {string} */ (key))) {
         // 计不计入 5/24 选「自动」时写按卡种算出来是什么
@@ -325,7 +341,7 @@ export function render(main, params, ctx, deps = {}) {
         const n = readNumber(w['sub.n'], days ? { min: 1, max: 3650, int: true } : { min: 1, max: 120, int: true });
         const d = n != null ? deadlineOf({ months: days ? null : n, days: days ? n : null, basis: w['sub.basis'] ? 'unclear' : '' }, str(w.openDate).trim()) : { by: '', kind: '' };
         byHelp.textContent = d.kind === 'est' ? t(days ? 'edit.sub.byAutoDays' : 'edit.sub.byAuto', { n, date: fmtDate(d.by, lang) })
-          : d.kind === 'ask' ? t('edit.sub.byAsk') : t('edit.sub.byHelp');
+          : d.kind === 'ask' ? t(/** @type {any} */ (d).need === 'openDate' ? 'edit.sub.byNeedOpen' : 'edit.sub.byAsk') : t('edit.sub.byHelp');
       }
     });
 
@@ -346,9 +362,24 @@ export function render(main, params, ctx, deps = {}) {
     isNew, id, storage: deps.storage,
     backTo: isNew ? '/cards' : path(/** @type {string} */ (id)),
     current,
-    fix: (raw) => fixWorking(raw, blank(), SPECIAL),
+    fix: (raw) => {
+      const fixed = fixWorking(raw, blank(), SPECIAL);
+      // 升级前留下的草稿（只有到账没有、没有进度）：照原来的到账没有接着改，不丢
+      if (fixed && isObj(raw) && !isObj(raw['sub.progress'])) {
+        const paid = raw['sub.paid'] === 'yes' || raw['sub.paid'] === 'no' ? raw['sub.paid'] : '';
+        const had = rec ? hasSub(rec) : false;
+        fixed['sub.progress'] = { stage: had || paid ? stageOf({ paid }, Array.isArray(raw.check) ? raw.check : []) : '', paid, met: '', hadMet: false, changed: false };
+      }
+      return fixed;
+    },
     build,
-    validate: (w) => validateCard(cardInput(w)),
+    // 新写的开卡奖励要选进度（原来有奖励的照原来的，不要求重选）
+    validate: (w) => {
+      const err = validateCard(cardInput(w));
+      const has = !!str(w['sub.offer']).trim() || !!str(w['sub.spend']).trim();
+      if (stageRequired({ had: !!rec && hasSub(rec), has, stage: w['sub.progress'].stage })) err['sub.progress'] = 'edit.err.stage';
+      return err;
+    },
     beforeSave: (input) => (rec && liveCard(ctx.state, id) && str(liveCard(ctx.state, id).product) && input.product !== liveCard(ctx.state, id).product
       ? askChange(liveCard(ctx.state, id), input) : Promise.resolve(input)),
     save: (s, w, target, now) => saveCard(s, { ...cardInput(w), id: target || '' }, now),

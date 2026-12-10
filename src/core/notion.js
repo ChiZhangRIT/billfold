@@ -591,7 +591,8 @@ function fillsOf(kind, have, rec) {
   } else if (hb.amount == null && rb.amount != null) add('bonus.amount', hb.amount, rb.amount);
   // 到账：Notion 里写明了（自己加的到账那一列）、钱夹里还是待确认或者推断出来的。推断的和 Notion 写的一样也算（from 写 'guess'）：这就是复核过了
   const guessed = (have.check || []).includes('paid');
-  if (rb.paid && (!hb.paid || guessed) && (hb.paid !== rb.paid || guessed)) out.push({ field: pre + 'paid', from: guessed ? 'guess' : hb.paid, to: rb.paid });
+  // 钱夹里明确选过进度的（有 met 这个键）不补：Notion 的到账可能只是按状态推断的，不能拿它改掉自己选的
+  if (rb.paid && !('met' in hb) && (!hb.paid || guessed) && (hb.paid !== rb.paid || guessed)) out.push({ field: pre + 'paid', from: guessed ? 'guess' : hb.paid, to: rb.paid });
   if (rb.got && blank(hb.got)) add(pre + 'got', hb.got, rb.got);
   if (blank(have.notes) && !blank(rec.notes)) add('notes', have.notes, rec.notes);
   return out;

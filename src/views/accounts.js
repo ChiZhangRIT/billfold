@@ -1,14 +1,15 @@
 // 银行账户（#/accounts，README「账户」）：大标题下面一句在用几个、几个在等开户奖励；「等待奖励」的一组在最上面（每行写奖励多少、达标截止 / 等入账），
 // 正常持有的按银行分组（组名是银行名），已关户的收在最下面「已关户（N）」里（展开没有记在本机设置 accountsView.closed，下次打开还是那样）。
-// 每一行：银行的小方块、名字、尾号 · 类型 · 开户年月，右边是利率（只写数）和还要等几天才能安全关户。已经可以关的不写：
-// 开了几年的老账户个个都「可以关」，满屏的绿标签反而把真正要等的那几个淹没了。
-// 分组、排序、安全关户、奖励的状态都由 core/accounts.js 算（和 Notion 的公式一样），这里只管怎么画。
+// 每一行：银行的小方块、名字、尾号 · 类型 · 开户年月，右边是利率（只写数，和账户页同一个算法：跟随官网的写官网的）和
+// 还要等几天满已知的持有期（自设、条款里晚的那个）。都满了的不写：开了几年的老账户个个都满了，满屏的标签反而把真正要等的那几个淹没了。
+// 分组、排序、关户提醒、奖励的状态都由 core/accounts.js 算，利率由 core/deposits.js 算，这里只管怎么画。
 // 宽屏双栏时在左栏（params.pane === 'list'）：右栏正在看 / 编辑的那个账户（params.selected）高亮。
 // 右上角「＋ 添加账户」（#/a/new；⌘N / Ctrl+N 也是，面板开着、正在输入框里打字时不管）；一个账户也没有时中间是「添加第一个账户」和「从 Notion 导入」。
 // 没有输入框，数据变了由 app 整页重画（行、「已关户」带 data-fid，重画后焦点放得回去）；「已关户」只改显示，就地重画，不用 app 重建所有页面。
 import { h, icon, linkTo, topBar } from '../ui/dom.js';
 import { t } from '../i18n.js';
-import { accountSections, accountTotals, accountName, safeInfo, bonusInfo, accountBank } from '../core/accounts.js';
+import { accountSections, accountTotals, accountName, closeInfo, bonusInfo, bonusStage, accountBank } from '../core/accounts.js';
+import { accountRate } from '../core/deposits.js';
 import { endingText } from '../core/cards.js';
 import { isDay, diffDays, fmtDate, fmtMonth } from '../core/days.js';
 import { fmtRate, fmtUsd } from '../core/money.js';
@@ -39,11 +40,12 @@ function metaLine(parts) {
 
 /** 右边的利率：只写数（3.50%），读屏前面念「利率」；没有 APY 写补充说明的开头几个字（CSS 截断，读屏念全） @param {any} a */
 function rateEl(a) {
-  if (typeof a.apy === 'number' && Number.isFinite(a.apy)) return h('span.rec-val.num.acct-rate', null, h('span.sr-only', null, t('acct.f.rate') + ' '), fmtRate(a.apy));
+  const v = accountRate(a).value;
+  if (typeof v === 'number' && Number.isFinite(v)) return h('span.rec-val.num.acct-rate', null, h('span.sr-only', null, t('acct.f.rate') + ' '), fmtRate(v));
   const note = str(a.rateNote);
   return note ? h('span.acct-note', null, note) : null;
 }
-/** 还要等几天才能安全关户：眼睛看「⏳ 105 天」，读屏念整句（沙漏念出来没意思） @param {number} n */
+/** 还要等几天满已知的持有期：眼睛看「⏳ 105 天」，读屏念整句（沙漏念出来没意思） @param {number} n */
 const waitPill = n => h('span.pill.pill-warn.acct-wait', null, h('span', { 'aria-hidden': 'true' }, t('acct.rowWait', { n })), h('span.sr-only', null, t('acct.rowWaitSr', { n })));
 
 export function render(main, params, ctx) {
@@ -63,7 +65,9 @@ export function render(main, params, ctx) {
     if (kind === 'pending') {
       const b = bonusInfo(a, today);
       parts = [bank, ending];
-      const due = b.state === 'done' ? '' : b.state === 'qualified' ? t('acct.stage.qualified') : !b.by ? t('acct.bonus.pending')
+      const stage = bonusStage(a);
+      const due = b.state === 'done' ? '' : b.state === 'qualified' ? t('acct.stage.qualified') : b.state === 'unknown' ? t('acct.stage.unknown')
+        : !b.by ? t(stage === 'unmet' ? 'acct.stage.unmet' : 'acct.bonus.pending')
         : t(b.daysLeft != null && b.daysLeft < 0 ? 'acct.rowDuePast' : 'acct.rowDue', { date: shortDate(b.by, today, lang) });
       extra = due ? h('span.acct-due' + (b.state !== 'qualified' && b.daysLeft != null && b.daysLeft < 0 ? '.past' : ''), null, due) : null;
       side.push(rateEl(a), b.state === 'done' ? pill(t('acct.bonus.doneNoDate'), 'ok')
@@ -72,8 +76,8 @@ export function render(main, params, ctx) {
       parts = [bank, ending, isDay(a.closeDate) ? t('acct.closedOn', { month: fmtMonth(a.closeDate, lang) }) : ''];
     } else {
       parts = [ending, t('acct.kind.' + a.kind), isDay(a.openDate) ? t('acct.opened', { month: fmtMonth(a.openDate, lang) }) : ''];
-      const s = safeInfo(a, today);
-      side.push(rateEl(a), s.kind === 'wait' ? waitPill(s.days) : null);
+      const ci = closeInfo(a, today);
+      side.push(rateEl(a), ci.kind === 'wait' ? waitPill(diffDays(today, ci.until)) : null);
     }
     const sideKids = side.filter(Boolean);
     return h('li', null, h('a.group-row.rec-row.acct-row.go' + (kind === 'closed' ? '.dim.acct-row-closed' : '') + (sel(a) ? '.sel' : ''),

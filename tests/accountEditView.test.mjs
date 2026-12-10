@@ -130,7 +130,7 @@ function setup({ lang = 'zh-Hans', storage = null } = {}) {
   return env;
 }
 
-test('新建账户：焦点给账户名；名字、银行都空着保存 → 标在账户名下面；APY 写 3.5%、天数空着（按 180）存成数；存好换成那个账户的页面', async () => {
+test('新建账户：焦点给账户名；名字、银行都空着保存 → 标在账户名下面；APY 写 3.5%、天数空着（按 180）存成数；新写的奖励要选进度（不替人选）；存好换成那个账户的页面', async () => {
   const env = setup();
   try {
     const main = env.mount({ sub: 'new' });
@@ -153,15 +153,24 @@ test('新建账户：焦点给账户名；名字、银行都空着保存 → 标
     await type(fid(main, 'ed-apy'), '3.5% APY');
     await type(fid(main, 'ed-safeDays'), '');
     await pickDate(fid(main, 'ed-openDate'), '2026-11-01');
-    assert.deepEqual(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2027年4月30日起可以关户。', '天数空着：按 180 天算出来的那天');
+    assert.deepEqual(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2027年4月30日满自设持有期。', '天数空着：按 180 天算出来的那天');
     await type(fid(main, 'ed-bonus-amount'), '$100');
     await type(fid(main, 'ed-bonus-req'), '存入 $10,000 保持 90 天');
     fid(main, 'ed-status-pending').click();
+    // 新写的奖励：进度一开始什么都没选（不按状态猜），没选就不存
+    const first = fid(main, 'ed-bonus-stage').children[0];
+    assert.deepEqual([first.textContent, first.selected, first.disabled], ['选一下现在的进度', true, true]);
+    fid(main, 'ed-save').click();
+    await settle();
+    assert.equal(errOf(fid(main, 'ed-bonus-stage')), '新写的奖励要选一下进度：未达标、已达标、已到账或待确认');
+    assert.equal(Object.values(S().data.accounts).find(x => x.name === 'High Yield Savings'), undefined, '没选进度：不存');
+    await choose(fid(main, 'ed-bonus-stage'), 'unmet');
+    assert.ok(!fid(main, 'ed-bonus-stage').children.some(o => o.textContent === '选一下现在的进度'), '选过以后「选一下」那一项拿掉');
     fid(main, 'ed-save').click();
     await settle();
     const a = Object.values(S().data.accounts).find(x => x.name === 'High Yield Savings');
-    assert.deepEqual([a.bank, a.kind, a.status, a.apy, a.safeDays, a.openDate, a.bonus.amount, a.bonus.req],
-      ['Marcus', 'savings', 'pending', 3.5, 180, '2026-11-01', 100, '存入 $10,000 保持 90 天']);
+    assert.deepEqual([a.bank, a.kind, a.status, a.apy, a.safeDays, a.openDate, a.bonus.amount, a.bonus.req, a.bonus.met, a.bonus.paid],
+      ['Marcus', 'savings', 'pending', 3.5, 180, '2026-11-01', 100, '存入 $10,000 保持 90 天', 'no', 'no']);
     assert.equal(env.navs.at(-1), 'replace:/a/' + a.id);
     assert.equal(env.storage.getItem(DRAFT + 'new'), null);
   } finally { env.done(); }
@@ -184,9 +193,9 @@ test('改账户：字段回填；关户日期只在已关户或者写了时显�
     assert.equal(fid(main, 'ed-status-pending').attrs['aria-pressed'], 'true');
     assert.equal(rowHidden(fid(main, 'ed-closeDate')), true);
     assert.equal(rowHidden(fid(main, 'ed-bonus-got')), true, '还没到账：不显示到账日期');
-    assert.equal(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2027年3月31日起可以关户。');
+    assert.equal(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2027年3月31日满自设持有期。');
     await type(fid(main, 'ed-safeDays'), '90');
-    assert.equal(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2026年12月31日起可以关户。', '改了天数：跟着变');
+    assert.equal(helps(fid(main, 'ed-safeDays'))[0], '按开户日期算：2026年12月31日满自设持有期。', '改了天数：跟着变');
     await choose(fid(main, 'ed-bonus-stage'), 'received');
     await settle();
     assert.equal(rowHidden(fid(main, 'ed-bonus-got')), false);
@@ -428,6 +437,7 @@ test('对应的公开产品：自己选（按银行名找到的候选排在前�
     assert.deepEqual([box.disabled, help()], [true, '现在跟随不了：官方利率还没核对。']);
     await choose(sel, 'x-flat');
     assert.deepEqual([box.disabled, help()], [false, '账户页的利率显示官方参考 APY；上面自己记的照样留着，跟随不了时还用它。']);
+    assert.deepEqual([!!box.checked, fid(main, 'ed-apy').value], [false, '3.6'], '选了能跟随的产品：不自动勾跟随，也不改自己记的利率');
     box.checked = true; await box.fire('change');
     fid(main, 'ed-save').click();
     await settle();
@@ -464,4 +474,65 @@ test('什么都没改就保存：账户不盖新时间（以前没记「是否�
     await settle();
     assert.equal(S().data.accounts[id].bonus.promo, '');
   } finally { env2.done(); }
+});
+
+test('选了能跟随的公开产品、不勾跟随就保存：跟随还是关着，自己记的利率不变', async () => {
+  useSharedChecks({ 'deposit:x-flat': { ok: '2026-11-16', at: '2026-11-16', result: 'ok', open: [] } });
+  useDeposits([{ id: 'x-flat', name: 'Flat Savings', brand: 'Demo Bank', bank: 'Demo Bank, N.A.', kind: 'savings', match: ['Demo Bank'], asOf: '2026-06',
+    apy: { value: 3.8, seen: '2026-11-16', uniform: true, src: 'https://example.com/rates' } }]);
+  const env = setup();
+  try {
+    const id = 'a_demo_ally_sav';
+    const main = env.mount({ id });
+    await choose(fid(main, 'ed-product'), 'x-flat');
+    fid(main, 'ed-save').click();
+    await settle();
+    const a = S().data.accounts[id];
+    assert.deepEqual([a.product, a.rateFollow, a.apy], ['x-flat', false, 3.6]);
+  } finally { env.done(); useDeposits([]); useSharedChecks(); }
+});
+
+test('开户奖励的进度：已有账户新写金额要选进度；只写要求、没写金额的新账户不要求选；以前只写了要求的记录照原来的进度（不当成新奖励）；选「已到账」不默认今天', async () => {
+  const env = setup();
+  try {
+    // 已有、没有奖励的账户：补上金额不选进度 → 报错、不存
+    const id = 'a_demo_fidelity';
+    const before = S().data.accounts[id].updatedAt;
+    let main = env.mount({ id });
+    assert.equal(fid(main, 'ed-bonus-stage').children[0].textContent, '选一下现在的进度');
+    await type(fid(main, 'ed-bonus-amount'), '$150');
+    fid(main, 'ed-save').click();
+    await settle();
+    assert.equal(errOf(fid(main, 'ed-bonus-stage')), '新写的奖励要选一下进度：未达标、已达标、已到账或待确认');
+    assert.equal(S().data.accounts[id].updatedAt, before, '没存');
+    // 选「已到账」：到账日期那一格露出来，空着（不默认今天），空着也能存
+    await choose(fid(main, 'ed-bonus-stage'), 'received');
+    assert.deepEqual([rowHidden(fid(main, 'ed-bonus-got')), fid(main, 'ed-bonus-got').value], [false, '']);
+    fid(main, 'ed-save').click();
+    await settle();
+    assert.deepEqual([S().data.accounts[id].bonus.paid, S().data.accounts[id].bonus.got], ['yes', '']);
+  } finally { env.done(); }
+  const env2 = setup();
+  try {
+    // 以前只写了要求、记了还没到账（Notion 搬来的积分奖励这种）：照原来的进度，补金额不要求重选
+    const id = 'a_demo_fidelity';
+    state.mutate(s => { s.data.accounts[id].bonus = { ...s.data.accounts[id].bonus, req: '编的 50,000 points', paid: 'no' }; });
+    const main = env2.mount({ id });
+    assert.equal(fid(main, 'ed-bonus-stage').children.find(o => o.selected).textContent, '待确认', '只记了还没到账、没记达标没有：待确认，不是「选一下」');
+    await type(fid(main, 'ed-bonus-amount'), '$150');
+    fid(main, 'ed-save').click();
+    await settle();
+    assert.equal(S().data.accounts[id].bonus.amount, 150);
+  } finally { env2.done(); }
+  const env3 = setup();
+  try {
+    // 新建账户：只写要求、没写金额，不选进度也能存；开户日期框是空的
+    const main = env3.mount({ sub: 'new' });
+    assert.equal(fid(main, 'ed-openDate').value, '', '开户日期不默认今天');
+    await type(fid(main, 'ed-name'), '编的新账户');
+    await type(fid(main, 'ed-bonus-req'), '编的要求');
+    fid(main, 'ed-save').click();
+    await settle();
+    assert.ok(Object.values(S().data.accounts).some(x => x.name === '编的新账户'));
+  } finally { env3.done(); }
 });

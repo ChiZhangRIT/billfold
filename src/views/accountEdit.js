@@ -1,13 +1,13 @@
 // 添加 / 编辑账户（#/a/new、#/a/<id>/edit）：外壳（顶栏「取消 · 标题 · 保存」、草稿、离开前问、别的设备改了怎么办）在 ui/editPage.js，这里只管表单。
 // 从上到下：
 //   这个账户：账户名、银行、尾号、类型（支票 / 储蓄 / 定存 / 货币市场 / 证券 / 其他）
-//   状态和日期：状态（正常持有 / 等待奖励入账 / 已关户）、开户日期、关户日期（已关户或者填了才显示）、安全关户天数（开户满几天再关，默认 180：
-//     自己定的规矩，不是银行的保证；条款写的持有要求在开户奖励里另记；有开户日期时下面写着算出来是哪天：core/accounts.js 的 safeInfo）
+//   状态和日期：状态（正常持有 / 等待奖励入账 / 已关户）、开户日期、关户日期（已关户或者填了才显示）、自设持有期（开户满几天再关，默认 180：
+//     自己定的规矩，不是银行的保证；条款写的持有要求在开户奖励里另记；有开户日期时下面写着哪天满：core/accounts.js 的 safeInfo）
 //   利率：这个账户的 APY（%，0–100）和哪天确认的、补充说明（原样）；官网公开的利率和哪天看到的另记（新客、促销、档位的利率，只拿来对照，不改上面的）。
 //     都是自己记的，资料库、每周的资料核对都不会改；对应的公开产品（自己选，按银行名找到的候选排在前面，不自动连）、「跟随官方利率」
 //     （只有资料能可靠对应时才能勾：不是定存、不是促销、没有分档和条件、官方利率核对过；core/deposits.js）
 //   开户奖励（开户时那一份 offer：新的 offer 不改它）：金额、要求（以前导入的条件原文里还有、「要求」里没有的，下面说一句、能补进来）、
-//     Promo Code、达标期限（开户后几天 / 几个月，或指定日期，二选一）；奖励进度（未达标 / 已达标待到账 / 已到账，旧记录待确认）、
+//     Promo Code、达标期限（开户后几天 / 几个月，或指定日期，二选一）；奖励进度（未达标 / 已达标待到账 / 已到账 / 待确认；新写的奖励要自己选一个，旧记录待确认）、
 //     依据、条款的持有要求和原话、附带的权益（ui/offer.js）。旧的预计到账字段只保留数据，不再编辑
 //   月费和免月费的条件、策略与笔记（原样）、提醒（ui/reminders.js）；已有的账户最下面「删除这个账户」
 // 检查、保存是 core/accounts.js 的 validateAccount / saveAccount；新建的存好以后换成那个账户的页面，改的回到上一页。
@@ -18,10 +18,10 @@ import { editPage, fixWorking, focusAsked } from '../ui/editPage.js';
 import { remindersField, fixReminders } from '../ui/reminders.js';
 import { offerWorking, offerInput, offerSpecial, offerRows, legacyNote } from '../ui/offer.js';
 import { legacyReqOf } from '../core/review.js';
-import { liveAccount, blankAccount, validateAccount, saveAccount, accountName, bankFollows, safeInfo, bonusStage, bonusProgress, BONUS_STAGES, ACCOUNT_STATUS, ACCOUNT_KINDS } from '../core/accounts.js';
+import { liveAccount, blankAccount, validateAccount, saveAccount, accountName, bankFollows, safeInfo, bonusStage, bonusProgress, BONUS_STAGES, ACCOUNT_STATUS, ACCOUNT_KINDS, hasBonus } from '../core/accounts.js';
 import { depositCandidates, followable } from '../core/deposits.js';
 import { allDeposits, deposit } from '../core/catalog.js';
-import { deadlineOf } from '../core/cards.js';
+import { deadlineOf, stageRequired } from '../core/cards.js';
 import { readNumber } from '../core/money.js';
 import { fmtDate } from '../core/days.js';
 import { str, safeKey, reqBody, isObj } from '../core/util.js';
@@ -35,7 +35,7 @@ const SPECIAL = {
   reminders: (/** @type {unknown} */ v) => fixReminders(v),
   'bonus.unit': (/** @type {unknown} */ v) => (v === 'months' ? 'months' : 'days'),
   'bonus.deadlineMode': v => v === 'date' ? 'date' : 'window',
-  'bonus.progress': v => isObj(v) && BONUS_STAGES.includes(v.stage) ? { stage: v.stage, paid: str(v.paid), met: str(v.met), changed: !!v.changed } : { stage: 'unknown', paid: '', met: '', changed: false },
+  'bonus.progress': v => isObj(v) && (BONUS_STAGES.includes(v.stage) || v.stage === '') ? { stage: v.stage, paid: str(v.paid), met: str(v.met), changed: !!v.changed } : { stage: '', paid: '', met: '', changed: false },
   'bonus.paid': (/** @type {unknown} */ v) => (v === 'yes' || v === 'no' ? v : ''),
   rateFollow: (/** @type {unknown} */ v) => v === true,
   check: (/** @type {unknown} */ v) => (Array.isArray(v) ? v.filter(k => safeKey(k)) : []),
@@ -51,7 +51,9 @@ export function accountWorking(a) {
     apy: num(a.apy), apyAt: str(a.apyAt), rateNote: str(a.rateNote), pubApy: num(a.pubApy), pubApyAt: str(a.pubApyAt), safeDays: num(a.safeDays),
     product: str(a.product), rateFollow: a.rateFollow === true, bankMode: str(a.bankMode),
     'bonus.amount': num(b.amount), 'bonus.req': reqBody(b.req), 'bonus.promo': str(b.promo),
-    'bonus.progress': { stage: bonusStage(a), paid: str(b.paid), met: str(b.met), changed: false },
+    // 没有奖励的是 ''：新写奖励时要自己选进度，不替人猜（以前的记录照原来的）
+    // 旧版推断的到账（check 里有 'paid'）也是 ''：用「已到账？」那一项占着，选了任何一种才算确认过
+    'bonus.progress': { stage: hasBonus(a) && !(Array.isArray(a.check) && a.check.includes('paid')) ? bonusStage(a) : '', paid: str(b.paid), met: str(b.met), changed: false },
     'bonus.deadlineMode': b.by || b.basis === 'unclear' ? 'date' : 'window',
     // 达标期限：一个数 + 单位（银行的条件多半写天数，默认天）
     'bonus.n': typeof b.months === 'number' && b.months > 0 && !(typeof b.days === 'number' && b.days > 0) ? num(b.months) : num(b.days),
@@ -170,10 +172,13 @@ export function render(main, params, ctx, deps = {}) {
     form.register('bonus.months', winRow);
     const byRow = field('bonus.by', t('acct.deadline.date'), form.date('bonus.by'));
     const paidHelp = h('p.f-help');
+    // 新写的奖励一开始什么都没选（stageChoose 那一项只在没选时有），保存时要求选一个
+    const stageChoose = w['bonus.progress'].stage ? null : h('option', { value: '', selected: true, disabled: true }, t(w.check.includes('paid') ? 'edit.stageGuess' : 'edit.stageChoose'));
     const stageIn = h('select.f-in', { dataset: { fid: 'ed-bonus-stage' }, onchange: () => {
       w['bonus.progress'] = { stage: stageIn.value, ...bonusProgress(stageIn.value), changed: true };
+      if (stageChoose) stageChoose.remove();
       form.touched('bonus.progress');
-    } }, BONUS_STAGES.map(v => h('option', { value: v, selected: v === w['bonus.progress'].stage }, t('acct.stage.' + v))));
+    } }, [stageChoose, ...BONUS_STAGES.map(v => h('option', { value: v, selected: v === w['bonus.progress'].stage }, t('acct.stage.' + v)))]);
     const paidRow = field('bonus.progress', t('acct.progress'), stageIn, { extra: paidHelp });
     const gotRow = field('bonus.got', t('edit.receivedOn'), form.date('bonus.got'));
 
@@ -205,7 +210,7 @@ export function render(main, params, ctx, deps = {}) {
         byHelp.textContent = d.by ? t('acct.deadline.calculated', { date: fmtDate(d.by, lang) }) : t('acct.deadline.help');
       }
       if (all || key === 'openDate' || key === 'safeDays') {
-        // 哪天起可以安全关户：开户日期 + 天数（空着、写错了按 180 算，和保存时一样），规则在 core/accounts.js 的 safeInfo
+        // 自设持有期哪天满：开户日期 + 天数（空着、写错了按 180 算，和保存时一样），规则在 core/accounts.js 的 safeInfo
         const days = readNumber(w.safeDays, { min: 1, max: 3650, int: true });
         const s = safeInfo({ openDate: str(w.openDate).trim(), safeDays: days != null ? days : 180, status: 'open' }, ctx.today());
         safeOn.textContent = s.date ? t('edit.safeOn', { date: fmtDate(s.date, lang) }) : '';
@@ -235,14 +240,20 @@ export function render(main, params, ctx, deps = {}) {
       if (fixed && isObj(raw)) {
         // 升级前留下的草稿仍可继续改：旧的到账选择和写明的截止日不能因表单简化丢失。
         if (!isObj(raw['bonus.progress'])) fixed['bonus.progress'] = {
-          stage: bonusStage({ bonus: { paid: raw['bonus.paid'] }, check: raw.check }), paid: str(raw['bonus.paid']), met: '', changed: false,
+          stage: (rec && hasBonus(rec)) || raw['bonus.paid'] ? bonusStage({ bonus: { paid: raw['bonus.paid'] }, check: raw.check }) : '', paid: str(raw['bonus.paid']), met: '', changed: false,
         };
         if (!('bonus.deadlineMode' in raw)) fixed['bonus.deadlineMode'] = raw['bonus.by'] || raw['bonus.basis'] ? 'date' : 'window';
       }
       return fixed;
     },
     build,
-    validate: (w) => validateAccount(accountInput(w)),
+    // 新写的开户奖励要选进度（原来有奖励的照原来的，不要求重选）
+    validate: (w) => {
+      const err = validateAccount(accountInput(w));
+      const has = !!str(w['bonus.amount']).trim();
+      if (stageRequired({ had: !!rec && hasBonus(rec), has, stage: w['bonus.progress'].stage })) err['bonus.progress'] = 'edit.err.stage';
+      return err;
+    },
     save: (s, w, target, now) => saveAccount(s, { ...accountInput(w), id: target || '' }, now),
     saved: (saved, { created }) => { if (created) ctx.navigate(path(saved.id), { replace: true }); else ctx.back(path(saved.id)); },
     gone: () => { ctx.navigate('/accounts', { replace: true }); ctx.toast(t('edit.accountGone')); },

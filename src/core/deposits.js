@@ -49,6 +49,26 @@ export function accountRate(acc, dep = depositOf(acc)) {
 }
 
 /**
+ * 账户页、列表的利率怎么写（列表和详情都从这里拿，数一样）：
+ *   rate      accountRate 的结果（有效的利率：跟随而且能跟随的是官方的，不然自己记的）
+ *   official  连着的产品官网的利率：{ value, seen, from, cond, tiers, promo, src }；没连、资料库没写数 → null
+ *   same      没跟随、自己记的和官网的一样（详情页写一句「和官网一样」，不再另写一遍数）
+ *   showValue 详情页「官方参考 APY」那一格要不要写数：跟随着（上面就是这个数）、或者一样的不重复写；不一样的留着对照
+ *   mine      跟随着官网、自己记的数又和官网不一样：{ value, at }（详情页在利率下面另写一句，对照不丢）；别的是 null
+ * 分档、促销、条件、生效日期不管跟不跟随都照写（它们决定这个利率适不适用）
+ * @param {Partial<Account>} acc
+ */
+export function rateCompare(acc) {
+  const dep = depositOf(acc);
+  const rate = accountRate(acc, dep);
+  const a = dep && dep.apy && typeof dep.apy.value === 'number' && Number.isFinite(dep.apy.value) ? dep.apy : null;
+  const official = a ? { value: /** @type {number} */ (a.value), seen: str(a.seen), from: str(a.from), cond: a.cond || null, tiers: Array.isArray(a.tiers) ? a.tiers : [], promo: !!a.promo, src: str(a.src) } : null;
+  const same = !!official && !rate.follow && typeof rate.value === 'number' && rate.value === official.value;
+  const mine = rate.follow && typeof acc.apy === 'number' && Number.isFinite(acc.apy) && acc.apy !== rate.value ? { value: acc.apy, at: str(acc.apyAt) } : null;
+  return { rate, official, same, showValue: !!official && !rate.follow && !same, mine };
+}
+
+/**
  * 候选：账户「银行」那一格写着某个产品的 match 字样（整个词，大小写、全角半角不管）→ 列出来，类型一样的在前、再按名字。
  * 只是候选，不自动连（同一家银行有好几个产品）；已经连了的没有候选
  * @param {Partial<Account> | null | undefined} acc @param {readonly Deposit[]} [list] @returns {Deposit[]}

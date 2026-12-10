@@ -60,7 +60,7 @@ test('sub / subMissed：在用的卡开卡奖励进行中（截止那天也算�
   assert.deepEqual(kinds(items), [['subMissed', 'c_miss30'], ['subMissed', 'c_miss1'], ['sub', 'c_today'], ['sub', 'c_soon'], ['sub', 'c_nodate']]);
   const soon = items.find(i => i.id === 'c_soon');
   assert.deepEqual({ ...soon, vars: undefined }, { kind: 'sub', col: 'cards', id: 'c_soon', date: '2027-01-20', days: 48, vars: undefined });
-  assert.deepEqual(soon.vars, { name: 'Soon', offer: '30k Hyatt Points', spend: '$3,000', spent: '$1,000', left: '$2,000', met: false, est: true, date: '2027年1月20日', days: 48, n: 48 });
+  assert.deepEqual(soon.vars, { name: 'Soon', offer: '30k Hyatt Points', spend: '$3,000', spent: '$1,000', left: '$2,000', met: false, qualified: false, explicit: false, est: true, need: '', date: '2027年1月20日', days: 48, n: 48 });
   assert.deepEqual([items[2].vars.met, items[2].vars.left, items[2].days, items[2].vars.date], [true, '$0', 0, '12月3日'], '花够了等奖励到账；不是今年的才带年份');
   assert.deepEqual([items[0].days, items[0].vars.n], [-30, 30]);
   const nd = items.at(-1);
@@ -98,13 +98,13 @@ test('accBonus：没关的账户开户奖励在等——「等待奖励入账」
   ]);
   const items = actionItems(s, DAY);
   assert.deepEqual(kinds(items), [['accBonus', 'a_late'], ['accBonus', 'a_open_30'], ['accBonus', 'a_pend'], ['accBonus', 'a_open_by'], ['accBonus', 'a_wait']]);
-  assert.deepEqual(items[2].vars, { name: 'Pend', amount: '$300', req: '直存 $500', payBy: '', stage: 'meet', date: '12月31日', days: 28, n: 28 });
+  assert.deepEqual(items[2].vars, { name: 'Pend', amount: '$300', req: '直存 $500', payBy: '', stage: 'meet', need: '', date: '12月31日', days: 28, n: 28 });
   assert.deepEqual([items[0].vars.stage, items[1].vars.stage, items[4].vars.stage], ['past', 'past', 'wait']);
   assert.deepEqual([items[0].vars.amount, items[0].col], ['', 'accounts'], '没写金额');
   assert.deepEqual([items[4].date, items[4].vars.date, items[4].days], ['', '', null], '等入账');
 });
 
-test('safe：没关、奖励到账了或者在等的账户，安全关户的日子 30 天以内要到、或者到了不到 30 天；没有奖励的、关了的不列', () => {
+test('safe（关户提醒）：没关、有奖励记录的账户，已知持有期里最晚的那天 30 天以内要到、或者到了不到 30 天；没有奖励的、关了的不列', () => {
   const s = stateOf([], [
     safeAcc('a_s30', addDays(DAY, 30)),
     safeAcc('a_s31', addDays(DAY, 31)),
@@ -119,8 +119,29 @@ test('safe：没关、奖励到账了或者在等的账户，安全关户的日�
   const items = actionItems(s, DAY);
   assert.deepEqual(kinds(items), [['safe', 'a_s29ago'], ['accBonus', 'a_pending'], ['safe', 'a_s0'], ['safe', 'a_pending'], ['safe', 'a_90'], ['safe', 'a_s30']]);
   const s0 = items.find(i => i.id === 'a_s0');
-  assert.deepEqual(s0.vars, { name: 'a_s0', safeDays: 180, paid: 'yes', hold: '', date: '12月3日', days: 0, n: 0 }, '条款没写持有要求：hold 是空的');
-  assert.equal(items.find(i => i.id === 'a_90').vars.safeDays, 90);
+  assert.deepEqual(s0.vars, { name: 'a_s0', which: 'own', terms: false, gap: '', bonus: '', date: '12月3日', days: 0, n: 0 }, '没记条款的持有要求；奖励到账了不另说');
+  assert.equal(items.find(i => i.id === 'a_90').date, addDays(DAY, 10), '自己设的天数照改过的算');
+  assert.equal(items.find(i => i.id === 'a_pending' && i.kind === 'safe').vars.bonus, 'pending', '等待奖励入账：奖励待到账');
+});
+
+test('关户提醒：条款的日子比自设的晚，按条款的；两个都过了 30 天不再列；进度待确认照实说，不猜成没到账', () => {
+  const open = addDays(DAY, -180);
+  const s = stateOf([], [
+    // 自设今天满，条款要求 6 个月（还要等几天）：按条款的那天列，写是条款的
+    mkAcc({ id: 'a_terms', name: 'T', openDate: '2026-06-20', bonus: { amount: 100, paid: 'no', met: 'yes', holdMonths: 6 } }),
+    // 两个日子一样
+    mkAcc({ id: 'a_both', name: 'B', openDate: open, safeDays: 180, bonus: { amount: 100, paid: 'yes', holdDays: 180 } }),
+    // 自设早就满了、条款也满了 40 天：不列
+    mkAcc({ id: 'a_old', name: 'O', openDate: '2025-03-04', bonus: { amount: 100, paid: 'yes', holdMonths: 19 } }),
+    // 写了金额、没记进度：待确认，不是没到账
+    mkAcc({ id: 'a_unk', name: 'U', openDate: open, bonus: { amount: 100, paid: '' } }),
+  ]);
+  const items = actionItems(s, DAY).filter(i => i.kind === 'safe');
+  assert.deepEqual(items.map(i => i.id), ['a_both', 'a_unk', 'a_terms']);
+  const t = items.find(i => i.id === 'a_terms');
+  assert.deepEqual([t.date, t.vars.which, t.vars.terms, t.vars.bonus], ['2026-12-20', 'terms', true, 'pending'], '自设 12月17日满、条款 12月20日：按条款的；已达标待到账');
+  assert.deepEqual([items[0].vars.which, items[0].vars.bonus], ['both', '']);
+  assert.equal(items[1].vars.bonus, 'unknown');
 });
 
 test('reminder：卡、账户（关了的也算）上没做完的提醒，30 天以内要到或者已经过了；带着提醒的 key；删掉的卡上的不列', () => {

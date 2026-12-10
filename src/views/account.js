@@ -1,27 +1,26 @@
 // 一个账户（#/a/<id>，README「一个账户」）：最上面银行的方块、名字（大字）、银行 · 尾号、状态；
 // 资料（银行、尾号、类型、状态、开户日期和持有多久、关户日期、账户利率（哪天确认的；选了跟随官方利率而且能跟随的写跟随，跟随不了的说为什么）和补充说明、
 // 对应的公开产品（没选的列出按银行名找到的候选，不自动连）、官方参考 APY（资料库照官网写的：哪天看到、官网写的生效日期、条件、出处）、官网公开利率（另写一行，不当成这个账户的）、
-// 安全关户日期（哪天起可以关、开户满几天、还剩几天；天数是自己设的，不是银行的保证，下面说一句以条款为准）、条款的持有要求另写一行，
-// 安全关户日期比它早时标出来）；
+// 关户提醒（core/accounts.js 的 closeInfo：自设持有期、条款写的持有要求各写一行；有没到的日子写「哪天前先别关」，都满了只说满了、
+// 不说「可以关户」；奖励待到账、进度待确认另写一行））；
 // 开户奖励：金额、要求、Promo Code（能复制）、达标截止（已达标后不再催）、依据、附带的权益（ui/offer.js）；
 // 一个分体按钮：左边紫色的做下一步（先达标再到账），右边连着的 ▾ 弹出四个状态、能直接改回任一步（到账以后同样的样子换成绿色「已到账 ▾」，整块点了弹出选单）；
 // 旧记录是否达标不知道的仍待确认；
 // 以前的条件原文里还有、「要求」里没有的；笔记里写着的建议）；
 // 月费和免月费的条件、策略与笔记（原样，保留换行）、提醒（日期 + 字，做完的划掉；改提醒在编辑页）。
-// 安全关户、开户奖励的状态都由 core/accounts.js 算（和 Notion 的公式一样），这里只管怎么画。
+// 关户提醒、开户奖励的状态都由 core/accounts.js 算，利率由 core/deposits.js 的 rateCompare 算（列表用同一个），这里只管怎么画。
 // 顶栏：返回（双栏右栏里 CSS 藏起来：左栏「银行账户」就是上一页）、「编辑」（#/a/<id>/edit）；删除在编辑页最下面（和信用卡一样）。
 // 账户不在了（地址错了、别的设备删掉了、同步来的删除）→ 回「银行账户」并提示。
 // 没有输入框：数据变了由 app 整页重画（按钮带 data-fid，重画后焦点放回去）。「标记为已到账」按完按钮就没了：用键盘、读屏按的，焦点先挪到
 // 状态那一句（也带 data-fid），重画后停在「12月3日到账」上，不掉回页首。开户奖励的样子和一张卡的开卡奖励一样（css/cards.css 的 .cd-bonus）。
 import { h, icon, backText, copyText } from '../ui/dom.js';
 import { t, listJoin } from '../i18n.js';
-import { liveAccount, accountName, accountOfficialName, accountBank, accountBankInfo, safeInfo, bonusInfo, rateText, bonusStage, setBonusStage, BONUS_STAGES, holdVsSafe } from '../core/accounts.js';
-import { depositOf, depositCandidates, accountRate } from '../core/deposits.js';
+import { liveAccount, accountName, accountOfficialName, accountBank, accountBankInfo, closeInfo, bonusInfo, rateText, bonusStage, setBonusStage, BONUS_STAGES } from '../core/accounts.js';
+import { depositOf, depositCandidates, rateCompare } from '../core/deposits.js';
 import { text } from '../core/catalog.js';
 import { reviewFor } from '../core/review.js';
 import { hintRow, legacyReqRow } from '../ui/review.js';
-import { offerView, holdText } from '../ui/offer.js';
-import { SAFE_DAYS } from '../core/store.js';
+import { offerView } from '../ui/offer.js';
 import { own, reqBody } from '../core/util.js';
 import { endingText } from '../core/cards.js';
 import { isDay, fmtDate, heldFor, diffDays, cmpDay } from '../core/days.js';
@@ -82,23 +81,46 @@ export function render(main, params, ctx) {
       statusPill()));
 
   // ---------- 资料 ----------
-  const s = safeInfo(acc, today);
-  // 安全关户日期：哪天起可以关（小标签），下面一行开户满几天、还剩几天，再下面说天数是自己设的
-  const safeDays = Number.isInteger(acc.safeDays) && acc.safeDays >= 1 ? acc.safeDays : SAFE_DAYS;
-  const safeDetail = s.kind === 'wait' ? t('acct.safe.detailWait', { days: safeDays, n: s.days })
-    : s.kind === 'safe' ? t('acct.safe.detailSafe', { days: safeDays }) : t('acct.safe.detailUnknown', { days: safeDays });
-  const safeEl = s.kind === 'safe' ? pill(t('acct.safe.safe', { date: fmtDate(s.date, lang) }), 'ok', { cls: 'wrap' })
-    : s.kind === 'wait' ? pill(t('acct.safe.wait', { date: fmtDate(s.date, lang) }), 'warn', { cls: 'wrap' })
-    : s.kind === 'closed' ? pill(t('acct.safe.closed'), 'done', { cls: 'wrap' })
-    : pill(t('acct.safe.unknown'), 'muted', { cls: 'wrap' });
+  /**
+   * 关户提醒：小标签说总的（哪天前先别关 / 已知的持有期都满了 / 缺开户日期），下面自设、条款各一行（各算各的、各写各的日子），
+   * 奖励待到账、进度待确认再一行。满了不用绿色（不是银行说可以关），有没到的日子用琥珀色
+   */
+  function closeEl() {
+    const ci = closeInfo(acc, today);
+    if (ci.kind === 'closed') return pill(t('acct.close.closed'), 'done', { cls: 'wrap' });
+    const head = ci.kind === 'wait' ? pill(t('acct.close.wait', { date: fmtDate(ci.until, lang) }), 'warn', { cls: 'wrap' })
+      // 条款记了、但日子算不出（缺开户日期、没写多久）：只说自设的满了，缺口另写一行
+      : ci.kind === 'met' ? pill(t(ci.terms && !ci.gap ? 'acct.close.metAll' : 'acct.close.metOwn'), 'muted', { cls: 'wrap' })
+      : pill(t('acct.close.unknown'), 'muted', { cls: 'wrap' });
+    const o = ci.own;
+    const ownLine = !o.date ? t('acct.close.ownNoDate', { days: o.days })
+      : o.left != null && o.left > 0 ? t('acct.close.ownLeft', { days: o.days, date: fmtDate(o.date, lang), n: o.left })
+      : o.left === 0 ? t('acct.close.ownToday', { days: o.days }) : t('acct.close.ownMet', { days: o.days, date: fmtDate(o.date, lang) });
+    const tm = ci.terms;
+    const termsLine = !tm ? '' : !tm.months && !tm.days ? t('acct.close.gapNoLength')
+      : !tm.date ? t(tm.days ? 'acct.close.termsNoDateD' : 'acct.close.termsNoDateM', { n: tm.days || tm.months })
+      : tm.left != null && tm.left > 0 ? t('acct.close.termsLeft', { date: fmtDate(tm.date, lang), n: tm.left })
+      : tm.left === 0 ? t('acct.close.termsToday') : t('acct.close.termsMet', { date: fmtDate(tm.date, lang) });
+    return [head,
+      h('small.acct-close-own', null, ownLine),
+      termsLine ? h('small.acct-close-terms', null, termsLine) : null,
+      // 条款的原话是自己记的，原样
+      tm && tm.note ? h('small.acct-close-note', null, t('acct.close.termsNote', { note: tm.note })) : null,
+      ci.bonus ? h('small.acct-close-bonus', null, t(ci.bonus === 'pending' ? 'acct.close.bonusPending' : 'acct.close.bonusUnknown')) : null];
+  }
   // 持有多久：关了的算到关户那天
   const until = acc.status === 'closed' && isDay(acc.closeDate) ? acc.closeDate : today;
   const held = isDay(acc.openDate) ? heldFor(acc.openDate, until) : null;
   const rate = rateText(acc);
-  const rr = accountRate(acc);
+  // 利率和列表用同一个算法（core/deposits.js 的 rateCompare）：跟随官网时这里就是官网的数，下面「官方参考 APY」不再写一遍
+  const rc = rateCompare(acc), rr = rc.rate;
   // 有 APY 时补充说明另起一行小字（没有 APY 时 rateText 写的就是补充说明，不重复）
   const note = typeof rr.value === 'number' ? str(acc.rateNote) : '';
   const rateAt = rr.follow ? t('acct.rateFollow', { date: fmtDate(rr.at, lang) }) : isDay(acc.apyAt) ? t('acct.rateAt', { date: fmtDate(acc.apyAt, lang) }) : '';
+  // 没跟随、自己记的和官网一样：说一句一样，不另写一遍数
+  const rateSame = rc.same && rc.official && isDay(rc.official.seen) ? t('acct.rateSame', { date: fmtDate(rc.official.seen, lang) }) : '';
+  // 跟随着官网、自己记的又不一样：另写一句自己记的，对照不丢
+  const rateMine = rc.mine ? (isDay(rc.mine.at) ? t('acct.rateMine', { rate: fmtRate(rc.mine.value) + ' APY', date: fmtDate(rc.mine.at, lang) }) : t('acct.rateMineNoDate', { rate: fmtRate(rc.mine.value) + ' APY' })) : '';
   // 选了跟随、现在跟随不了（资料库没核对、分档、有条件、促销、定存）：照实说，照旧显示自己记的
   const followNo = rr.blocked ? t('acct.followNo', { why: t('acct.followWhy.' + rr.blocked) }) : '';
   const dep = depositOf(acc);
@@ -125,7 +147,10 @@ export function render(main, params, ctx) {
     return cands.length ? [t('acct.f.product'), [h('span', null, t('acct.productNone')),
       h('small', null, t('acct.productCands', { list: listJoin(cands.map(d => d.name + ' (' + d.brand + ')'), lang) }))], { cls: 'acct-product' }] : null;
   }
-  /** 官方参考 APY（资料库照官网写的）：数、哪天在官网看到、官网写的生效日期、条件、分档、促销、出处；没核对过照实说 */
+  /**
+   * 官方参考 APY（资料库照官网写的）：数和哪天在官网看到（跟随着、或者和自己记的一样时上面已经写了，这里不重复）；官网写的生效日期、条件、分档、促销、出处
+   * 不管跟不跟随都照写（它们决定这个利率适不适用）；什么都不用写的不画这一格。没核对过照实说
+   */
   function refFact() {
     if (!dep) return null;
     const a = dep.apy;
@@ -133,21 +158,21 @@ export function render(main, params, ctx) {
     let host = '', href = '';
     try { const u = new URL(String(a.src)); if (u.protocol === 'https:') { host = u.hostname.replace(/^www\./, ''); href = u.href; } } catch (e) { host = ''; }
     const tiers = Array.isArray(a.tiers) ? a.tiers.map(x => `${fmtUsd(typeof x.min === 'number' ? x.min : 0)}${typeof x.max === 'number' ? '–' + fmtUsd(x.max) : '+'}: ${fmtRate(x.value)}`) : [];
-    return [t('acct.f.refApy'), [h('span.num', null, fmtRate(a.value) + ' APY'),
-      isDay(a.seen) ? h('small', null, t('acct.refSeen', { date: fmtDate(a.seen, lang) })) : null,
+    const conds = [
       isDay(a.from) ? h('small', null, t('acct.refFrom', { date: fmtDate(a.from, lang) })) : null,
       a.cond ? h('small', null, text(a.cond, lang)) : null,
       tiers.length ? h('small', null, t('acct.refTiers', { list: tiers.join('; ') })) : null,
-      a.promo ? h('small', null, t('acct.refPromo')) : null,
+      a.promo ? h('small', null, t('acct.refPromo')) : null].filter(Boolean);
+    if (!rc.showValue && !conds.length && !host) return null;
+    return [t('acct.f.refApy'), [rc.showValue ? h('span.num', null, fmtRate(a.value) + ' APY') : null,
+      rc.showValue && isDay(a.seen) ? h('small', null, t('acct.refSeen', { date: fmtDate(a.seen, lang) })) : null,
+      ...conds,
       host ? h('small', null, t('acct.refSrc'), h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, host)) : null,
-      h('small', null, t('acct.refNote'))], { cls: 'acct-ref' }];
+      rc.showValue ? h('small', null, t('acct.refNote')) : null], { cls: 'acct-ref' }];
   }
   // 官网公开的利率另写一行：可能是新开户、促销、某个余额档位的，不当成这个账户的
   const pub = typeof acc.pubApy === 'number' ? fmtRate(acc.pubApy) + ' APY' : '';
   const pubAt = isDay(acc.pubApyAt) ? t('acct.pubRateAt', { date: fmtDate(acc.pubApyAt, lang) }) : '';
-  // 条款写的持有要求和自己设的分开写；自己设的日子比它早：标出来（到了自己设的日子先别关）
-  const hv = holdVsSafe(acc, today);
-  const holdLine = hv.hold ? holdText(hv.hold, soon) : '';
   const factsSec = sec(t('acct.secFacts'), facts([
     [t('acct.f.bank'), bankEl()],
     [t('acct.f.ending'), ending],
@@ -155,19 +180,13 @@ export function render(main, params, ctx) {
     [t('acct.f.status'), statusPill()],
     [t('acct.f.opened'), acc.openDate ? [h('span.num', null, fmtDate(acc.openDate, lang)), held ? h('small', null, t('acct.held', { y: held.years, m: held.months })) : null] : ''],
     [t('acct.f.closed'), acc.closeDate ? h('span.num', null, fmtDate(acc.closeDate, lang)) : ''],
-    [t('acct.f.rate'), rate ? [h('span.num', null, rate), rateAt ? h('small', null, rateAt) : null, note ? h('small', null, note) : null, followNo ? h('small.acct-follow-no', null, followNo) : null]
+    [t('acct.f.rate'), rate ? [h('span.num', null, rate), rateAt ? h('small', null, rateAt) : null, rateSame ? h('small', null, rateSame) : null, rateMine ? h('small.acct-rate-mine', null, rateMine) : null, note ? h('small', null, note) : null, followNo ? h('small.acct-follow-no', null, followNo) : null]
       : followNo ? h('small.acct-follow-no', null, followNo) : ''],
     productFact(),
     refFact(),
     pub ? [t('acct.f.pubRate'), [h('span.num', null, pub), pubAt ? h('small', null, pubAt) : null, h('small', null, t('acct.pubRateNote'))], { cls: 'acct-pub' }] : null,
-    // 安全关户日期：天数是自己设的（默认 180 天），不是银行的保证，下面说一句以条款为准
-    [t('acct.f.safe'), s.kind === 'closed' ? safeEl : [safeEl, h('small.acct-safe-detail', null, safeDetail), h('small', null, t('acct.safeNote'))], { cls: 'acct-safe' }],
-    hv.hold && (holdLine || hv.hold.note) ? [t('acct.f.hold'), [
-      holdLine ? h('span', null, holdLine) : null,
-      hv.hold.note ? h('small', null, hv.hold.note) : null,
-      hv.early && acc.status !== 'closed' ? pill(t('acct.holdEarly', { n: hv.early }), 'warn', { cls: 'wrap' }) : null,
-      hv.early && acc.status !== 'closed' ? h('small', null, t('acct.holdEarlyNote')) : null,
-    ], { cls: 'acct-hold' }] : null,
+    // 关户提醒：自设持有期、条款的持有要求、奖励到账没有放在一格里（以前分成「安全关户日期」「条款的持有要求」两格，日子过了还会一直说「先别关」）
+    [t('acct.f.safe'), closeEl(), { cls: 'acct-safe' }],
   ]), { id: 'acct-facts' });
 
   // ---------- 开户奖励（写了金额或者要求才有）：和一张卡的开卡奖励同一个样子——金额（大字）、要求、期限、预计到账、依据、附带的权益、一句状态、按钮 ----------
@@ -177,7 +196,8 @@ export function render(main, params, ctx) {
    */
   function winText(b) {
     if (b.byKind === 'est') return b.days != null ? t('acct.byEstDays', { n: b.days }) : t('acct.byEstMonths', { n: b.months });
-    return b.byKind === 'ask' ? t('acct.byAsk') : '';
+    // 算不出：缺开户日期（补上就能估）和起算日不是开户日（要自己填截止日）分开说
+    return b.byKind === 'ask' ? t(b.need === 'openDate' ? 'acct.byNeedOpen' : 'acct.byAsk') : '';
   }
   function bonusSec() {
     const b = bonusInfo(acc, today);
@@ -191,7 +211,8 @@ export function render(main, params, ctx) {
     const text = done ? (b.check ? t('acct.bonus.doneGuess') : b.got ? t('acct.bonus.done', { date: fmtDate(b.got, lang) }) : t('acct.bonus.doneNoDate'))
       : qualified ? t('acct.stage.qualified')
       : b.state === 'unknown' ? t('acct.stage.unknown')
-      : !b.by ? t('acct.bonus.pending')
+      // 没有截止：明确选了未达标的说未达标（缺什么在上面那一句），别的是等入账
+      : !b.by ? t(stage === 'unmet' ? 'acct.stage.unmet' : 'acct.bonus.pending')
       : b.daysLeft === 0 ? t('acct.dueToday')
       : b.daysLeft != null && b.daysLeft < 0 ? t('acct.bonusLate', { date: soon(b.by), n: -b.daysLeft })
       : t('acct.bonus.by', { date: soon(b.by), n: b.daysLeft });

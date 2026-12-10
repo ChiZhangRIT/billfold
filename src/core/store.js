@@ -31,12 +31,13 @@ import { toSimplified } from './hanzi.js';
  */
 /**
  * @typedef {{ offer: string, req: string, terms?: string, spend: number | null, months: number | null, days: number | null, basis: '' | 'unclear', by: string,
- *   spent: number | null, paid: Paid, got: string, ref: string, holdMonths: number | null, holdDays: number | null, holdNote: string, perks: OfferPerk[] }} Sub
+ *   spent: number | null, paid: Paid, got: string, met?: Paid, ref: string, holdMonths: number | null, holdDays: number | null, holdNote: string, perks: OfferPerk[] }} Sub
  * 开卡奖励（申请时那一份 offer，是自己的记录：每周的资料核对不碰它，资料库、新客 offer 变了也不改）：offer 奖励（「90k Bonus Points」）；
  * req 要求（自己写的一句话，像开户奖励的要求那样）；terms 以前导入时存的条件原文（不再显示、不再写，读到了原样留着；以前的卡没有 req 时从它补，见 normalizeSub）；
  * spend 要消费多少；months / days 开卡后几个月 / 几天以内（二选一：90 天和 3 个月不一样，不互相换算）；
  * basis '' = 从开卡日期算，'unclear' = 条件里写的是批准、激活、账单日这些（不知道从哪天算：不估截止日，要自己填 by）；
  * by 明确的截止日（'' = 按开卡日期 + months / days 估算，不存）；spent 已经花了多少；paid / got 到账没有、哪天到的；
+ * met 达标没有（编辑页明确选过进度的才有这个键，'' 也算选过「待确认」；以前的记录没有，不推断）；
  * ref 依据（条款的链接、日期、存在哪里，自己写的）；holdMonths / holdDays 条款写的持有要求（开卡后多久以内关卡会追回奖励，二选一），holdNote 条款的原话 / 追回条件；
  * perks offer 附带的、持续一段时间的权益
  */
@@ -263,6 +264,8 @@ export function normalizeSub(v) {
   // 有 req 这个键的（空的也算：自己清掉的）不再补
   const req = 'req' in s ? str(s.req) : (lr => (lr.sure ? lr.req : ''))(subReqFromTerms(offer, s.terms));
   const out = { ...s, offer, req, spend, months, days, basis: s.basis === 'unclear' ? 'unclear' : '', by: str(s.by), spent: usdOrNull(s.spent), paid, got: str(s.got), ...offerExtra(s) };
+  // 和开户奖励一样：没有这个键的旧记录不补，读的时候也不猜达标没有
+  if ('met' in s) out.met = paidOf(s.met);
   delete out.done;
   return /** @type {Sub} */ (out);
 }

@@ -953,7 +953,7 @@ test('返现卡的加成（Preferred Rewards 这种）：资料写 +50%，攒点
   } finally { env.done(); }
 });
 
-test('没填开卡日期：按卡年的福利说要先填开卡日期（不写还剩、不画进度条）；5/24 不知道；年费不写下次哪天', () => {
+test('没填开卡日期：按卡年的福利说要先填开卡日期（不写还剩、不画进度条）；5/24 不知道；年费不写下次哪天，写缺什么（开卡日期或卡年从哪天开始）', () => {
   const env = setup({ seed: seedDemo(s => {
     s.data.cards.c_t_nodate = { ...s.data.cards.c_demo_brilliant, id: 'c_t_nodate', openDate: '', anniv: '', reminders: [], sub: { ...s.data.cards.c_demo_brilliant.sub, offer: '' , spend: null } };
   }) });
@@ -961,7 +961,7 @@ test('没填开卡日期：按卡年的福利说要先填开卡日期（不写�
     const main = env.mount('c_t_nodate');
     const f = factsOf(main);
     assert.equal(f['开卡'], undefined);
-    assert.equal(f['年费'], '$550跟着资料库（资料库改了会跟着变）');
+    assert.equal(f['年费'], '$550扣费日待补：填开卡日期或「卡年从哪天开始」跟着资料库（资料库改了会跟着变）');
     assert.equal(f['Chase 5/24'], '不知道开卡日期');
     assert.ok(cls(byCls(factEl(main, 'Chase 5/24'), 'pill'), 'pill-muted'));
     const fna = fid(main, 'ben-fna');
@@ -1271,4 +1271,35 @@ test('资料来源与核对详情：点开以后重画（同步、记一笔）�
     assert.notEqual(again, det, '真的重画了');
     assert.ok(again.attrs.open !== undefined, '重画以后还展开着');
   } finally { env.done(); useShared(); }
+});
+
+test('开卡奖励：缺开卡日期时说缺的是开卡日期（链接写「填开卡日期」），不说成起算日不清楚；明确记了已达标的只等到账，不再有「更新已花」', () => {
+  const env = setup({ seed: seedDemo(s => {
+    s.data.cards.c_t_need = { ...s.data.cards.c_demo_hyatt, id: 'c_t_need', openDate: '', reminders: [], sub: { offer: '编的 30k', spend: 3000, months: 3, paid: 'no' } };
+    s.data.cards.c_t_q = { ...s.data.cards.c_demo_hyatt, id: 'c_t_q', reminders: [], sub: { offer: '编的 40k', spend: 3000, months: 1, spent: 1200, paid: 'no', met: 'yes' } };
+  }) });
+  try {
+    let main = env.mount('c_t_need');
+    let sub = secOf(main, 'sub');
+    assert.equal(text(byCls(sub, 'cd-by')), '缺开卡日期：填了开卡日期才能估截止日。 填开卡日期');
+    assert.equal(text(fid(main, 'cd-fill-by')), '填开卡日期');
+    main = env.mount('c_t_q');
+    sub = secOf(main, 'sub');
+    assert.equal(text(byCls(sub, 'cd-state')), '已达标，等奖励到账', '开卡一个月、截止早就过了：已达标的不算错过');
+    assert.equal(fid(main, 'cd-spent'), null);
+    assert.ok(fid(main, 'cd-got'));
+  } finally { env.done(); }
+});
+
+test('开卡奖励：明确选了未达标、钱花够了 → 只说花够了、照样写截止（不说等到账）；明确选了待确认、截止没到 → 写待确认，不写「还差」', () => {
+  const env = setup({ seed: seedDemo(s => {
+    s.data.cards.c_t_unmet = { ...s.data.cards.c_demo_hyatt, id: 'c_t_unmet', openDate: '2026-11-01', reminders: [], sub: { offer: '编的 60k', spend: 3000, spent: 3000, months: 3, paid: 'no', met: 'no' } };
+    s.data.cards.c_t_unk = { ...s.data.cards.c_demo_hyatt, id: 'c_t_unk', openDate: '2026-11-01', reminders: [], sub: { offer: '编的 70k', spend: 4000, months: 3, paid: '', met: '' } };
+  }) });
+  try {
+    let sub = secOf(env.mount('c_t_unmet'), 'sub');
+    assert.equal(text(byCls(sub, 'cd-state')), '已花够要求的消费，2027年2月1日截止（还有 60 天）');
+    sub = secOf(env.mount('c_t_unk'), 'sub');
+    assert.equal(text(byCls(sub, 'cd-state')), '2027年2月1日截止；到账没有不知道（待确认）');
+  } finally { env.done(); }
 });

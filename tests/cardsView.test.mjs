@@ -140,7 +140,7 @@ test('每一行：卡面小图（读屏不念）、名字、尾号 · 开卡年�
   } finally { env.done(); }
 });
 
-test('名字是空的、资料库里也没有：写「未命名信用卡」；刚开卡消费中但没写要花多少：写状态；钱花够了等到账：「已达标」', () => {
+test('名字是空的、资料库里也没有：写「未命名信用卡」；刚开卡消费中但没写要花多少：写状态；钱花够了等到账：「已花够」（明确记了已达标的才写「已达标」）', () => {
   const d = demoState();
   const env = setup({ seed: s => {
     s.data.cards.c_x1 = { ...d.data.cards.c_demo_store, id: 'c_x1', name: '', issuer: '', ending: '', openDate: '' };
@@ -154,7 +154,7 @@ test('名字是空的、资料库里也没有：写「未命名信用卡」；�
     assert.equal(byCls(x1, 'rec-sub'), undefined, '没有尾号、没有日期：不画那一行');
     assert.equal(allCls(main, 'cl-h').map(text).at(-1), '没写发卡行 · 1 张', '没写发卡行的一组排在最后');
     assert.deepEqual(allCls(rowOf(main, 'c_x2'), 'pill').map(text), ['刚开卡消费中']);
-    assert.deepEqual(allCls(rowOf(main, 'c_x3'), 'pill').map(text), ['已达标']);
+    assert.deepEqual(allCls(rowOf(main, 'c_x3'), 'pill').map(text), ['已花够']);
   } finally { env.done(); }
 });
 
@@ -336,5 +336,19 @@ test('English、繁體：那一句、组名、每一行都跟着语言写（没�
     assert.equal(text(byCls(rowOf(main, 'c_demo_ink'), 'pill')), '商務卡');
     assert.equal(text(fid(main, 'cards-closed')), '已停卡（3）');
     assert.deepEqual(rawKeys(main), []);
+  } finally { env.done(); }
+});
+
+test('5/24 那一句：缺开卡日期的另说「另有 N 张缺开卡日期」；明确记了已达标的写「已达标」，只是花够了的写「已花够」', () => {
+  const base = seedDemo();
+  const env = setup({ seed: s => {
+    base(s);
+    s.data.cards.c_t_nodate = { ...s.data.cards.c_demo_hyatt, id: 'c_t_nodate', name: '编的缺日期', product: '', openDate: '', status: 'active', sub: { offer: '', spend: null, paid: '' } };
+    s.data.cards.c_t_q = { ...s.data.cards.c_demo_hyatt, id: 'c_t_q', name: '编的已达标', product: '', status: 'active', sub: { offer: '编的 40k', spend: 3000, spent: 1000, months: 3, paid: 'no', met: 'yes' } };
+  } });
+  try {
+    const main = env.mount();
+    assert.match(text(byCls(main, 'cl-sum')), /另有 1 张缺开卡日期$/);
+    assert.deepEqual(allCls(rowOf(main, 'c_t_q'), 'pill').map(text), ['已达标']);
   } finally { env.done(); }
 });

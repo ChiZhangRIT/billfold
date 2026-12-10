@@ -81,7 +81,7 @@ test('safeInfo：天数能改；已关户是 closed；没填 / 填错开户日�
 // ---------- 开户奖励 ----------
 test('bonusInfo：到账了 done；状态是等待奖励、或者写了金额没到账 → pending（有截止的算还剩几天）；都没有 → none', () => {
   assert.deepEqual(bonusInfo(mkAcc({ status: 'pending', bonus: { amount: 300, req: '90 天内直存 $500', by: '2026-12-31' } }), DAY),
-    { state: 'pending', amount: 300, req: '90 天内直存 $500', months: null, days: null, by: '2026-12-31', byKind: 'set', daysLeft: 28,
+    { state: 'pending', amount: 300, req: '90 天内直存 $500', months: null, days: null, by: '2026-12-31', byKind: 'set', need: '', daysLeft: 28,
       payBy: '', payKind: '', payDays: null, payLeft: null, paid: 'no', got: '', check: false });
   assert.equal(bonusInfo(mkAcc({ status: 'pending' }), DAY).state, 'pending', '等待奖励入账：没写金额也是在等');
   assert.equal(bonusInfo(mkAcc({ bonus: { amount: 200 } }), DAY).state, 'pending');

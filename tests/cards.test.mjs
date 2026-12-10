@@ -134,7 +134,7 @@ test('summary524：计入的张数（不算 AU / 算上 AU）、按出坑日排�
   ];
   const s = stateOf(cards);
   const r = summary524(s, DAY);
-  assert.deepEqual([r.count, r.countAU], [5, 6]);
+  assert.deepEqual([r.count, r.countAU, r.unknown], [5, 6, 1], 'c_none 缺开卡日期：另数');
   assert.deepEqual(r.rows.map(x => [x.card.id, x.drop, x.au]), [
     ['c_au', '2026-12-20', true], ['c_a', '2027-01-09', false], ['c_b', '2027-01-15', false],
     ['c_c', '2027-02-17', false], ['c_d', '2028-06-12', false], ['c_e', '2028-10-20', false],
@@ -149,7 +149,11 @@ test('summary524：计入的张数（不算 AU / 算上 AU）、按出坑日排�
   // 同一天出坑的按名字排
   const tie = summary524(stateOf([mkCard({ id: 'c_2', name: 'Beta', openDate: '2026-01-01' }), mkCard({ id: 'c_1', name: 'alpha', openDate: '2026-01-01' })]), DAY);
   assert.deepEqual(tie.rows.map(x => x.card.id), ['c_1', 'c_2']);
-  assert.deepEqual(summary524(blankState(), DAY), { count: 0, countAU: 0, rows: [], under5: null });
+  assert.deepEqual(summary524(blankState(), DAY), { count: 0, countAU: 0, rows: [], under5: null, unknown: 0, unknownAU: 0 });
+  // 缺开卡日期的：不当成 0，也不认定都计入——另数（AU 也算在里面，商业卡不算）
+  const gaps = summary524(stateOf([...cards, mkCard({ id: 'c_x' }), mkCard({ id: 'c_y', au: true }), mkCard({ id: 'c_z', business: true }),
+    mkCard({ id: 'c_old', status: 'closed', closeDate: '2019-03-17' }), mkCard({ id: 'c_recent', status: 'closed', closeDate: '2026-02-27' })]), DAY);
+  assert.deepEqual([gaps.count, gaps.unknown, gaps.unknownAU], [5, 3, 1], 'AU 另数；关卡超过 24 个月的旧卡开卡不会更晚：已出，不算待确认；关卡不到 24 个月的照样待确认');
 });
 
 // ---------- 年费日期 ----------
@@ -182,8 +186,8 @@ test('nextFee：不扣的 → null（年费 0、不知道年费、关了、删�
 // ---------- 开卡奖励 ----------
 test('subInfo：进行中——截止 = 开卡 + months 个月，还差多少、百分比（往下取整）、还剩几天；截止那天还算进行中，过了是 missed', () => {
   const c = mkCard({ openDate: '2026-10-20', sub: { offer: '30k Hyatt Points', spend: 3000, months: 3, spent: 1850 } });
-  assert.deepEqual(subInfo(c, DAY), { state: 'active', offer: '30k Hyatt Points', req: '', spend: 3000, months: 3, days: null, by: '2027-01-20', byKind: 'est',
-    spent: 1850, left: 1150, pct: 61, daysLeft: 48, paid: 'no', got: '', check: false });
+  assert.deepEqual(subInfo(c, DAY), { state: 'active', offer: '30k Hyatt Points', req: '', spend: 3000, months: 3, days: null, by: '2027-01-20', byKind: 'est', need: '',
+    spent: 1850, left: 1150, pct: 61, daysLeft: 48, paid: 'no', got: '', check: false, qualified: false, explicit: false });
   assert.deepEqual([subInfo(c, '2027-01-20').state, subInfo(c, '2027-01-20').daysLeft], ['active', 0]);
   assert.deepEqual([subInfo(c, '2027-01-21').state, subInfo(c, '2027-01-21').daysLeft], ['missed', -1], '明确记着没到账、过了截止：missed');
   // 到账没有不知道（paid ''）、过了截止：待确认（unknown），不说成「还没到账」
@@ -282,7 +286,7 @@ test('cardTotals：在用几张、在用的卡年费合计（跟着资料库的�
   assert.deepEqual(tot.s524, summary524(s, DAY));
   s.data.cards.c_2 = { ...s.data.cards.c_2, fee: 0 };                   // 改成 AU 那样写 0
   assert.equal(cardTotals(s, DAY).fees, 645);
-  assert.deepEqual(cardTotals(blankState(), DAY), { open: 0, fees: 0, s524: { count: 0, countAU: 0, rows: [], under5: null } });
+  assert.deepEqual(cardTotals(blankState(), DAY), { open: 0, fees: 0, s524: { count: 0, countAU: 0, rows: [], under5: null, unknown: 0, unknownAU: 0 } });
 });
 
 // ---------- 卡面 ----------
@@ -505,12 +509,13 @@ test('复核项（check）：编辑页改了到账去掉 paid、改了年费去�
 });
 
 test('deadlineOf：写明的 → set；开卡 + 天数 / 月数 → est（月底对齐）；起算日不清楚 → ask（late 是最晚也该过了的那天）；没有期限 → \'\'', () => {
-  assert.deepEqual(deadlineOf({ by: '2027-01-27', days: 90 }, '2026-10-23'), { by: '2027-01-27', kind: 'set', late: '' });
-  assert.deepEqual(deadlineOf({ days: 90 }, '2026-10-23'), { by: '2027-01-21', kind: 'est', late: '' });
-  assert.deepEqual(deadlineOf({ months: 3 }, '2026-11-30'), { by: '2027-02-28', kind: 'est', late: '' });
-  assert.deepEqual(deadlineOf({ days: 90, basis: 'unclear' }, '2026-10-23'), { by: '', kind: 'ask', late: '2027-03-22' });
-  assert.deepEqual(deadlineOf({ months: 3 }, ''), { by: '', kind: 'ask', late: '' }, '不知道开卡日期：也要自己填');
-  assert.deepEqual(deadlineOf({}, '2026-10-23'), { by: '', kind: '', late: '' });
+  assert.deepEqual(deadlineOf({ by: '2027-01-27', days: 90 }, '2026-10-23'), { by: '2027-01-27', kind: 'set', late: '', need: '' });
+  assert.deepEqual(deadlineOf({ days: 90 }, '2026-10-23'), { by: '2027-01-21', kind: 'est', late: '', need: '' });
+  assert.deepEqual(deadlineOf({ months: 3 }, '2026-11-30'), { by: '2027-02-28', kind: 'est', late: '', need: '' });
+  assert.deepEqual(deadlineOf({ days: 90, basis: 'unclear' }, '2026-10-23'), { by: '', kind: 'ask', late: '2027-03-22', need: 'date' }, '起算日不是开卡日：要自己填截止日');
+  assert.deepEqual(deadlineOf({ months: 3 }, ''), { by: '', kind: 'ask', late: '', need: 'openDate' }, '不知道开卡日期：缺的是开卡日期，不是起算日不清楚');
+  assert.deepEqual(deadlineOf({ days: 90, basis: 'unclear' }, ''), { by: '', kind: 'ask', late: '', need: 'date' }, '两样都缺：截止日照样要自己填');
+  assert.deepEqual(deadlineOf({}, '2026-10-23'), { by: '', kind: '', late: '', need: '' });
   // 闰日：2024-02-29 开的卡 + 12 个月是 2025-02-28，+ 365 天是 2025-02-28
   assert.deepEqual([deadlineOf({ months: 12 }, '2024-02-29').by, deadlineOf({ days: 365 }, '2024-02-29').by, deadlineOf({ days: 366 }, '2024-02-29').by], ['2025-02-28', '2025-02-28', '2025-03-01']);
 });

@@ -21,9 +21,11 @@ const key = (el, k, extra = {}) => { for (const fn of el.events.keydown || []) f
 const type = async (el, text) => { el.focus(); el.value = text; await el.fire('input'); };
 const pickDate = async (el, value) => { el.focus(); el.value = value; await el.fire('change'); };
 /** 一格的错误（f-row 里显示着的 .f-err） */
+const choose = async (el, value) => { el.value = value; await el.fire('change'); };
 const errOf = (el) => { let row = el; while (row && !cls(row, 'f-row')) row = row.parent; const e = row && byCls(row, 'f-err'); return e && !e.hidden ? e.textContent : ''; };
 /** 这一格所在的那一行藏着没有 */
 const rowHidden = (el) => { for (let x = el; x; x = x.parent) if (x.hidden) return true; return false; };
+const helps = (el) => { let row = el; while (row && !cls(row, 'f-row')) row = row.parent; return all(row, x => cls(x, 'f-help') && !x.hidden).map(x => x.textContent); };
 const S = () => state.getState();
 const DRAFT = editView.DRAFT_PREFIX;
 
@@ -108,11 +110,18 @@ test('新建：没有草稿时一打开就弹选卡面板；选了资料库的�
     assert.equal(byCls(fid(main, 'ed-sub-by').parent, 'f-help').textContent, '空着按开卡日期 + 90 天估：2027年2月18日');
     unit.value = 'months'; await unit.fire('change');
     await type(fid(main, 'ed-sub-n'), '6');
+    // 新写的开卡奖励：进度一开始什么都没选（不按「刚开卡消费中」猜），没选不存
+    fid(main, 'ed-save').click();
+    await settle();
+    assert.equal(errOf(fid(main, 'ed-sub-stage')), '新写的奖励要选一下进度：未达标、已达标、已到账或待确认');
+    assert.equal(Object.values(S().data.cards).filter(c => !c.id.startsWith('c_demo_')).length, 0);
+    await choose(fid(main, 'ed-sub-stage'), 'unmet');
     fid(main, 'ed-save').click();
     await settle();
     const cards = Object.values(S().data.cards).filter(c => !c.id.startsWith('c_demo_'));
     assert.equal(cards.length, 1);
     const c = cards[0];
+    assert.deepEqual([c.sub.met, c.sub.paid], ['no', 'no'], '选的「未达标」');
     assert.deepEqual([c.product, c.name, c.issuer, c.ending, c.status, c.openDate, c.fee, c.business, c.au],
       ['amex-marriott-brilliant', '', '', '4242', 'spending', '2026-11-20', null, null, false], '名字、发卡行、年费、卡种空着：跟着资料库（存 \'\' / null）');
     assert.deepEqual([c.sub.offer, c.sub.spend, c.sub.months, c.sub.by], ['100k Marriott Bonvoy Points', 6000, 6, '']);
@@ -198,7 +207,7 @@ test('改卡：字段回填；选了资料库的卡时名字、发卡行、年�
     assert.deepEqual(['ed-name', 'ed-issuer', 'ed-ending', 'ed-openDate', 'ed-fee', 'ed-anniv', 'ed-sub-offer', 'ed-sub-req', 'ed-sub-spend', 'ed-sub-n', 'ed-sub-spent', 'ed-sub-got'].map(f => fid(main, f).value),
       ['', '', '1008', '2025-01-09', '', '', '100k Marriott Bonvoy Points', '', '6000', '6', '6000', '2025-04-02']);
     assert.equal(fid(main, 'ed-sub-terms'), null, '没有「条件原文」那一格了');
-    assert.equal(fid(main, 'ed-sub-paid-yes').attrs['aria-pressed'], 'true', '到账：已到账');
+    assert.equal(fid(main, 'ed-sub-stage').children.find(o => o.selected).textContent, '已到账', '进度：已到账');
     assert.equal(fid(main, 'ed-fee-follow').hidden, true, '年费空着（跟着资料库）：不用「用资料库的年费」');
     assert.equal(fid(main, 'ed-name').placeholder, '跟着资料：Marriott Brilliant');
     assert.equal(fid(main, 'ed-fee').placeholder, '跟着资料：$550');
@@ -248,8 +257,8 @@ test('改卡：没有资料库的卡显示「资料库里没有，自己填」�
     await type(fid(main, 'ed-sub-offer'), '');
     assert.equal(rowHidden(fid(main, 'ed-sub-spend')), false, '清空奖励时别的格子不跳走');
     assert.equal(rowHidden(fid(main, 'ed-sub-got')), true, '没到账：不显示到账日期');
-    assert.equal(fid(main, 'ed-sub-paid-').attrs['aria-pressed'], 'true', '到账没有：默认「不知道」');
-    fid(main, 'ed-sub-paid-yes').click();
+    assert.equal(fid(main, 'ed-sub-stage').children.find(o => o.selected).textContent, '选一下现在的进度', '原来没有奖励：进度什么都没选');
+    await choose(fid(main, 'ed-sub-stage'), 'received');
     await settle();
     assert.equal(rowHidden(fid(main, 'ed-sub-got')), false, '选了已到账：显示到账日期');
     fid(main, 'ed-auNote');
@@ -560,12 +569,16 @@ test('工作副本：cardWorking / cardInput 来回不变；周年日的几种�
   try {
     const c = S().data.cards.c_demo_hyatt;
     const w = editView.cardWorking(c);
-    assert.deepEqual([w.fee, w.business, w['sub.spend'], w['sub.spent'], w['sub.n'], w['sub.unit'], w['sub.paid'], w.boost], ['95', null, '3000', '1850', '3', 'months', 'no', '']);
+    assert.deepEqual([w.fee, w.business, w['sub.spend'], w['sub.spent'], w['sub.n'], w['sub.unit'], w.boost], ['95', null, '3000', '1850', '3', 'months', '']);
+    // 以前的记录只记了「还没到账」、没记达标没有：进度显示待确认，不改就原样交回（不补 met）
+    assert.deepEqual(w['sub.progress'], { stage: 'unknown', paid: 'no', met: '', hadMet: false, changed: false });
     const input = editView.cardInput(w);
-    assert.deepEqual([input.sub.spend, input.sub.months, input.sub.days, input.sub.paid, input.status], ['3000', '3', '', 'no', 'spending']);
-    const d = editView.cardInput({ ...w, 'sub.unit': 'days', 'sub.n': '90', 'sub.basis': true, 'sub.paid': 'yes', 'sub.got': '2026-12-01' });
-    assert.deepEqual([d.sub.months, d.sub.days, d.sub.basis, d.sub.got], ['', '90', 'unclear', '2026-12-01']);
-    assert.equal(editView.cardInput({ ...w, 'sub.paid': 'no', 'sub.got': '2026-12-01' }).sub.got, '', '没到账：到账日期不存');
+    assert.deepEqual([input.sub.spend, input.sub.months, input.sub.days, input.sub.paid, 'met' in input.sub, input.status], ['3000', '3', '', 'no', false, 'spending']);
+    const received = { ...w['sub.progress'], stage: 'received', paid: 'yes', met: 'yes', changed: true };
+    const d = editView.cardInput({ ...w, 'sub.unit': 'days', 'sub.n': '90', 'sub.basis': true, 'sub.progress': received, 'sub.got': '2026-12-01' });
+    assert.deepEqual([d.sub.months, d.sub.days, d.sub.basis, d.sub.got, d.sub.paid, d.sub.met], ['', '90', 'unclear', '2026-12-01', 'yes', 'yes']);
+    const qualified = { ...w['sub.progress'], stage: 'qualified', paid: 'no', met: 'yes', changed: true };
+    assert.equal(editView.cardInput({ ...w, 'sub.progress': qualified, 'sub.got': '2026-12-01' }).sub.got, '', '没到账：到账日期不存');
     for (const [a, b] of [['1/9', '01-09'], ['1-9', '01-09'], ['0109', '01-09'], ['12.31', '12-31'], ['1月9日', '01-09'], ['', ''], ['abc', 'abc'], ['１/９', '01-09']]) {
       assert.equal(editView.annivText(a), b, a);
     }
@@ -729,4 +742,28 @@ test('发卡行那一格：连着资料库的卡可以选「跟随资料库 / �
     const c = S().data.cards.c_demo_brilliant;
     assert.deepEqual([c.bankMode, c.issuer], ['catalog', 'Barclays / JetBlue'], '跟随以后写的字不清掉');
   } finally { env.done(); }
+});
+
+test('以前的卡（只记了「还没到账」、没有 met）打开就保存：不盖新时间、不写 met；选「已到账」时到账日期空着；新建的开卡日期框空着', async () => {
+  const env = setup();
+  try {
+    const id = 'c_demo_hyatt';
+    const before = JSON.parse(JSON.stringify(S().data.cards[id]));
+    assert.ok(!('met' in before.sub));
+    let main = env.mount({ id });
+    assert.equal(fid(main, 'ed-sub-stage').children.find(o => o.selected).textContent, '待确认');
+    assert.match(helps(fid(main, 'ed-sub-stage')).join(' '), /以前只记了「还没到账」，没记达标没有/);
+    fid(main, 'ed-save').click();
+    await settle();
+    assert.equal(S().data.cards[id].updatedAt, before.updatedAt, '内容没变：不盖新时间');
+    assert.ok(!('met' in S().data.cards[id].sub), '不凭空写 met');
+    main = env.mount({ id });
+    await choose(fid(main, 'ed-sub-stage'), 'received');
+    assert.deepEqual([rowHidden(fid(main, 'ed-sub-got')), fid(main, 'ed-sub-got').value], [false, ''], '到账日期不默认今天');
+  } finally { env.done(); }
+  const env2 = setup();
+  try {
+    const main = env2.mount({ sub: 'new', query: { product: 'amex-marriott-brilliant' } });
+    assert.equal(fid(main, 'ed-openDate').value, '', '开卡日期不默认今天');
+  } finally { env2.done(); }
 });

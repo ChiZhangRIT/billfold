@@ -1,5 +1,5 @@
 // @ts-check
-// 银行账户的规则：可以安全关户的日子（和 Notion 的公式一样：开户 + 180 天，天数能改）、开户奖励、利率怎么写、
+// 银行账户的规则：关户提醒（自设持有期：和 Notion 的公式一样，开户 + 180 天，天数能改；条款写的持有要求另算）、开户奖励、利率怎么写、
 // 列表的分组和排序、编辑页的默认值、检查、保存，「标记为已到账」。规则见 docs/DATA_MODEL.md「accounts」「算出来的」。
 // 写法和 cards.js 一样：改数据的函数直接改传进来的 state（页面在 ctx.mutate 里调），记录经过 writeRecord；「今天」由调用的地方传进来。
 import { ACCOUNT_STATUS, ACCOUNT_KINDS, SAFE_DAYS, live, writeRecord, newId, normName, normalizeAccBonus } from './store.js';
@@ -8,9 +8,10 @@ import { isDay, dayNum, addDays, diffDays, cmpDay } from './days.js';
 import { fmtRate, readNumber } from './money.js';
 import { accountRate, depositOf } from './deposits.js';
 import { productBank } from './catalog.js';
-import { showsOfficial, collator, byId, moneyIn, numIn, dayOk, checkDates, remindersError, cleanReminders, deadlineOf, paidIn, checksAfter, checkOfferExtra, cleanOfferExtra, reqHintsOff, holdInfo } from './cards.js';
+import { showsOfficial, collator, byId, moneyIn, numIn, dayOk, checkDates, remindersError, cleanReminders, deadlineOf, paidIn, checksAfter, checkOfferExtra, cleanOfferExtra, reqHintsOff, holdInfo,
+  BONUS_STAGES, bonusProgress, stageOf } from './cards.js';
 
-export { ACCOUNT_STATUS, ACCOUNT_KINDS };
+export { ACCOUNT_STATUS, ACCOUNT_KINDS, BONUS_STAGES, bonusProgress };
 
 /** @typedef {import('./store.js').State} State */
 /** @typedef {import('./store.js').Account} Account */
@@ -70,16 +71,16 @@ export function accountBankInfo(acc, day) {
   return { brand, bank: b.bank, recorded, pending: acc.status === 'closed' ? [] : b.pending, done: b.done, at };
 }
 
-// ---------- 安全关户日期（开户 + 自己设的天数） ----------
+// ---------- 自设持有期（开户 + 自己设的天数）和关户提醒 ----------
 /**
  * @typedef {{ kind: 'closed' | 'safe' | 'wait' | 'unknown', date: string, days: number | null }} SafeInfo
- * kind：closed 已关户；safe 达到了自己设的持有期限（safeDays，默认 180 天：这只是自己定的规矩，银行条款可能写别的天数，页面上照这么说，
- * 不说「银行保证可以关」）；wait 还没到；unknown 没填开户日期。
- * date 哪天起可以安全关户（开户 + safeDays 天；没填开户日期是 ''）；days = date − 今天：wait 是还差几天（> 0），
+ * kind：closed 已关户；safe 达到了自己设的持有期（safeDays，默认 180 天：这只是自己定的规矩，银行条款可能写别的天数，页面上只说「自设持有期已满」，
+ * 不说「可以关户」）；wait 还没到；unknown 没填开户日期。条款的持有要求、奖励到账没有在 closeInfo 里一起看。
+ * date 自设持有期满的那天（开户 + safeDays 天；没填开户日期是 ''）；days = date − 今天：wait 是还差几天（> 0），
  * safe 是 0 或负数（过了几天，概览用它判断「到了不到 30 天」）；closed、unknown 是 null
  */
 /**
- * 能不能安全关户（和 Notion 的公式一样）：今天 ≥ 开户 + safeDays 天 → safe。2026-12-03 时 2026-09-10 开户的是 2027-03-09 起、还差 96 天
+ * 自设持有期满了没有（和 Notion 的公式一样）：今天 ≥ 开户 + safeDays 天 → safe。2026-12-03 时 2026-09-10 开户的是 2027-03-09 满、还差 96 天
  * @param {Account} acc @param {string} day @returns {SafeInfo}
  */
 export function safeInfo(acc, day) {
@@ -92,26 +93,45 @@ export function safeInfo(acc, day) {
 }
 
 /**
- * 条款写的持有要求和自己设的持有期限比一下（账户页、概览用）：→ { hold: holdInfo 的结果, early: 自己设的日子比条款要求的早几天（不早 / 不知道 → 0） }；
- * 条款没写持有要求 → { hold: null, early: 0 }
- * @param {Account} acc @param {string} day
+ * @typedef {{ kind: 'closed' | 'unknown' | 'wait' | 'met', own: { days: number, date: string, left: number | null },
+ *   terms: ReturnType<typeof holdInfo>, until: string, last: string, gap: 'noOpen' | 'noLength' | '', bonus: 'pending' | 'unknown' | '' }} CloseInfo
+ * 关户提醒（账户页「关户提醒」、列表、概览都用这一个）。自设的持有期和条款写的持有要求分开算、分开说：
+ *   own    自己设的：days 天数，date 满的那天（开户 + 天数；缺开户日期是 ''），left 今天到那天还有几天（那天就是 0，过了是负数；不知道 → null）
+ *   terms  条款写的（holdInfo：{ date, months, days, note, left }；没记 → null）
+ *   until  已知日子里还没到的最晚那天（今天以后；都到了、都不知道 → ''）：提醒「这天以前先别关」用。只是已知的两个日子里晚的那个——
+ *          条款可能还有没记下的要求，不说成「这天起可以安全关户」
+ *   last   已知日子里最晚的那天（过了的也算；一个也不知道 → ''）：概览按它决定列不列
+ *   gap    条款记了持有要求、但日子算不出：'noOpen' 缺开户日期；'noLength' 只记了原话、没写多久；'' 没有缺口。有缺口时不说「已知的持有期都满了」
+ *   bonus  开户奖励：'pending' 在追踪、还没到账（未达标、已达标待到账、等待奖励入账）；'unknown' 记了奖励、进度待确认（旧版推断的到账、
+ *          只写了要求没写金额的旧记录也算）；'' 没有奖励记录或已经到账（没有记录不等于没到账，不猜）
+ *   kind   'closed' 已关户；'unknown' 缺开户日期，一个日子也算不出；'wait' 有还没到的已知日子；'met' 已知的持有期都满了（不等于银行保证可以关）。
+ *   自设、条款的日子那天就算满（和条款那一句「已满」一样），所以「哪天前先别关」到那天就不说了
+ * @param {Account} acc @param {string} day @returns {CloseInfo}
  */
-export function holdVsSafe(acc, day) {
-  const hold = holdInfo(normalizeAccBonus(acc && acc.bonus), str(acc && acc.openDate), day);
-  const s = safeInfo(acc, day);
-  const own = s.date || (isDay(acc && acc.openDate) ? addDays(acc.openDate, Number.isInteger(acc.safeDays) && acc.safeDays >= 1 ? acc.safeDays : SAFE_DAYS) : '');
-  const early = hold && hold.date && own && dayNum(own) < dayNum(hold.date) ? diffDays(own, hold.date) : 0;
-  return { hold, early };
+export function closeInfo(acc, day) {
+  const sd = Number.isInteger(acc.safeDays) && acc.safeDays >= 1 ? acc.safeDays : SAFE_DAYS;
+  const ownDate = isDay(acc.openDate) ? addDays(acc.openDate, sd) : '';
+  const own = { days: sd, date: ownDate, left: ownDate && isDay(day) ? diffDays(day, ownDate) : null };
+  const terms = holdInfo(normalizeAccBonus(acc.bonus), str(acc.openDate), day);
+  const last = [own.date, terms ? terms.date : ''].filter(isDay).reduce((a, d) => (!a || dayNum(d) > dayNum(a) ? d : a), '');
+  const until = last && isDay(day) && dayNum(last) > dayNum(day) ? last : '';
+  const gap = terms && !terms.date ? (terms.months || terms.days ? 'noOpen' : 'noLength') : '';
+  const b = bonusInfo(acc, day);
+  // 有奖励记录才说奖励：在追踪、没到账 → 待到账；记了、但进度不知道（包括只写了要求的旧记录）→ 待确认
+  const bonus = !hasBonus(acc) || (b.state === 'done' && !b.check) ? '' : b.check ? 'unknown' : b.state === 'pending' || b.state === 'qualified' ? 'pending' : 'unknown';
+  const kind = acc.status === 'closed' ? 'closed' : !last || !isDay(day) ? 'unknown' : until ? 'wait' : 'met';
+  return { kind, own, terms, until, last, gap, bonus };
 }
 
 // ---------- 开户奖励 ----------
 /**
  * @typedef {{ state: 'none' | 'pending' | 'qualified' | 'done' | 'unknown', amount: number | null, req: string, months: number | null, days: number | null,
- *   by: string, byKind: 'set' | 'est' | 'ask' | '', daysLeft: number | null, payBy: string, payKind: 'set' | 'est' | '', payDays: number | null, payLeft: number | null,
+ *   by: string, byKind: 'set' | 'est' | 'ask' | '', need: 'openDate' | 'date' | '', daysLeft: number | null, payBy: string, payKind: 'set' | 'est' | '', payDays: number | null, payLeft: number | null,
  *   paid: import('./store.js').Paid, got: string, check: boolean }} BonusInfo
  * state：done 已到账；qualified 已达标待到账；pending 在等（尚未确认达标或明确未达标）；
  * unknown 写了奖励、到账没有不知道（「正常持有」不说明到账了：待确认，不当成到账，也不催）；none 没有。
- * by / byKind 达标截止（写明的 → 开户 + 几天 / 几个月，见 cards.js 的 deadlineOf）；daysLeft 今天到达标截止还有几天（过了是负数；没有 → null）；
+ * 明确选过进度的（bonus 里有 met 这个键）照选的算：选了「待确认」就是待确认，不因为账户还是「等待奖励入账」就当成在等；以前的记录照旧
+ * by / byKind / need 达标截止（写明的 → 开户 + 几天 / 几个月；算不出时缺什么，见 cards.js 的 deadlineOf）；daysLeft 今天到达标截止还有几天（过了是负数；没有 → null）；
  * pay* 只为旧数据兼容保留，不再决定状态、显示或提醒；check 到账那一项是旧版推断的、要复核
  */
 /**
@@ -123,32 +143,32 @@ export function bonusInfo(acc, day) {
   const dl = deadlineOf(b, acc && acc.openDate);
   const payBy = isDay(b.payBy) ? b.payBy : dl.by && b.payDays != null ? addDays(dl.by, b.payDays) : '';
   const payKind = isDay(b.payBy) ? 'set' : payBy ? 'est' : '';
-  const has = b.amount != null || b.met === 'no' || (acc && acc.status === 'pending');
+  const explicit = 'met' in b;
+  const has = b.amount != null || b.met === 'no' || (acc && acc.status === 'pending') || (explicit && hasBonus(acc));
   /** @type {BonusInfo['state']} */
   let state;
   if (b.paid === 'yes') state = 'done';
   else if (b.met === 'yes') state = 'qualified';
   else if (!has) state = 'none';
-  else if (b.met === 'no' || b.paid === 'no' || acc.status === 'pending') state = 'pending';
+  else if (b.met === 'no' || b.paid === 'no' || (!explicit && acc.status === 'pending')) state = 'pending';
   else state = 'unknown';
   return {
-    state, amount: b.amount, req: b.req, months: b.months, days: b.days, by: dl.by, byKind: dl.kind,
+    state, amount: b.amount, req: b.req, months: b.months, days: b.days, by: dl.by, byKind: dl.kind, need: dl.need,
     daysLeft: dl.by && isDay(day) ? diffDays(day, dl.by) : null, payBy, payKind: /** @type {BonusInfo['payKind']} */ (payKind), payDays: b.payDays,
     payLeft: payBy && isDay(day) ? diffDays(day, payBy) : null, paid: b.paid, got: b.got, check: Array.isArray(acc && acc.check) && acc.check.includes('paid'),
   };
 }
 
-export const BONUS_STAGES = /** @type {const} */ (['unknown', 'unmet', 'qualified', 'received']);
-/** 旧版只记了没到账，不等于没达标；旧版猜的到账也仍要确认。 @param {Account} acc */
-export function bonusStage(acc) {
-  const b = normalizeAccBonus(acc.bonus);
-  if ((acc.check || []).includes('paid')) return 'unknown';
-  return b.paid === 'yes' ? 'received' : b.met === 'yes' ? 'qualified' : b.met === 'no' ? 'unmet' : 'unknown';
-}
-/** 编辑页和详情页用同一套映射，改回上一步时清掉后一步。 @param {string} stage */
-export function bonusProgress(stage) {
-  return { met: /** @type {import('./store.js').Paid} */ (stage === 'received' || stage === 'qualified' ? 'yes' : stage === 'unmet' ? 'no' : ''),
-    paid: /** @type {import('./store.js').Paid} */ (stage === 'received' ? 'yes' : stage === 'qualified' || stage === 'unmet' ? 'no' : '') };
+/** 旧版只记了没到账，不等于没达标；旧版猜的到账也仍要确认（规则和开卡奖励一样：cards.js 的 stageOf） @param {Account} acc */
+export const bonusStage = acc => stageOf(normalizeAccBonus(acc.bonus), acc.check);
+/**
+ * 有没有开户奖励的记录（关户提醒、编辑页判断是不是新写的奖励用）：金额、要求、Promo Code 写了一样，记了达标没有、到账没有，
+ * 或者账户是「等待奖励入账」，都算有。只写了要求、没写金额的（积分、免房这类）也算有记录——到账没有不知道时照实说待确认
+ * @param {Account | null | undefined} acc
+ */
+export function hasBonus(acc) {
+  const b = normalizeAccBonus(acc && acc.bonus);
+  return b.amount != null || !!b.req.trim() || !!str(b.promo).trim() || b.met === 'yes' || b.met === 'no' || b.paid !== '' || !!(acc && acc.status === 'pending');
 }
 
 /** 一次保存达标、到账和日期，支持直接更正成任一步；不会更改已关户的账户状态。
@@ -217,7 +237,7 @@ export function accountTotals(state) {
 }
 
 // ---------- 新建、改 ----------
-/** 新账户的默认值（编辑页「添加账户」的起点）：支票账户、正常持有、安全关户 180 天。没有 id：saveAccount 新建时才给 */
+/** 新账户的默认值（编辑页「添加账户」的起点）：支票账户、正常持有、自设持有期 180 天。没有 id：saveAccount 新建时才给 */
 export function blankAccount() {
   return {
     name: '', bank: '', ending: '', kind: /** @type {import('./store.js').AccountKind} */ ('checking'),

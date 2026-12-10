@@ -24,7 +24,7 @@ import { pill, meter, facts, sec } from '../ui/parts.js';
 import { field, showErr, onEnter, discardGuard } from '../ui/form.js';
 import { cardFaceEl } from '../ui/cardTile.js';
 import { openUsage, benefitName, leftText, hasLeft, usageMeter, dayText, amountText, rangeText } from '../ui/usageSheet.js';
-import { liveCard, cardName, officialName, showsOfficial, bankInfo, cardIssuer, cardFee, feeSource, isBusiness, issuerKeyOf, endingText, status524, nextFee, subInfo, setSpent, setSubPaid } from '../core/cards.js';
+import { liveCard, cardName, officialName, showsOfficial, bankInfo, cardIssuer, cardFee, feeSource, isBusiness, issuerKeyOf, endingText, status524, nextFee, feeDateGap, subInfo, setSpent, setSubPaid } from '../core/cards.js';
 import { reviewFor, resolveFee, resolveLink, acceptHint, dismissHint } from '../core/review.js';
 import { hintRow, paidActs, legacyReqRow } from '../ui/review.js';
 import { offerView } from '../ui/offer.js';
@@ -198,7 +198,9 @@ export function render(main, params, ctx, deps = {}) {
     const srcNote = from === 'catalog' ? h('small', null, t(c.status === 'closed' ? 'card.feeCatalogClosed' : 'card.feeCatalog')) : null;
     if (!(fee > 0)) return [t('card.feeNone'), srcNote];
     const next = nextFee(c, today());
-    return [h('span.num', null, fmtUsd(fee)), next ? h('small', null, t('card.feeNext', { date: soon(next) })) : null, srcNote];
+    // 算不出扣费日：说缺什么（开卡日期或卡年从哪天开始），不空着
+    const gap = !next && feeDateGap(c) ? h('small.cd-fee-gap', null, t('card.feeDateGap')) : null;
+    return [h('span.num', null, fmtUsd(fee)), next ? h('small', null, t('card.feeNext', { date: soon(next) })) : gap, srcNote];
   }
   /** Chase 5/24：和 Notion 的公式一样的一句（pill 能折行：长的那几句在窄屏上不省略） */
   function s524El(c) {
@@ -208,7 +210,7 @@ export function render(main, params, ctx, deps = {}) {
     if (c.count524 === false) return [p('s524.excluded', 'ok'), h('small', null, t('s524.mine'))];
     if (c.count524 === true && s.kind === 'in') return [p('s524.in', 'hot', { date: day(s.drop), n: s.months }), h('small', null, t('s524.mine'))];
     if (s.kind === 'business') return p('s524.business', 'ok');
-    if (s.kind === 'out') return p('s524.out', 'ok', { month: fmtMonth(s.drop, lang) });
+    if (s.kind === 'out') return s.drop ? p('s524.out', 'ok', { month: fmtMonth(s.drop, lang) }) : p('s524.outNoDate', 'ok');
     if (s.kind === 'au') return [p('s524.au', 'warn'), h('small', null, t('s524.auDrop', { date: day(s.drop) }))];
     if (s.kind === 'in') return p('s524.in', 'hot', { date: day(s.drop), n: s.months });
     return p('s524.unknown', 'muted');
@@ -226,7 +228,8 @@ export function render(main, params, ctx, deps = {}) {
   function byText(s) {
     // 日子写在状态那一句里（「还差 $1,150，1月20日截止」）：这里只说截止是怎么来的
     if (s.byKind === 'est') return s.days != null ? t('card.byEstDays', { n: s.days }) : t('card.byEstMonths', { n: s.months });
-    if (s.byKind === 'ask') return t('card.byAsk');
+    // 算不出：缺开卡日期（补上就能估）和起算日不是开卡日（要自己填截止日）分开说
+    if (s.byKind === 'ask') return t(s.need === 'openDate' ? 'card.byNeedOpen' : 'card.byAsk');
     return '';
   }
   /** 状态一句：到账了哪天 / 到账没有不知道 / 过了截止还没到 / 进行中还差多少、哪天截止（今天截止的不写「还有 0 天」） @param {ReturnType<typeof subInfo>} s */
@@ -234,7 +237,11 @@ export function render(main, params, ctx, deps = {}) {
     if (s.state === 'done') return s.check ? t('sub.doneGuess') : s.got ? t('sub.done', { date: day(s.got) }) : t('sub.doneNoDate');
     if (s.state === 'unknown') return s.by ? t('sub.unknownBy', { date: day(s.by) }) : t('sub.unknown');
     if (s.state === 'missed') return t('sub.missed', { date: day(s.by) });
+    // 明确记了已达标：只等到账（截止日不再催）
+    if (s.qualified) return t('sub.qualified');
     const left = s.left != null && s.left > 0 ? fmtUsd(s.left) : '';
+    // 花够了：以前的记录当成等到账；明确选了「未达标」的只说花够了（可能还有别的条件），照样写截止
+    if (s.left === 0 && s.explicit) return s.by && s.daysLeft != null && s.daysLeft >= 0 ? t('card.subSpentMetBy', { date: soon(s.by), days: s.daysLeft }) : t('card.subSpentMet');
     if (s.left === 0) return t('card.subMet');
     if (s.byKind === 'ask') return left ? t('card.subLeftNoDate', { left }) : t('card.subOpen');
     if (s.by && s.daysLeft === 0) return left ? t('card.subTodayLeft', { left }) : t('card.subToday');
@@ -248,7 +255,7 @@ export function render(main, params, ctx, deps = {}) {
     const done = s.state === 'done';
     // 到账了：截止是怎么估的不用再说
     // 自己写了「要求」的照写（一句话里可能还有别的条件）；没写的按消费多少、几个月以内拼一句
-    const own = reqBody(s.req), req = own ? '' : reqText(s), by = done ? '' : byText(s);
+    const own = reqBody(s.req), req = own ? '' : reqText(s), by = done || s.qualified ? '' : byText(s);
     const spent = s.spent || 0;
     const showSpend = !done && (s.spend != null || s.spent != null);
     const stateIc = done && !s.check ? 'check' : s.state === 'missed' || s.check || s.state === 'unknown' ? 'alert' : 'clock';
@@ -266,7 +273,7 @@ export function render(main, params, ctx, deps = {}) {
       // 自己写的要求：小标题「要求」单独一行，下面原样（保留换行）；拼出来的那句本身就是要求，不加标题
       own ? h('div.req-block', null, h('p.req-h', null, t('card.subReqH')), h('p.cd-req.req-text', null, own)) : req ? h('p.cd-req', null, req) : null,
       by ? h('p.cd-req.cd-by' + (s.byKind === 'ask' ? '.warn' : ''), null, by,
-        s.byKind === 'ask' ? [' ', h('a.cd-fill-by', { href: '#' + path + '/edit', onclick: linkTo(ctx, path + '/edit'), dataset: { fid: 'cd-fill-by' } }, t('card.fillBy'))] : null) : null,
+        s.byKind === 'ask' ? [' ', h('a.cd-fill-by', { href: '#' + path + '/edit', onclick: linkTo(ctx, path + '/edit'), dataset: { fid: 'cd-fill-by' } }, t(s.need === 'openDate' ? 'card.fillOpen' : 'card.fillBy'))] : null) : null,
       ...extra,
       showSpend && s.spend != null ? meter(spent, s.spend, { tone: s.left === 0 ? 'ok' : 'accent',
         label: t('card.subMeter', { spent: fmtUsd(spent), spend: fmtUsd(s.spend) }) }) : null,
@@ -275,7 +282,8 @@ export function render(main, params, ctx, deps = {}) {
       h('p.cd-state.' + s.state + (s.check ? '.guess' : ''), { tabindex: -1, dataset: { fid: 'cd-sub-state' } }, icon(stateIc), h('span', null, stateText(s))),
       paidBtns,
       !paidBtns && !done ? h('div.cd-sub-acts', null,
-        h('button.btn.small', { type: 'button', dataset: { fid: 'cd-spent' }, onclick: () => spentSheet() }, t('card.updateSpent')),
+        // 已达标的只剩「标记为已到账」
+        s.qualified ? null : h('button.btn.small', { type: 'button', dataset: { fid: 'cd-spent' }, onclick: () => spentSheet() }, t('card.updateSpent')),
         h('button.btn.small.primary', { type: 'button', dataset: { fid: 'cd-got' }, onclick: () => markGot() }, t('card.markGot'))) : null,
       legacy.length ? h('ul.rv-hints', null, legacy.map(r => legacyReqRow(ctx, r, { current: s.req, onDone: () => act('cd-sub-state', () => {}) }))) : null,
       hints.length ? h('ul.rv-hints', { 'aria-label': t('rev.hintsH') }, hints.map(r => hintRow(ctx, r, { lang, today, onDone: () => act('cd-sub-state', () => {}) }))) : null,

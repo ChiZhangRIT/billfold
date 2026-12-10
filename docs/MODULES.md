@@ -82,7 +82,8 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `depositOf(acc)` | 账户选了的公开产品（`acc.product`）；没选、资料库里没有 → `null`（不按银行名猜） |
 | `depositCandidates(acc, list?)` | 候选：账户「银行」那一格写着产品 `match` 的字样（整个词）→ 类型一样的在前、再按名字；已经选了的没有候选 |
 | `followable(acc, dep?)` | 能不能跟随官方利率 `{ ok, why }`：`why` 是 `unlinked` / `cd` / `none`（没核对）/ `promo` / `tiers` / `cond` |
-| `accountRate(acc, dep?)` | 账户利率那一格：`{ value, at, follow, blocked }`（选了跟随而且能跟随 → 官方的；不然自己记的 `apy`，`blocked` 说为什么跟随不了） |
+| `accountRate(acc, dep?)` | 账户利率那一格：`{ value, at, follow, blocked }`（选了跟随而且能跟随 → 官方的；不然自己记的 `apy`，`blocked` 说为什么跟随不了）。账户列表、账户页都用它，数一样 |
+| `rateCompare(acc)` | `{ rate: accountRate, official: { value, seen, from, cond, tiers, promo, src } \| null, same, showValue }`：跟随着、或者自己记的和官网一样时，「官方参考 APY」不再写一遍数（`showValue` false）；条件照写 |
 
 ## core/coverage.js（两个方向的核对清单）
 
@@ -153,13 +154,15 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `faceInk(colors)` | 卡面上用浅字还是深字：`'light' \| 'dark'` |
 | `endingText(ending)` | `…1357`；不是数字开头的原样 |
 | `status524(card, day)` | `{ kind: 'business' \| 'au' \| 'in' \| 'out' \| 'unknown', drop, months }`（规则见 DATA_MODEL「Chase 5/24」） |
-| `summary524(state, day)` | `{ count, countAU, rows: [{ card, drop, au }], under5 }`：`under5` 是哪天起不算 AU 的少于 5 张（已经少于 5 → `null`） |
+| `summary524(state, day)` | `{ count, countAU, rows: [{ card, drop, au }], under5, unknown }`：`under5` 是哪天起不算 AU 的少于 5 张（已经少于 5 → `null`）；`unknown` 是该计入、但缺开卡日期的有几张（不当成 0，也不认定计入） |
 | `nextFee(card, day)` | 下一次大概扣年费的日子；不扣 → `null` |
-| `deadlineOf(b, openDate)` | 达标截止 `{ by, kind: 'set' \| 'est' \| 'ask' \| '', late }`（开卡奖励、开户奖励都用；天数 `addDays`、月数 `addMonths`，不互相换算） |
+| `feeDateGap(card)` | 扣费日算不出时缺什么：在用、有年费、既没有开卡日期也没写卡年起点 → `'anchor'`；别的 → `''` |
+| `deadlineOf(b, openDate)` | 达标截止 `{ by, kind: 'set' \| 'est' \| 'ask' \| '', late, need: 'openDate' \| 'date' \| '' }`（开卡奖励、开户奖励都用；天数 `addDays`、月数 `addMonths`，不互相换算；`need` 说算不出时缺的是开卡 / 开户日期还是要自己填截止日） |
+| `BONUS_STAGES`、`stageOf(b, check)`、`bonusProgress(stage)`、`stageRequired({ had, has, stage })`、`subStage(card)`、`hasSub(card)` | 奖励进度（开卡、开户共用）：unknown / unmet / qualified / received ↔ `met` / `paid`；新写的奖励要明确选（`stageRequired`） |
 | `perkInfo(b, openDate, day)` | offer 附带的权益到哪天：`[{ key, name, months, days, end, kind: 'set' \| 'est' \| '', left }]`（按自己的开卡 / 开户日期算，`until` 写了按它；开卡、开户奖励都用） |
 | `holdInfo(b, openDate, day)` | 条款写的持有要求：`{ date, months, days, note, left }`；什么都没写 → `null` |
 | `checkOfferExtra(err, b, pre)`、`cleanOfferExtra(b, prevPerks)`、`reqHintsOff(prev, before, after)` | 编辑页交来的依据、持有要求、附带的权益：检查（错误键 `pre + 'holdMonths'`、`pre + 'perks'`……）、整理成存的样子；改了「要求」就在 `hintsOff` 记 `'req'` |
-| `subInfo(card, day)` | `{ state: 'none' \| 'active' \| 'done' \| 'missed' \| 'unknown', offer, req, spend, months, days, by, byKind, spent, left, pct, daysLeft, paid, got, check }`（unknown = 到账没有不知道；check = 到账是旧版推断的） |
+| `subInfo(card, day)` | `{ state: 'none' \| 'active' \| 'done' \| 'missed' \| 'unknown', offer, req, spend, months, days, by, byKind, need, spent, left, pct, daysLeft, paid, got, check, qualified }`（进度以明确选的 `met` 为准，以前的记录照旧；`qualified` 已达标只等到账）（unknown = 到账没有不知道；check = 到账是旧版推断的） |
 | `feeSource(card)` | 年费从哪来：`'mine' \| 'catalog' \| 'au' \| 'unknown'` |
 | `cardSections(state, { group: 'issuer' \| 'opened' })` | 列表：`{ open: [{ key, title, cards }], closed: [card…] }`（按发卡行：发卡行按名字排，组里按开卡日期；按开卡时间：一组，新开的在前） |
 | `cardTotals(state, day)` | `{ open, fees, s524: summary524(...) }`（`fees` 是在用的卡年费合计） |
@@ -180,7 +183,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `bonusInfo(acc, day)` | `{ state: 'none' \| 'pending' \| 'qualified' \| 'done' \| 'unknown', amount, req, months, days, by, byKind, daysLeft, payBy, payKind, payDays, payLeft, paid, got, check }`（pay* 为旧版兼容保留，不再决定界面、状态或提醒） |
 | `bonusStage(acc)`、`bonusProgress(stage)`、`setBonusStage(state, id, stage, day, now)` | 奖励阶段 unknown / unmet / qualified / received；对应达标、到账值；详情页一步推进或直接更正，清掉后一步的日期，支持撤销 |
 | `rateText(acc)` | `3.50% APY`；没有 APY 用 `rateNote`；都没有 → `''`（账户利率；官网公开的 `pubApy` 另写） |
-| `holdVsSafe(acc, day)` | 条款的持有要求和安全关户日期比一下：`{ hold: holdInfo 的结果 \| null, early: 安全关户日期早几天（不早 → 0） }` |
+| `closeInfo(acc, day)` | 关户提醒：`{ kind: 'closed' \| 'unknown' \| 'wait' \| 'met', own: { days, date, left }, terms: holdInfo 的结果 \| null, until, last, bonus: 'pending' \| 'unknown' \| '' }`（自设、条款分开；`until` 是还没到的已知日子里晚的那个，只用来提醒先别关）；`hasBonus(acc)` 写了金额才算有开户奖励 |
 | `accountSections(state)` | `{ pending: [acc…], open: [{ key, title, accounts }]（按银行）, closed: [acc…] }` |
 | `accountTotals(state)` | `{ open, pending, closed }` |
 | `blankAccount()`、`validateAccount(input)`、`saveAccount(state, input, now)`、`setBonusPaid(state, id, paid, day, now)`、`markBonusDone(state, id, day, now)` | 同信用卡 |

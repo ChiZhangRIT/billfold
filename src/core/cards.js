@@ -246,7 +246,8 @@ export function endingText(ending) {
 /**
  * @typedef {{ kind: 'business' | 'au' | 'in' | 'out' | 'unknown', drop: string, months: number | null }} Status524
  * kind：business 商业卡（不计入）；au AU 副卡、还没出坑（系统计入，申卡时可以打 Recon 人工剔除）；in 计入、还没出坑；
- * out 已出（AU 卡过了 24 个月也是）；unknown 没填开卡日期。drop 出坑日（开卡 + 24 个月；business、unknown 是 ''）；
+ * out 已出（AU 卡过了 24 个月也是；没填开卡日期、但关卡已经超过 24 个月的也是：开卡不会晚于关卡，drop 是 ''）；unknown 没填开卡日期。
+ * drop 出坑日（开卡 + 24 个月；business、unknown、按关卡日期推出来的 out 是 ''）；
  * months 今天到出坑日的整月数（in、au 才有：不满一个月的不算，2026-12-03 到 2028-07-28 是 19；别的是 null）
  */
 /**
@@ -255,27 +256,34 @@ export function endingText(ending) {
  */
 export function status524(card, day) {
   if (!counts524(card)) return { kind: 'business', drop: '', months: null };
-  if (!isDay(card.openDate) || !isDay(day)) return { kind: 'unknown', drop: '', months: null };
+  if (!isDay(day)) return { kind: 'unknown', drop: '', months: null };
+  if (!isDay(card.openDate)) {
+    return isDay(card.closeDate) && dayNum(addMonths(card.closeDate, 24)) <= dayNum(day) ? { kind: 'out', drop: '', months: null } : { kind: 'unknown', drop: '', months: null };
+  }
   const drop = addMonths(card.openDate, 24);
   if (dayNum(day) >= dayNum(drop)) return { kind: 'out', drop, months: null };
   return { kind: card.au ? 'au' : 'in', drop, months: wholeMonths(day, drop) };
 }
 /**
  * 5/24 一共几张：count 计入、还没出坑的（不算 AU），countAU 算上 AU；rows 这些卡按出坑日排（早的在前）；
- * under5 哪天起不算 AU 的少于 5 张（就是第 count − 4 张出坑的那天；已经少于 5 张 → null）。删掉的卡不算
+ * under5 哪天起不算 AU 的少于 5 张（就是第 count − 4 张出坑的那天；已经少于 5 张 → null）。删掉的卡不算。
+ * unknown / unknownAU：该计入 5/24、但缺开卡日期的个人卡 / AU 卡有几张：count 只是已知的，不能把它们当成 0，也不能认定都计入；
+ * 有 unknown 时 under5（哪天起少于 5 张）也只是按已知的卡算的，页面上不下结论
  * @param {State} state @param {string} day
- * @returns {{ count: number, countAU: number, rows: { card: Card, drop: string, au: boolean }[], under5: string | null }}
+ * @returns {{ count: number, countAU: number, rows: { card: Card, drop: string, au: boolean }[], under5: string | null, unknown: number, unknownAU: number }}
  */
 export function summary524(state, day) {
   /** @type {{ card: Card, drop: string, au: boolean }[]} */
   const rows = [];
+  let unknown = 0, unknownAU = 0;
   for (const card of liveCards(state)) {
     const s = status524(card, day);
     if (s.kind === 'in' || s.kind === 'au') rows.push({ card, drop: s.drop, au: s.kind === 'au' });
+    else if (s.kind === 'unknown') { if (card.au) unknownAU++; else unknown++; }
   }
   rows.sort((a, b) => cmpDay(a.drop, b.drop) || collator.compare(cardName(a.card), cardName(b.card)) || byId(a.card, b.card));
   const mine = rows.filter(r => !r.au);
-  return { count: mine.length, countAU: rows.length, rows, under5: mine.length >= 5 ? mine[mine.length - 5].drop : null };
+  return { count: mine.length, countAU: rows.length, rows, under5: mine.length >= 5 ? mine[mine.length - 5].drop : null, unknown, unknownAU };
 }
 
 // ---------- 年费日期 ----------
@@ -302,24 +310,35 @@ export function nextFee(card, day) {
   }
   return next || null;
 }
+/**
+ * 扣年费的日子算不出来时缺的是什么（卡片页写「待补」用）：在用、有年费的卡既没有开卡日期、也没写卡年从哪天开始 → 'anchor'；
+ * 别的（算得出、不扣年费、关了、年费不知道）→ ''
+ * @param {Card} card
+ */
+export function feeDateGap(card) {
+  const fee = cardFee(card);
+  return isOpen(card) && fee != null && fee > 0 && !anchor(card) ? 'anchor' : '';
+}
 
 // ---------- 开卡奖励、开户奖励的期限 ----------
 /**
  * 达标截止：写明的（by）→ 开卡 / 开户日期 + 几天（addDays）或几个月（addMonths：月底对齐）→ 不知道。90 天和 3 个月算出来不一样，各算各的。
  * basis 是 'unclear'（条件里写的是从批准、激活、账单日起算）时不估：开卡日期不一定是那天，估错了比不写更糟，要自己填明确的截止日。
- * kind：'set' 写明的；'est' 估算的；'ask' 起算日不清楚、要自己填；'' 没有期限。
+ * kind：'set' 写明的；'est' 估算的；'ask' 算不出、要补（need 说缺什么）；'' 没有期限。
+ * need（kind 'ask' 时）：'openDate' 缺开卡 / 开户日期（补上就能估）；'date' 起算日不是开卡 / 开户日，要自己填截止日；别的是 ''。
  * late：'ask' 时最晚也该过了的那天（开卡日期 + 期限 + 60 天：批准、激活、首期账单都不会比开卡晚两个月以上），过了它就当期限已经过了
  * （几年前开的卡不会一直「进行中、请填截止日」）；别的是 ''
  * @param {{ by?: string, months?: number | null, days?: number | null, basis?: string }} b @param {string} openDate
- * @returns {{ by: string, kind: 'set' | 'est' | 'ask' | '', late: string }}
+ * @returns {{ by: string, kind: 'set' | 'est' | 'ask' | '', late: string, need: 'openDate' | 'date' | '' }}
  */
 export function deadlineOf(b, openDate) {
-  if (isDay(b.by)) return { by: /** @type {string} */ (b.by), kind: 'set', late: '' };
+  if (isDay(b.by)) return { by: /** @type {string} */ (b.by), kind: 'set', late: '', need: '' };
   const days = b.days != null && b.days > 0 ? b.days : null, months = days == null && b.months != null && b.months > 0 ? b.months : null;
-  if (days == null && months == null) return { by: '', kind: '', late: '' };
+  if (days == null && months == null) return { by: '', kind: '', late: '', need: '' };
   const est = isDay(openDate) ? (days != null ? addDays(openDate, days) : addMonths(openDate, /** @type {number} */ (months))) : '';
-  if (b.basis === 'unclear' || !est) return { by: '', kind: 'ask', late: est ? addDays(est, 60) : '' };
-  return { by: est, kind: 'est', late: '' };
+  if (b.basis === 'unclear') return { by: '', kind: 'ask', late: est ? addDays(est, 60) : '', need: 'date' };
+  if (!est) return { by: '', kind: 'ask', late: '', need: 'openDate' };
+  return { by: est, kind: 'est', late: '', need: '' };
 }
 
 /**
@@ -352,11 +371,14 @@ export function holdInfo(b, openDate, day) {
 // ---------- 开卡奖励 ----------
 /**
  * @typedef {{ state: 'none' | 'active' | 'done' | 'missed' | 'unknown', offer: string, req: string, spend: number | null, months: number | null, days: number | null,
- *   by: string, byKind: 'set' | 'est' | 'ask' | '', spent: number | null, left: number | null, pct: number | null, daysLeft: number | null,
- *   paid: import('./store.js').Paid, got: string, check: boolean }} SubInfo
- * state：none 没有开卡奖励；done 到账了；active 进行中（还没到截止，截止那天也算；或者没有截止、明确还没到账、卡还在消费中）；
- * missed 过了截止、明确还没到账（提醒看一下）；unknown 到账没有不知道（过了截止、或者没有期限的老卡，又没记到账没有：待确认，不当成到账，也不当成没到）。
- * by / byKind 见 deadlineOf；left 还差多少（不小于 0；不知道要花多少 → null；到账了是 0）；
+ *   by: string, byKind: 'set' | 'est' | 'ask' | '', need: 'openDate' | 'date' | '', spent: number | null, left: number | null, pct: number | null, daysLeft: number | null,
+ *   paid: import('./store.js').Paid, got: string, check: boolean, qualified: boolean, explicit: boolean }} SubInfo
+ * state：none 没有开卡奖励；done 到账了；active 进行中（还没到截止，截止那天也算；明确选了未达标 / 已达标；或者没有截止、明确还没到账）；
+ * missed 过了截止、明确还没达标或还没到账（提醒看一下）；unknown 到账没有不知道（过了截止、或者没有期限，又没记进度：待确认，不当成到账，也不当成没到）。
+ * qualified：明确记了已达标、等到账（state 是 active，过了截止也不算 missed）。
+ * 进度以编辑页明确选的为准（sub 里有 met 这个键），不按卡的状态猜：选了「待确认」的就是待确认（截止日没到也是，不按「还差多少」催）；
+ * 以前的记录（没有 met）照旧：「刚开卡消费中」的卡、没有期限的也算进行中。explicit：明确选过进度
+ * by / byKind / need 见 deadlineOf；left 还差多少（不小于 0；不知道要花多少 → null；到账了是 0）；
  * pct 已花的百分比（0–100，往下取整：差一点没到不显示成 100；到账了是 100）；daysLeft 今天到截止还有几天（过了是负数；没有截止 → null）；
  * check 到账那一项是旧版推断出来的、要复核
  */
@@ -369,23 +391,57 @@ export function subInfo(card, day) {
   const dl = deadlineOf(s, card && card.openDate);
   const has = !!s.offer.trim() || s.spend != null;
   const past = isDay(day) && ((!!dl.by && dayNum(day) > dayNum(dl.by)) || (!!dl.late && dayNum(day) > dayNum(dl.late)));
+  const explicit = 'met' in s;
+  const qualified = has && s.paid !== 'yes' && s.met === 'yes';
   /** @type {SubInfo['state']} */
   let state;
   if (s.paid === 'yes') state = 'done';
   else if (!has) state = 'none';
-  else if (past) state = s.paid === 'no' ? 'missed' : 'unknown';
-  // 没有期限：还在消费中、或者明确还没到的是进行中；别的（老卡写着奖励、没记到账没有）是待确认。
-  // 要自己填截止、又不知道开卡日期（算不出最晚哪天）的也一样：不然一张没写开卡日期的老卡会一直「截止日待填」
-  else if (!dl.by && (dl.kind !== 'ask' || !dl.late) && s.paid === '' && !(card && card.status === 'spending')) state = 'unknown';
+  else if (qualified) state = 'active';
+  else if (past) state = s.paid === 'no' || s.met === 'no' ? 'missed' : 'unknown';
+  else if (s.met === 'no' || s.paid === 'no') state = 'active';
+  else if (explicit) state = 'unknown';
+  // 以前的记录、没记进度、又没有期限：待确认。要自己填截止、又不知道开卡日期（算不出最晚哪天）的也一样：不然一张没写开卡日期的老卡会一直「截止日待填」。
+  // 以前的记录照旧看卡是不是「刚开卡消费中」
+  else if (!dl.by && (dl.kind !== 'ask' || !dl.late) && !(card && card.status === 'spending')) state = 'unknown';
   else state = 'active';
   const done = state === 'done';
   const spent = s.spent || 0;
   const left = s.spend == null ? null : done ? 0 : Math.max(0, round2(s.spend - spent));
   const pct = s.spend == null ? null : done || !(s.spend > 0) ? 100 : Math.min(100, Math.floor((spent / s.spend) * 100));
   const daysLeft = dl.by && isDay(day) ? diffDays(day, dl.by) : null;
-  return { state, offer: s.offer, req: s.req, spend: s.spend, months: s.months, days: s.days, by: dl.by, byKind: dl.kind, spent: s.spent, left, pct, daysLeft,
-    paid: s.paid, got: s.got, check: Array.isArray(card && card.check) && card.check.includes('paid') };
+  return { state, offer: s.offer, req: s.req, spend: s.spend, months: s.months, days: s.days, by: dl.by, byKind: dl.kind, need: dl.need, spent: s.spent, left, pct, daysLeft,
+    paid: s.paid, got: s.got, check: Array.isArray(card && card.check) && card.check.includes('paid'), qualified, explicit };
 }
+
+// ---------- 奖励进度（开卡奖励、开户奖励的编辑页、账户页共用） ----------
+export const BONUS_STAGES = /** @type {const} */ (['unknown', 'unmet', 'qualified', 'received']);
+/** @typedef {typeof BONUS_STAGES[number]} BonusStage */
+/**
+ * 记录上的达标、到账 → 进度：旧版推断的到账、没记达标没有的「还没到账」都是待确认（不能据此猜成未达标）
+ * @param {{ paid?: string, met?: string }} b @param {string[]} [check] @returns {BonusStage}
+ */
+export function stageOf(b, check = []) {
+  if ((check || []).includes('paid')) return 'unknown';
+  return b.paid === 'yes' ? 'received' : b.met === 'yes' ? 'qualified' : b.met === 'no' ? 'unmet' : 'unknown';
+}
+/** 进度 → 记录上的达标、到账：改回上一步时清掉后一步 @param {string} stage */
+export function bonusProgress(stage) {
+  return { met: /** @type {import('./store.js').Paid} */ (stage === 'received' || stage === 'qualified' ? 'yes' : stage === 'unmet' ? 'no' : ''),
+    paid: /** @type {import('./store.js').Paid} */ (stage === 'received' ? 'yes' : stage === 'qualified' || stage === 'unmet' ? 'no' : '') };
+}
+/**
+ * 新写的奖励要明确选进度：原来没有奖励（had false）、现在写了（has true）、进度还没选（stage 不是四种之一）→ true（编辑页报错，不替人选）。
+ * 已经有的奖励（包括以前导入的）照原来的进度，不要求重选
+ * @param {{ had: boolean, has: boolean, stage: string }} o
+ */
+export function stageRequired({ had, has, stage }) {
+  return !had && has && !BONUS_STAGES.includes(/** @type {any} */ (stage));
+}
+/** 一张卡的开卡奖励现在的进度（编辑页用） @param {Card} card @returns {BonusStage} */
+export const subStage = card => stageOf(normalizeSub(card && card.sub), card && card.check);
+/** 有没有开卡奖励的记录（编辑页判断是不是新写的奖励用）：奖励、要消费多少、要求写了一样，记了达标没有、到账没有，都算有 @param {Card | null | undefined} card */
+export const hasSub = card => { const s = normalizeSub(card && card.sub); return !!s.offer.trim() || s.spend != null || !!s.req.trim() || s.met === 'yes' || s.met === 'no' || s.paid !== ''; };
 
 // ---------- 列表 ----------
 /** 日期新的在前，没填的在最后 @param {string} a @param {string} b */
@@ -637,7 +693,10 @@ function cleanCard(f, prev) {
     sub: { offer: str(s.offer).trim(), req: str(s.req).trim(), spend: moneyIn(s.spend),
       // 几天以内、几个月以内只留一个：页面上是一个数 + 单位
       months: days != null ? null : numIn(s.months, { min: 1, max: 120, int: true }), days, basis: s.basis === 'unclear' ? 'unclear' : '',
-      by: str(s.by).trim(), spent: moneyIn(s.spent), paid: paidIn(s), got: str(s.got).trim(), ...cleanOfferExtra(s, prev ? prev.sub.perks : []) },
+      by: str(s.by).trim(), spent: moneyIn(s.spent), paid: paidIn(s), got: str(s.got).trim(),
+      // 达标没有：编辑页明确选了进度才交 met（'' 是选了「待确认」）；没交、原来也没有的不凭空写一个空值：内容没变的保存不盖新时间
+      ...('met' in s && (s.met === 'yes' || s.met === 'no' || s.met === '') ? { met: s.met } : prev && 'met' in prev.sub ? { met: prev.sub.met === 'yes' || prev.sub.met === 'no' ? prev.sub.met : '' } : {}),
+      ...cleanOfferExtra(s, prev ? prev.sub.perks : []) },
     notes: str(f.notes),
     reminders: cleanReminders(f.reminders, prev ? prev.reminders : []),
   };
@@ -696,7 +755,7 @@ export function setSubPaid(state, id, paid, day, now = Date.now()) {
   const sub = normalizeSub(c.sub);
   const got = paid === 'yes' ? sub.got || (isDay(day) ? day : '') : '';
   const status = paid === 'yes' && c.status === 'spending' ? 'active' : c.status;
-  return /** @type {Card} */ (writeRecord(state, 'cards', { ...c, status, sub: { ...sub, paid, got }, check: (c.check || []).filter(k => k !== 'paid') }, now));
+  return /** @type {Card} */ (writeRecord(state, 'cards', { ...c, status, sub: { ...sub, paid, got, ...(paid === 'yes' ? { met: 'yes' } : {}) }, check: (c.check || []).filter(k => k !== 'paid') }, now));
 }
 /** 「标记为已到账」（今天到账）：setSubPaid 的 'yes'。已经标过的不改原来记的到账日期 @param {State} state @param {string} id @param {string} day @param {number} [now] */
 export const markSubDone = (state, id, day, now = Date.now()) => setSubPaid(state, id, 'yes', day, now);

@@ -104,7 +104,7 @@ test('每一行：尾号 · 类型 · 开户年月；右边利率只写数（读
     const wait = byCls(rowOf(main, 'a_demo_chase_sav'), 'acct-wait');
     assert.ok(cls(wait, 'pill-warn'), '琥珀色');
     assert.equal(wait.children[0].attrs['aria-hidden'], 'true', '沙漏只给眼睛看');
-    assert.equal(byCls(wait, 'sr-only').textContent, '还有 118 天到安全关户日期');
+    assert.equal(byCls(wait, 'sr-only').textContent, '还有 118 天满已知的持有期');
     // 2026-06-10 开户：2026-12-07 起可以关，还有 4 天；没有 APY、也没写补充说明：右边只有小标签
     assert.deepEqual(look(rowOf(main, 'a_demo_citi_chk')), { title: 'Regular Checking', meta: ['…5108', '支票账户', '2026年6月开户'], due: null, side: ['⏳ 4 天'] });
     // 已经过了安全关户的日子（2026-11-23）：不写
@@ -264,7 +264,7 @@ test('English / 繁體：组名、一句话、行里的字跟着界面语言（�
     assert.equal(allCls(main, 'group-h')[0].textContent, 'Waiting on a bonus');
     assert.deepEqual(look(rowOf(main, 'a_demo_chase_chk')), { title: 'Total Checking', meta: ['Chase', '…7731'], due: 'Meet by Dec 31', side: ['$300 pending'] });
     assert.deepEqual(look(rowOf(main, 'a_demo_chase_sav')), { title: 'Chase Savings', meta: ['…7745', 'Savings', 'Opened Oct 2026'], due: null, side: ['0.01%', '⏳ 118 days'] });
-    assert.equal(byCls(rowOf(main, 'a_demo_citi_chk'), 'sr-only').textContent, '4 days until the safe-to-close date');
+    assert.equal(byCls(rowOf(main, 'a_demo_citi_chk'), 'sr-only').textContent, '4 days until the known holding periods end');
     assert.equal(fid(main, 'acct-closed').textContent, 'Closed (1)');
     assert.equal(fid(main, 'acct-new').attrs['aria-label'], 'Add account');
   } finally { env.done(); }
@@ -276,5 +276,26 @@ test('English / 繁體：组名、一句话、行里的字跟着界面语言（�
     assert.deepEqual(look(rowOf(main, 'a_demo_sofi')), { title: 'Checking & Savings', meta: ['SoFi', '…6003'], due: '等待入帳', side: ['等獎勵 $200'] });
     assert.deepEqual(look(rowOf(main, 'a_demo_ally_sav')).meta, ['…2290', '儲蓄帳戶', '2023年4月開戶']);
     assert.equal(fid(main, 'acct-closed').textContent, '已銷戶（1）');
+  } finally { env.done(); }
+});
+
+test('列表的利率和账户页同一个算法：选了跟随、而且能跟随的写官网的数（不再写自己记的另一个数）', () => {
+  const state = demoState();
+  Object.assign(state.data.accounts.a_demo_ally_sav, { product: 'ally-savings', rateFollow: true });
+  const env = setup({ state });
+  try {
+    const main = env.mount();
+    assert.deepEqual(look(rowOf(main, 'a_demo_ally_sav')).side, ['3.20%'], '跟随官网：3.20%（自己记的 3.60% 照样留在记录里）');
+    assert.equal(state.data.accounts.a_demo_ally_sav.apy, 3.6);
+  } finally { env.done(); }
+});
+
+test('列表的「⏳ N 天」数到已知持有期里晚的那个：自设满了、条款还没满的照样写', () => {
+  const state = demoState();
+  Object.assign(state.data.accounts.a_demo_ally_sav, { openDate: '2026-06-05', bonus: { ...state.data.accounts.a_demo_ally_sav.bonus, holdMonths: 6 } });
+  const env = setup({ state });
+  try {
+    const main = env.mount();
+    assert.equal(byCls(rowOf(main, 'a_demo_ally_sav'), 'sr-only') && allCls(rowOf(main, 'a_demo_ally_sav'), 'sr-only').map(x => x.textContent).at(-1), '还有 2 天满已知的持有期');
   } finally { env.done(); }
 });

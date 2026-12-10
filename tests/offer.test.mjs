@@ -1,11 +1,11 @@
-// 开卡 / 开户 offer 是自己的历史记录（core/cards.js 的 perkInfo、holdInfo、saveCard 里的几项，accounts.js 的 holdVsSafe、利率）：
-// 附带的权益按自己的开卡 / 开户日期算到期（写了最后一天按它），30 天内结束进概览；条款的持有要求和自己设的持有期限分开，自己设的早了标出来；
+// 开卡 / 开户 offer 是自己的历史记录（core/cards.js 的 perkInfo、holdInfo、saveCard 里的几项，accounts.js 的 closeInfo、利率）：
+// 附带的权益按自己的开卡 / 开户日期算到期（写了最后一天按它），30 天内结束进概览；条款的持有要求和自己设的持有期限分开算、分开说；
 // 这个账户的利率和官网公开的利率分开存；资料库更新（新客 offer、限时活动结束、年费涨了）一条都不改这些。全是编的数据
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeState, normalizeRecord, normalizePerks, canon, blankState } from '../src/core/store.js';
 import { perkInfo, holdInfo, saveCard, validateCard, blankCard } from '../src/core/cards.js';
-import { saveAccount, validateAccount, blankAccount, holdVsSafe } from '../src/core/accounts.js';
+import { saveAccount, validateAccount, blankAccount, closeInfo } from '../src/core/accounts.js';
 import { actionItems } from '../src/core/overview.js';
 import { useCatalog } from '../src/core/catalog.js';
 import { L } from '../src/data/l.js';
@@ -27,15 +27,17 @@ test('附带的权益：开卡 / 开户 + 几个月 / 几天（那一天也算�
   assert.deepEqual(perkInfo({}, '2026-01-15', DAY), []);
 });
 
-test('条款的持有要求：开卡 / 开户日期 + 几个月 / 几天；只写了原话也算；和自己设的持有期限比，自己的早了几天', () => {
+test('条款的持有要求：开卡 / 开户日期 + 几个月 / 几天；只写了原话也算；和自己设的持有期限分开算（closeInfo）', () => {
   assert.deepEqual(holdInfo({ holdMonths: 6, holdNote: ' 6 个月内关户扣回 ' }, '2026-10-02', DAY), { date: '2027-04-02', months: 6, days: null, note: '6 个月内关户扣回', left: 120 });
   assert.deepEqual(holdInfo({ holdDays: 90 }, '', DAY), { date: '', months: null, days: 90, note: '', left: null });
   assert.deepEqual(holdInfo({ holdNote: '编的追回条件' }, '2026-10-02', DAY).date, '');
   assert.equal(holdInfo({}, '2026-10-02', DAY), null);
   const acc = (f) => normalizeRecord('accounts', { id: 'a', openDate: '2026-10-02', ...f });
-  assert.deepEqual(holdVsSafe(acc({ bonus: { holdMonths: 6, paid: '' } }), DAY).early, 2, '180 天是 2027-03-31，条款是 2027-04-02：早 2 天');
-  assert.deepEqual(holdVsSafe(acc({ safeDays: 200, bonus: { holdMonths: 6, paid: '' } }), DAY).early, 0, '自己设的不早于条款');
-  assert.deepEqual(holdVsSafe(acc({ bonus: { paid: '' } }), DAY), { hold: null, early: 0 });
+  const ci = closeInfo(acc({ bonus: { holdMonths: 6, paid: '' } }), DAY);
+  assert.deepEqual([ci.own.date, ci.terms && ci.terms.date, ci.until, ci.kind], ['2027-03-31', '2027-04-02', '2027-04-02', 'wait'], '180 天是 2027-03-31，条款是 2027-04-02：两个都留着，提醒按晚的那个');
+  const later = closeInfo(acc({ safeDays: 200, bonus: { holdMonths: 6, paid: '' } }), DAY);
+  assert.deepEqual([later.own.date, later.until], ['2027-04-20', '2027-04-20'], '自己设的比条款晚：按自己的');
+  assert.equal(closeInfo(acc({ bonus: { paid: '' } }), DAY).terms, null);
 });
 
 test('编辑页交来的：依据、持有要求、附带的权益存成整理好的样子（全空的权益扔掉，key 照留，原来那一项上不认识的字段留着）；写了期限没写名字、期限不对的报错', () => {
@@ -70,7 +72,7 @@ test('账户：这个账户的利率（哪天确认）和官网公开利率分�
   assert.deepEqual(validateAccount({ ...input, pubApy: '200', apyAt: '昨天' }), { pubApy: 'edit.err.apy', apyAt: 'edit.err.date' });
 });
 
-test('概览：附带的权益 30 天内结束才列（结束那天也算，过了不列；关掉的卡、关户的账户不列）；条款要求的日子比自己设的晚时，持有期限那一项说一句', () => {
+test('概览：附带的权益 30 天内结束才列（结束那天也算，过了不列；关掉的卡、关户的账户不列）；条款要求的日子比自己设的晚时，关户提醒按条款的那天、写明是条款的', () => {
   const card = (id, perks, f = {}) => normalizeRecord('cards', { id, name: id, openDate: '2026-06-03', status: 'active', updatedAt: 1, sub: { paid: '', perks }, ...f });
   const s = normalizeState({ data: { cards: {
     c_30: card('c_30', [{ key: 'op_1', name: '编的半年权益', months: 6 }, { key: 'op_2', name: '编的早结束', days: 30 }], { openDate: '2026-07-02' }),
@@ -81,8 +83,9 @@ test('概览：附带的权益 30 天内结束才列（结束那天也算，过�
     a_hold: { id: 'a_hold', name: 'a_hold', openDate: '2026-06-10', updatedAt: 1, bonus: { amount: 100, paid: 'yes', got: '2026-09-01', holdMonths: 6, perks: [{ key: 'op_1', name: '编的开户权益', until: '2026-12-20' }] } },
   }, usage: {} } });
   const items = actionItems(s, DAY).filter(i => i.kind === 'perk' || i.kind === 'safe');
-  assert.deepEqual(items.map(i => [i.kind, i.id, i.days, i.vars.perk || i.vars.hold]), [
-    ['perk', 'c_today', 0, '今天结束'], ['safe', 'a_hold', 4, '12月10日'], ['perk', 'a_hold', 17, '编的开户权益'], ['perk', 'c_30', 30, '编的半年权益']]);
+  // 关户提醒按已知持有期里晚的那个：自设 12月7日、条款 12月10日 → 12月10日，写明是条款的
+  assert.deepEqual(items.map(i => [i.kind, i.id, i.days, i.vars.perk || i.vars.which]), [
+    ['perk', 'c_today', 0, '今天结束'], ['safe', 'a_hold', 7, 'terms'], ['perk', 'a_hold', 17, '编的开户权益'], ['perk', 'c_30', 30, '编的半年权益']]);
 });
 
 test('资料库更新（新客 offer 写进资料库的限时活动结束了、年费涨了）：自己的开卡奖励、依据、持有要求、附带的权益一个字不改，到期照原来的开卡日期算', () => {

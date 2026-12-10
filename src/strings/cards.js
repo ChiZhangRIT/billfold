@@ -13,9 +13,9 @@ export const STRINGS = {
 
     // 信用卡列表（views/cards.js）
     'card.add': '添加信用卡', 'card.view': '显示方式', 'card.groupIssuer': '按发卡行分组', 'card.groupOpened': '按开卡时间排（新开的在前）',
-    'card.sumOpen': '在用 {n} 张', 'card.sumFees': '年费合计 {fee}', 'card.sum524': '5/24：{n} 张', 'card.sum524AU': '5/24：{n} 张（算上 AU {m} 张）',
+    'card.sumOpen': '在用 {n} 张', 'card.sumFees': '年费合计 {fee}', 'card.sum524': '5/24：{n} 张', 'card.sum524AU': '5/24：{n} 张（算上 AU {m} 张）', 'card.sum524Unknown': '另有 {n} 张缺开卡日期',
     'card.nCards': '{n} 张', 'card.noIssuer': '没写发卡行', 'card.openedMonth': '{month}开卡', 'card.closedMonth': '{month}关卡', 'card.perYear': '/年', 'card.feeNoneShort': '免年费',
-    'card.subLeftPill': '还差 {left}', 'card.subMetPill': '已达标', 'card.auTag': 'AU', 'card.closedN': '已关卡（{n}）', 'card.noneOpen': '没有在用的卡。',
+    'card.subLeftPill': '还差 {left}', 'card.subMetPill': '已花够', 'card.subQualifiedPill': '已达标', 'card.auTag': 'AU', 'card.closedN': '已关卡（{n}）', 'card.noneOpen': '没有在用的卡。',
     'card.none': '还没有信用卡', 'card.noneHint': '加上手里的卡：年费、5/24、开卡奖励、每项福利哪天重置，都帮你记着。',
     'card.addFirst': '添加第一张卡', 'card.importNotion': '从 Notion 导入',
 
@@ -26,7 +26,7 @@ export const STRINGS = {
     'card.f.issuer': '发卡行', 'card.f.ending': '尾号', 'card.f.status': '状态', 'card.f.opened': '开卡', 'card.f.closed': '关卡', 'card.f.fee': '年费',
     'card.f.s524': 'Chase 5/24', 'card.f.kind': '卡种', 'card.f.boost': '加成',
     'card.held': v => (Number(v.y) || Number(v.m) ? '持卡 ' + [Number(v.y) ? `${v.y} 年` : '', Number(v.m) ? `${v.m} 个月` : ''].filter(Boolean).join(' ') : '开卡不到一个月'),
-    'card.feeNext': '下次大概 {date}', 'card.feeUnknownShort': '不知道',
+    'card.feeNext': '下次大概 {date}', 'card.feeUnknownShort': '不知道', 'card.feeDateGap': '扣费日待补：填开卡日期或「卡年从哪天开始」',
     // 开卡 / 开户 offer 自己记的几项（ui/offer.js：卡片页、账户页都用）
     'offer.ref': '依据：', 'offer.holdMonths': '条款要求持有 {n} 个月', 'offer.holdDays': '条款要求持有 {n} 天',
     'offer.holdBy': '：{date}以前关掉可能被追回奖励', 'offer.holdDone': '：{date}已满', 'offer.holdNoDate': '（不知道开卡 / 开户日期，算不出是哪天）',
@@ -54,7 +54,7 @@ export const STRINGS = {
     'card.h.expiry': '过期规则', 'card.h.promos': '限时活动', 'card.promoUntil': '到 {date}',
     'card.subReqH': '要求', 'card.subReq': '开卡 {months} 个月内消费 {spend}', 'card.subReqSpend': '要求消费 {spend}', 'card.subReqMonths': '开卡 {months} 个月内', 'card.subNoOffer': '没写奖励是什么',
     'card.subSpent': '已花 {spent} / {spend}', 'card.subSpentOnly': '已花 {spent}', 'card.subMeter': '开卡奖励的消费：已花 {spent}，要求 {spend}',
-    'card.subMet': '消费已达标，等奖励到账', 'card.subLeftNoDate': '还差 {left}', 'card.subOpen': '还没到账', 'card.subToday': '今天截止', 'card.subTodayLeft': '还差 {left}，今天截止',
+    'card.subMet': '消费已达标，等奖励到账', 'card.subSpentMet': '已花够要求的消费', 'card.subSpentMetBy': '已花够要求的消费，{date}截止（还有 {days} 天）', 'card.subLeftNoDate': '还差 {left}', 'card.subOpen': '还没到账', 'card.subToday': '今天截止', 'card.subTodayLeft': '还差 {left}，今天截止',
     'card.updateSpent': '更新已花', 'card.markGot': '标记为已到账', 'card.spentLabel': '已经花了多少', 'card.spentErr': '写一个金额，比如 1850 或 $1,850.50',
     'card.spentSaved': '已花改成 {amount}', 'card.spentCleared': '已花清空了', 'card.subMarked': '开卡奖励标记为已到账',
     'card.benNone': '这张卡没有要追踪的福利。', 'card.benClosed': '已关卡，福利不再追踪。',
@@ -71,7 +71,7 @@ export const STRINGS = {
     'card.notFull': '还没有一次完整核对成功', 'card.asOfTried': '截至 {month}的资料，还没核对成功过',
 
     's524.business': '商业卡（不计入 5/24）', 's524.au': 'AU 副卡（系统计入，申卡时可打 Recon 人工剔除）',
-    's524.in': '计入 5/24（{date}出坑，还剩 {n} 个月）', 's524.out': '已出 5/24（{month}出坑）', 's524.unknown': '不知道开卡日期',
+    's524.in': '计入 5/24（{date}出坑，还剩 {n} 个月）', 's524.out': '已出 5/24（{month}出坑）', 's524.outNoDate': '已出 5/24（关卡超过 24 个月）', 's524.unknown': '不知道开卡日期',
     's524.auDrop': '{date}出坑',
 
     'sub.active': '还差 {left}，{date}截止（还有 {days} 天）', 'sub.activeNoSpend': '{date}截止（还有 {days} 天）',
@@ -83,6 +83,7 @@ export const STRINGS = {
     'card.subReqDays': '开卡 {n} 天内消费 {spend}', 'card.subReqDaysOnly': '开卡 {n} 天内',
     'card.byEstDays': '截止日按开卡日期 + {n} 天估算，以发卡行为准', 'card.byEstMonths': '截止日按开卡日期 + {n} 个月估算，以发卡行为准',
     'card.byAsk': '截止日要自己填：条件是从批准、启用或账单日起算的。', 'card.fillBy': '填截止日',
+    'card.byNeedOpen': '缺开卡日期：填了开卡日期才能估截止日。', 'card.fillOpen': '填开卡日期', 'sub.qualified': '已达标，等奖励到账',
     'sub.doneGuess': '已到账？（旧版推断的，待确认）', 'sub.unknown': '到账没有不知道（待确认）', 'sub.unknownBy': '{date}截止；到账没有不知道（待确认）',
     'card.h.changes': '产品变更', 'card.changeCustom': '自己填的卡', 'card.changeFrom': '从「{name}」换过来', 'card.changesFoot': '开卡日期还是原来的；换之前记的福利算在原来那张卡下面。',
     'card.closedCatalog': '这张卡关了：下面是资料库里这张卡现在的权益和攒点方式，你持卡的时候可能不一样。',
@@ -109,9 +110,9 @@ export const STRINGS = {
 
     // 信用卡列表（views/cards.js）
     'card.add': '新增信用卡', 'card.view': '顯示方式', 'card.groupIssuer': '依發卡機構分組', 'card.groupOpened': '依開卡時間排序（新開的在前）',
-    'card.sumOpen': '使用中 {n} 張', 'card.sumFees': '年費合計 {fee}', 'card.sum524': '5/24：{n} 張', 'card.sum524AU': '5/24：{n} 張（含附卡 {m} 張）',
+    'card.sumOpen': '使用中 {n} 張', 'card.sumFees': '年費合計 {fee}', 'card.sum524': '5/24：{n} 張', 'card.sum524AU': '5/24：{n} 張（含附卡 {m} 張）', 'card.sum524Unknown': '另有 {n} 張缺開卡日期',
     'card.nCards': '{n} 張', 'card.noIssuer': '沒填發卡機構', 'card.openedMonth': '{month}開卡', 'card.closedMonth': '{month}停卡', 'card.perYear': '/年', 'card.feeNoneShort': '免年費',
-    'card.subLeftPill': '還差 {left}', 'card.subMetPill': '已達標', 'card.auTag': '附卡', 'card.closedN': '已停卡（{n}）', 'card.noneOpen': '沒有使用中的卡。',
+    'card.subLeftPill': '還差 {left}', 'card.subMetPill': '已達消費門檻', 'card.subQualifiedPill': '已達標', 'card.auTag': '附卡', 'card.closedN': '已停卡（{n}）', 'card.noneOpen': '沒有使用中的卡。',
     'card.none': '還沒有信用卡', 'card.noneHint': '加上手上的卡：年費、5/24、開卡獎勵、每項福利哪天重置，都幫你記著。',
     'card.addFirst': '新增第一張卡', 'card.importNotion': '從 Notion 匯入',
 
@@ -122,7 +123,7 @@ export const STRINGS = {
     'card.f.issuer': '發卡機構', 'card.f.ending': '卡號末碼', 'card.f.status': '狀態', 'card.f.opened': '開卡', 'card.f.closed': '停卡', 'card.f.fee': '年費',
     'card.f.s524': 'Chase 5/24', 'card.f.kind': '卡別', 'card.f.boost': '加碼',
     'card.held': v => (Number(v.y) || Number(v.m) ? '持卡 ' + [Number(v.y) ? `${v.y} 年` : '', Number(v.m) ? `${v.m} 個月` : ''].filter(Boolean).join(' ') : '開卡不到一個月'),
-    'card.feeNext': '下次大約 {date}', 'card.feeUnknownShort': '不清楚',
+    'card.feeNext': '下次大約 {date}', 'card.feeUnknownShort': '不清楚', 'card.feeDateGap': '扣款日待補：填開卡日期或「卡片年度從哪天開始」',
     'offer.ref': '依據：', 'offer.holdMonths': '條款要求持有 {n} 個月', 'offer.holdDays': '條款要求持有 {n} 天',
     'offer.holdBy': '：{date}以前關閉可能會被追回獎勵', 'offer.holdDone': '：{date}已滿', 'offer.holdNoDate': '（不知道開卡／開戶日期，算不出是哪天）',
     'offer.perksH': '附帶的權益', 'offer.perkLeft': '{date}結束（還有 {n} 天）', 'offer.perkToday': '今天是最後一天', 'offer.perkEnded': '{date}已結束',
@@ -146,7 +147,7 @@ export const STRINGS = {
     'card.h.expiry': '過期規則', 'card.h.promos': '限時活動', 'card.promoUntil': '到 {date}',
     'card.subReqH': '條件', 'card.subReq': '開卡 {months} 個月內消費 {spend}', 'card.subReqSpend': '需消費 {spend}', 'card.subReqMonths': '開卡 {months} 個月內', 'card.subNoOffer': '沒寫獎勵內容',
     'card.subSpent': '已刷 {spent} / {spend}', 'card.subSpentOnly': '已刷 {spent}', 'card.subMeter': '開卡獎勵的消費：已刷 {spent}，門檻 {spend}',
-    'card.subMet': '消費已達標，等獎勵入帳', 'card.subLeftNoDate': '還差 {left}', 'card.subOpen': '還沒入帳', 'card.subToday': '今天截止', 'card.subTodayLeft': '還差 {left}，今天截止',
+    'card.subMet': '消費已達標，等獎勵入帳', 'card.subSpentMet': '已達消費門檻', 'card.subSpentMetBy': '已達消費門檻，{date}截止（還有 {days} 天）', 'card.subLeftNoDate': '還差 {left}', 'card.subOpen': '還沒入帳', 'card.subToday': '今天截止', 'card.subTodayLeft': '還差 {left}，今天截止',
     'card.updateSpent': '更新已刷金額', 'card.markGot': '標記為已入帳', 'card.spentLabel': '已經刷了多少', 'card.spentErr': '請填金額，例如 1850 或 $1,850.50',
     'card.spentSaved': '已刷金額改為 {amount}', 'card.spentCleared': '已清除已刷金額', 'card.subMarked': '開卡獎勵已標記為入帳',
     'card.benNone': '這張卡沒有要追蹤的福利。', 'card.benClosed': '已停卡，福利不再追蹤。',
@@ -163,7 +164,7 @@ export const STRINGS = {
     'card.notFull': '還沒有一次完整核對成功', 'card.asOfTried': '截至 {month}的資料，還沒核對成功過',
 
     's524.business': '商務卡（不計入 5/24）', 's524.au': '附卡 AU（系統會計入，申請時可打 Recon 請人工剔除）',
-    's524.in': '計入 5/24（{date}後不再計入，還有 {n} 個月）', 's524.out': '已不計入 5/24（{month}起）', 's524.unknown': '不知道開卡日期',
+    's524.in': '計入 5/24（{date}後不再計入，還有 {n} 個月）', 's524.out': '已不計入 5/24（{month}起）', 's524.outNoDate': '已不計入 5/24（停卡超過 24 個月）', 's524.unknown': '不知道開卡日期',
     's524.auDrop': '{date}後不再計入',
 
     'sub.active': '還差 {left}，{date}截止（還有 {days} 天）', 'sub.activeNoSpend': '{date}截止（還有 {days} 天）',
@@ -174,6 +175,7 @@ export const STRINGS = {
     'card.subReqDays': '開卡 {n} 天內消費 {spend}', 'card.subReqDaysOnly': '開卡 {n} 天內',
     'card.byEstDays': '截止日依開卡日期 + {n} 天估算，以發卡機構為準', 'card.byEstMonths': '截止日依開卡日期 + {n} 個月估算，以發卡機構為準',
     'card.byAsk': '截止日要自己填：條件是從核卡、開卡啟用或帳單日起算的。', 'card.fillBy': '填截止日',
+    'card.byNeedOpen': '缺開卡日期：填了開卡日期才能估算截止日。', 'card.fillOpen': '填開卡日期', 'sub.qualified': '已達標，等獎勵入帳',
     'sub.doneGuess': '已入帳？（舊版推斷的，待確認）', 'sub.unknown': '入帳了沒有不知道（待確認）', 'sub.unknownBy': '{date}截止；入帳了沒有不知道（待確認）',
     'card.h.changes': '產品轉換', 'card.changeCustom': '自己填的卡', 'card.changeFrom': '從「{name}」轉換過來', 'card.changesFoot': '開卡日期還是原本的；轉換前記的福利算在原本那張卡底下。',
     'card.closedCatalog': '這張卡已停卡：下面是內建資料裡這張卡現在的權益和累積方式，你持卡時可能不一樣。',
@@ -199,9 +201,9 @@ export const STRINGS = {
 
     // Card list (views/cards.js)
     'card.add': 'Add card', 'card.view': 'View options', 'card.groupIssuer': 'Group by issuer', 'card.groupOpened': 'Sort by open date (newest first)',
-    'card.sumOpen': '{n} open', 'card.sumFees': '{fee} in annual fees', 'card.sum524': '5/24: {n}', 'card.sum524AU': '5/24: {n} ({m} with AU)',
+    'card.sumOpen': '{n} open', 'card.sumFees': '{fee} in annual fees', 'card.sum524': '5/24: {n}', 'card.sum524AU': '5/24: {n} ({m} with AU)', 'card.sum524Unknown': v => `${v.n} missing an open date`,
     'card.nCards': v => `${v.n} ${plural(v.n, 'card', 'cards')}`, 'card.noIssuer': 'No issuer', 'card.openedMonth': 'Opened {month}', 'card.closedMonth': 'Closed {month}', 'card.perYear': '/yr', 'card.feeNoneShort': 'No fee',
-    'card.subLeftPill': '{left} to go', 'card.subMetPill': 'Spend met', 'card.auTag': 'AU', 'card.closedN': 'Closed ({n})', 'card.noneOpen': 'No open cards.',
+    'card.subLeftPill': '{left} to go', 'card.subMetPill': 'Spend met', 'card.subQualifiedPill': 'Qualified', 'card.auTag': 'AU', 'card.closedN': 'Closed ({n})', 'card.noneOpen': 'No open cards.',
     'card.none': 'No cards yet', 'card.noneHint': 'Add the cards you have, and Billfold keeps track of annual fees, 5/24, welcome bonuses and when each benefit resets.',
     'card.addFirst': 'Add your first card', 'card.importNotion': 'Import from Notion',
 
@@ -215,7 +217,7 @@ export const STRINGS = {
       const y = Number(v.y), m = Number(v.m);
       return y || m ? 'Held ' + [y ? `${y} ${plural(y, 'year', 'years')}` : '', m ? `${m} ${plural(m, 'month', 'months')}` : ''].filter(Boolean).join(', ') : 'Less than a month';
     },
-    'card.feeNext': 'next around {date}', 'card.feeUnknownShort': 'Unknown',
+    'card.feeNext': 'next around {date}', 'card.feeUnknownShort': 'Unknown', 'card.feeDateGap': 'Fee date needed: add the open date or when the card year starts',
     'offer.ref': 'Source: ', 'offer.holdMonths': v => `The terms ask you to keep it ${v.n} ${plural(v.n, 'month', 'months')}`,
     'offer.holdDays': v => `The terms ask you to keep it ${v.n} ${plural(v.n, 'day', 'days')}`,
     'offer.holdBy': ': closing before {date} may claw back the bonus', 'offer.holdDone': ': met on {date}', 'offer.holdNoDate': ' (open date unknown, so no date yet)',
@@ -243,7 +245,7 @@ export const STRINGS = {
     'card.subReqH': 'Requirements', 'card.subReq': v => `Spend ${v.spend} in the first ${v.months} ${plural(v.months, 'month', 'months')}`, 'card.subReqSpend': 'Spend {spend}',
     'card.subReqMonths': v => `Within ${v.months} ${plural(v.months, 'month', 'months')} of opening`, 'card.subNoOffer': 'Bonus not written down',
     'card.subSpent': '{spent} of {spend} spent', 'card.subSpentOnly': '{spent} spent', 'card.subMeter': 'Welcome bonus spending: {spent} of {spend}',
-    'card.subMet': 'Spend met, waiting for the bonus to post', 'card.subLeftNoDate': '{left} to go', 'card.subOpen': 'Not received yet', 'card.subToday': 'Due today', 'card.subTodayLeft': '{left} to go, due today',
+    'card.subMet': 'Spend met, waiting for the bonus to post', 'card.subSpentMet': 'Spend met', 'card.subSpentMetBy': v => `Spend met; due ${v.date} (${v.days} ${plural(v.days, 'day', 'days')} left)`, 'card.subLeftNoDate': '{left} to go', 'card.subOpen': 'Not received yet', 'card.subToday': 'Due today', 'card.subTodayLeft': '{left} to go, due today',
     'card.updateSpent': 'Update spend', 'card.markGot': 'Mark as received', 'card.spentLabel': 'Spent so far', 'card.spentErr': 'Enter an amount, like 1850 or $1,850.50',
     'card.spentSaved': 'Spend updated to {amount}', 'card.spentCleared': 'Spend cleared', 'card.subMarked': 'Bonus marked as received',
     'card.benNone': 'No benefits to track on this card.', 'card.benClosed': "This card is closed, so its benefits aren't tracked anymore.",
@@ -260,7 +262,7 @@ export const STRINGS = {
     'card.notFull': 'Never fully checked yet', 'card.asOfTried': 'Details as of {month}, never checked successfully',
 
     's524.business': "Business card (doesn't count toward 5/24)", 's524.au': 'Authorized user (counted, but recon can exclude it)',
-    's524.in': v => `Counts toward 5/24 (drops off ${v.date}, ${v.n} ${plural(v.n, 'month', 'months')} left)`, 's524.out': 'Off 5/24 (since {month})', 's524.unknown': 'Open date unknown',
+    's524.in': v => `Counts toward 5/24 (drops off ${v.date}, ${v.n} ${plural(v.n, 'month', 'months')} left)`, 's524.out': 'Off 5/24 (since {month})', 's524.outNoDate': 'Off 5/24 (closed over 24 months ago)', 's524.unknown': 'Open date unknown',
     's524.auDrop': 'Drops off {date}',
 
     'sub.active': v => `${v.left} to go, due ${v.date} (${v.days} ${plural(v.days, 'day', 'days')} left)`, 'sub.activeNoSpend': v => `Due ${v.date} (${v.days} ${plural(v.days, 'day', 'days')} left)`,
@@ -272,6 +274,7 @@ export const STRINGS = {
     'card.byEstDays': v => `Deadline estimated as the open date + ${v.n} ${plural(v.n, 'day', 'days')}; the issuer's date is what counts`,
     'card.byEstMonths': v => `Deadline estimated as the open date + ${v.n} ${plural(v.n, 'month', 'months')}; the issuer's date is what counts`,
     'card.byAsk': 'Enter the deadline yourself: the terms count from approval, activation or a statement.', 'card.fillBy': 'Enter deadline',
+    'card.byNeedOpen': 'Open date missing: add it to estimate the deadline.', 'card.fillOpen': 'Add open date', 'sub.qualified': 'Qualified, waiting for the bonus to post',
     'sub.doneGuess': 'Received? (assumed by the old version, to confirm)', 'sub.unknown': 'Not known if received (to confirm)', 'sub.unknownBy': 'Was due {date}; not known if received (to confirm)',
     'card.h.changes': 'Product changes', 'card.changeCustom': 'your own card', 'card.changeFrom': 'Changed from “{name}”', 'card.changesFoot': 'The open date stays the original one; benefits used before the change stay with the old card.',
     'card.closedCatalog': 'This card is closed: below is what the catalog says about it today, which may differ from when you held it.',
