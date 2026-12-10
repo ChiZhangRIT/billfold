@@ -115,7 +115,9 @@ export function render(main, params, ctx, deps = {}) {
       focusTitle('s524');
     };
     return h('div.ov-stats', null,
-      tile(go('/cards'), t('ov.statCards'), String(tot.open), [tot.fees > 0 ? t('ov.statFees', { fee: fmtUsd(tot.fees, { cents: false }) }) : t('ov.statNoFees')]),
+      // 年费不知道的没算进去：有就说，不说「没有年费」
+      tile(go('/cards'), t('ov.statCards'), String(tot.open), [tot.fees > 0 ? t(tot.feeUnknown ? 'ov.statFeesSome' : 'ov.statFees', { fee: fmtUsd(tot.fees, { cents: false }), n: tot.feeUnknown })
+        : tot.feeUnknown ? t('ov.statFeesUnknown', { n: tot.feeUnknown }) : t('ov.statNoFees')]),
       // 下面一行：算上 AU 是几张（和不算的不一样时）；不然哪天起降到 4 张 / 不到 5 张（哪天降到 4 张在下面那一节也写着）
       // 缺开卡日期的另说一句：数的只是已知的，不能当成它们不计入——这时也不下「不到 5 张」「哪天起 4 张」的结论
       tile({ href: '#/cards', onclick: to524 }, t('ov.stat524'), [String(s.count), h('span.ov-stat-of', null, '/24')], [

@@ -22,7 +22,7 @@ const CAT_KEYS = new Set(CATEGORIES.map(c => c.key));
 const LANGS = ['en', 'zh-Hans', 'zh-Hant-TW'];
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 /** 认得的字段：多出来的多半是拼错了（benefit / verifed），App 读不到也不报错 */
-const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'face', 'earn', 'benefits', 'perks', 'tips', 'timed', 'bank', 'transitions', 'pending', 'sources', 'verified', 'asOf'];
+const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'store', 'face', 'earn', 'benefits', 'perks', 'tips', 'timed', 'bank', 'transitions', 'pending', 'sources', 'verified', 'asOf'];
 const EARN_FIELDS = ['rate', 'cats', 'note', 'cap', 'portal', 'cond', 'key', 'limit', 'pick', 'src'];
 const BENEFIT_FIELDS = ['key', 'name', 'value', 'count', 'values', 'period', 'from', 'until', 'note', 'enroll', 'worth', 'afterAnniv', 'voucher', 'who', 'cond', 'opened', 'src'];
 /** values 的键是一期开始的月份：每季度只有 1、4、7、10 月开始，半年只有 1、7 月 */
@@ -115,7 +115,8 @@ test('每张卡：认得的字段；发卡行、积分存在；名字、短名�
   for (const c of CARDS) {
     assert.deepEqual(extraFields(c, PRODUCT_FIELDS), [], `${c.id} 有不认识的字段`);
     assert.ok(own(ISSUERS, c.issuer), `${c.id}：发卡行「${c.issuer}」不在 ISSUERS 里`);
-    assert.ok(own(PROGRAMS, c.program), `${c.id}：积分「${c.program}」不在 PROGRAMS 里`);
+    // 怎么攒点没确认的商店卡：earn 是空的，program 写 ''（不进推荐）；别的卡的积分要在 PROGRAMS 里
+    assert.ok(own(PROGRAMS, c.program) || (c.program === '' && c.store && !c.earn.length), `${c.id}：积分「${c.program}」不在 PROGRAMS 里`);
     assert.ok(typeof c.name === 'string' && c.name.trim() === c.name && c.name, `${c.id}：name`);
     assert.ok(typeof c.short === 'string' && c.short.trim() === c.short && c.short, `${c.id}：short`);
     if (c.aliases !== undefined) {
@@ -128,13 +129,19 @@ test('每张卡：认得的字段；发卡行、积分存在；名字、短名�
       assert.ok(Array.isArray(c.formerly) && c.formerly.every(a => typeof a === 'string' && a.trim()), `${c.id}：formerly 是不空的字的数组`);
       assert.ok(!c.formerly.some(f => (c.aliases || []).includes(f)), `${c.id}：同一个名字不能既是 aliases 又是 formerly`);
     }
-    assert.ok(['visa', 'mastercard', 'amex', 'discover'].includes(c.network), `${c.id}：network「${c.network}」`);
+    // 卡组织没确认的写 null（不凑成 Visa / Mastercard：受理限制按它判断）
+    assert.ok(['visa', 'mastercard', 'amex', 'discover'].includes(c.network) || c.network === null, `${c.id}：network「${c.network}」`);
+    if (c.store !== undefined) {
+      assert.deepEqual(extraFields(c.store, ['merchant', 'inStore', 'online']), [], `${c.id}.store`);
+      assert.ok(/^[a-z0-9-]+$/.test(c.store.merchant) && typeof c.store.inStore === 'boolean' && typeof c.store.online === 'boolean', `${c.id}.store：merchant、inStore、online`);
+    }
     assert.ok(['personal', 'business'].includes(c.kind), `${c.id}：kind「${c.kind}」`);
     if (c.report524 !== undefined) {
       assert.equal(typeof c.report524, 'boolean', `${c.id}：report524`);
       assert.ok(!c.report524 || c.kind === 'business', `${c.id}：个人卡本来就计入 5/24，report524 只给商业卡写`);
     }
-    assert.ok(Number.isInteger(c.fee) && c.fee >= 0, `${c.id}：年费 ${c.fee}`);
+    // 现行年费没确认的写 null（不凑成 0），并在 pending 里说缺什么
+    assert.ok((Number.isInteger(c.fee) && c.fee >= 0) || (c.fee === null && (c.pending || []).some(p => p.on === 'fee')), `${c.id}：年费 ${c.fee}（不知道的写 null，pending 里写 fee）`);
     assert.ok(Array.isArray(c.face) && c.face.length === 2 && c.face.every(x => /^#[0-9a-f]{6}$/i.test(x)), `${c.id}：face 要两个 #rrggbb`);
     assert.ok(Array.isArray(c.perks), `${c.id}：perks 是数组（没有就写 []）`);
     assert.ok(c.tips === undefined || Array.isArray(c.tips), `${c.id}：tips 是数组`);
@@ -145,9 +152,10 @@ test('每张卡：认得的字段；发卡行、积分存在；名字、短名�
   }
 });
 
-test('攒点规则：至少一条；rate 是正数；类别都认得、一条里不重复；每张卡有 other；portal 是 true / false', () => {
+test('攒点规则：至少一条（怎么攒点没确认的商店卡可以没有）；rate 是正数；类别都认得、一条里不重复；每张卡有 other；portal 是 true / false', () => {
   for (const c of CARDS) {
-    assert.ok(Array.isArray(c.earn) && c.earn.length >= 1, `${c.id}：earn`);
+    assert.ok(Array.isArray(c.earn) && (c.earn.length >= 1 || (c.store && c.program === '')), `${c.id}：earn`);
+    if (!c.earn.length) continue;
     c.earn.forEach((r, i) => {
       const at = `${c.id}.earn[${i}]`;
       assert.deepEqual(extraFields(r, EARN_FIELDS), [], `${at} 有不认识的字段`);

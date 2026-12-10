@@ -872,3 +872,17 @@ test('接着草稿改：草稿里改过「更多设置」里的格子就展开�
     assert.equal(isOpen(byCls(main, 'ed-more-box')), false, '只改了上面的：收着');
   } finally { env.done(); }
 });
+
+test('选了年费没确认的产品：年费的占位字不写「跟着资料：免年费」，说资料库没确认、知道就自己写；没有「固定为」的按钮', async () => {
+  const { CARDS } = await import('../src/data/catalog.js');
+  const mc = CARDS.find(c => c.id === 'micro-center-insider');
+  const env = setup();
+  try {
+    useCatalog([...demoCatalog, mc]);
+    const main = env.mount({ sub: 'new', query: { product: 'micro-center-insider' } });
+    await settle();
+    assert.equal(fid(main, 'ed-fee').placeholder, '资料库没确认年费：知道就自己写');
+    assert.ok(helps(fid(main, 'ed-fee')).some(x => /空着就是不知道（不当成免年费）/.test(x)), helps(fid(main, 'ed-fee')).join(' / '));
+    assert.equal(fid(main, 'ed-fee-fix'), null);
+  } finally { env.done(); }
+});

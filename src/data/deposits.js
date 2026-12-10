@@ -99,6 +99,20 @@ export const DEPOSITS = Object.freeze([
     id: 'synchrony-savings', name: 'High Yield Savings', brand: 'Synchrony', bank: 'Synchrony Bank', kind: 'savings', match: ['Synchrony'], apy: null, asOf: '2026-06',
   },
   {
+    // 2026-12-10 查阅官方产品页（正文和第 17 条脚注）和利率披露 PDF：只核实了名称、银行、类型和两个余额档位的 APY（docs/research/merchant-product-evidence-2026-12-10.md）。
+    // 产品页、PDF 写的「有效日期」不一样（2025-11-24、2026-10-31），数一样：都不是利率第一次变成这个数的日子，不写 from、不编调息记录
+    id: 'usbank-smartly-checking', name: 'U.S. Bank Smartly Checking', brand: 'U.S. Bank', bank: 'U.S. Bank National Association', kind: 'checking',
+    match: ['U.S. Bank', 'US Bank', 'USBank'], aka: ['Smartly Checking'],
+    apy: { value: 0.001, seen: '2026-12-10', uniform: false, tiers: [{ value: 0.001, min: 0, max: 25000 }, { value: 0.005, min: 25000 }],
+      src: 'https://www.usbank.com/bank-accounts/checking-accounts/bank-smartly-checking.html',
+      cond: L('Variable APY by balance: 0.001% below $25,000, 0.005% at $25,000 and above. The product page shows rates effective November 24, 2025 and the disclosure PDF shows October 31, 2026; the rates are the same.',
+        '浮动 APY，按余额分档：低于 $25,000 为 0.001%，$25,000 及以上为 0.005%。产品页标注的有效日期是 2025 年 11 月 24 日，利率披露 PDF 标注 2026 年 10 月 31 日，两处的数一样。',
+        '浮動 APY，依餘額分級：低於 $25,000 為 0.001%，$25,000 以上為 0.005%。產品頁標註的有效日期是 2025 年 11 月 24 日，利率揭露 PDF 標註 2026 年 10 月 31 日，兩處的數字相同。') },
+    note: L('A checking account, not Smartly Savings and not a credit card.', '这是支票账户，不是 Smartly Savings，也不是信用卡。', '這是支票帳戶，不是 Smartly Savings，也不是信用卡。'),
+    sources: ['https://www.usbank.com/bank-accounts/checking-accounts/bank-smartly-checking.html', 'https://www.usbank.com/content/dam/usbank/en/documents/pdfs/offers/ntb-checking-offer-terms.pdf'],
+    asOf: '2026-12',
+  },
+  {
     id: 'wf-everyday-checking', name: 'Everyday Checking', brand: 'Wells Fargo', bank: 'Wells Fargo Bank, N.A.', kind: 'checking', match: ['Wells Fargo', 'WF'], apy: null, asOf: '2026-06',
   },
   {

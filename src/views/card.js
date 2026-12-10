@@ -180,6 +180,9 @@ export function render(main, params, ctx, deps = {}) {
    */
   function feeEl(c) {
     const fee = cardFee(c);
+    // 资料库没确认现行年费（自己也没写）：写「待确认」和缺什么，不当成免年费
+    const prod0 = product(c.product);
+    if (fee == null && prod0 && prod0.fee == null) return [h('span.muted', null, t('card.feePending')), pendingEl(pendingOf(prod0, 'fee', lang))];
     if (fee == null) return h('span.muted', null, t('card.feeUnknownShort'));
     const from = feeSource(c);
     // 跟着资料库的年费：关掉的卡说一句那是资料库现在的、不一定是当时付的；在用的卡不解释（编辑页的年费框旁边说了）
@@ -652,7 +655,8 @@ export function render(main, params, ctx, deps = {}) {
   }
   function earnSec(c, prod) {
     const rows = earnRows(ctx.state, c, today());
-    if (!rows.length) return null;
+    // 资料库还没确认怎么攒点（商店卡宣传的折扣条款没读全这种）：说一句，不参与「用哪张卡」
+    if (!rows.length) return prod && !(prod.earn || []).length ? sec(t('card.h.earn'), h('p.cd-lead', null, t('card.earnUnknown')), { id: 'earn' }) : null;
     const prog = program(prod.program);
     const cash = !!prog && prog.unit === 'cash';
     const cpp = prog ? cppOf(ctx.state, prod.program) : null;

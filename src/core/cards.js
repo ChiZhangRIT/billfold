@@ -488,12 +488,14 @@ export function cardSections(state, { group = 'issuer' } = {}) {
 }
 
 /**
- * 列表最上面那一句、概览的数：open 在用几张，fees 在用的卡年费合计（不知道的当 0），s524 见 summary524
+ * 列表最上面那一句、概览的数：open 在用几张，fees 在用的卡里知道年费的合计，feeUnknown 年费不知道的几张（资料库没确认现行年费、自己也没写的：
+ * 不当成 0，页面另说一句），s524 见 summary524
  * @param {State} state @param {string} day
  */
 export function cardTotals(state, day) {
   const open = openCards(state);
-  return { open: open.length, fees: round2(open.reduce((n, c) => n + (cardFee(c) || 0), 0)), s524: summary524(state, day) };
+  const fees = open.map(cardFee);
+  return { open: open.length, fees: round2(fees.reduce((n, f) => n + (f || 0), 0)), feeUnknown: fees.filter(f => f == null).length, s524: summary524(state, day) };
 }
 
 // ---------- 编辑页交来的字（账户的编辑页也用） ----------

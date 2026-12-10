@@ -278,15 +278,22 @@ test('cardSections 按开卡时间：一组，新开的在前（没填日期的�
   assert.deepEqual(cardSections(onlyClosed), { open: [], closed: [onlyClosed.data.cards.c_z] });
 });
 
-test('cardTotals：在用几张、在用的卡年费合计（跟着资料库的照算，不知道的当 0）、5/24', () => {
+test('cardTotals：在用几张、在用的卡年费合计（跟着资料库的照算）、年费不知道的另数（不当成 0）、5/24', () => {
   const s = listState();
   const tot = cardTotals(s, DAY);
   assert.equal(tot.open, 10);
   assert.equal(tot.fees, 95 + 95 + 550, 'CSP、Boundless、Aspire；关掉的 Gold 不算');
+  const unknown0 = tot.feeUnknown;
   assert.deepEqual(tot.s524, summary524(s, DAY));
   s.data.cards.c_2 = { ...s.data.cards.c_2, fee: 0 };                   // 改成 AU 那样写 0
   assert.equal(cardTotals(s, DAY).fees, 645);
-  assert.deepEqual(cardTotals(blankState(), DAY), { open: 0, fees: 0, s524: { count: 0, countAU: 0, rows: [], under5: null, unknown: 0, unknownAU: 0 } });
+  assert.deepEqual(cardTotals(blankState(), DAY), { open: 0, fees: 0, feeUnknown: 0, s524: { count: 0, countAU: 0, rows: [], under5: null, unknown: 0, unknownAU: 0 } });
+  // 资料库没确认现行年费的卡（fee: null）、自己也没写：不当成 0，另数；自己写了 0 的照 0
+  s.data.cards.c_mc = { ...s.data.cards.c_2, id: 'c_mc', product: 'micro-center-insider', fee: null, name: '', au: false, status: 'active' };
+  const t2 = cardTotals(s, DAY);
+  assert.deepEqual([t2.fees, t2.feeUnknown], [645, unknown0 + 1]);
+  s.data.cards.c_mc = { ...s.data.cards.c_mc, fee: 0 };
+  assert.deepEqual([cardTotals(s, DAY).fees, cardTotals(s, DAY).feeUnknown], [645, unknown0], '自己写了 0：就是 0');
 });
 
 // ---------- 卡面 ----------

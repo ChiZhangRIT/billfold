@@ -418,6 +418,42 @@ export const CARDS = Object.freeze([
     asOf: '2026-06',
   },
 
+  // 2026-12-10 查阅 Micro Center 官方客服、支付说明、首页的宣传区（docs/research/merchant-product-evidence-2026-12-10.md）：确认了名字、发卡银行、只能店内用。
+  // 专属产品页打不开；银行公开协议截至 2022 年 10 月（免年费只能当历史资料）。卡组织、现行年费、怎么攒点没确认：network、fee 写 null，不凑成 Visa / 0；
+  // 宣传的即刻 5% 折扣条款没读全，不当成返现（earn 是空的，program 不写），「用哪张卡」不排它；store：商店卡，只在这家店推荐
+  {
+    id: 'micro-center-insider',
+    issuer: 'wf',
+    name: 'Micro Center Insider Credit Card',
+    short: 'Micro Center Insider',
+    nick: L('Micro Center card', 'Micro Center 商店卡', 'Micro Center 商店卡'),
+    network: null,
+    store: { merchant: 'micro-center', inStore: true, online: false },
+    kind: 'personal',
+    fee: null,
+    program: '',
+    face: ['#b3262f', '#5c1216'],
+    earn: [],
+    benefits: [],
+    perks: [
+      L('For eligible in-store purchases at Micro Center; online purchases are not accepted. Reserving online and paying in the store is not the same as paying online — check at checkout.',
+        '在 Micro Center 店内合格消费时用；不接受线上购买。网上预订、到店付款和线上付款是两回事，以结账时为准。',
+        '在 Micro Center 店內合格消費時使用；不接受線上購買。網路預訂、到店付款和線上付款是兩回事，以結帳時為準。'),
+    ],
+    pending: [
+      { on: 'fee', text: L("current annual fee; Wells Fargo's public cardholder agreement (as of October 2022) shows no annual fee, which is historical evidence only",
+        '现行年费；Wells Fargo 公开的持卡人协议（截至 2022 年 10 月）写的是免年费，只能当历史资料', '現行年費；Wells Fargo 公開的持卡人協議（截至 2022 年 10 月）寫的是免年費，只能當歷史資料') },
+      { on: 'perks', text: L("the 5% instant discount advertised on Micro Center's site: full terms (exclusions, whether it combines with financing) were not read, so it is not counted as cash back or used in recommendations",
+        '官网宣传的即刻 5% 折扣：完整条款（排除项、能不能和分期融资同时用）没读全，不当成返现，也不进推荐', '官網宣傳的即刻 5% 折扣：完整條款（排除項目、能不能和分期融資同時使用）沒讀全，不當成現金回饋，也不納入推薦') },
+      { on: 'perks', text: L('the card network and whether the card works outside Micro Center; Billfold only suggests it at Micro Center',
+        '卡组织、能不能在 Micro Center 以外的地方用；钱夹只在 Micro Center 推荐它', '發卡組織、能不能在 Micro Center 以外的地方使用；錢夾只在 Micro Center 推薦它') },
+    ],
+    bank: 'Wells Fargo Bank, N.A.',
+    sources: ['https://microcenter.zendesk.com/hc/en-us/articles/24427437651351-What-forms-of-payment-can-I-use', 'https://www.microcenter.com/site/customer-support/payment-financing-options.aspx',
+      'https://www.microcenter.com/site/default.aspx?storeid=115', 'https://www.microcenter.com/site/content/mcinsidercard.aspx', 'https://retailservices.sec.wellsfargo.com/pdf/ccra/micro_center.pdf'],
+    asOf: '2026-12',
+  },
+
   // ---------- U.S. Bank ----------
   // nick 里写「US Bank」：发卡行名字「U.S. Bank」搜索时拆成 u、s 两个字母，搜「US Bank」「USB」对不上
   {

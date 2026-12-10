@@ -427,6 +427,8 @@ export function bestCards(state, cat, day = '') {
   for (const card of /** @type {Card[]} */ (live(state, 'cards'))) {
     if (card.status === 'closed') continue;
     const prod = product(card.product);
+    // 商店卡只在自己那一家用：类别比较里不排它（商家查询另外看）
+    if (prod && prod.store) continue;
     if (VISA_ONLY.has(cat) && (!prod || prod.network !== 'visa')) continue;
     const rules = rulesOf(card), prog = programOf(card);
     const cpp = prog ? cppOf(state, prog) : null;
@@ -446,6 +448,8 @@ export function bestCards(state, cat, day = '') {
  * 在用的卡里不参与「用哪张卡」比较的有几张：没连资料库、自己也没写攒点规则（或者没选积分）的（页面说一声，免得以为漏了）
  * @param {State} state @returns {number}
  */
+/** 在用的商店卡（资料库写着只在某一家店用）有几张：「用哪张卡」的类别比较不排它们，页面说一声 @param {State} state */
+export const storeCardCount = state => /** @type {Card[]} */ (live(state, 'cards')).filter(c => c.status !== 'closed' && !!(product(c.product) || {}).store).length;
 export function unrankedCount(state) {
   return /** @type {Card[]} */ (live(state, 'cards')).filter(c => c.status !== 'closed' && !str(c.product) && (!rulesOf(c).length || !programOf(c) || cppOf(state, programOf(c)) == null)).length;
 }

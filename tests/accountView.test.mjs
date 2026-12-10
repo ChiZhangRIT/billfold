@@ -557,3 +557,16 @@ test('资料来源与核对详情：展开以后，同一栏重画（app 整页�
     assert.equal(isOpen(det()), false);
   } finally { env.done(); useDeposits([]); }
 });
+
+test('连着 U.S. Bank Smartly Checking（真实资料，两档 APY）：官方参考 APY 写低档的数和分档，不当成统一利率；勾了跟随也跟随不了（分档），显示的是自己记的', () => {
+  useDeposits(); useSharedChecks();
+  const st = demoState();
+  Object.assign(st.data.accounts.a_demo_ally_sav, { bank: 'U.S. Bank', kind: 'checking', product: 'usbank-smartly-checking', rateFollow: true });
+  const env = setup({ id: 'a_demo_ally_sav', state: st });
+  try {
+    const f = factsOf(env.mount());
+    assert.match(f['官方参考 APY'], /^0\.001% APY.*分档：\$0–\$25,000: 0\.001%; \$25,000\+: 0\.005%/);
+    assert.match(f.账户利率, /^3\.60% APY.*跟随不了官方利率：官方利率分档，不知道这个账户在哪一档；显示的是你记的/);
+    assert.equal(st.data.accounts.a_demo_ally_sav.apy, 3.6, '自己记的利率不改');
+  } finally { env.done(); useDeposits([]); }
+});

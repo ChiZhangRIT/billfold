@@ -166,3 +166,15 @@ test('「自己填」：点了返回 \'\'；已经是自己填的（current \'\'
     assert.equal(await p, '');
   } finally { env.done(); }
 });
+
+test('年费没确认的产品（资料库 fee 是 null）：选卡面板写「年费待确认」，不写「免年费」', async () => {
+  const { CARDS } = await import('../src/data/catalog.js');
+  const mc = CARDS.find(c => c.id === 'micro-center-insider');
+  const env = setup();
+  try {
+    useCatalog([...CATALOG, mc]);
+    pickProduct(env.ctx, { current: null });
+    const row = find(env.sheet().el, el => cls(el, 'pp-opt') && el.dataset.id === 'micro-center-insider');
+    assert.equal(byCls(row, 'pp-fee').textContent, '年费待确认');
+  } finally { env.done(); }
+});

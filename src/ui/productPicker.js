@@ -47,7 +47,7 @@ export function pickProduct(ctx, { current = null } = {}) {
       h('span.pp-text', null,
         h('span.pp-name', null, p ? p.short || p.name : t('edit.prod.none')),
         h('span.pp-full', null, p ? p.name : t('edit.pick.noneSub'))),
-      p ? h('span.pp-fee.num', null, p.fee > 0 ? fmtUsd(p.fee) : t('card.feeNoneShort')) : null,
+      p ? h('span.pp-fee.num', null, p.fee == null ? t('card.feePendingShort') : p.fee > 0 ? fmtUsd(p.fee) : t('card.feeNoneShort')) : null,
       on ? icon('check', { cls: 'pp-check', label: t('edit.pick.current') }) : null);
       opts.push({ id, el });
       return el;

@@ -11,7 +11,8 @@ import { t } from '../i18n.js';
 import { pill } from '../ui/parts.js';
 import { cardFaceEl } from '../ui/cardTile.js';
 import { isNewKey, isTextField } from '../ui/form.js';
-import { cardSections, cardTotals, cardShort, cardFee, isBusiness, endingText, subInfo } from '../core/cards.js';
+import { cardSections, cardTotals, cardShort, cardFee, feeSource, isBusiness, endingText, subInfo } from '../core/cards.js';
+import { product } from '../core/catalog.js';
 import { fmtMonth, isDay } from '../core/days.js';
 import { fmtUsd } from '../core/money.js';
 
@@ -54,9 +55,11 @@ export function render(main, params, ctx) {
       else if (c.status === 'spending') tags.push(pill(t('card.status.spending'), 'warn'));
     }
     if (c.au) tags.push(pill(t('card.auTag'), 'muted'));
+    if ((product(c.product) || {}).store) tags.push(pill(t('card.storeTag'), 'muted'));
     if (isBusiness(c)) tags.push(pill(t('card.kind.business'), 'muted'));
     const fee = closed ? null : cardFee(c);
-    const val = fee == null ? null : fee > 0
+    // 资料库没确认现行年费（自己也没写）：写「年费待确认」，不当成免年费
+    const val = fee == null ? (!closed && feeSource(c) === 'unknown' && product(c.product) ? h('span.rec-val.cl-free', null, t('card.feePendingShort')) : null) : fee > 0
       ? h('span.rec-val', null, fmtUsd(fee), h('span.cl-per', null, t('card.perYear')))
       : h('span.rec-val.cl-free', null, t('card.feeNoneShort'));     // 列表里写短的（英文的 No annual fee 会把卡名挤掉）
     if (!val && !tags.length) return null;
@@ -136,6 +139,8 @@ export function render(main, params, ctx) {
     return [
       t('card.sumOpen', { n: tot.open }),
       tot.fees > 0 ? t('card.sumFees', { fee: fmtUsd(tot.fees) }) : null,
+      // 年费不知道的没算进合计：说出来，不当成 0
+      tot.feeUnknown ? t('card.sumFeesUnknown', { n: tot.feeUnknown }) : null,
       s.countAU > s.count ? t('card.sum524AU', { n: s.count, m: s.countAU }) : t('card.sum524', { n: s.count }),
       // 缺开卡日期的没算进去：说出来，不当成 0
       s.unknown + s.unknownAU ? t('card.sum524Unknown', { n: s.unknown + s.unknownAU }) : null,

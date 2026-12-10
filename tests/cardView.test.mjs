@@ -1330,3 +1330,18 @@ test('这张卡写明了期限的提示（timed）：放在不收起的「限时
     assert.ok(!text(secOf(main, 'tips')).includes('10x'), '不在收起的提示里');
   } finally { env.done(); useCatalog(catalog); }
 });
+
+test('商店卡、年费和怎么攒点没确认：年费写「待确认」和缺什么（不写免年费）；「怎么攒点」说没确认、不参与比较；店内才能用写在权益里', async () => {
+  const mc = REAL_CARDS.find(c => c.id === 'micro-center-insider');
+  useCatalog([...catalog, mc]);
+  const env = setup({ seed: s => { seedDemo()(s); s.data.cards.c_mc = { ...s.data.cards.c_demo_double, id: 'c_mc', product: 'micro-center-insider', name: '', fee: null, au: false, status: 'active', sub: { ...s.data.cards.c_demo_double.sub, offer: '' } }; } });
+  try {
+    const main = env.mount('c_mc');
+    assert.match(factsOf(main)['年费'], /^待确认（资料库没确认现行年费）待确认：现行年费；Wells Fargo 公开的持卡人协议（截至 2022 年 10 月）写的是免年费，只能当历史资料$/);
+    assert.equal(text(byCls(secOf(main, 'earn'), 'cd-lead')), '资料库还没确认这张卡怎么攒点：不参与「用哪张卡」的比较。');
+    assert.match(text(secOf(main, 'perks')), /只能|店内合格消费时用；不接受线上购买/);
+    assert.match(text(secOf(main, 'perks')), /即刻 5% 折扣/);
+    assert.equal(secOf(main, 'redeem'), null, '没有积分计划');
+    assert.doesNotMatch(text(main), /VISA|Mastercard/i, '卡组织没确认：卡面、资料里都不写');
+  } finally { env.done(); useCatalog(catalog); }
+});

@@ -52,12 +52,16 @@ export const CATALOG_VERSION = '2026-12-10';
  * src 这一条的出处（奖励协议、条款页）
  */
 /**
- * @typedef {{ id: string, issuer: string, name: string, short: string, nick?: Text, aliases?: readonly string[], formerly?: readonly string[], network: 'visa' | 'mastercard' | 'amex' | 'discover',
- *   kind: 'personal' | 'business', report524?: boolean, fee: number, program: string, face: readonly [string, string],
+ * @typedef {{ id: string, issuer: string, name: string, short: string, nick?: Text, aliases?: readonly string[], formerly?: readonly string[], network: 'visa' | 'mastercard' | 'amex' | 'discover' | null,
+ *   store?: { merchant: string, inStore: boolean, online: boolean },
+ *   kind: 'personal' | 'business', report524?: boolean, fee: number | null, program: string, face: readonly [string, string],
  *   earn: readonly EarnRule[], benefits: readonly BenefitDef[], perks: readonly (Text | string)[], tips?: readonly (Text | string)[], timed?: readonly { text: Text, until: string }[],
  *   fees?: readonly FeeWas[], changes?: readonly CatalogChange[],
  *   bank?: string, transitions?: readonly Transition[], pending?: readonly { on: string, text: Text }[],
  *   sources: readonly string[], verified: string, check?: import('./checks.js').Check | null, asOf: string }} Product
+ * network：卡组织；没确认的写 null（不凑成 Visa / Mastercard：受理限制按它判断）。fee：现行年费；没确认的写 null（不凑成 0：列表、年费合计、回报都不把它当 0）。
+ * store：商店卡（只在这一家用：merchant 商家的键，inStore 店内能用，online 网上能用）：「用哪张卡」只在这家商家推荐它，别的类别、商家都不排；
+ * 怎么攒点没确认的商店卡 earn 可以是空的、program 写 ''（不进推荐）。
  * fees：以前的年费（按 until 从早到晚）：关掉的卡、跟着资料库的卡按那时的年费算，不跟着今天的变。
  * bank：现在的发卡银行（法律上的名字，照官网、协议写；没核对过的不写，页面就不写这一行）；transitions：换发卡行的记录（公告、预计、实际生效分开）
  * pending：会影响现在怎么用的待确认（on 是 benefit:<key> / earn:<key 或序号> / perk:<序号> / perks，text 一句话说缺什么），卡片页写在那一项旁边；

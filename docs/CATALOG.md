@@ -37,11 +37,12 @@
   formerly: ['…'],                 // 可选：改名前的名字（BankAmericard Cash Rewards → Customized Cash）：同一张卡，但持卡时的权益可能和现在不一样，导入时只当候选、不自动连；搜索照样认
   bank: 'Goldman Sachs Bank USA',   // 可选：现在的发卡银行（法律上的名字，照官网、协议写；没核对过不写）
   transitions: [{ to: '…', announced: '2026-01-07', expected: L(…), effective: '', src: ['https://…'] }],   // 可选：换发卡行（见下面「官方名称和换发卡行」）
-  network: 'amex',                 // 'visa' | 'mastercard' | 'amex' | 'discover'
+  network: 'amex',                 // 'visa' | 'mastercard' | 'amex' | 'discover'；没确认的写 null（不凑成 Visa / Mastercard：商家只收某几种卡时按它判断）
+  store: { merchant: 'micro-center', inStore: true, online: false },   // 可选：商店卡（只在这一家用）：「用哪张卡」的类别比较、别的商家都不排它
   kind: 'personal',                // 'personal' | 'business'
   report524: false,                // 可选：商业卡也上个人信用报告（计入 5/24）
-  fee: 650,                        // 年费（美元，整数）
-  program: 'marriott',             // PROGRAMS 的键
+  fee: 650,                        // 年费（美元，整数）；现行年费没确认的写 null，并在 pending 里写 { on: 'fee', … } 说缺什么（不凑成 0：列表、年费合计、回报都不当成 0）
+  program: 'marriott',             // PROGRAMS 的键；怎么攒点没确认的商店卡写 ''，earn 写 []（不进推荐；宣传的折扣条款没读全不当成返现）
   face: ['#2b3a55', '#141c2b'],    // 卡面渐变的两个颜色（近似色；不用发卡行的图片、标志）
   earn: [ /* 攒点规则，见下 */ ],
   benefits: [ /* 追踪的福利，见下 */ ],

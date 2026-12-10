@@ -10,7 +10,7 @@ const join = (...parts) => parts.filter(Boolean).join(' · ');
 export const STRINGS = {
   'zh-Hans': {
     // 三个数
-    'ov.statCards': '在用的卡', 'ov.statFees': '年费 {fee}/年', 'ov.statNoFees': '没有年费',
+    'ov.statCards': '在用的卡', 'ov.statFees': '年费 {fee}/年', 'ov.statNoFees': '没有年费', 'ov.statFeesSome': '年费 {fee}/年，另有 {n} 张待确认', 'ov.statFeesUnknown': '{n} 张年费待确认',
     'ov.stat524': 'Chase', 'ov.stat524AU': '算上 AU {n} 张', 'ov.stat524Drop': '{date}起 4 张', 'ov.stat524Under': '不到 5 张', 'ov.stat524Unknown': '另有 {n} 张缺开卡日期',
     'ov.statBen': '福利还剩', 'ov.statBenItems': '{n} 项没用完', 'ov.statBenDone': '这一期都用完了', 'ov.statBenNone': '没有要追踪的福利',
     // 需要处理
@@ -54,7 +54,7 @@ export const STRINGS = {
     'ov.tabNoteOk': '知道了',
   },
   'zh-Hant-TW': {
-    'ov.statCards': '使用中的卡', 'ov.statFees': '年費 {fee}/年', 'ov.statNoFees': '沒有年費',
+    'ov.statCards': '使用中的卡', 'ov.statFees': '年費 {fee}/年', 'ov.statNoFees': '沒有年費', 'ov.statFeesSome': '年費 {fee}/年，另有 {n} 張待確認', 'ov.statFeesUnknown': '{n} 張年費待確認',
     'ov.stat524': 'Chase', 'ov.stat524AU': '算上附卡 {n} 張', 'ov.stat524Drop': '{date}起 4 張', 'ov.stat524Under': '不到 5 張', 'ov.stat524Unknown': '另有 {n} 張缺開卡日期',
     'ov.statBen': '福利還剩', 'ov.statBenItems': '{n} 項沒用完', 'ov.statBenDone': '這一期都用完了', 'ov.statBenNone': '沒有要追蹤的福利',
     'ov.needH': '需要處理', 'ov.needNone': '現在沒有要處理的事。',
@@ -89,7 +89,7 @@ export const STRINGS = {
     'ov.tabNoteOk': '知道了',
   },
   en: {
-    'ov.statCards': 'Active cards', 'ov.statFees': '{fee}/yr in fees', 'ov.statNoFees': 'No annual fees',
+    'ov.statCards': 'Active cards', 'ov.statFees': '{fee}/yr in fees', 'ov.statNoFees': 'No annual fees', 'ov.statFeesSome': v => `${v.fee}/yr in fees; ${v.n} to be confirmed`, 'ov.statFeesUnknown': v => `${v.n} ${Number(v.n) === 1 ? 'fee' : 'fees'} to be confirmed`,
     'ov.stat524': 'Chase', 'ov.stat524AU': '{n} with AU cards', 'ov.stat524Drop': '4/24 on {date}', 'ov.stat524Under': 'Under 5/24', 'ov.stat524Unknown': v => `+${v.n} missing an open date`,
     'ov.statBen': 'Benefits left', 'ov.statBenItems': v => `${v.n} not used up`, 'ov.statBenDone': 'All used this period', 'ov.statBenNone': 'Nothing to track',
     'ov.needH': 'Needs attention', 'ov.needNone': 'Nothing needs attention right now.',

@@ -60,6 +60,7 @@
     "citi-strata-premier",
     "discover-it-cash",
     "discover-it-miles",
+    "micro-center-insider",
     "usbank-altitude-connect",
     "usbank-altitude-go",
     "usbank-altitude-reserve",
@@ -212,6 +213,7 @@
     "marcus-savings",
     "sofi-checking-savings",
     "synchrony-savings",
+    "usbank-smartly-checking",
     "wf-everyday-checking",
     "wf-way2save"
   ],
@@ -393,6 +395,9 @@
     "card:discover-it-miles": [
       "Discover it Miles"
     ],
+    "card:micro-center-insider": [
+      "Micro Center Insider Credit Card"
+    ],
     "card:usbank-altitude-connect": [
       "U.S. Bank Altitude Connect Visa Signature Card"
     ],
@@ -466,6 +471,9 @@
     ],
     "deposit:synchrony-savings": [
       "High Yield Savings"
+    ],
+    "deposit:usbank-smartly-checking": [
+      "U.S. Bank Smartly Checking"
     ],
     "deposit:wf-everyday-checking": [
       "Everyday Checking"

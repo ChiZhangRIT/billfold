@@ -8,7 +8,7 @@
 import { h, pushFrame, linkTo } from '../ui/dom.js';
 import { t } from '../i18n.js';
 import { cardFaceEl } from '../ui/cardTile.js';
-import { bestCards, unrankedCount, capShared } from '../core/earn.js';
+import { bestCards, unrankedCount, capShared, storeCardCount } from '../core/earn.js';
 import { openCards, cardShort } from '../core/cards.js';
 import { CATEGORIES, product, program, text } from '../core/catalog.js';
 import { fmtTimes, fmtCents, fmtUsd } from '../core/money.js';
@@ -115,7 +115,9 @@ export function render(main, params, ctx) {
     const unlisted = unrankedCount(ctx.state);
     const visa = VISA_ONLY.has(cat);
     const empty = !open.length ? t('earn.noCards') : visa && open.some(c => product(c.product)) ? t('earn.noVisa') : t('earn.noRules');
-    const notes = [rows.length && visa ? t('earn.visaOnly') : '', rows.length && unlisted ? t('earn.unlisted', { n: unlisted }) : ''].filter(Boolean);
+    // 商店卡只在自己那一家用：不在类别里比，说一声
+    const stores = storeCardCount(ctx.state);
+    const notes = [rows.length && visa ? t('earn.visaOnly') : '', rows.length && unlisted ? t('earn.unlisted', { n: unlisted }) : '', stores ? t('earn.storeCards', { n: stores }) : ''].filter(Boolean);
     results.replaceChildren(
       h('h2.group-h#earn-results-h', null, t('cat.' + cat)),
       rows.length ? h('ul.group.earn-list', null, rows.map(r => row(r, rank(r)))) : h('p.card.earn-empty', null, empty),

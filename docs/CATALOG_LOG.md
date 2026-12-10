@@ -3,6 +3,16 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-10（手动整理，依据 docs/research/merchant-product-evidence-2026-12-10.md）
+
+**范围**：新增 2 个产品，限定字段的核实，**不是整张卡 / 整个产品核实成功**：部分 2 项（micro-center-insider、deposit:usbank-smartly-checking）。核对结果用 `tools/catalog-checks.mjs apply` 写进 checks.js。
+
+**U.S. Bank Smartly Checking（新增存款产品 usbank-smartly-checking）：partial。** [产品页](https://www.usbank.com/bank-accounts/checking-accounts/bank-smartly-checking.html)正文及第 17 条脚注、[利率披露 PDF](https://www.usbank.com/content/dam/usbank/en/documents/pdfs/offers/ntb-checking-offer-terms.pdf)（只用利率披露）：官方名称 U.S. Bank Smartly Checking，U.S. Bank National Association，支票账户；浮动 APY 按余额分档，低于 $25,000 为 0.001%，$25,000 及以上为 0.005%，`uniform: false`（不能跟随官方利率）。产品页写有效日期 2025-11-24、PDF 写 2026-10-31，数一样；都不是利率第一次变成这个数的日子，不写 `from`、不编调息记录。没有对照官方完整清单：open 为 coverage(partial)。不导入、不改任何个人开户奖励。
+
+**Micro Center Insider Credit Card（新增卡 micro-center-insider）：partial。** [Micro Center 客服：支付方式](https://microcenter.zendesk.com/hc/en-us/articles/24427437651351-What-forms-of-payment-can-I-use)（2026-11-11 更新）、[支付说明](https://www.microcenter.com/site/customer-support/payment-financing-options.aspx)、[首页宣传区](https://www.microcenter.com/site/default.aspx?storeid=115)：产品名、发卡银行 Wells Fargo Bank, N.A.、只能用于合格的店内消费、不接受线上购买。[专属产品页](https://www.microcenter.com/site/content/mcinsidercard.aspx)打不开（page blocked）；[银行公开协议](https://retailservices.sec.wellsfargo.com/pdf/ccra/micro_center.pdf)截至 2022 年 10 月，写的免年费只当历史资料，现行年费写 `null`（fee unclear）；卡组织没确认，写 `null`。宣传的即刻 5% 折扣完整条款（排除项、和融资是否互斥）没读全，不当成返现，`earn` 为空、不进推荐（earn unclear）；不写融资期限、APR、截止日。商店卡：`store` 写只在 Micro Center 店内用。open 为 page(blocked)、fee(unclear)、earn(unclear)、coverage(partial)。
+
+CATALOG_VERSION 原已是 2026-12-10，不变；固定键工具新增 1 张卡、1 个存款产品的键。
+
 ## 2026-12-10（Codex 执行器自动核对，运行标识 20261210-70715-dd9210）
 
 **范围**：部分范围，仅 2 张卡（chase-freedom-unlimited、chase-ink-cash），共用实体 0 项。**成功 0 项、部分 2 项、失败 0 项**。已实际 open 读取两张官方产品页、各自奖励协议、保险指南及相关福利条款；仅处理指定卡，不核对或修改范围外共用实体，不采录新客 offer。

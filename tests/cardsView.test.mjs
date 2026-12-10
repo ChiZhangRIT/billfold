@@ -352,3 +352,17 @@ test('5/24 那一句：缺开卡日期的另说「另有 N 张缺开卡日期」
     assert.deepEqual(allCls(rowOf(main, 'c_t_q'), 'pill').map(text), ['已达标']);
   } finally { env.done(); }
 });
+
+test('商店卡、年费没确认：列表那一行写「年费待确认」和「商店卡」，最上面一句另说几张年费待确认（不算进合计、不当成 0）', async () => {
+  const { CARDS } = await import('../src/data/catalog.js');
+  const mc = CARDS.find(c => c.id === 'micro-center-insider');
+  useCatalog([...demoCatalog, mc]);
+  const env = setup({ seed: s => { seedDemo()(s); s.data.cards.c_mc = { ...s.data.cards.c_demo_double, id: 'c_mc', product: 'micro-center-insider', name: '', fee: null, ending: '7001', au: false, status: 'active' }; } });
+  try {
+    const main = env.mount();
+    const row = rowOf(main, 'c_mc');
+    assert.equal(text(byCls(row, 'rec-val')), '年费待确认');
+    assert.ok(allCls(row, 'pill').map(text).includes('商店卡'));
+    assert.equal(text(byCls(main, 'cl-sum')), '在用 11 张 · 年费合计 $645 · 另有 1 张年费待确认 · 5/24：5 张（算上 AU 6 张）');
+  } finally { env.done(); useCatalog(demoCatalog); }
+});

@@ -458,3 +458,23 @@ test('5/24 有缺开卡日期的卡：方块不写「不到 5 张」「哪天起
     assert.ok(!foot || foot.startsWith('只按开卡日期已知的卡算'), foot);
   } finally { env.done(); }
 });
+
+test('概览的年费：有年费没确认的卡，不说「没有年费」，另说几张待确认', async () => {
+  const { CARDS } = await import('../src/data/catalog.js');
+  const mc = CARDS.find(c => c.id === 'micro-center-insider');
+  useCatalog([...demoCatalog, mc]);
+  const s = demoState();
+  s.data.cards.c_mc = { ...s.data.cards.c_demo_double, id: 'c_mc', product: 'micro-center-insider', name: '', fee: null, au: false, status: 'active' };
+  const env = setup({ state: s });
+  try {
+    const cards = stats(env.main).find(x => x[0] === '#/cards');
+    assert.match(cards[3][0], /^年费 \$\d[\d,]*\/年，另有 1 张待确认$/);
+  } finally { env.done(); useCatalog(demoCatalog.map(p => (p.id === 'amex-marriott-brilliant' ? { ...p, benefits: BRILLIANT_BENEFITS } : p))); }
+  // 只有年费没确认的卡：说几张待确认
+  const only = demoState();
+  for (const id of Object.keys(only.data.cards)) delete only.data.cards[id];
+  only.data.cards.c_mc = { ...s.data.cards.c_mc };
+  useCatalog([...demoCatalog, mc]);
+  const env2 = setup({ state: only });
+  try { assert.deepEqual(stats(env2.main).find(x => x[0] === '#/cards')[3], ['1 张年费待确认']); } finally { env2.done(); useCatalog(demoCatalog.map(p => (p.id === 'amex-marriott-brilliant' ? { ...p, benefits: BRILLIANT_BENEFITS } : p))); }
+});

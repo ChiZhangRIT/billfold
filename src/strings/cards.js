@@ -13,9 +13,9 @@ export const STRINGS = {
 
     // 信用卡列表（views/cards.js）
     'card.add': '添加信用卡', 'card.view': '显示方式', 'card.groupIssuer': '按发卡行分组', 'card.groupOpened': '按开卡时间排（新开的在前）',
-    'card.sumOpen': '在用 {n} 张', 'card.sumFees': '年费合计 {fee}', 'card.sum524': '5/24：{n} 张', 'card.sum524AU': '5/24：{n} 张（算上 AU {m} 张）', 'card.sum524Unknown': '另有 {n} 张缺开卡日期',
+    'card.sumOpen': '在用 {n} 张', 'card.sumFees': '年费合计 {fee}', 'card.sum524': '5/24：{n} 张', 'card.sum524AU': '5/24：{n} 张（算上 AU {m} 张）', 'card.sum524Unknown': '另有 {n} 张缺开卡日期', 'card.sumFeesUnknown': '另有 {n} 张年费待确认',
     'card.nCards': '{n} 张', 'card.noIssuer': '没写发卡行', 'card.openedMonth': '{month}开卡', 'card.closedMonth': '{month}关卡', 'card.perYear': '/年', 'card.feeNoneShort': '免年费',
-    'card.subLeftPill': '还差 {left}', 'card.subMetPill': '已花够', 'card.subQualifiedPill': '已达标', 'card.auTag': 'AU', 'card.closedN': '已关卡（{n}）', 'card.noneOpen': '没有在用的卡。',
+    'card.subLeftPill': '还差 {left}', 'card.subMetPill': '已花够', 'card.subQualifiedPill': '已达标', 'card.auTag': 'AU', 'card.storeTag': '商店卡', 'card.closedN': '已关卡（{n}）', 'card.noneOpen': '没有在用的卡。',
     'card.none': '还没有信用卡', 'card.noneHint': '加上手里的卡：年费、5/24、开卡奖励、每项福利哪天重置，都帮你记着。',
     'card.addFirst': '添加第一张卡', 'card.importNotion': '从 Notion 导入',
 
@@ -26,7 +26,7 @@ export const STRINGS = {
     'card.f.issuer': '发卡行', 'card.f.opened': '开卡', 'card.f.closed': '关卡', 'card.f.fee': '年费',
     'card.f.s524': 'Chase 5/24', 'card.f.kind': '卡种', 'card.f.boost': '加成',
     'card.held': v => (Number(v.y) || Number(v.m) ? '持卡 ' + [Number(v.y) ? `${v.y} 年` : '', Number(v.m) ? `${v.m} 个月` : ''].filter(Boolean).join(' ') : '开卡不到一个月'),
-    'card.feeNext': '下次大概 {date}', 'card.feeUnknownShort': '不知道', 'card.feeDateGap': '扣费日待补：填开卡日期或「卡年从哪天开始」',
+    'card.feeNext': '下次大概 {date}', 'card.feeUnknownShort': '不知道', 'card.feePending': '待确认（资料库没确认现行年费）', 'card.feePendingShort': '年费待确认', 'card.earnUnknown': '资料库还没确认这张卡怎么攒点：不参与「用哪张卡」的比较。', 'card.feeDateGap': '扣费日待补：填开卡日期或「卡年从哪天开始」',
     // 开卡 / 开户 offer 自己记的几项（ui/offer.js：卡片页、账户页都用）
     'offer.ref': '依据：', 'offer.holdMonths': '条款要求持有 {n} 个月', 'offer.holdDays': '条款要求持有 {n} 天',
     'offer.holdBy': '：{date}以前关掉可能被追回奖励', 'offer.holdDone': '：{date}已满', 'offer.holdNoDate': '（不知道开卡 / 开户日期，算不出是哪天）',
@@ -109,9 +109,9 @@ export const STRINGS = {
 
     // 信用卡列表（views/cards.js）
     'card.add': '新增信用卡', 'card.view': '顯示方式', 'card.groupIssuer': '依發卡機構分組', 'card.groupOpened': '依開卡時間排序（新開的在前）',
-    'card.sumOpen': '使用中 {n} 張', 'card.sumFees': '年費合計 {fee}', 'card.sum524': '5/24：{n} 張', 'card.sum524AU': '5/24：{n} 張（含附卡 {m} 張）', 'card.sum524Unknown': '另有 {n} 張缺開卡日期',
+    'card.sumOpen': '使用中 {n} 張', 'card.sumFees': '年費合計 {fee}', 'card.sum524': '5/24：{n} 張', 'card.sum524AU': '5/24：{n} 張（含附卡 {m} 張）', 'card.sum524Unknown': '另有 {n} 張缺開卡日期', 'card.sumFeesUnknown': '另有 {n} 張年費待確認',
     'card.nCards': '{n} 張', 'card.noIssuer': '沒填發卡機構', 'card.openedMonth': '{month}開卡', 'card.closedMonth': '{month}停卡', 'card.perYear': '/年', 'card.feeNoneShort': '免年費',
-    'card.subLeftPill': '還差 {left}', 'card.subMetPill': '已達消費門檻', 'card.subQualifiedPill': '已達標', 'card.auTag': '附卡', 'card.closedN': '已停卡（{n}）', 'card.noneOpen': '沒有使用中的卡。',
+    'card.subLeftPill': '還差 {left}', 'card.subMetPill': '已達消費門檻', 'card.subQualifiedPill': '已達標', 'card.auTag': '附卡', 'card.storeTag': '商店卡', 'card.closedN': '已停卡（{n}）', 'card.noneOpen': '沒有使用中的卡。',
     'card.none': '還沒有信用卡', 'card.noneHint': '加上手上的卡：年費、5/24、開卡獎勵、每項福利哪天重置，都幫你記著。',
     'card.addFirst': '新增第一張卡', 'card.importNotion': '從 Notion 匯入',
 
@@ -122,7 +122,7 @@ export const STRINGS = {
     'card.f.issuer': '發卡機構', 'card.f.opened': '開卡', 'card.f.closed': '停卡', 'card.f.fee': '年費',
     'card.f.s524': 'Chase 5/24', 'card.f.kind': '卡別', 'card.f.boost': '加碼',
     'card.held': v => (Number(v.y) || Number(v.m) ? '持卡 ' + [Number(v.y) ? `${v.y} 年` : '', Number(v.m) ? `${v.m} 個月` : ''].filter(Boolean).join(' ') : '開卡不到一個月'),
-    'card.feeNext': '下次大約 {date}', 'card.feeUnknownShort': '不清楚', 'card.feeDateGap': '扣款日待補：填開卡日期或「卡片年度從哪天開始」',
+    'card.feeNext': '下次大約 {date}', 'card.feeUnknownShort': '不清楚', 'card.feePending': '待確認（內建資料沒確認現行年費）', 'card.feePendingShort': '年費待確認', 'card.earnUnknown': '內建資料還沒確認這張卡怎麼累積點數：不參與「刷哪張卡」的比較。', 'card.feeDateGap': '扣款日待補：填開卡日期或「卡片年度從哪天開始」',
     'offer.ref': '依據：', 'offer.holdMonths': '條款要求持有 {n} 個月', 'offer.holdDays': '條款要求持有 {n} 天',
     'offer.holdBy': '：{date}以前關閉可能會被追回獎勵', 'offer.holdDone': '：{date}已滿', 'offer.holdNoDate': '（不知道開卡／開戶日期，算不出是哪天）',
     'offer.perksH': '附帶的權益', 'offer.perkLeft': '{date}結束（還有 {n} 天）', 'offer.perkToday': '今天是最後一天', 'offer.perkEnded': '{date}已結束',
@@ -199,9 +199,9 @@ export const STRINGS = {
 
     // Card list (views/cards.js)
     'card.add': 'Add card', 'card.view': 'View options', 'card.groupIssuer': 'Group by issuer', 'card.groupOpened': 'Sort by open date (newest first)',
-    'card.sumOpen': '{n} open', 'card.sumFees': '{fee} in annual fees', 'card.sum524': '5/24: {n}', 'card.sum524AU': '5/24: {n} ({m} with AU)', 'card.sum524Unknown': v => `${v.n} missing an open date`,
+    'card.sumOpen': '{n} open', 'card.sumFees': '{fee} in annual fees', 'card.sum524': '5/24: {n}', 'card.sum524AU': '5/24: {n} ({m} with AU)', 'card.sum524Unknown': v => `${v.n} missing an open date`, 'card.sumFeesUnknown': v => `${v.n} with fee to be confirmed`,
     'card.nCards': v => `${v.n} ${plural(v.n, 'card', 'cards')}`, 'card.noIssuer': 'No issuer', 'card.openedMonth': 'Opened {month}', 'card.closedMonth': 'Closed {month}', 'card.perYear': '/yr', 'card.feeNoneShort': 'No fee',
-    'card.subLeftPill': '{left} to go', 'card.subMetPill': 'Spend met', 'card.subQualifiedPill': 'Qualified', 'card.auTag': 'AU', 'card.closedN': 'Closed ({n})', 'card.noneOpen': 'No open cards.',
+    'card.subLeftPill': '{left} to go', 'card.subMetPill': 'Spend met', 'card.subQualifiedPill': 'Qualified', 'card.auTag': 'AU', 'card.storeTag': 'Store card', 'card.closedN': 'Closed ({n})', 'card.noneOpen': 'No open cards.',
     'card.none': 'No cards yet', 'card.noneHint': 'Add the cards you have, and Billfold keeps track of annual fees, 5/24, welcome bonuses and when each benefit resets.',
     'card.addFirst': 'Add your first card', 'card.importNotion': 'Import from Notion',
 
@@ -215,7 +215,7 @@ export const STRINGS = {
       const y = Number(v.y), m = Number(v.m);
       return y || m ? 'Held ' + [y ? `${y} ${plural(y, 'year', 'years')}` : '', m ? `${m} ${plural(m, 'month', 'months')}` : ''].filter(Boolean).join(', ') : 'Less than a month';
     },
-    'card.feeNext': 'next around {date}', 'card.feeUnknownShort': 'Unknown', 'card.feeDateGap': 'Fee date needed: add the open date or when the card year starts',
+    'card.feeNext': 'next around {date}', 'card.feeUnknownShort': 'Unknown', 'card.feePending': 'To be confirmed (the catalog has not confirmed the current fee)', 'card.feePendingShort': 'Fee TBC', 'card.earnUnknown': 'The catalog has not confirmed how this card earns, so it is not compared in Which card.', 'card.feeDateGap': 'Fee date needed: add the open date or when the card year starts',
     'offer.ref': 'Source: ', 'offer.holdMonths': v => `The terms ask you to keep it ${v.n} ${plural(v.n, 'month', 'months')}`,
     'offer.holdDays': v => `The terms ask you to keep it ${v.n} ${plural(v.n, 'day', 'days')}`,
     'offer.holdBy': ': closing before {date} may claw back the bonus', 'offer.holdDone': ': met on {date}', 'offer.holdNoDate': ' (open date unknown, so no date yet)',

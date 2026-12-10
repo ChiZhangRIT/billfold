@@ -287,7 +287,8 @@ export function render(main, params, ctx, deps = {}) {
         const iss = p ? issuer(p.issuer) : null;
         issuerIn.placeholder = iss ? t('edit.follow', { v: iss.name }) : t('edit.issuerPh');
         bankRow.hidden = !iss;
-        feeIn.placeholder = p ? t('edit.follow', { v: p.fee > 0 ? fmtUsd(p.fee) : t('card.feeNone') }) : t('edit.feePh');
+        // 资料库没确认现行年费：占位字不写「跟着资料：免年费」
+        feeIn.placeholder = p ? (p.fee == null ? t('edit.feeCatalogUnknown') : t('edit.follow', { v: p.fee > 0 ? fmtUsd(p.fee) : t('card.feeNone') })) : t('edit.feePh');
         if (!all) kindSeg.setChoices(kindChoices());
         kindHelp.textContent = p ? t('edit.kindIs', { kind: t(p.kind === 'business' ? 'card.kind.business' : 'card.kind.personal') }) : '';
         kindHelp.hidden = !p;
@@ -295,10 +296,11 @@ export function render(main, params, ctx, deps = {}) {
       if (all || key === 'product' || key === 'fee' || key === 'status') {
         // 年费下面：空着是跟着资料库（关掉的卡写当时付的）；写了数是自己的，资料库改了也不变
         const p = prod(), mine = str(w.fee).trim() !== '';
-        feeHelp.textContent = !p ? '' : mine ? t('edit.feeMine', { v: p.fee > 0 ? fmtUsd(p.fee) : t('card.feeNone') }) : t(w.status === 'closed' ? 'edit.feeFollowClosed' : 'edit.feeHelpFollow');
+        feeHelp.textContent = !p ? '' : p.fee == null ? (mine ? '' : t('edit.feeCatalogUnknownHelp'))
+          : mine ? t('edit.feeMine', { v: p.fee > 0 ? fmtUsd(p.fee) : t('card.feeNone') }) : t(w.status === 'closed' ? 'edit.feeFollowClosed' : 'edit.feeHelpFollow');
         feeHelp.hidden = !feeHelp.textContent;
-        feeFollow.hidden = !p || !mine;
-        const ask = !!p && !mine && w.check.includes('fee');
+        feeFollow.hidden = !p || !mine || p.fee == null;
+        const ask = !!p && typeof p.fee === 'number' && !mine && w.check.includes('fee');
         feeCheck.replaceChildren(...(ask ? [h('span', null, t('edit.feeGuess')), ' ',
           h('button.link-btn', { type: 'button', dataset: { fid: 'ed-fee-keep' }, onclick: () => { w.check = w.check.filter(k => k !== 'fee'); form.touched('fee'); feeIn.focus(); } }, t('edit.feeKeepFollow')), ' ',
           h('button.link-btn', { type: 'button', dataset: { fid: 'ed-fee-fix' }, onclick: () => { w.fee = String(p.fee); feeIn.value = w.fee; w.check = w.check.filter(k => k !== 'fee'); form.touched('fee'); feeIn.focus(); } },
