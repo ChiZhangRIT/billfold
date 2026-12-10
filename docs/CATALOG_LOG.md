@@ -3,6 +3,31 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-10（Codex 执行器自动核对，运行标识 20261210-56250-b81b52）
+
+**范围**：部分范围，仅 2 张卡（apple-card、amex-hilton-honors），共用实体 0 项。**成功 0 项、部分 2 项、失败 0 项**。本轮实际 open 读取官方正文；不核对或修改范围外共用实体，不记录持有情况，不写入新客 offer。
+
+**Apple Card：partial。** 已读 [产品页](https://www.apple.com/apple-card/)、[2026-01-07 正式公告](https://www.apple.com/newsroom/2026/01/chase-to-become-new-issuer-of-apple-card/)、[过渡 FAQ](https://learn.applecard.apple/transition)、[财务说明](https://www.apple.com/apple-card/financial-health/)、[3% 商户完整清单及脚注](https://support.apple.com/en-us/120400)、[持卡人协议](https://www.goldmansachs.com/terms-and-conditions/Apple-Card-Customer-Agreement.pdf)及 [ACMI 页面](https://www.apple.com/apple-card/monthly-installments/)。
+
+- 名称 Apple Card、当前发卡银行 Goldman Sachs Bank USA、年费 **$0 → $0**、Apple **3% → 3%**、Apple Pay **2% → 2%**、其他消费 **1% → 1%** 不变。协议明确无年费、交易费、罚款及其他费用；不因单页未重复而删除旧政策。
+- 保留 Chase 过渡原公告及 transitions：announced 为 2026-01-07、expected 为约 24 个月；FAQ 仍写 Goldman Sachs 继续服务且须监管批准，未给实际生效日，effective 继续留空。当前发卡行已确认；待确认的是未来实际转移日，open 为 bank(unclear)。
+- 补全 ACMI 结账选择、合格产品、美国购买、授信条件、税费运费按普通 APR、iPhone 指定运营商和翻新机等排除条件。Daily Cash 原先简写“每天到账”改为协议的“入账后获得，通常每工作日转入，可能延迟”；补 Apple Cash / Savings 去向及未转入余额抵账方式。未改共用积分计划或存款产品。
+- 补原目录遗漏的持续持卡商户权益说明：Booking.com **2% Travel Credits** 及完成一笔合格预订获 Genius 2 级、Hertz 专属链接的租车优惠及美国直营门店取还车条件、Uber One 合格新订阅或回归订阅者六个月试用及 **$9.99/月** 自动续订。它们不是申请本卡的奖励；均写为权益说明，不生成固定历史额度。商户 3% 名单不变，完整清单逐项对应到本卡权益及原提示。
+- Apple 产品页列的账户、家庭共享、实体卡、安全、利息工具和卡组织服务均列清单并说明不追踪额度。已有来源 https://support.apple.com/en-us/119575 本轮不可读，保留该来源；协议和其他支持页已读到返现规则，不将旧来源失读视为旧政策失效。该正文重读缺口及过渡生效日列 unconfirmed，open 含 page(blocked)、coverage(partial)。
+
+**Hilton Honors American Express Card：partial。** 已读 [Amex 产品页及全部 13 项福利摘要](https://www.americanexpress.com/us/credit-cards/card/hilton-honors/)、[完整福利条款和费用表](https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-credit-card/ep-hil-28991?print=false)，另从 [Hilton 卡片目录](https://www.hilton.com/en/hilton-honors/credit-cards/)定位本卡条款。只对照本卡；申请奖励部分不采录。
+
+- 官方名称不变、旧名保留；补当前发卡银行 **American Express National Bank**。年费 **$0 → $0**、攒点 **7x / 5x / 3x 不变**，未发现需写调费历史或已生效的换发卡行记录。
+- 补 7x 的 Hilton 直订、酒店杂费挂房账及退房用本卡支付条件；5x 明确美国餐厅、超市和加油站汽油，补综合商店、仓储店等排除条件。条款未列类别上限、轮换或自选类别，不凭记忆增加。积分转入 Hilton 最多为账单期结束后 12 周；共用计划的兑换、伙伴和过期规则不在本轮范围，未查改。
+- Silver 限主卡、停卡终止；Gold 门槛仍为 **每自然年 $20,000**，补附属卡消费计入、约 10–12 周生效、有效到下一自然年年底。不制造过去的政策生效日期。
+- 补原目录遗漏的票务、租车次要保险、Global Assist、购物保障、场馆入口、最低酒店房价保证和 Amex Offers 说明。保险金额只引用已读产品摘要：购物保障 **90 天、每笔 $1,000、每自然年 $50,000**；完整保单未读到，不推断更多责任或资格。
+- 福利条款明确场馆餐饮 **返 10%、每自然年最多 $250、须每人登记一张卡、截至 2026-12-31**；未找到起始日，故仅新增权益说明，清单列历史日期 unconfirmed，不创建 benefits 或历史额度周期。账户功能、支付服务、预订服务和法律说明列 untracked 并注明原因。
+- Extended Warranty 虽在条款保险披露里列出，产品 13 项福利中没有；其独立保单打不开，未据此认定适用或不适用本卡，清单留 unconfirmed。Destination Family、Drive Off With Savings 条款缺当前参与商与具体优惠细则，也留 unconfirmed。会影响使用的保险及上述资格缺口写入 pending，open 含 page(blocked)、coverage(partial)。
+
+**未能读取的正文**：Apple 既有支持页 https://support.apple.com/en-us/119575；Amex 完整持卡人协议入口 https://www.americanexpress.com/us/content/cardmember-agreements/all-us.html；场馆详情 https://www.americanexpress.com/en-us/benefits/membership/experiences/venues/?intlink=us-GABM-GVC_Concessions；独立租车保单 https://www.americanexpress.com/CRLDIterms、延长保修 https://www.americanexpress.com/EWterms、购物保障 https://www.americanexpress.com/PPterms、Global Assist https://www.americanexpress.com/GAterms。均为网页工具不可访问，未使用搜索摘要填补正文；可读产品及福利条款的政策照实保留，独立细则仍待确认。
+
+**文件与验证**：只改两张卡对应资料、两卡 coverage、本日志及 CATALOG_VERSION（2026-12-09 → 2026-12-10），不改 checks.js。没有新增卡、福利 key 或攒点规则，无须更新键清单。结果文件为指定临时路径 billfold-checks-20261210-56250-b81b52.json，date/run 对应本轮，cards 正好 2 条、shared 为空。catalog-checks status 格式有效，返回 partial（退出码 3 为部分核对结果）；仅资料和清单格式检查 tests/catalog.test.mjs、tests/coverage.test.mjs，33 / 33 通过；git diff --check 通过。不跑 apply、发布脚本、全套测试，不提交、不 push。
+
 ## 2026-12-09（卡片页简化：只改呈现，没有联网、没有新核对，核对状态不变）
 
 - 内部的官方清单不再在卡片页上列出；清单（`src/data/coverage.js`）和核对记录照旧留给后台核对
