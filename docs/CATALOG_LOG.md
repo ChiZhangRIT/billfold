@@ -3,6 +3,25 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-10（Codex 执行器自动核对，运行标识 20261210-63553-1f347d）
+
+**范围**：部分范围，仅 2 张卡（boa-business-unlimited-cash、boa-travel-rewards），共用实体 0 项。**成功 0 项、部分 2 项、失败 0 项**。本轮实际 open 读取官方正文；未核对或修改未列出的共用实体，未采录新客 offer。
+
+**Business Advantage Unlimited Cash Rewards：partial。** 已读[新的官方产品页](https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards)及[通用 Small Business Mastercard 权益说明](https://secure.bankofamerica.com/content/pdf/CCI_01_21_2467_B_Small_Business_MC_Standard_GTB_048883.pdf)。名称不变；年费 **$0 → $0**、基础返现 **1.5% → 1.5%**，无年度返现上限。原目录 perks 为空，现补充兑换到合格美银账户、抵账单、邮寄支票、账户开放时不过期、员工卡不另收费、最高 **$100,000** 旅行意外保险、租车保险、旅行及紧急援助、购物保障、延长保修、未经授权交易零责任保障。均按产品简介写说明，不套用未确认适用于本卡的通用指南限额、不生成历史额度周期。Preferred Rewards for Business 的 **25% / 50% / 75%** 不变，补合格商业支票账户及登记条件；官网展示的最高 **2.62%** 是示例值，未把原先按 1.5% 与 75% 计算的 **2.625%** 当作政策变化。新增 changes、sources 和 26 项核对清单。
+
+- 原来源 https://www.bankofamerica.com/smallbusiness/credit-cards/products/unlimited-cash-back-business-credit-card/ 尝试两次仍不可读，保留旧来源并补新官网网址。
+- 新产品页链接的费用条款 https://www.bankofamerica.com/smallbusiness/credit-cards/terms-and-conditions/?campaignid=4078727&locale=en_US&productoffercode=7B 尝试两次均不可读。名称及品牌已核实，但未读到本卡法律发卡银行条款，bank 留待确认，不凭通用页补写。
+- 兑换方式与不过期简介已确认，完整 Program Rules、兑换门槛及限制仍有缺口。通用指南已打开，但未能确认当前适用于本卡；其中身份盗用保障、Global Service、MasterRental、Easy Savings、旅行紧急援助、购物与保修说明逐项标 unconfirmed，产品页保障不因指南未对应而删除。open 为 page(blocked)、bank(unclear)、redeem(partial)、coverage(partial)。
+
+**Travel Rewards：partial。** 已读[产品页](https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/)、[官方费用与奖励披露](https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079331&isMobile=true&locale=en_US&poCd=U4)、[本卡 BofA Rewards 加成表](https://www.bankofamerica.com/bofa-rewards/increasing-bofa-rewards-with-credit-cards/)及[旧会员延续条款脚注 2](https://www.privatebank.bankofamerica.com/bofa-rewards.html)；只提取与本卡持续持卡有关的内容，不更新共用实体。名称与旧名不变；补法律发卡银行 **Bank of America, N.A.**，年费 **$0 → $0**、基础 **1.5 点 → 1.5 点**、免外币交易费不变。
+
+- 原先 Travel Center **3 倍** 只写在“可能有”的提示中，现按披露文件明确的 **1.5 基础 + 1.5 奖励点、奖励点无上限** 加入指定渠道规则（portal）；不是把基础 1.5 倍整体调成 3 倍。当前条款未限定新申请者，但历史开始日期未查明，未编 from / until，清单记日期缺口。
+- 补完整兑换说明：旅行及餐饮抵账每点 **1 美分**、**2,500 点**起，限过去 **12 个月**最近 **2,500 笔**合格消费；现金每点 **0.6 美分**、**2,500 点**起，礼卡 **3,125 点**起且比例不一；账户开放且可消费时不过期，主动关闭或不活跃关户后 **90 天**兑换，银行因其他原因关闭则立即失去积分。补未经授权交易零责任保障及报告条件。新增 changes、sources 和 19 项核对清单；账户功能、付费分期等逐项写 untracked 并注明原因。
+- 本卡官网加成表现列 Member / Preferred Plus / Preferred Honors / Premier 为 **10% / 25% / 50% / 75%**；官方脚注称 **2026-05-26 前登记 Preferred Rewards** 的会员可能享延续卡片权益，详情须登录。保留原 Preferred Rewards 提示，不按新表覆盖所有老持卡人；新增当前加成说明与 pending。未使用或查询任何私人账户资料。延续资格、期限未明，加成适用人群仍待确认；本卡没有对应的 benefit key，结果格式不接受虚构的 who key，因此归入 earn(unclear)。
+- 产品页带“temporarily unavailable”提示，但本轮实际读到了卡名、费用、攒点、兑换和 Security & Features 正文；并非完全失败。其条款链接 https://www.bankofamerica.com/credit-cards/terms-and-conditions/?campaignid=4079333&locale=en_US&productoffercode=75 两次不可读，另行打开上述官方披露正文确认费用、发卡行及奖励。完整适用于本卡的保险/权益说明仍未查明。官网新闻稿 https://newsroom.bankofamerica.com/content/newsroom/press-releases/2026/02/new-bofa-rewards--program-to-reach-millions-more-clients-with-ex 仅返回需 JavaScript 的空壳，未把搜索摘要当公告正文或据此写生效日。open 为 page(blocked)、earn(unclear)、coverage(partial)。
+
+资料版本 CATALOG_VERSION 原已为 **2026-12-10**，无需改变值。未改 checks.js；结果 JSON 的 cards 正好两条、shared 为空。固定键检查通过（无新键）；资料与清单格式检查 33/33 通过，git diff --check 通过；结果 status 校验通过并返回 partial（退出码 3，非格式错误）。未运行 apply、发布脚本或全套测试，未提交、未 push。
+
 ## 2026-12-10（Codex 执行器自动核对，运行标识 20261210-56250-b81b52）
 
 **范围**：部分范围，仅 2 张卡（apple-card、amex-hilton-honors），共用实体 0 项。**成功 0 项、部分 2 项、失败 0 项**。本轮实际 open 读取官方正文；不核对或修改范围外共用实体，不记录持有情况，不写入新客 offer。
