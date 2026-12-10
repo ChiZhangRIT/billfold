@@ -12,6 +12,10 @@ if [[ -z "$NODE" ]]; then
   echo "$(date -u '+%Y-%m-%dT%H:%M:%SZ') status=failed exit=2 找不到 node（launchd 用的是 zsh -l 的 PATH）" >> "$HOME/Library/Logs/billfold-benefits.log"
   exit 2
 fi
+# 后台诊断（Billfold Launcher 的 diagnose 用）：zsh 读得到这个脚本、进得了仓库，再看 Node 和它启动的 Git、Codex；只读，不联网、不启动模型
+if [[ "$#" -eq 1 && "$1" == "--diagnose" ]]; then
+  exec "$NODE" tools/background-check.mjs --via zsh-node
+fi
 if [[ "${BILLFOLD_SCOPE:-}" == "held" && "$#" -eq 0 ]]; then
   exec "$NODE" tools/benefits-weekly.mjs
 fi

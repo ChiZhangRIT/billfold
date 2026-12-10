@@ -221,14 +221,22 @@ Codex 的登录、CLI 启动和 launchd 首次运行必须在本机实际验证�
 
 ### 每周自动跑
 
-`node tools/benefits-install.mjs status`（不联网、不启动核对）照 launchd 自己记的启动次数和最近一次退出码写后台状态：**尚未触发**（这次登录或安装以来 launchd 还没启动过它；launchd 的次数重新登录、重装后从 0 算）、**启动失败**（启动过，但脚本没跑起来，比如退出码 127，或者跑完了没写这一周的进度）、**正在核对**、**本周已完成**、**运行过，本周还没完成**（取不到持有范围、用量到了、网站打不开，第二天接着跑）。启动失败时把 launchd 输出文件（`/tmp/billfold-benefits.launchd.log`）里权限、找不到文件那几行摘出来。没有进度文件不等于没运行过。
+`node tools/benefits-install.mjs status`（不联网、不启动核对）照 launchd 自己记的启动次数和最近一次退出码写后台状态：**尚未触发**（这次登录或安装以来 launchd 还没启动过它；launchd 的次数重新登录、重装后从 0 算）、**启动失败**（启动过，但脚本没跑起来，比如退出码 127，或者跑完了没写这一周的进度）、**正在核对**、**本周已完成**（分没有缺口和有缺口：有项目只核对了一部分）、**运行过，本周还没完成**（取不到持有范围、用量到了、网站打不开，第二天接着跑）。启动失败时把 launchd 输出文件（`/tmp/billfold-benefits.launchd.log`）里权限、找不到文件那几行摘出来。没有进度文件不等于没运行过。
 
-**项目放在「文稿」（`~/Documents`）里**：macOS 的隐私保护不让 launchd 直接启动的 `/bin/zsh` 读「文稿」。在「终端」里跑没事，是因为算在「终端」名下、「终端」有权限；launchd 启动的不算。表现是 `status` 写启动失败、退出码 127，输出里有 `getcwd: cannot access parent directories: Operation not permitted` 和 `can't open input file: …/tools/benefits-update.sh`。不移动项目的话，给 `/bin/zsh` 授权：
+**项目在「文稿」（`~/Documents`）里：由专用启动程序启动。** macOS 的隐私保护不让 launchd 直接启动的 `/bin/zsh` 读「文稿」（隐私保护算在启动它的程序名下；在「终端」里跑没事，是因为算在「终端」名下）。表现是启动失败、退出码 127，输出里有 `getcwd: cannot access parent directories: Operation not permitted` 和 `can't open input file`。不给 `/bin/zsh` 完全磁盘访问权限（那样以后所有被 launchd、cron 直接启动的 zsh 脚本都能读整个磁盘），而是让 launchd 启动一个有自己应用标识的小程序 **Billfold Launcher**（`com.billfold.launcher`，源码 `tools/launcher/BillfoldLauncher.swift`，编好放在 `~/Library/Application Support/Billfold Launcher/`）。它只做一件事：用你选文件夹时给的授权打开 billfold 和 billfold-data，再启动 `tools/benefits-update.sh`，不接受别的命令。在「终端」里依次运行：
 
-1. 系统设置 → 隐私与安全性 → 完全磁盘访问权限
-2. 点「+」（要输入登录密码），按 ⌘⇧G，输入 `/bin/zsh`，打开
-3. 确认列表里的 `zsh` 开关是开的
+1. `node tools/benefits-install.mjs launcher`：编译、本机签名（要有 Xcode 命令行工具）。源码没变就不重新编译；重新编译以后要重新授权
+2. `node tools/benefits-install.mjs authorize`：打开启动器，弹出系统的文件夹选择框，依次选 billfold 和 billfold-data（选的不是这两个就不存）。授权存成书签，只限这两个文件夹
+3. `node tools/benefits-install.mjs diagnose`：交给 launchd 跑一次只读诊断（不联网、不启动模型、不读私人记录，Codex 只跑 `--version` 和它沙盒里的 `wc`）。启动器自己、它直接启动的 zsh / Node / Git / Codex、再经核对脚本（zsh → Node → Git、Codex）各试一遍：进项目目录、读程序文件、找到程序、读 billfold-data 的 Git 信息。结果写在 `~/Library/Logs/billfold-launcher-diagnose.json`，结论一句话说清
+4. 诊断通过以后 `node tools/benefits-install.mjs`：任务改成由启动器启动（原来那个直接启动 zsh 的被换掉）。没编好、没授权、后台诊断没通过都不装
 
-不用重装任务，下一次 9:23 唤醒时生效，之后用 `status` 看是不是变成「正在核对」或「运行过」。手动 `launchctl kickstart -k gui/$(id -u)/com.billfold.benefits` 会马上开始一次真的核对（联网、用助手额度）。
+诊断时可能弹出「Billfold Launcher 想访问『文稿』文件夹中的文件」：想先看只靠选文件夹够不够，就点「不允许」（之后还能在系统设置里改）。结论是这几种之一：
 
-范围要知道：这样以后 launchd、cron 直接启动的**所有** zsh 脚本都能读整个磁盘，它们启动的 node 和助手也一样；在「终端」里开的 zsh 不受影响（还是算在「终端」名下）。「文件与文件夹」里不能手动加命令行程序，所以没有只给「文稿」的办法。不需要了就在同一个地方关掉 `zsh`。
+- **通过，靠的是选文件夹**：授权最窄，可以装
+- **启动器自己读得到，它启动的程序读不到**：选文件夹的授权没有传给 zsh、Node、Git、Codex。两个办法，都由你在系统设置里改，改完再跑 `diagnose`：
+  - 系统设置 → 隐私与安全性 → 文件与文件夹 → Billfold Launcher → 打开「文稿」：整个「文稿」文件夹，但只限这个启动器和它启动的程序（要先弹出过一次上面的对话框，列表里才有它）
+  - 系统设置 → 隐私与安全性 → 完全磁盘访问权限 → 「+」→ ⌘⇧G 输入 `~/Library/Application Support/Billfold Launcher/Billfold Launcher.app`：**这仍是广泛权限**，它和它启动的 Node、Git、Codex 能读整个磁盘
+- **启动器自己用书签也读不到**：选文件夹的授权在后台不起作用，也只能用上面两个办法
+- **通过，但不用书签也读得到**：启动器本身已经有「文稿」或完全磁盘访问权限，不只是靠选文件夹
+
+授权重启以后还在不在：重启后再跑一次 `diagnose`。装好以后每天 9:23 由 launchd 启动启动器；`status` 写启动方式、启动器是哪一份源码、授权了哪两个文件夹、最近一次诊断和运行。启动器自己的退出码：77 没拿到授权或用了授权也读不到，78 找不到核对脚本。不要了：`uninstall`，再删掉 `~/Library/Application Support/Billfold Launcher/`，系统设置里给它的授权也关掉。手动 `launchctl kickstart -k gui/$(id -u)/com.billfold.benefits` 会马上开始一次真的核对（联网、用助手额度），诊断不用它。

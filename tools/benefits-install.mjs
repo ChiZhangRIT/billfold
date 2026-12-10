@@ -3,7 +3,10 @@
 // 每周一建轮，每天 9:23 分批续跑；安装成功只表示加载，不代表所有资料已核实或后台已实跑。
 // API 的 scope: all 保留旧严格检查，给兼容测试使用；check/status 不调用模型。
 // 要在能写 LaunchAgents 的本机环境安装，加载失败清理 plist；不要在受限会话中绕过系统权限。
+// 项目在「文稿」这类受保护的文件夹里时，launchd 启动的是专用启动程序 Billfold Launcher（tools/launcher/）：它用用户选过文件夹的书签取得访问，
+// 再启动核对脚本；编译、授权、后台诊断都在这里（launcher / authorize / diagnose），系统的隐私设置由用户自己改，这里不碰。
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,6 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { selectedEngine, agentBinary, agentName } from './benefits-agent.mjs';
 import { readHeldPlan, WEEKLY_FILE, weekOf } from './benefits-weekly.mjs';
+import { denies } from './background-check.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const LABEL = 'com.billfold.benefits';
@@ -59,11 +63,19 @@ export function canInstall(last, now, { blockedNow = [], engine = '', requiredHo
   if (!Number.isFinite(at) || (now.getTime() - at) / 86400000 > MAX_AGE_DAYS) return { ok: false, why: `最近一次跑通是 ${last.at || '很久以前'}：超过 ${MAX_AGE_DAYS} 天，再手动跑一次` };
   return { ok: true, why: '' };
 }
-/** 模板里的 __REPO__ 换成仓库的路径（路径里有 XML 特殊字符的不装：plist 会坏） @param {string} template @param {string} repo */
-export function plistFor(template, repo, { engine = 'codex', bin = '', scope = 'all', dataDir = path.resolve(repo, '..', 'billfold-data') } = {}) {
+const xml = (/** @type {any} */ x) => String(x).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
+/**
+ * 模板里的 __REPO__ 换成仓库的路径（路径里有 XML 特殊字符的不装：plist 会坏）。
+ * launcher：专用启动程序的可执行文件——launchd 启动它（run），它再启动核对脚本；不设工作目录（「文稿」里的目录 launchd 进得去，启动器以外的程序读不了）
+ * @param {string} template @param {string} repo
+ */
+export function plistFor(template, repo, { engine = 'codex', bin = '', scope = 'all', dataDir = path.resolve(repo, '..', 'billfold-data'), launcher = '' } = {}) {
   if (/[<>&"']/.test(repo)) throw new Error('仓库路径里有 < > & " \' 这些字，plist 写不了');
-  const xml = x => String(x).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\"', '&quot;').replaceAll("'", '&apos;');
   if (scope === 'held') template = template.replace('    <key>Weekday</key>\n    <integer>1</integer>\n', '');
+  if (launcher) {
+    template = template.replace(/<key>ProgramArguments<\/key>\s*<array>[\s\S]*?<\/array>/, `<key>ProgramArguments</key>\n  <array>\n    <string>${xml(launcher)}</string>\n    <string>run</string>\n  </array>`)
+      .replace(/\n\s*<key>WorkingDirectory<\/key>\s*<string>__REPO__<\/string>/, '');
+  }
   return template.split('__SCOPE__').join(xml(scope)).split('__DATA__').join(xml(dataDir)).split('__REPO__').join(repo).split('__ENGINE__').join(engine).split('__BIN_ENV__').join(engine === 'codex' ? 'CODEX_BIN' : 'CLAUDE_BIN').split('__BIN__').join(xml(bin));
 }
 /**
@@ -85,7 +97,7 @@ export function parsePrint(code, out) {
  * @param {string} text @param {string} home
  */
 export function launchErrors(text, home = os.homedir()) {
-  const want = /Operation not permitted|can't open input file|No such file or directory|command not found|Permission denied|找不到 node|status=failed/;
+  const want = /Operation not permitted|can't open input file|No such file or directory|command not found|Permission denied|找不到 node|status=failed|Billfold Launcher：/;
   const lines = String(text).split('\n').map(l => l.trim()).filter(l => want.test(l)).map(l => l.split(home).join('~'));
   return [...new Set(lines)].slice(-3);
 }
@@ -95,10 +107,10 @@ const RAN = new Set([0, 3, 4, 5, 6, 7, 8]);
 /**
  * 后台任务现在是哪一种（status 用，不联网、不碰 launchd）：
  *   not-installed 没装；running 正在核对（launchd 说在跑，或者每周任务的锁被活着的进程拿着）；never 尚未触发（launchd 一次都没启动过）；
- *   failed 启动失败（启动过、但退出码不是业务上的，或者跑完了却没写进度）；done 本周已完成；pending 运行过、本周还没完成。
+ *   failed 启动失败（启动过、但退出码不是业务上的，或者跑完了却没写进度）；done 本周已完成（gaps：有项目只核对了一部分）；pending 运行过、本周还没完成。
  * 不能光凭进度文件不存在就说没运行过：launchd 自己记着启动次数和退出码
  * @param {{ loaded: boolean, state?: string, runs?: number | null, lastExit?: number | null, weekly?: any, lockAlive?: boolean, week?: string }} o
- * @returns {{ kind: 'not-installed' | 'running' | 'never' | 'failed' | 'done' | 'pending', exit?: number | null, noProgress?: boolean }}
+ * @returns {{ kind: 'not-installed' | 'running' | 'never' | 'failed' | 'done' | 'pending', exit?: number | null, noProgress?: boolean, gaps?: boolean }}
  */
 export function launchStatus({ loaded, state = '', runs = null, lastExit = null, weekly = null, lockAlive = false, week = '' }) {
   if (!loaded) return { kind: 'not-installed' };
@@ -106,12 +118,30 @@ export function launchStatus({ loaded, state = '', runs = null, lastExit = null,
   if (!runs) return { kind: 'never' };
   if (lastExit == null || !RAN.has(lastExit)) return { kind: 'failed', exit: lastExit };
   if (!weekly) return { kind: 'failed', exit: lastExit, noProgress: true };
-  if (weekly.finished && (!week || weekly.week === week)) return { kind: 'done', exit: lastExit };
+  if (weekly.finished && (!week || weekly.week === week)) return { kind: 'done', exit: lastExit, gaps: weekly.status === 'partial' };
   return { kind: 'pending', exit: lastExit };
 }
-/** 退出码是什么意思（启动失败那几种） @param {number | null | undefined} code */
+/** 退出码是什么意思（启动失败那几种；77、78、64 是专用启动程序自己的） @param {number | null | undefined} code */
 const exitMeaning = code => (code === 127 ? '：找不到要运行的脚本或命令（常见原因：没有读取所在文件夹的权限）'
-  : code === 126 ? '：脚本不能执行' : code === 2 ? '：配置不对（比如找不到 node）' : code != null && code > 128 ? `：被信号 ${code - 128} 终止` : '');
+  : code === 126 ? '：脚本不能执行' : code === 2 ? '：配置不对（比如找不到 node）'
+    : code === 77 ? '：启动器没拿到文件夹授权，或者用了授权也读不到项目' : code === 78 ? '：启动器找不到核对脚本或启动不了 zsh' : code === 64 ? '：启动器的参数不对'
+      : code != null && code > 128 ? `：被信号 ${code - 128} 终止` : '');
+/**
+ * 后台状态那一行
+ * @param {ReturnType<typeof launchStatus>} ls @param {{ runs?: number | null, lastExit?: number | null }} s
+ */
+export function statusText(ls, s) {
+  const runsText = s.runs != null ? `launchd 启动过 ${s.runs} 次${s.lastExit != null ? `，最近一次退出码 ${s.lastExit}` : ''}` : '';
+  return {
+    'not-installed': '没装（launchd 里没有这个任务）',
+    running: '正在核对',
+    // launchd 的启动次数在重新登录、重装后从 0 算：以前跑过的看下面的进度
+    never: '尚未触发（这次登录或安装以来 launchd 还没启动过它）',
+    failed: `启动失败（${runsText}${ls.noProgress ? '，但没有写下这一周的进度' : exitMeaning(ls.exit)}）`,
+    done: ls.gaps ? `本周已完成，有缺口（${runsText}；有项目只核对了一部分，看核对结果）` : `本周已完成，没有缺口（${runsText}）`,
+    pending: `运行过，本周还没完成（${runsText}）`,
+  }[ls.kind];
+}
 /** launchd 输出里有「Operation not permitted」而且是「文稿」等受保护的文件夹：macOS 隐私保护挡住了 @param {string[]} errors */
 export const privacyBlocked = errors => errors.some(l => /Operation not permitted/.test(l)) || errors.some(l => /can't open input file: ~\/(Documents|Desktop|Downloads)\//.test(l));
 
@@ -122,11 +152,13 @@ export const privacyBlocked = errors => errors.some(l => /Operation not permitte
  *   launchctl: (...args: string[]) => { status: number | null, stdout?: string, stderr?: string }, engine?: string, bin?: string, requiredHosts?: string[], scope?: string }} o
  * @returns {{ code: number, msg: string }}
  */
-export function install({ last, now, template, root, plist, domain, launchctl, blockedNow = [], engine = '', bin = '', requiredHosts = [], scope = 'all', dataDir }) {
+export function install({ last, now, template, root, plist, domain, launchctl, blockedNow = [], engine = '', bin = '', requiredHosts = [], scope = 'all', dataDir, launcher = '', launcherCheck = null }) {
   const can = canInstall(last, now, { blockedNow, engine, requiredHosts, scope });
   if (!can.ok) return { code: 1, msg: '没装：' + can.why };
+  // 项目在受保护的文件夹里：专用启动程序编好、授权了、后台诊断通过才装，不然每天 9:23 都是启动失败
+  if (launcherCheck && !launcherCheck.ok) return { code: 1, msg: '没装：' + launcherCheck.why };
   fs.mkdirSync(path.dirname(plist), { recursive: true });
-  fs.writeFileSync(plist, plistFor(template, root, { engine: engine || 'codex', bin, scope, dataDir }));
+  fs.writeFileSync(plist, plistFor(template, root, { engine: engine || 'codex', bin, scope, dataDir, launcher }));
   launchctl('bootout', `${domain}/${LABEL}`);
   const b = launchctl('bootstrap', domain, plist);
   const p = launchctl('print', `${domain}/${LABEL}`);
@@ -136,7 +168,220 @@ export function install({ last, now, template, root, plist, domain, launchctl, b
     return { code: 1, msg: `没装成：launchctl bootstrap 退出码 ${b.status}${b.stderr ? '：' + String(b.stderr).trim() : ''}；launchctl print 看不到它，plist 已经删掉（以前装的也停了）。`
       + '在 Claude Code 里跑会被沙盒挡住，请在「终端」里自己跑 node tools/benefits-install.mjs' };
   }
-  return { code: 0, msg: `装好了，launchd 已加载（state = ${s.state || '?'}）：${scope === 'held' ? '只核对持有范围，每周一建立新一轮，每天 9:23 分批续跑，本周完成后不调用模型；不代表已全部核实' : '每周一 9:23 跑一次（Mac 睡着就醒来以后补跑）'}。记录在 ~/Library/Logs/billfold-benefits.log` };
+  return { code: 0, msg: `装好了，launchd 已加载（state = ${s.state || '?'}${launcher ? '，由 Billfold Launcher 启动' : ''}）：${scope === 'held' ? '只核对持有范围，每周一建立新一轮，每天 9:23 分批续跑，本周完成后不调用模型；不代表已全部核实' : '每周一 9:23 跑一次（Mac 睡着就醒来以后补跑）'}。记录在 ~/Library/Logs/billfold-benefits.log` };
+}
+
+// ---------- 专用启动程序（Billfold Launcher） ----------
+
+export const LAUNCHER_ID = 'com.billfold.launcher';
+export const LAUNCHER_NAME = 'Billfold Launcher';
+const LAUNCHER_EXE = 'billfold-launcher';
+export const DIAG_FILE = 'billfold-launcher-diagnose.json';
+export const LAUNCHER_LAST = 'billfold-launcher-last.json';
+const LAUNCHER_SRC = path.join(ROOT, 'tools', 'launcher', 'BillfoldLauncher.swift');
+
+/**
+ * 启动器放在哪：~/Library/Application Support/Billfold Launcher/（不在「文稿」里，launchd 要能直接启动它）；书签也存在这里。
+ * 测试用 BILLFOLD_LAUNCHER_HOME 换到临时目录（启动器自己也认这个变量）
+ */
+export function launcherPaths(home = os.homedir(), dirOverride = process.env.BILLFOLD_LAUNCHER_HOME) {
+  const dir = dirOverride || path.join(home, 'Library', 'Application Support', LAUNCHER_NAME);
+  const app = path.join(dir, LAUNCHER_NAME + '.app');
+  return { dir, app, exe: path.join(app, 'Contents', 'MacOS', LAUNCHER_EXE), info: path.join(app, 'Contents', 'Info.plist'), folders: path.join(dir, 'folders.json') };
+}
+/** @param {string} text */
+export const sourceHash = text => createHash('sha256').update(text).digest('hex').slice(0, 16);
+/** 编出来的启动器是哪一份源码（Info.plist 里记着） @param {string} info */
+export function appHash(info) {
+  try { return (/<key>BillfoldSourceHash<\/key>\s*<string>([0-9a-f]+)<\/string>/.exec(fs.readFileSync(info, 'utf8')) || [])[1] || ''; } catch { return ''; }
+}
+/**
+ * 启动器的 Info.plist：自己的应用标识；LSUIElement 不在程序坞出现；「文稿」权限对话框里写为什么要
+ * @param {string} hash
+ */
+export function launcherInfoPlist(hash) {
+  const kv = (/** @type {string} */ k, /** @type {string} */ v) => `  <key>${k}</key>\n  <string>${xml(v)}</string>\n`;
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n'
+    + kv('CFBundleIdentifier', LAUNCHER_ID) + kv('CFBundleName', LAUNCHER_NAME) + kv('CFBundleDisplayName', LAUNCHER_NAME) + kv('CFBundleExecutable', LAUNCHER_EXE)
+    + kv('CFBundlePackageType', 'APPL') + kv('CFBundleShortVersionString', '1.0') + kv('CFBundleVersion', hash) + kv('LSMinimumSystemVersion', '13.0')
+    + '  <key>LSUIElement</key>\n  <true/>\n'
+    + kv('NSDocumentsFolderUsageDescription', '钱夹的后台核对要读写 billfold 和 billfold-data 两个文件夹。')
+    + kv('BillfoldSourceHash', hash) + '</dict>\n</plist>\n';
+}
+// 没有这个权限，不在沙盒里的程序也存不了「安全范围书签」（系统直接报缺这个 entitlement）；它不给任何文件访问，访问还是要用户选文件夹
+export const LAUNCHER_ENTITLEMENTS = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
+  + '<plist version="1.0">\n<dict>\n  <key>com.apple.security.files.bookmarks.app-scope</key>\n  <true/>\n</dict>\n</plist>\n';
+
+/** @param {any} r */
+const tailOf = r => String((r && (r.stderr || r.error?.message)) || '').trim().split('\n').slice(-3).join(' ').slice(0, 300);
+/**
+ * 编译、签名启动器（本机 ad-hoc 签名，应用标识 com.billfold.launcher）。源码没变、已经编过就不动：
+ * 重新编译会换掉签名，系统给的授权、书签可能就认不出来了，要重新 authorize
+ * @param {{ src?: string, paths?: ReturnType<typeof launcherPaths>, force?: boolean, run?: (cmd: string, args: string[]) => any }} [o]
+ * @returns {{ code: number, built: boolean, hash: string, msg: string }}
+ */
+export function buildLauncher({ src = LAUNCHER_SRC, paths = launcherPaths(), force = false, run = (cmd, args) => spawnSync(cmd, args, { encoding: 'utf8' }) } = {}) {
+  const hash = sourceHash(fs.readFileSync(src, 'utf8'));
+  const cur = appHash(paths.info);
+  if (!force && cur === hash && fs.existsSync(paths.exe)) return { code: 0, built: false, hash, msg: '启动器已经是最新的，没有重新编译（原来的授权不受影响）' };
+  fs.mkdirSync(paths.dir, { recursive: true });
+  // 在目标目录旁边编，最后一步改名换上（同一个磁盘，换的那一下不会只换一半）
+  const tmp = fs.mkdtempSync(path.join(paths.dir, '.build-'));
+  try {
+    const app = path.join(tmp, LAUNCHER_NAME + '.app'), macos = path.join(app, 'Contents', 'MacOS');
+    fs.mkdirSync(macos, { recursive: true });
+    const c = run('swiftc', ['-O', '-o', path.join(macos, LAUNCHER_EXE), src]);
+    if (c.status !== 0) return { code: 1, built: false, hash, msg: `编译失败：${tailOf(c)}（要有 Xcode 命令行工具：xcode-select --install）` };
+    fs.writeFileSync(path.join(app, 'Contents', 'Info.plist'), launcherInfoPlist(hash));
+    const ent = path.join(tmp, 'entitlements.plist');
+    fs.writeFileSync(ent, LAUNCHER_ENTITLEMENTS);
+    const sig = run('codesign', ['--force', '--sign', '-', '--identifier', LAUNCHER_ID, '--entitlements', ent, app]);
+    if (sig.status !== 0) return { code: 1, built: false, hash, msg: '签名失败：' + tailOf(sig) };
+    const ver = run('codesign', ['--verify', '--strict', app]);
+    if (ver.status !== 0) return { code: 1, built: false, hash, msg: '签名校验没过：' + tailOf(ver) };
+    const old = paths.app + '.old';
+    fs.rmSync(old, { recursive: true, force: true });
+    if (fs.existsSync(paths.app)) fs.renameSync(paths.app, old);
+    fs.renameSync(app, paths.app);
+    fs.rmSync(old, { recursive: true, force: true });
+    return { code: 0, built: true, hash, msg: cur ? '重新编译了启动器：签名换了，要重新运行 authorize，再跑 diagnose' : '编好了启动器：下一步 node tools/benefits-install.mjs authorize' };
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+
+/** 项目或私人数据在 macOS 隐私保护的文件夹里（文稿、桌面、下载、iCloud 云盘）：launchd 直接启动的程序读不了，要专用启动程序 @param {string[]} dirs @param {string} home */
+export function needsLauncher(dirs, home = os.homedir()) {
+  const guarded = ['Documents', 'Desktop', 'Downloads', 'Library/Mobile Documents'].map(d => path.join(home, d));
+  return dirs.some(d => guarded.some(g => d === g || d.startsWith(g + path.sep)));
+}
+
+/**
+ * 启动器现在什么样（只读文件，不联网、不启动它）：编了没有、是哪一份源码、授权了哪两个文件夹（只取路径，不取书签）、最近一次诊断和运行
+ * @param {{ paths?: ReturnType<typeof launcherPaths>, logDir: string, src?: string }} o
+ */
+export function launcherState({ paths = launcherPaths(), logDir, src = LAUNCHER_SRC }) {
+  const readJ = (/** @type {string} */ f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+  const f = readJ(paths.folders);
+  let srcHash = '';
+  try { srcHash = sourceHash(fs.readFileSync(src, 'utf8')); } catch { srcHash = ''; }
+  return {
+    built: fs.existsSync(paths.exe), hash: appHash(paths.info), srcHash, exe: paths.exe, app: paths.app,
+    folders: f ? { repo: f.repo?.path || '', data: f.data?.path || '', at: f.at || '', build: f.build || '' } : null,
+    diag: readJ(path.join(logDir, DIAG_FILE)), last: readJ(path.join(logDir, LAUNCHER_LAST)),
+  };
+}
+
+/**
+ * 能不能让 launchd 用启动器跑：编好了（是现在的源码）、授权的就是这两个文件夹（给的是现在这一份启动器）、授权以后 launchd 启动的诊断通过了
+ * @param {ReturnType<typeof launcherState>} st @param {{ repo: string, data: string }} want
+ * @returns {{ ok: boolean, why: string }}
+ */
+export function launcherReady(st, { repo, data }) {
+  if (!st.built) return { ok: false, why: '项目在受保护的文件夹里，要先编译专用启动程序：node tools/benefits-install.mjs launcher' };
+  if (st.srcHash && st.hash !== st.srcHash) return { ok: false, why: '启动器的源码改过、还没重新编译：node tools/benefits-install.mjs launcher（重新编译以后要重新 authorize）' };
+  if (!st.folders) return { ok: false, why: '还没授权文件夹：node tools/benefits-install.mjs authorize' };
+  if (st.folders.repo !== repo || st.folders.data !== data) return { ok: false, why: '授权的文件夹和现在的项目、私人数据不是同一个：重新 authorize' };
+  if (st.folders.build !== st.hash) return { ok: false, why: '授权是给以前那一份启动器的：重新 authorize' };
+  const d = st.diag;
+  if (!d) return { ok: false, why: '还没跑后台诊断：node tools/benefits-install.mjs diagnose' };
+  if (d.context !== 'background') return { ok: false, why: '最近一次诊断不是 launchd 启动的：跑 node tools/benefits-install.mjs diagnose' };
+  if (d.build !== st.hash || !(Date.parse(d.at) >= Date.parse(st.folders.at))) return { ok: false, why: '最近一次后台诊断早于现在的启动器或授权：再跑一次 diagnose' };
+  if (!d.ok) return { ok: false, why: '最近一次后台诊断没通过：' + diagnoseVerdict(d).text };
+  return { ok: true, why: '' };
+}
+
+const WHO = /** @type {Record<string, string>} */ ({ launcher: '启动器自己', zsh: 'zsh', node: 'Node', git: 'Git', codex: 'Codex', claude: 'Claude' });
+const VIA = /** @type {Record<string, string>} */ ({ self: '', launcher: '（启动器直接启动）', node: '（启动器 → Node）', 'zsh-node': '（核对脚本：启动器 → zsh → Node）' });
+const WHAT = /** @type {Record<string, string>} */ ({
+  folders: '文件夹授权', 'no-bookmark': '不用书签读项目', 'start-access': '用书签', 'repo-dir': '进入项目目录', 'program-files': '读程序文件', 'data-dir': '打开 billfold-data',
+  'data-git': '打开 billfold-data 的 Git 信息', found: '找到程序', version: '能运行', 'repo-read': '读项目', 'repo-status': '读项目工作区', 'data-read': '读 billfold-data',
+  'data-upstream': '上游分支', 'data-file': '上游里有同步文件', run: '运行诊断',
+});
+/** @param {any[]} list */
+const whoList = list => [...new Set(list.map(c => WHO[c.who] || c.who))].join('、');
+/**
+ * 诊断的结论（一句话）：通过（靠的是选文件夹，还是启动器本身已有「文稿」/ 完全磁盘访问权限）、书签在后台不起作用、子进程读不到、找不到程序
+ * @param {any} r billfold-launcher-diagnose.json 的内容
+ * @returns {{ kind: 'none' | 'ok' | 'not-authorized' | 'bookmark-blocked' | 'missing' | 'children-blocked' | 'other', text: string }}
+ */
+export function diagnoseVerdict(r) {
+  if (!r) return { kind: 'none', text: '还没跑过诊断' };
+  const c = Array.isArray(r.checks) ? r.checks : [];
+  const bad = c.filter(x => x.ok === false && x.what !== 'no-bookmark');
+  const pre = c.find(x => x.what === 'no-bookmark');
+  if (c.some(x => x.what === 'folders' && x.ok === false)) return { kind: 'not-authorized', text: '文件夹授权用不了：重新运行 node tools/benefits-install.mjs authorize' };
+  const unknown = c.filter(x => x.ok === null);
+  if (!bad.length) {
+    const how = pre?.ok ? '不用书签也读得到，说明 Billfold Launcher 本身已经有「文稿」或完全磁盘访问权限，不只是靠选文件夹'
+      : '靠的是选文件夹的授权（只限这两个文件夹），并且传给了它启动的程序';
+    return { kind: 'ok', text: `全部读得到；${how}${unknown.length ? `；${whoList(unknown)} 有 ${unknown.length} 项没能试` : ''}` };
+  }
+  if (bad.some(x => x.who === 'launcher')) return { kind: 'bookmark-blocked', text: '启动器自己用书签也读不到：选文件夹的授权在这里不起作用' };
+  const missing = bad.filter(x => x.what === 'found');
+  if (missing.length) return { kind: 'missing', text: `找不到 ${whoList(missing)}` };
+  const blocked = bad.filter(x => denies(x.note || '') || /超时/.test(x.note || ''));
+  if (blocked.length) return { kind: 'children-blocked', text: `启动器自己读得到，但它启动的 ${whoList(blocked)} 读不到：选文件夹的授权没有传给这些子进程` };
+  return { kind: 'other', text: `有 ${bad.length} 项没通过：${whoList(bad)}` };
+}
+/**
+ * 诊断的每一项，按「谁（经谁启动）」分行：✓ 读得到、✗ 没通过（带原因）、？没能试
+ * @param {any} r @returns {string[]}
+ */
+export function diagnoseLines(r) {
+  if (!r) return [];
+  /** @type {Map<string, string[]>} */
+  const rows = new Map();
+  for (const c of Array.isArray(r.checks) ? r.checks : []) {
+    const key = (WHO[c.who] || c.who) + (VIA[c.via] ?? `（${c.via}）`);
+    const mark = c.ok === true ? '✓' : c.ok === false ? '✗' : '？';
+    // 不用书签那一项读不到是正常的，不打叉
+    const item = c.what === 'no-bookmark' ? `${WHAT[c.what]}：${c.ok ? '读得到' : '读不到（正常）'}` : `${WHAT[c.what] || c.what} ${mark}${c.ok !== true && c.note ? `（${c.note}）` : ''}`;
+    rows.set(key, [...(rows.get(key) || []), item]);
+  }
+  return [...rows].map(([k, v]) => `${k}：${v.join('、')}`);
+}
+/**
+ * 只跑诊断的临时 launchd 任务：和每天 9:23 那个一样由 launchd 启动启动器（同样的环境变量），但只跑一次 diagnose，不定时、不常驻
+ * @param {{ exe: string, env: Record<string, string>, log: string, label?: string }} o
+ */
+export function diagnosePlist({ exe, env, log, label = LABEL + '.diagnose' }) {
+  const vars = Object.entries(env).map(([k, v]) => `    <key>${xml(k)}</key>\n    <string>${xml(v)}</string>\n`).join('');
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n'
+    + `  <key>Label</key>\n  <string>${xml(label)}</string>\n  <key>ProgramArguments</key>\n  <array>\n    <string>${xml(exe)}</string>\n    <string>diagnose</string>\n  </array>\n`
+    + `  <key>EnvironmentVariables</key>\n  <dict>\n${vars}  </dict>\n  <key>RunAtLoad</key>\n  <true/>\n`
+    + `  <key>StandardOutPath</key>\n  <string>${xml(log)}</string>\n  <key>StandardErrorPath</key>\n  <string>${xml(log)}</string>\n</dict>\n</plist>\n`;
+}
+/**
+ * 后台诊断：交给 launchd 跑一次启动器的 diagnose（和正式任务同样的启动方式），等它写出这一次的结果，再把临时任务卸掉、plist 删掉。
+ * 不联网、不启动模型、不读私人记录（这些由启动器和 tools/background-check.mjs 保证）
+ * @param {{ exe: string, env: Record<string, string>, logDir: string, domain: string, launchctl: (...args: string[]) => { status: number | null, stderr?: string },
+ *   now?: () => number, sleep?: (ms: number) => void, timeoutMs?: number, tmpDir?: string }} o
+ * @returns {{ code: number, report: any, msg: string }}
+ */
+export function runDiagnose({ exe, env, logDir, domain, launchctl, now = Date.now, sleep = ms => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); }, timeoutMs = 600_000, tmpDir = os.tmpdir() }) {
+  const label = LABEL + '.diagnose';
+  const dir = fs.mkdtempSync(path.join(tmpDir, 'billfold-diagnose-'));
+  const plist = path.join(dir, label + '.plist');
+  const file = path.join(logDir, DIAG_FILE);
+  const start = now();
+  fs.writeFileSync(plist, diagnosePlist({ exe, env, log: path.join(dir, 'launchd.log') }));
+  let got = false;
+  try {
+    launchctl('bootout', `${domain}/${label}`);
+    const b = launchctl('bootstrap', domain, plist);
+    if (b.status !== 0) return { code: 1, report: null, msg: `交给 launchd 没成功（bootstrap 退出码 ${b.status}${b.stderr ? '：' + String(b.stderr).trim() : ''}）；在 Claude Code 里跑会被沙盒挡住，请在「终端」里跑` };
+    while (now() - start < timeoutMs) {
+      let r = null;
+      try { r = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { r = null; }
+      // 秒级时间，多给一秒的余量
+      if (r && Date.parse(r.at) >= start - 1000) { got = true; return { code: r.ok ? 0 : 1, report: r, msg: '' }; }
+      sleep(1000);
+    }
+    return { code: 1, report: null, msg: `等了 ${Math.round(timeoutMs / 1000)} 秒没有诊断结果：可能在等系统的权限对话框，或者启动器启动不了（看 ${path.join(dir, 'launchd.log')}）` };
+  } finally {
+    launchctl('bootout', `${domain}/${label}`);
+    // 没等到结果的留着 launchd 的输出（上面的提示里写了在哪），等到了就整个删掉
+    fs.rmSync(got ? dir : plist, { recursive: true, force: true });
+  }
 }
 
 const uid = () => String(process.getuid ? process.getuid() : '');
@@ -168,6 +413,26 @@ function printStatus() {
   const p = launchctl('print', `gui/${uid()}/${LABEL}`);
   return parsePrint(p.status ?? 1, String(p.stdout || ''));
 }
+const dataDirNow = () => process.env.BILLFOLD_DATA || path.resolve(ROOT, '..', 'billfold-data');
+/** 启动器的几行（status、check 用；只读文件） @param {ReturnType<typeof launcherState>} st */
+function launcherLines(st) {
+  const out = [];
+  out.push(`专用启动程序：${!st.built ? '没编译' : `${tildeOf(st.app)}（${LAUNCHER_ID}，源码 ${st.hash}${st.srcHash && st.hash !== st.srcHash ? '；源码改过，还没重新编译' : ''}）`}`);
+  if (st.built) out.push(`文件夹授权：${st.folders ? `${tildeOf(st.folders.repo)}、${tildeOf(st.folders.data)}（${st.folders.at}${st.folders.build !== st.hash ? '；是给以前那一份启动器的，要重新 authorize' : ''}）` : '还没有（node tools/benefits-install.mjs authorize）'}`);
+  if (st.diag) {
+    const v = diagnoseVerdict(st.diag);
+    out.push(`最近一次诊断：${st.diag.at}（${st.diag.context === 'background' ? 'launchd 启动' : '前台'}）${st.diag.ok ? '通过' : '没通过'}：${v.text}`);
+    if (!st.diag.ok) for (const l of diagnoseLines(st.diag)) out.push('  ' + l);
+    if (nextStep(v.kind)) out.push('  ' + nextStep(v.kind));
+  } else if (st.built) out.push('最近一次诊断：还没跑（node tools/benefits-install.mjs diagnose）');
+  if (st.last) out.push(`启动器最近一次运行：${st.last.at}，${st.last.phase === 'running' ? '还在跑' : `退出码 ${st.last.exit}`}${st.last.reason ? '：' + st.last.reason : ''}`);
+  return out;
+}
+const tildeOf = (/** @type {string} */ p) => String(p || '').split(os.homedir()).join('~');
+/** 选文件夹的授权不够时的下一步（系统设置由用户自己改，这里只说怎么改） @param {string} kind */
+const nextStep = kind => (['children-blocked', 'bookmark-blocked'].includes(kind)
+  ? '下一步（由你在系统设置里改，改完再跑 diagnose）：隐私与安全性 → 文件与文件夹 → Billfold Launcher → 打开「文稿」；或者完全磁盘访问权限里加 Billfold Launcher（仍是广泛权限：它和它启动的程序能读整个磁盘）。详见 README「每周自动跑」'
+  : '');
 
 async function main(argv) {
   const cmd = argv[0] || 'install';
@@ -186,18 +451,14 @@ async function main(argv) {
     let errors = /** @type {string[]} */ ([]);
     try { if (s.errPath) errors = launchErrors(fs.readFileSync(s.errPath, 'utf8').split('\n').slice(-60).join('\n')); } catch { errors = []; }
     const ls = launchStatus({ ...s, weekly, lockAlive, week: weekOf(new Date()) });
-    const runsText = s.runs != null ? `launchd 启动过 ${s.runs} 次${s.lastExit != null ? `，最近一次退出码 ${s.lastExit}` : ''}` : '';
-    console.log('后台状态：' + {
-      'not-installed': '没装（launchd 里没有这个任务）',
-      running: '正在核对',
-      // launchd 的启动次数在重新登录、重装后从 0 算：以前跑过的看下面的进度
-      never: '尚未触发（这次登录或安装以来 launchd 还没启动过它）',
-      failed: `启动失败（${runsText}${ls.noProgress ? '，但没有写下这一周的进度' : exitMeaning(ls.exit)}）`,
-      done: `本周已完成（${runsText}；有无缺口看核对结果）`,
-      pending: `运行过，本周还没完成（${runsText}）`,
-    }[ls.kind]);
+    const viaLauncher = path.basename(s.program) === path.basename(launcherPaths().exe);
+    console.log('后台状态：' + statusText(ls, s));
     if (ls.kind === 'failed' && errors.length) for (const l of errors) console.log('  ' + l);
-    if (ls.kind === 'failed' && privacyBlocked(errors)) console.log('  原因：后台进程没有读取「文稿」文件夹的权限（macOS 隐私保护）；授权步骤见 README「每周自动跑」');
+    if (ls.kind === 'failed' && privacyBlocked(errors)) console.log(viaLauncher ? '  原因：启动器或它启动的程序读不到「文稿」里的文件夹；跑 node tools/benefits-install.mjs diagnose 看是哪一层（README「每周自动跑」）'
+      : '  原因：launchd 直接启动的 /bin/zsh 没有读取「文稿」文件夹的权限（macOS 隐私保护）；改用专用启动程序，步骤见 README「每周自动跑」');
+    if (s.loaded) console.log(`启动方式：${viaLauncher ? '专用启动程序 Billfold Launcher' : s.program ? `${s.program}（launchd 直接启动）` : '?'}`);
+    const st = launcherState({ logDir });
+    if (viaLauncher || st.built || needsLauncher([ROOT, dataDirNow()])) for (const l of launcherLines(st)) console.log(l);
     console.log('计划范围：只核对未关闭、已关联的卡和账户及关联资料（每次运行前从私人同步仓库取远端最新的，不动工作区）；每天 9:23 续跑，本周完成后等待下周');
     console.log(`当前选择：${agentName(engine)}；最近运行：${last ? last.engine || 'claude（旧记录）' : '无'}`);
     console.log(`plist：${fs.existsSync(plistPath()) ? plistPath() : '没有（没装）'}`);
@@ -220,7 +481,13 @@ async function main(argv) {
     if (src.unlinked) console.log(`有 ${src.unlinked} 条在用记录尚未关联资料库，不会自动核对它们；请在 App 编辑页关联产品`);
     console.log(`任务要用的出处网站 ${src.hosts.length} 个：${src.hosts.join('、')}`);
     console.log(src.known ? (src.blocked.length ? `不在允许列表里的 ${src.blocked.length} 个：${src.blocked.join('、')}` : '都在允许列表里（还要正式核对时实际打开过才算）') : engine === 'codex' ? 'Codex 不套用 Claude 的允许列表；以 Codex 的实际探测结果为准' : '没有本机的网络设置：不知道哪些在允许列表里');
-    const can = bin ? canInstall(last, new Date(), { blockedNow: src.blocked, engine, requiredHosts: src.hosts, scope }) : { ok: false, why: `找不到 ${agentName(engine)} CLI` };
+    let can = bin ? canInstall(last, new Date(), { blockedNow: src.blocked, engine, requiredHosts: src.hosts, scope }) : { ok: false, why: `找不到 ${agentName(engine)} CLI` };
+    if (needsLauncher([ROOT, dataDirNow()])) {
+      const st = launcherState({ logDir: path.dirname(lastPath()) });
+      for (const l of launcherLines(st)) console.log(l);
+      const ready = launcherReady(st, { repo: ROOT, data: dataDirNow() });
+      if (can.ok && !ready.ok) can = ready;
+    }
     console.log(can.ok ? '可以安装持有范围任务：真实单批运行已通过；未读到的网站仍记为缺口，不代表所有资料核实完成' : '不能装：' + can.why);
     return can.ok ? 0 : 1;
   }
@@ -231,12 +498,48 @@ async function main(argv) {
     console.log(s.loaded ? '还在 launchd 里，没卸掉' : '卸掉了');
     return s.loaded ? 1 : 0;
   }
-  if (cmd !== 'install') { console.error('用法：node tools/benefits-install.mjs [status | check | uninstall]'); return 2; }
+  if (cmd === 'launcher') {
+    const r = buildLauncher({ force: argv.includes('--rebuild') });
+    (r.code ? console.error : console.log)(r.msg);
+    if (!r.code) console.log(`位置：${tildeOf(launcherPaths().app)}（${LAUNCHER_ID}，源码 ${r.hash}）`);
+    return r.code;
+  }
+  if (cmd === 'authorize') {
+    // 用 open 启动：这样启动器是自己的应用，不算在「终端」名下；它弹出系统的文件夹选择框
+    const p = launcherPaths();
+    if (!fs.existsSync(p.exe)) { console.error('还没编译启动器：node tools/benefits-install.mjs launcher'); return 1; }
+    const o = spawnSync('open', ['-n', '-W', p.app, '--args', 'authorize', '--repo', ROOT, '--data', dataDirNow()], { encoding: 'utf8' });
+    if (o.status !== 0) { console.error(`打不开启动器（open 退出码 ${o.status}${o.stderr ? '：' + o.stderr.trim() : ''}）；请在「终端」里跑`); return 1; }
+    const st = launcherState({ logDir: path.dirname(lastPath()) });
+    const ok = st.folders && st.folders.repo === ROOT && st.folders.data === dataDirNow() && st.folders.build === st.hash;
+    console.log(ok ? `授权了 ${tildeOf(ROOT)}、${tildeOf(dataDirNow())}。下一步：node tools/benefits-install.mjs diagnose（由 launchd 启动、只读，不联网、不启动模型）` : '没有完成授权（看启动器的提示）');
+    return ok ? 0 : 1;
+  }
+  if (cmd === 'diagnose') {
+    const p = launcherPaths();
+    if (!fs.existsSync(p.exe)) { console.error('还没编译启动器：node tools/benefits-install.mjs launcher'); return 1; }
+    const env = /** @type {Record<string, string>} */ ({ BILLFOLD_SCOPE: scope, BILLFOLD_DATA: dataDirNow(), BILLFOLD_ENGINE: engine, [engine === 'codex' ? 'CODEX_BIN' : 'CLAUDE_BIN']: bin });
+    for (const k of ['BILLFOLD_LOG_DIR', 'BILLFOLD_LAUNCHER_HOME', 'NODE_BIN']) if (process.env[k]) env[k] = /** @type {string} */ (process.env[k]);
+    console.log('交给 launchd 跑一次启动器的诊断（只读：不联网、不启动模型、不读私人记录）……如果弹出「Billfold Launcher 想访问『文稿』」，见 README「每周自动跑」');
+    const r = runDiagnose({ exe: p.exe, env, logDir: path.dirname(lastPath()), domain: `gui/${uid()}`, launchctl });
+    if (!r.report) { console.error(r.msg); return 1; }
+    const v = diagnoseVerdict(r.report);
+    console.log(`诊断${r.report.ok ? '通过' : '没通过'}：${v.text}`);
+    for (const l of diagnoseLines(r.report)) console.log('  ' + l);
+    if (nextStep(v.kind)) console.log(nextStep(v.kind));
+    else if (r.report.ok) console.log('可以装了：node tools/benefits-install.mjs（任务改成由启动器启动）');
+    return r.code;
+  }
+  if (cmd !== 'install') { console.error('用法：node tools/benefits-install.mjs [status | check | uninstall | launcher [--rebuild] | authorize | diagnose]'); return 2; }
   if (!bin) { console.error(`没装：找不到 ${agentName(engine)} CLI`); return 1; }
   const template = fs.readFileSync(path.join(ROOT, 'tools', LABEL + '.plist'), 'utf8');
   const src = await sourcesNow(engine, scope);
   if (src.unlinked) console.log(`有 ${src.unlinked} 条在用记录未关联资料库，暂不自动核对；请在 App 关联产品（后台任务会自己取同步仓库远端最新的）`);
-  const r = install({ last, now: new Date(), template, root: ROOT, plist: plistPath(), domain: `gui/${uid()}`, launchctl, blockedNow: src.blocked, engine, bin, requiredHosts: src.hosts, scope, dataDir: process.env.BILLFOLD_DATA || path.resolve(ROOT, '..', 'billfold-data') });
+  // 项目在受保护的文件夹里、或者已经编了启动器：由启动器启动，要它准备好了才装
+  const st = launcherState({ logDir: path.dirname(lastPath()) });
+  const useLauncher = needsLauncher([ROOT, dataDirNow()]) || st.built;
+  const r = install({ last, now: new Date(), template, root: ROOT, plist: plistPath(), domain: `gui/${uid()}`, launchctl, blockedNow: src.blocked, engine, bin, requiredHosts: src.hosts, scope, dataDir: dataDirNow(),
+    launcher: useLauncher ? st.exe : '', launcherCheck: useLauncher ? launcherReady(st, { repo: ROOT, data: dataDirNow() }) : null });
   (r.code ? console.error : console.log)(r.msg);
   return r.code;
 }
