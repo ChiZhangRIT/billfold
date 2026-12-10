@@ -1,5 +1,5 @@
 #!/bin/zsh
-# launchd 固定 BILLFOLD_SCOPE=held：每天唤醒，按周轮次分批续跑；明确传参数时仍是手动单批核对。
+# launchd 固定 BILLFOLD_SCOPE=held：每天唤醒，按七天排班分批核对（tools/benefits-weekly.mjs）；明确传参数时仍是手动单批核对。
 # 真正做事的是 tools/benefits-run.mjs（锁、仓库干不干净、联网检查、开所选助手（默认 Codex）核对、超时、判定成功 / 部分 / 失败、记录）；这里只找到 node 交给它。
 # 退出码照它的：0 成功、3 部分、4 没成功（含网络被拦）、5 已经有一个在跑、6 仓库有没提交的修改、7 超时、8 漏了卡（结果不完整）、2 用法不对或没装好。
 # 记录在 ~/Library/Logs/billfold-benefits.log，最近一次的结果在 ~/Library/Logs/billfold-benefits-last.json

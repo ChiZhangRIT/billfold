@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { selectedEngine, agentBinary, agentArgs, promptFor, usageFailure } from '../tools/benefits-agent.mjs';
+import { selectedEngine, agentBinary, agentArgs, promptFor, usageFailure, agentUsage, agentText } from '../tools/benefits-agent.mjs';
 import { probePrompt, probeFailed, runChild } from '../tools/benefits-run.mjs';
 import { canInstall, plistFor } from '../tools/benefits-install.mjs';
 import fs from 'node:fs';
@@ -122,4 +122,23 @@ test('长 stderr 末尾的额度错误仍能被识别；缓存有界，不只保
   assert.equal(result.code, 1);
   assert.ok(result.err.length <= 100000);
   assert.equal(usageFailure('codex', result).retryHint, '7:40 PM');
+});
+
+test('用量：只认 CLI 实际会输出的——Codex 平常只报「tokens used」合计（分不出输入、缓存、输出）；--json 的 turn.completed 才分项；没报告就是 null，不估算', () => {
+  assert.deepEqual(agentUsage('codex', { out: 'codex\n回答\n', err: 'tokens used\n22,046\n' }), { total: 22046, input: null, cachedInput: null, output: null, source: 'codex-text' });
+  assert.deepEqual(agentUsage('codex', { out: 'tokens used: 1,500\nmore\ntokens used: 2,000' }).total, 2000, '同一次只认最后一句');
+  const jsonl = ['{"type":"thread.started","thread_id":"x"}', '{"type":"turn.completed","usage":{"input_tokens":1000,"cached_input_tokens":600,"output_tokens":120}}',
+    '{"type":"turn.completed","usage":{"input_tokens":500,"cached_input_tokens":0,"output_tokens":30}}'].join('\n');
+  assert.deepEqual(agentUsage('codex', { out: jsonl }), { total: 1650, input: 1500, cachedInput: 600, output: 150, source: 'codex-json' }, '输入里已经包含缓存的那部分：合计 = 输入 + 输出');
+  assert.equal(agentUsage('codex', { out: '没有用量', err: '' }), null);
+  assert.equal(agentUsage('claude', { out: 'tokens used 5' }), null, 'Claude 的纯文本输出没有用量');
+  // --json 时探测的回答在 agent_message 里
+  const ev = JSON.stringify({ type: 'item.completed', item: { id: 'i', type: 'agent_message', text: 'BILLFOLD_PROBE {"run":"r"}' } });
+  assert.equal(agentText(ev + '\n{"type":"turn.completed","usage":{}}'), 'BILLFOLD_PROBE {"run":"r"}');
+  assert.equal(agentText('平常的输出\nBILLFOLD_PROBE x'), '平常的输出\nBILLFOLD_PROBE x');
+  // --json 默认不加（还没在真实 CLI 上验证）；打开了才加，在 -C 前面
+  const plain = agentArgs('codex', { prompt: 'p', root: '/r', probe: false });
+  assert.equal(plain.includes('--json'), false);
+  const json = agentArgs('codex', { prompt: 'p', root: '/r', probe: false, json: true });
+  assert.deepEqual(json.slice(json.indexOf('--json'), json.indexOf('--json') + 3), ['--json', '-C', '/r']);
 });

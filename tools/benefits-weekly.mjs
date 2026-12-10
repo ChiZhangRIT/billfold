@@ -1,25 +1,31 @@
-// 持有范围的后台核对：每天唤醒，已完成本周时不启动助手；未完成时接着上次的批次。
-// 进度只在仓库外保存。partial 是查过但有缺口，不等于资料全部确认。
+// 持有范围的后台核对：每天唤醒，按七天排班（tools/benefits-schedule.mjs）挑今天要核对的几项，分批交给单批执行器（benefits-run.mjs --economy --only）。
+// 每个实体距上次尝试不超过 7 天；每天的量是总数 ÷ 7（进一），到期、逾期的先做，一开始挤在一起的慢慢摊开。今天排到的做完就停，不多花用量。
+// 进度只在仓库外保存（日志目录的 billfold-benefits-weekly.json，只有资料库的 id、日子和结果）。partial 是查过但有缺口，不等于资料全部确认。
 // 持有范围用私人同步仓库远端最新的 billfold.json（tools/held-sync.mjs：只 fetch、按提交读文件，不动用户的工作区）；
 // 取不到就记下「未取得最新持有范围」、这一次不调用模型，不拿工作区里的旧文件当最新的。取到的数据只提取产品 id。
+// 预算（可以不写）：仓库外私人目录里的 benefits-budget.json（或 BILLFOLD_BUDGET 指的文件）：{ batchSize, callsPerDay, tokensPerDay, usageDetail }，
+// 每一批开始之前看，到了就停、保存进度；单次调用可能超出，不是精确的硬上限。预算不够七天覆盖时照实写出来，不跳过项目。
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CARDS, PROGRAMS, ISSUERS, DEPOSITS, SHARED_CHECKS } from '../src/data/catalog.js';
 import { entitiesOf, linkedShared } from './catalog-checks.mjs';
 import { newestBackup, acquireLock, releaseLock } from './benefits-run.mjs';
 import { latestSync, WHY, FETCH_TIMEOUT_MS } from './held-sync.mjs';
 import { selectedEngine } from './benefits-agent.mjs';
+import { migrate, syncItems, startDay, planToday, overdueOf, coverageOf, resolveBudget, budgetStop, budgetConflict, addUsage, dayOf, nextBatch, gapsOf } from './benefits-schedule.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const WEEKLY_FILE = 'billfold-benefits-weekly.json';
 /** 交给单批执行器的持有范围快照（只有产品 id，仓库外、只有自己能读） */
 export const HELD_FILE = 'billfold-held-latest.json';
+/** 预算设置的文件名（放在仓库外的私人目录里，和 benefits-network.json 在一起；没有就用默认的） */
+export const BUDGET_FILE = 'benefits-budget.json';
 const CATALOG = { cards: CARDS, programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS };
 
-/** 仅使用未删除、未关闭记录的产品 id，不把私人字段带到计划里。 */
+/** 仅使用未删除、未关闭记录的产品 id，不把私人字段带到计划里。共用的实体（积分计划、发卡行、存款产品）好几张卡连着也只算一个 */
 export function heldPlan(file, cat) {
   const st = file?.state || file;
   if (!st?.data || typeof st.data !== 'object') throw new Error('备份没有有效的数据结构，不回退到全库');
@@ -35,10 +41,20 @@ export function heldPlan(file, cat) {
   return { cards: ids, shared, ids: [...ids, ...shared], unlinked: [...cards, ...accounts].filter(x => !x.product).length };
 }
 
-/** 每一项最近的核对记录（本周手动查过的不再排队） @param {any} plan */
-function withRecent(plan) {
-  plan.recent = Object.fromEntries(plan.ids.map(id => [id, id.includes(':') ? SHARED_CHECKS[id] : CARDS.find(c => c.id === id)?.check]));
+/**
+ * 每一项在资料库里最近的核对记录（at 最近一次、ok 最近一次完整成功、result）：手动核对过的也算尝试过。
+ * 只认提交了的：src/data/checks.js 有没提交的改动（执行器写了、测试没过没提交的；助手自己改的）就一条都不用，免得把没提交的结果算成尝试过、成功过
+ * @param {any} plan @param {boolean} [trusted]
+ */
+export function withRecent(plan, trusted = true) {
+  plan.recent = trusted ? Object.fromEntries(plan.ids.map(id => [id, id.includes(':') ? SHARED_CHECKS[id] : CARDS.find(c => c.id === id)?.check])) : {};
+  if (!trusted) plan.recentIgnored = true;
   return plan;
+}
+/** 仓库里的 src/data/checks.js 和提交了的一样（git 读不了也当成不一样） @param {string} [root] */
+export function checksCommitted(root = ROOT) {
+  const r = spawnSync('git', ['status', '--porcelain', '--', 'src/data/checks.js'], { cwd: root, encoding: 'utf8' });
+  return r.status === 0 && !String(r.stdout).trim();
 }
 /**
  * 不联网读持有范围（安装检查用）：先读同步仓库本机已经取下来的上游那一份（不 fetch），没有再读目录里最新的 billfold*.json。
@@ -52,27 +68,11 @@ export function readHeldPlan(root = ROOT, dataDir = process.env.BILLFOLD_DATA ||
   return Object.assign(withRecent(heldPlan(JSON.parse(fs.readFileSync(backup, 'utf8')), CATALOG)), { source: 'backup-file' });
 }
 
-/** 星期一为每轮起点，按本机日历计算，不用 UTC 日期代替本地日期。 */
+/** 星期一是哪天（本机日历；旧的「每周一轮」用，进度文件里照样写着给旧的读的地方看） */
 export function weekOf(now) {
   const d = new Date(now);
   d.setDate(d.getDate() - (d.getDay() + 6) % 7);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-export function nextProgress(previous, plan, now, engine) {
-  const week = weekOf(now);
-  const keep = previous?.version === 1 && previous.engine === engine && (previous.week === week || previous.finished === false);
-  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  // 本周手动查过的项目无需再查；保留原来的 partial，不借此升级成官方完整确认。
-  const seeded = (!previous || previous.engine === engine) ? plan.ids.filter(id => {
-    const check = plan.recent?.[id];
-    return check && ['ok', 'partial'].includes(check.result) && check.at >= week && check.at <= day;
-  }) : [];
-  const attempted = keep && Array.isArray(previous.attempted) ? previous.attempted.filter(id => plan.ids.includes(id)) : seeded;
-  const pending = plan.ids.filter(id => !attempted.includes(id));
-  return { version: 1, engine, week: keep ? previous.week : week, attempted, pending, finished: pending.length === 0,
-    status: keep ? previous.status : (pending.length ? 'pending' : (seeded.every(id => plan.recent[id].result === 'ok') ? 'success' : 'partial')),
-    reason: '', unlinked: plan.unlinked, batches: keep && Array.isArray(previous.batches) ? previous.batches : seeded.map(id => ({ ids: [id], status: plan.recent[id].result === 'ok' ? 'success' : 'partial', source: 'catalog-check' })), at: now.toISOString() };
+  return dayOf(d);
 }
 
 // 子执行器必须真的校验完名单、跑完测试，不能用上一轮留下的结果推进进度。
@@ -93,75 +93,184 @@ function save(file, value) {
   fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
   fs.renameSync(tmp, file);
 }
+/** 预算设置：BILLFOLD_BUDGET 指的文件，没有就在私人目录里找 benefits-budget.json；读不出来 → {}（用默认的） @param {string} dataDir @param {NodeJS.ProcessEnv} [env] */
+export function readBudget(dataDir, env = process.env) {
+  const file = env.BILLFOLD_BUDGET || path.join(dataDir, BUDGET_FILE);
+  const j = readJSON(file);
+  return j && typeof j === 'object' && !Array.isArray(j) ? j : {};
+}
 
-/** 每次最多三批、每批两个项目；下一天续跑，完成以前不丢掉旧轮进度。 */
-export async function runWeekly({ plan, logDir, engine, now = new Date(), maxBatches = 3, batchSize = 2, runBatch }) {
-  fs.mkdirSync(logDir, { recursive: true });
-  const file = path.join(logDir, WEEKLY_FILE);
-  const progress = nextProgress(readJSON(file), plan, now, engine);
-  const lastFile = path.join(logDir, 'billfold-benefits-last.json');
-  if (!plan.ids.length) {
-    progress.status = 'skipped';
-    progress.reason = '备份没有关联到资料库的在用产品，不启动助手';
-    save(file, progress);
-    return { code: 0, progress };
-  }
-  for (let n = 0; n < maxBatches && progress.pending.length; n++) {
-    const ids = progress.pending.slice(0, batchSize);
-    const beforeRun = readJSON(lastFile)?.run;
-    const code = await runBatch(ids);
-    const last = readJSON(lastFile);
-    if (![0, 3, 4].includes(code) || !acceptedBatch(last, beforeRun, ids, engine)) {
-      progress.status = last?.run !== beforeRun && last?.usageLimited ? 'usage-limit' : 'paused';
-      progress.reason = progress.status === 'usage-limit' ? '用量已达上限，停止本次剩余批次，之后的每日唤醒再尝试' : `批次未完成（退出码 ${code}），保留进度；检查执行器日志`;
-      progress.at = new Date().toISOString();
-      save(file, progress);
-      return { code: code || 4, progress };
-    }
-    progress.attempted.push(...ids);
-    progress.pending.splice(0, ids.length);
-    progress.batches.push({ ids, run: last.run, status: last.status, commit: last.commit || '' });
-    progress.finished = progress.pending.length === 0;
-    progress.status = progress.finished ? (progress.batches.every(b => b.status === 'success') ? 'success' : 'partial') : 'pending';
-    progress.at = new Date().toISOString();
-    save(file, progress);
-  }
-  // 本周已经结束时不跑任何模型，也不篡改原有的核对状态。
-  if (!fs.existsSync(file) || !progress.pending.length) save(file, progress);
-  return { code: progress.finished && progress.status === 'success' ? 0 : 3, progress };
+/** 批次的结果 → 这一项的结果（执行器在最近一次记录的 items 里写着每一项的；旧记录没有就照整批的） @param {any} last @param {string} id */
+const itemResult = (last, id) => {
+  const it = last && last.items && last.items[id];
+  if (it && typeof it.result === 'string') return { result: it.result, ok: typeof it.ok === 'string' ? it.ok : '' };
+  return { result: last.status === 'success' ? 'ok' : last.status === 'failed' ? 'failed' : 'partial', ok: '' };
+};
+/** 批次没跑成的原因（逾期的原因也用它） @param {number} code @param {any} last @param {boolean} fresh */
+const failureWhy = (code, last, fresh) => (fresh && last?.usageLimited ? 'usage-limit' : code === 7 || (fresh && last?.status === 'timeout') ? 'timeout' : 'paused');
+/** 停下整个唤醒的失败（别的批次也做不了）：用量上限、配置不对、已经有一个在跑、仓库不干净、子进程没写记录。超时、结果对不上、漏项、测试没过只和这一批有关 @param {number} code @param {string} why @param {boolean} fresh */
+const globalFailure = (code, why, fresh) => why === 'usage-limit' || [2, 5, 6].includes(code) || !fresh;
+
+/**
+ * 把排班的样子写成进度文件：给 status、旧的读法看的几项（status、pending、finished、week……）跟着今天的算
+ * @param {any} s @param {Date} now @param {{ picked: string[], left: string[], status: string, reason: string, budget: any, conflict: string, unlinked: number, quota: number }} o
+ */
+function snapshot(s, now, o) {
+  const today = dayOf(now);
+  const total = Object.keys(s.items).length;
+  return {
+    ...s,
+    week: weekOf(now), at: now.toISOString(),
+    status: o.status, reason: o.reason, unlinked: o.unlinked,
+    // 今天排到的：做了的、剩下的（status 写「剩余几项」）；finished = 今天排到的都做完了
+    attempted: s.today ? s.today.done.slice() : [], pending: o.left.slice(), finished: !o.left.length,
+    plan: { quota: o.quota, picked: o.picked.length, batchSize: o.budget.batchSize, callsPerDay: o.budget.callsPerDay, callsSet: o.budget.callsSet, tokensPerDay: o.budget.tokensPerDay,
+      conflict: budgetConflict(s, o.budget, total) },
+    // 有缺口的（最近一次不是完整成功、从来没尝试过）：「今天做完了」不等于「都核实了」
+    gaps: gapsOf(s),
+    coverage: coverageOf(s, today), overdue: overdueOf(s, today),
+  };
 }
 
 /**
- * 一次后台唤醒：先取同步仓库远端最新的持有范围，取到了才接着分批核对；取不到记下原因（进度不动、这一次不调用模型）。
+ * 一次唤醒：同步持有范围（增删项目）、挑今天的、分批跑（每批之前看预算），跑完一批记一批（尝试的日子、每一项的结果、用量）。
+ * 批次没跑成：这几项记下失败原因（不算尝试过），停下来留到下一次唤醒；用量上限、预算到了也停下来，进度照存
+ * @param {{ plan: any, logDir: string, engine: string, now?: Date, budget?: any, runBatch: (ids: string[]) => Promise<number> }} o
+ */
+export async function runWeekly({ plan, logDir, engine, now = new Date(), budget = {}, runBatch }) {
+  fs.mkdirSync(logDir, { recursive: true });
+  const file = path.join(logDir, WEEKLY_FILE);
+  const lastFile = path.join(logDir, 'billfold-benefits-last.json');
+  const today = dayOf(now);
+  const s = migrate(readJSON(file), engine, today);
+  const changes = syncItems(s, plan, today);
+  const day = startDay(s, today);
+  const b = resolveBudget(budget, plan.ids.length);
+  const p = planToday(s, today);
+  const base = { picked: p.picked, budget: b, unlinked: plan.unlinked, quota: p.quota };
+  if (plan.recentIgnored) s.recentIgnored = now.toISOString(); else delete s.recentIgnored;
+  if (changes.added.length || changes.removed.length) s.lastScopeChange = { at: now.toISOString(), added: changes.added.length, removed: changes.removed.length };
+  if (!plan.ids.length) {
+    const out = snapshot(s, now, { ...base, left: [], status: 'skipped', reason: '备份没有关联到资料库的在用产品，不启动助手' });
+    save(file, out);
+    return { code: 0, progress: out };
+  }
+  let queue = p.picked.slice();
+  // 今天已经做完的批次（没跑成的不算）：最后的状态看它们
+  const statuses = day.batches.filter((/** @type {any} */ x) => x.status !== 'not-done').map((/** @type {any} */ x) => x.status);
+  /** 这一次唤醒里没跑成、留到下一次的 @type {string[]} */
+  const failed = [];
+  let failsInRow = 0, lastWhy = '', lastCode = 0;
+  while (queue.length) {
+    const stop = budgetStop(day, b);
+    if (stop) {
+      day.stopped = stop.why; day.reason = stop.text;
+      const out = snapshot(s, now, { ...base, left: [...queue, ...failed], status: 'budget', reason: `${stop.text}；剩下的 ${queue.length + failed.length} 项留到下一次唤醒，进度已保存` });
+      save(file, out);
+      return { code: 3, progress: out };
+    }
+    // 失败过的单独一批：只有真正出问题的那一项会被记成连着失败，不连累同批的
+    const ids = nextBatch(queue, s.items, b.batchSize);
+    const beforeRun = readJSON(lastFile)?.run;
+    const code = await runBatch(ids);
+    const last = readJSON(lastFile);
+    const fresh = !!(last && last.run && last.run !== beforeRun);
+    // 这一批调用了几次助手（执行器记着；子进程在调用助手之前就停下的是 0）
+    const calls = fresh ? (typeof last.agentCalls === 'number' ? last.agentCalls : 1) : 0;
+    addUsage(day.usage, fresh ? last.usage : null, calls);
+    day.calls += calls;
+    if (![0, 3, 4].includes(code) || !acceptedBatch(last, beforeRun, ids, engine)) {
+      const why = failureWhy(code, last, fresh);
+      // n 只数和这一批有关的失败（超时、结果对不上……）：用量上限、仓库不干净这种全局的不算这一项的错，不让它被当成「连着失败」排到后面
+      const global = globalFailure(code, why, fresh);
+      for (const id of ids) {
+        const it = s.items[id];
+        if (it) it.failure = { at: today, why, run: fresh ? String(last.run) : '', exit: code, n: (it.failure ? it.failure.n : 0) + (global ? 0 : 1), ...(global ? { global: true } : {}) };
+      }
+      day.batches.push({ ids, run: fresh ? last.run : '', status: 'not-done', exit: code, usage: fresh ? last.usage || null : null, calls });
+      queue = queue.filter(id => !ids.includes(id));
+      failed.push(...ids);
+      failsInRow++; lastWhy = why; lastCode = code;
+      // 只和这一批有关的（超时、结果对不上、漏项、测试没过）：接着做下一批，别的到期项目不跟着晚；全局的、或者连着两批都没成就停下
+      if (globalFailure(code, why, fresh) || failsInRow >= 2) {
+        day.stopped = why;
+        day.reason = why === 'usage-limit' ? '用量已达上限，停止本次剩余批次，之后的每日唤醒再尝试'
+          : globalFailure(code, why, fresh) ? `批次未完成（退出码 ${code}），停下来保留进度；检查执行器日志` : `连着两批没完成（最近一批退出码 ${code}），停下来保留进度；检查执行器日志`;
+        const out = snapshot(s, now, { ...base, left: [...queue, ...failed], status: why === 'usage-limit' ? 'usage-limit' : 'paused', reason: day.reason });
+        save(file, out);
+        return { code: code || 4, progress: out };
+      }
+      save(file, snapshot(s, now, { ...base, left: [...queue, ...failed], status: 'pending', reason: '' }));
+      continue;
+    }
+    failsInRow = 0;
+    for (const id of ids) {
+      const it = s.items[id], r = itemResult(last, id);
+      if (!it) continue;
+      it.lastAttempt = today; it.lastResult = r.result; it.lastRun = String(last.run); it.failure = null;
+      if (r.ok && r.ok > (it.lastOk || '')) it.lastOk = r.ok;
+    }
+    day.done.push(...ids.filter(id => !day.done.includes(id)));
+    day.batches.push({ ids, run: last.run, status: last.status, commit: last.commit || '', usage: last.usage || null, calls });
+    statuses.push(last.status);
+    queue = queue.slice(ids.length);
+    save(file, snapshot(s, now, { ...base, left: [...queue, ...failed], status: 'pending', reason: '' }));
+  }
+  if (failed.length) {
+    // 有一批没跑成、别的都做了：没跑成的留到下一次唤醒（记着原因），不算今天做完
+    day.stopped = lastWhy;
+    day.reason = `${failed.length} 项的批次没完成（${lastWhy === 'timeout' ? '超时' : '看执行器日志'}），下一次唤醒先重试；别的批次照常做了`;
+    const out = snapshot(s, now, { ...base, left: failed, status: 'paused', reason: day.reason });
+    save(file, out);
+    // 退出码照没跑成的那一批（和以前一样：launchd 记的退出码能看出是哪一种）
+    return { code: lastCode || 4, progress: out };
+  }
+  // 今天排到的都做完了（或者今天本来就没有要做的）：之后的唤醒不调用助手
+  day.stopped = ''; day.reason = '';
+  const idle = !p.picked.length && !statuses.length;
+  const status = idle ? 'idle' : statuses.every(x => x === 'success') ? 'success' : 'partial';
+  const out = snapshot(s, now, { ...base, left: [], status, reason: idle ? '今天没有到期的项目' : '' });
+  save(file, out);
+  return { code: status === 'partial' ? 3 : 0, progress: out };
+}
+
+/**
+ * 一次后台唤醒：先取同步仓库远端最新的持有范围，取到了才接着排班核对；取不到记下原因（排班不动、这一次不调用模型；逾期的原因写「没取到持有范围」）。
  * 取到的数据只提取产品 id；交给单批执行器的快照（HELD_FILE）也只有 id。runBatch(ids, heldFile) 跑一批
  * @param {{ dataDir: string, logDir: string, engine: string, runBatch: (ids: string[], heldFile: string) => Promise<number>, now?: Date, cat?: any,
- *   timeoutMs?: number, gitBin?: string, env?: NodeJS.ProcessEnv, maxBatches?: number, batchSize?: number }} o
+ *   timeoutMs?: number, gitBin?: string, env?: NodeJS.ProcessEnv, budget?: any, committed?: () => boolean }} o
  */
-export async function weeklyOnce({ dataDir, logDir, engine, runBatch, now = new Date(), cat = CATALOG, timeoutMs = FETCH_TIMEOUT_MS, gitBin, env, maxBatches, batchSize }) {
+export async function weeklyOnce({ dataDir, logDir, engine, runBatch, now = new Date(), cat = CATALOG, timeoutMs = FETCH_TIMEOUT_MS, gitBin, env, budget, committed = checksCommitted }) {
   fs.mkdirSync(logDir, { recursive: true });
   const file = path.join(logDir, WEEKLY_FILE);
   const got = latestSync({ dir: dataDir, timeoutMs, gitBin, env });
   if (!got.ok) {
-    // 进度原样留着，只记下这一次没取到；不读工作区里的旧文件，也不启动助手
+    // 排班原样留着，只记下这一次没取到（逾期的原因看得到）；不读工作区里的旧文件，也不启动助手
     const reason = `未取得最新持有范围：${WHY[got.why] || got.why}；本次不调用模型，进度不变`;
-    const progress = { ...(readJSON(file) || {}), heldFetch: { ok: false, why: got.why, at: now.toISOString() }, reason };
+    const s = migrate(readJSON(file), engine, dayOf(now));
+    const day = startDay(s, dayOf(now));
+    day.stopped = 'no-held'; day.reason = reason;
+    const progress = { ...s, week: weekOf(now), at: now.toISOString(), status: 'no-held', reason, heldFetch: { ok: false, why: got.why, at: now.toISOString() },
+      attempted: day.done.slice(), pending: Array.isArray(s.pending) ? s.pending : [], finished: false, coverage: coverageOf(s, dayOf(now)), overdue: overdueOf(s, dayOf(now)) };
     save(file, progress);
     fs.appendFileSync(path.join(logDir, 'billfold-benefits.log'), `${now.toISOString()} status=no-latest-held exit=4 ${reason}\n`);
     return { code: 4, progress };
   }
-  const plan = withRecent(heldPlan(got.data, cat));
+  const plan = withRecent(heldPlan(got.data, cat), committed());
   const heldFile = path.join(logDir, HELD_FILE);
   save(heldFile, { at: now.toISOString(), upstream: got.upstream, commit: got.sha.slice(0, 12), cards: plan.cards, deposits: plan.shared.filter(id => id.startsWith('deposit:')) });
-  const r = await runWeekly({ plan, logDir, engine, now, runBatch: ids => runBatch(ids, heldFile), ...(maxBatches ? { maxBatches } : {}), ...(batchSize ? { batchSize } : {}) });
+  const r = await runWeekly({ plan, logDir, engine, now, budget: budget || readBudget(dataDir, env), runBatch: ids => runBatch(ids, heldFile) });
   r.progress.heldFetch = { ok: true, upstream: got.upstream, commit: got.sha.slice(0, 12), at: now.toISOString() };
   save(file, r.progress);
   return r;
 }
 
-async function child(ids, logDir, heldFile) {
+/** 单批执行器：节省模式，只核对点名的几项；usageDetail 打开时让 Codex 输出分项的用量（--json，未在真实 CLI 上验证） */
+async function child(ids, logDir, heldFile, usageDetail) {
   return new Promise(resolve => {
     const p = spawn(process.execPath, [path.join(ROOT, 'tools/benefits-run.mjs'), '--economy', '--only', ids.join(',')], {
-      cwd: ROOT, stdio: 'inherit', env: { ...process.env, BILLFOLD_LOG_DIR: logDir, BILLFOLD_HELD_FILE: heldFile, BILLFOLD_TIMEOUT_MIN: process.env.BILLFOLD_TIMEOUT_MIN || '30' },
+      cwd: ROOT, stdio: 'inherit', env: { ...process.env, BILLFOLD_LOG_DIR: logDir, BILLFOLD_HELD_FILE: heldFile, BILLFOLD_TIMEOUT_MIN: process.env.BILLFOLD_TIMEOUT_MIN || '30',
+        ...(usageDetail ? { BILLFOLD_CODEX_JSON: '1' } : {}) },
     });
     const stop = signal => p.kill(signal);
     const interrupt = () => stop('SIGINT'), terminate = () => stop('SIGTERM');
@@ -185,8 +294,11 @@ async function main() {
   try {
     const dataDir = process.env.BILLFOLD_DATA || path.join(ROOT, '..', 'billfold-data');
     const timeoutMs = (Number(process.env.BILLFOLD_FETCH_TIMEOUT_SEC) || FETCH_TIMEOUT_MS / 1000) * 1000;
-    const r = await weeklyOnce({ dataDir, logDir, engine: selectedEngine(), timeoutMs, runBatch: (ids, heldFile) => child(ids, logDir, heldFile) });
-    console.log(`持有范围核对：${r.progress.status}；剩余 ${r.progress.pending.length} 项。${r.progress.reason || ''}`);
+    const budget = readBudget(dataDir);
+    const r = await weeklyOnce({ dataDir, logDir, engine: selectedEngine(), timeoutMs, budget, runBatch: (ids, heldFile) => child(ids, logDir, heldFile, budget.usageDetail === true) });
+    const w = r.progress;
+    const cov = w.coverage || { total: 0, fresh: 0, overdue: 0 };
+    console.log(`持有范围核对：${w.status}；今天剩余 ${(w.pending || []).length} 项；共 ${cov.total} 项，7 天内尝试过 ${cov.fresh} 项，逾期 ${cov.overdue} 项。${w.reason || ''}${w.plan && w.plan.conflict ? ' 预算冲突：' + w.plan.conflict : ''}`);
     return r.code;
   } finally { releaseLock(lockDir); }
 }

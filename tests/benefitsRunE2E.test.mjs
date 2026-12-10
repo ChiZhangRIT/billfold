@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lockPath } from '../tools/benefits-run.mjs';
 import { CARDS, PROGRAMS, ISSUERS, DEPOSITS } from '../src/data/catalog.js';
+import { CHECKS } from '../src/data/checks.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'billfold-e2e-'));
@@ -31,6 +32,11 @@ import { execFileSync } from 'node:child_process';
 const i = process.argv.indexOf('-p');
 const prompt = i >= 0 ? process.argv[i + 1] : process.argv.at(-1);
 if (process.env.FAKE_CALL_LOG) fs.appendFileSync(process.env.FAKE_CALL_LOG, prompt.includes('BILLFOLD_PROBE') ? 'probe\\n' : 'formal\\n');
+// 精简的提示词（节省模式）：先读这一批的简报——简报要真的在那里
+const brief = /先读这一批的简报 \`([^\`]+)\`/.exec(prompt);
+if (brief && process.env.FAKE_CALL_LOG) fs.appendFileSync(process.env.FAKE_CALL_LOG, 'brief:' + (fs.existsSync(brief[1]) ? fs.readFileSync(brief[1], 'utf8').split('\\n').filter(l => l.startsWith('## ')).map(l => l.slice(3).split('：')[0]).join(',') : 'missing') + '\\n');
+// 本机 codex exec 平常的输出：最后报一句 tokens used 和合计
+process.on('exit', () => { if (process.argv.includes('exec')) process.stderr.write('tokens used\\n12,345\\n'); });
 if (prompt.includes('BILLFOLD_PROBE')) {
   const run = /"run":"([^"]+)"/.exec(prompt)[1];
   const urls = prompt.split('\\n').filter(l => l.startsWith('- https')).map(l => l.slice(2));
@@ -62,7 +68,8 @@ if (mode === 'newbenefit') {
   fs.writeFileSync(f, s.slice(0, at + 11) + "\\n      { key: 'zzfake', name: 'Fake credit', value: 1, period: 'year' }," + s.slice(at + 11));
   cards = cards.map(c => (c.id === 'amex-green' ? { id: c.id, result: 'partial', open: [{ what: 'benefit:zzfake', why: 'unclear' }] } : c));
 }
-fs.writeFileSync(results, JSON.stringify({ date: today, run: mode === 'wrongrun' ? 'stale-run' : run, summary: '假的核对', cards, shared }));
+const fetched = mode === 'fetched' ? [{ url: 'https://www.americanexpress.com/fake-terms', ok: false, why: '403' }, { url: 'https://www.americanexpress.com/fake-card', ok: true }] : undefined;
+fs.writeFileSync(results, JSON.stringify({ date: today, run: mode === 'wrongrun' ? 'stale-run' : run, summary: '假的核对', cards, shared, ...(fetched ? { fetched } : {}) }));
 if (mode !== 'nochange') {
   const log = 'docs/CATALOG_LOG.md';
   fs.writeFileSync(log, fs.readFileSync(log, 'utf8').replace('# 福利资料核对记录\\n', '# 福利资料核对记录\\n\\n## 试跑 ' + run + '\\n'));
@@ -257,9 +264,16 @@ test('节省模式：只点名卡时不带共用实体、只启动一次助手�
   clean();
   const calls = path.join(T, 'economy-calls.txt');
   const env = { BILLFOLD_ENGINE: 'codex', CODEX_BIN: FAKE, FAKE_CALL_LOG: calls };
-  const r = runner(['--economy', '--only', 'amex-green'], env);
+  const r = runner(['--economy', '--only', 'amex-green'], { ...env, FAKE_MODE: 'fetched' });
   assert.equal(r.code, 3, r.out);
-  assert.equal(fs.readFileSync(calls, 'utf8'), 'formal\n');
+  assert.equal(fs.readFileSync(calls, 'utf8'), 'formal\nbrief:amex-green\n', '精简的提示词，简报里只有这一项');
+  assert.equal(fs.readdirSync(T).filter(n => n.startsWith('billfold-brief-')).length, 0, '简报用完就删');
+  assert.deepEqual([r.last.agentCalls, r.last.usage.calls, r.last.usage.reported, r.last.usage.total, r.last.usage.input, r.last.usage.source], [1, 1, 1, 12345, null, 'codex-text'], 'CLI 报告的合计；分不出输入、输出就不写');
+  assert.deepEqual(r.last.items, { 'amex-green': { result: 'partial', ok: (CHECKS['amex-green'] && CHECKS['amex-green'].ok) || '' } }, '结果写 ok、官方清单没对照完：照降成部分的记，完整成功的日子还是原来的');
+  assert.notEqual(r.last.items['amex-green'].ok, r.last.day, '降成部分的不记成今天完整成功');
+  const cache = JSON.parse(fs.readFileSync(path.join(LOGS, 'billfold-benefits-urls.json'), 'utf8'));
+  assert.deepEqual([cache.urls['https://www.americanexpress.com/fake-terms'].ok, cache.urls['https://www.americanexpress.com/fake-terms'].why, cache.urls['https://www.americanexpress.com/fake-card'].ok], [false, '403', true]);
+  assert.equal(fs.statSync(path.join(LOGS, 'billfold-benefits-urls.json')).mode & 0o777, 0o600);
   assert.equal(r.last.shared, 0);
   assert.equal(r.last.scope, 'subset');
   assert.equal(r.last.economy, true);
@@ -273,7 +287,8 @@ test('节省模式：只点名卡时不带共用实体、只启动一次助手�
   const explicit = runner(['--economy', '--probe', '--only', 'amex-green,issuer:amex'], env);
   assert.equal(explicit.code, 3, explicit.out);
   assert.equal(explicit.last.shared, 1);
-  assert.equal(fs.readFileSync(calls, 'utf8'), 'probe\nformal\n');
+  assert.equal(fs.readFileSync(calls, 'utf8'), 'probe\nformal\nbrief:amex-green,issuer:amex\n', '明确点名的共用实体也在简报里');
+  assert.equal(explicit.last.agentCalls, 2, '探测和正式核对各算一次调用');
   clean();
   fs.writeFileSync(calls, '');
   const dry = runner(['--economy', '--dry-run', '--only', 'amex-green'], env);

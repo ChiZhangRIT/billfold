@@ -239,6 +239,9 @@ test('判定：被拦、超时、Claude 出错、没写结果、结果对不上�
   assert.deepEqual([decide({ ...ok, summary: { ok: 0, partial: 0, failed: 3 } }).status, decide({ ...ok, summary: { ok: 0, partial: 0, failed: 3 } }).exit], ['failed', 4]);
   assert.equal(statusLine(new Date('2026-12-04T09:23:00Z'), decide({ blocked: '网络被拦' })), '2026-12-04T09:23:00.000Z status=blocked exit=4 网络被拦');
   assert.match(statusLine(new Date('2026-12-04T09:23:00Z'), decide(ok), { scope: 'all', run: RUN, commit: 'abc1234' }), / scope=all run=20261204-4242-abc123 commit=abc1234$/);
+  assert.match(statusLine(new Date('2026-12-04T09:23:00Z'), decide(ok), { agentCalls: 1, usage: { reported: 1, total: 22046, input: null }, run: RUN }), / calls=1 tokens=22046 run=/, '每一批的用量留在日志里');
+  assert.match(statusLine(new Date('2026-12-04T09:23:00Z'), decide(ok), { agentCalls: 2, usage: { reported: 2, total: 150, input: 120, cachedInput: 60, output: 30 } }), / calls=2 tokens=150 in=120 cached=60 out=30$/);
+  assert.match(statusLine(new Date('2026-12-04T09:23:00Z'), decide(ok), { agentCalls: 1, usage: { reported: 0, total: 0 } }), / calls=1$/, 'CLI 没报告用量：不写 tokens=0');
   assert.equal(commitMessage({ summary: '  Gold 的餐饮额度\n改了 ' }, DAY, RUN, { ok: 2, partial: 1, failed: 0 }), `资料核对 ${DAY}：Gold 的餐饮额度 改了；成功 2、部分 1、没成功 0（运行 ${RUN}）`);
   assert.equal(commitMessage({}, DAY, RUN, { ok: 0, partial: 0, failed: 3 }), `资料核对 ${DAY}：成功 0、部分 0、没成功 3（运行 ${RUN}）`);
   assert.equal(commitMessage({}, DAY, RUN, { ok: 3, partial: 0, failed: 0 }, { scope: 'all', expected: 67, missing: Array(64).fill('x') }), `资料核对 ${DAY}：成功 3、部分 0、没成功 0（不完整：漏了 64 项）（运行 ${RUN}）`, '漏卡的提交信息写明不完整');
@@ -373,4 +376,20 @@ test('后台状态（status，不联网）：照 launchd 自己记的启动次�
   assert.deepEqual(errs, ['shell-init: error retrieving current directory: getcwd: cannot access parent directories: Operation not permitted', "/bin/zsh: can't open input file: ~/Documents/Repositories/billfold/tools/benefits-update.sh"]);
   assert.equal(privacyBlocked(errs), true);
   assert.equal(privacyBlocked(launchErrors('zsh: command not found: node\n', '/home/tester')), false);
+});
+
+test('后台排班的一批用精简的提示词：占位符全换掉（多了简报的路径），事实核验、隐私、适用条件、完整性的规矩一条不少；只读这一批的资料', () => {
+  const template = fs.readFileSync(new URL('../tools/benefits-batch.prompt.md', import.meta.url), 'utf8');
+  assert.deepEqual([...new Set(template.match(/__[A-Z]+__/g))].sort(), ['__BRIEF__', '__EXPECTED__', '__HELD__', '__RESULTS__', '__RUN__', '__SCOPE__', '__TODAY__']);
+  const out = buildPrompt(template, { ...promptVars({ plan: { scope: 'subset', expected: ['a-card'], shared: ['program:pp'] }, held: ['a-card'], day: DAY, runId: RUN, results: '/tmp/r.json' }), BRIEF: '/tmp/brief.md' });
+  assert.deepEqual([out.left, out.unused], [[], []]);
+  assert.ok(out.text.includes('先读这一批的简报 `/tmp/brief.md`') && out.text.includes('就这些，一项不多、一项不少）：卡：a-card。'));
+  for (const k of ['会影响已有的卡继续用下去的政策', '转点伙伴', '适用于哪些持卡人', '不一定适用于老持卡人', '保留原来的资料', 'uscardforum.com', '不要核对、不要写开卡 / 开户奖励',
+    'src/data/coverage.js', '两个方向', 'untracked', 'missing', 'unconfirmed', 'coverage', '每一轮只核对一次', 'program:', 'issuer:', 'deposit:', 'shared', '不能写成银行保证', '搜索摘要',
+    '用户持有哪些卡、几张不要写进任何文件', '不要提交', '不要跑 apply', '正好一条', '不编 from / until', 'formerly', '预期名单以外的共用实体', '台湾用语', 'tests/coverage.test.mjs', 'CATALOG_VERSION']) assert.ok(template.includes(k), k);
+  // 节名都是 CATALOG.md 里真有的
+  const doc = fs.readFileSync(new URL('../docs/CATALOG.md', import.meta.url), 'utf8');
+  for (const sec of ['三种语言', '官方名称和换发卡行', '改资料的规矩', '定期核对（每周）']) assert.ok(doc.includes('## ' + sec) && template.includes(`「${sec}」`), sec);
+  // 增量：不重写没变的说明，没确认的逐项处理；没变化不能代替这一轮的对照；403、登录页、空正文不算「没变化」；打不开的这一轮不再打开
+  for (const k of ['不要重写整张卡的说明', '逐项处理', '不能**代替这一轮的对照', '403、404、登录页', '不能当作「没变化」', '本轮不要再打开', '不要读整个资料库']) assert.ok(template.includes(k), k);
 });

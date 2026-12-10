@@ -5,7 +5,10 @@
 // 一次只跑一个（锁）；仓库有没提交的修改、不在 main 上就不动。
 // 联网分两步：先看本机的网络允许列表里有没有出处网站的域名（只说明「获准访问」：本机网络设置里列的允许列表文件，加上沙盒不用列也放行的域名）；再用正式任务同一个渠道
 // （无界面的 Claude 的 WebFetch）真的打开几个出处网页（「实际可读」：列表里一个都没有也照样试，列表可能不全）。一个都读不了就记成 blocked、不开始核对。
-// --economy 必须配合 --only：不自动附带共用实体；正式核对省去独立探测，显式 --probe 可恢复探测。
+// --economy 必须配合 --only：不自动附带共用实体；正式核对省去独立探测，显式 --probe 可恢复探测。用精简的提示词（tools/benefits-batch.prompt.md）和这一批的简报
+// （batchBrief：只有这几项的名字、资料在哪个文件、出处、最近的核对结果和没确认的项目、核对清单的日子、这一轮已经打不开的网址），不让助手读整个资料库、跑全库的报告。
+// 打不开的网址记在日志目录的 billfold-benefits-urls.json（只有网址、原因、日子，不存网页内容）：7 天内（同一轮）不再让助手打开，过了这一轮照样重试，不永久拉黑。
+// 每次调用助手记下 CLI 自己报告的用量（agentUsage：Codex 平常只报合计；不是剩余额度、不是费用），写进最近一次的记录（usage、agentCalls），每一项的结果写进 items。
 // --dry-run 只做这些检查：不加 --probe 时不打开网页，也不说「能打开几个」。
 // 正式核对：这一轮要核对哪些卡（预期名单：默认资料库全部，持有的在前；--only 只核对指定的几张，明确记成「部分范围」）、运行标识、
 // 结果文件路径写进提示词（占位符全部替换，有没替换的就不开始）；Claude 只改资料、写结果，不提交（权限里没有 git commit；HEAD 动了就算没成功）。
@@ -26,8 +29,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { selectedEngine, agentBinary, agentName, agentChannel, agentArgs, promptFor, usageFailure } from './benefits-agent.mjs';
+import { selectedEngine, agentBinary, agentName, agentChannel, agentArgs, promptFor, usageFailure, agentUsage, agentText } from './benefits-agent.mjs';
 import { resultProblems, applyResults, checksSource, entitiesOf, linkedShared } from './catalog-checks.mjs';
+import { addUsage, blankUsage, diffDays, isDay, CYCLE_DAYS } from './benefits-schedule.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const EXIT = Object.freeze({ success: 0, setup: 2, partial: 3, failed: 4, blocked: 4, busy: 5, dirty: 6, timeout: 7, incomplete: 8 });
@@ -350,6 +354,91 @@ export function newestBackup(dir) {
   return withTime.length ? path.join(dir, withTime[0].n) : null;
 }
 
+// ---------- 节省模式：这一批的简报、打不开的网址 ----------
+/** 打不开的网址记在哪（日志目录里，和最近一次的记录在一起） */
+export const URL_CACHE = 'billfold-benefits-urls.json';
+/** 助手报告「没读到正文」的原因：认得的这几种，别的记成 error */
+export const FETCH_WHY = Object.freeze(['403', '404', 'login', 'captcha', 'empty', 'redirect', 'timeout', 'blocked', 'error']);
+/**
+ * 结果文件里的 fetched（这一轮打开过的官方网址、读到正文没有）：只认 http(s) 的网址，ok 不是 true 的都算没读到；原因认不出的记 error。
+ * 403、登录页、空正文这些都是「没读到」，不会当成「没变化」。最多 300 条，同一个网址只留最后一条
+ * @param {any} r @returns {{ url: string, ok: boolean, why: string }[]}
+ */
+export function fetchedOf(r) {
+  const list = r && Array.isArray(r.fetched) ? r.fetched : [];
+  /** @type {Map<string, { url: string, ok: boolean, why: string }>} */
+  const out = new Map();
+  for (const x of list.slice(0, 300)) {
+    if (!x || typeof x.url !== 'string' || !/^https?:\/\//.test(x.url) || x.url.length > 2000) continue;
+    const ok = x.ok === true;
+    out.set(x.url, { url: x.url, ok, why: ok ? '' : FETCH_WHY.includes(String(x.why)) ? String(x.why) : 'error' });
+  }
+  return [...out.values()];
+}
+/**
+ * 打不开的网址记下来：读到了的清掉失败记录（记最近读到的日子）；没读到的记原因、日子、连着几次。30 天没再试过的删掉
+ * @param {any} cache @param {{ url: string, ok: boolean, why: string }[]} fetched @param {string} day @param {string} run
+ */
+export function updateUrlCache(cache, fetched, day, run) {
+  const urls = { ...((cache && cache.urls) || {}) };
+  for (const f of fetched) {
+    const prev = urls[f.url];
+    urls[f.url] = f.ok ? { ok: true, lastTry: day, lastOk: day, fails: 0, run }
+      : { ok: false, why: f.why, lastTry: day, lastOk: prev && prev.lastOk ? prev.lastOk : '', fails: (prev && !prev.ok ? prev.fails || 0 : 0) + 1, run };
+  }
+  for (const [u, e] of Object.entries(urls)) if (!isDay(e && e.lastTry) || diffDays(day, e.lastTry) > 30) delete urls[u];
+  return { version: 1, urls };
+}
+/**
+ * 这一轮（距上次试不到 7 天）已经打不开的网址：只看给的这几个（这一批要用的出处）。过了 7 天的不算——下一轮照样重试，临时的失败不会永久拉黑
+ * @param {any} cache @param {string[]} urls @param {string} day @returns {{ url: string, why: string, at: string, fails: number }[]}
+ */
+export function recentFailures(cache, urls, day) {
+  const all = (cache && cache.urls) || {};
+  return urls.map(u => ({ u, e: all[u] })).filter(x => x.e && x.e.ok === false && isDay(x.e.lastTry) && x.e.lastTry <= day && diffDays(day, x.e.lastTry) < CYCLE_DAYS)
+    .map(x => ({ url: x.u, why: String(x.e.why || 'error'), at: x.e.lastTry, fails: Number(x.e.fails) || 1 }));
+}
+/**
+ * 资料在哪个文件：src/data/ 下写着「id: '<id>'」的那个（卡、存款产品）；积分计划、发卡行在 programs.js、issuers.js
+ * @param {string} id @param {Record<string, string>} files 文件名 → 内容
+ */
+export function dataFileOf(id, files) {
+  const [kind, key] = id.includes(':') ? id.split(':') : ['card', id];
+  if (kind === 'program') return 'src/data/programs.js';
+  if (kind === 'issuer') return 'src/data/issuers.js';
+  const pat = new RegExp(`id: ['"]${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"]`);
+  const f = Object.keys(files).find(n => pat.test(files[n]));
+  return f ? 'src/data/' + f : '';
+}
+/**
+ * 这一批的简报（给助手先读的，只有这几项）：名字、资料在哪个文件、出处、最近一次核对（哪天、结果、最近完整成功、没确认的项目）、资料里写着的待确认、
+ * 核对清单哪天写的、这一轮已经打不开的网址。没有用户的任何记录（尾号、日期、笔记），也不说用户持有几张
+ * @param {{ ids: string[], cat: { cards: readonly any[], programs: any, issuers: any, deposits: readonly any[] }, checks: any, shared: any, coverage: any,
+ *   failures: { url: string, why: string, at: string, fails: number }[], files: Record<string, string>, day: string }} o
+ */
+export function batchBrief({ ids, cat, checks, shared, coverage, failures, files, day }) {
+  const text = (/** @type {any} */ v) => (v && typeof v === 'object' ? v.en || v['zh-Hans'] || '' : String(v || ''));
+  const out = [`# 这一批的简报（${day}）`, '', '只核对下面这几项；资料只读这里指出的那几段。'];
+  for (const id of ids) {
+    const [kind, key] = id.includes(':') ? id.split(':') : ['card', id];
+    const obj = kind === 'card' ? cat.cards.find(c => c.id === key) : kind === 'program' ? cat.programs[key] : kind === 'issuer' ? cat.issuers[key] : cat.deposits.find(d => d.id === key);
+    if (!obj) { out.push('', `## ${id}`, '资料库里没有这一项'); continue; }
+    const ch = kind === 'card' ? checks[key] : shared[id];
+    const cov = coverage && coverage[kind === 'card' ? 'card:' + key : id];
+    const srcs = [...(obj.sources || []), ...((obj.transitions || []).flatMap((/** @type {any} */ x) => x.src || []))];
+    const bad = failures.filter(f => srcs.includes(f.url));
+    out.push('', `## ${id}：${text(obj.name) || key}`,
+      `- 资料：${dataFileOf(id, files) || '（找不到）'}`,
+      `- 出处：${srcs.length ? srcs.join(' ') : '（还没有，核对时找官方出处）'}`,
+      `- 最近一次核对：${ch ? `${ch.at} ${ch.result}；最近完整成功 ${ch.ok || '没有'}` : '还没核对过'}`,
+      `- 没确认的：${ch && ch.open && ch.open.length ? ch.open.map((/** @type {any} */ o) => `${o.what}（${o.why}）`).join('、') : '没有'}`,
+      `- 资料里写着的待确认：${Array.isArray(obj.pending) && obj.pending.length ? obj.pending.map((/** @type {any} */ p) => p.on).join('、') : '没有'}`,
+      `- 核对清单：${cov && cov.at ? `${cov.at} 写的${cov.at === day ? '' : '（这一轮要重新对照才能写 ok）'}` : '还没有（要写 ok 得这一轮照官网写好）'}`,
+      `- 这一轮已经打不开（本轮不要再打开，找别的官方入口）：${bad.length ? bad.map(f => `${f.url}（${f.why}，${f.at}）`).join(' ') : '没有'}`);
+  }
+  return out.join('\n') + '\n';
+}
+
 // ---------- 结果：和这一轮的预期名单对 ----------
 /**
  * 检查这一轮的结果文件：格式（catalog-checks 的 resultProblems：日期写法、认不认得的卡和共用实体、重复、ok / partial / failed、待确认项目）、
@@ -397,8 +486,8 @@ export function decide(r) {
   if (s.ok || s.partial) return { status: 'partial', reason: `成功 ${s.ok}、部分 ${s.partial}、没成功 ${s.failed}（看 src/data/checks.js 的待确认项目）`, exit: EXIT.partial };
   return { status: 'failed', reason: '一项也没核对成功（网页打不开、条款不明确）', exit: EXIT.failed };
 }
-/** 记录的一行：时间 状态 退出码 原因 [范围] [运行] [提交] @param {Date} at @param {{ status: string, reason: string, exit: number }} d @param {{ commit?: string, scope?: string, run?: string }} [more] */
-export const statusLine = (at, d, more = {}) => `${at.toISOString()} status=${d.status} exit=${d.exit} ${d.reason}${more.scope ? ` scope=${more.scope}` : ''}${more.run ? ` run=${more.run}` : ''}${more.commit ? ` commit=${more.commit}` : ''}`;
+/** 记录的一行：时间 状态 退出码 原因 [调用了几次助手] [CLI 报告的用量] [范围] [运行] [提交]（每一批的用量这样长期留在日志里） @param {Date} at @param {{ status: string, reason: string, exit: number }} d @param {{ commit?: string, scope?: string, run?: string }} [more] */
+export const statusLine = (at, d, more = {}) => `${at.toISOString()} status=${d.status} exit=${d.exit} ${d.reason}${typeof more.agentCalls === 'number' ? ` calls=${more.agentCalls}` : ''}${more.usage && more.usage.reported ? ` tokens=${more.usage.total}${more.usage.input != null ? ` in=${more.usage.input} cached=${more.usage.cachedInput} out=${more.usage.output}` : ''}` : ''}${more.scope ? ` scope=${more.scope}` : ''}${more.run ? ` run=${more.run}` : ''}${more.commit ? ` commit=${more.commit}` : ''}`;
 /**
  * 资料的版本日期（src/data/catalog.js 的 CATALOG_VERSION）跟着核对成功的那天走：有卡核对成功（ok）就说明资料截至这一天是对的，
  * 版本日期不早于它（tests/catalog.test.mjs 查「核对日期不晚于资料版本」：不推的话，没改资料、只核对成功的一轮会因为测试没过而提交不了）。
@@ -521,7 +610,10 @@ async function main(argv) {
   const day = `${started.getFullYear()}-${String(started.getMonth() + 1).padStart(2, '0')}-${String(started.getDate()).padStart(2, '0')}`;
   const runId = makeRunId(day, process.pid, randomBytes(3).toString('hex'));
   /** @type {Record<string, any>} */
-  const facts = { run: runId, engine };
+  const facts = { run: runId, engine, agentCalls: 0, usage: blankUsage() };
+  // 每调用一次助手：记一次，CLI 报告了用量的加进去（报告的是 tokens，不是剩余额度、不是费用）
+  const counted = (/** @type {{ out: string, err: string }} */ res) => { facts.agentCalls++; const u = agentUsage(engine, res); addUsage(facts.usage, u ? { ...u, reported: 1 } : null, 1); if (u) facts.usage.source = u.source; };
+  const json = engine === 'codex' && process.env.BILLFOLD_CODEX_JSON === '1';
   /** @param {{ status: string, reason: string, exit: number }} d @param {Record<string, any>} [more] */
   const finish = (d, more = {}) => {
     Object.assign(facts, more);
@@ -599,8 +691,9 @@ async function main(argv) {
       if (sample.length < facts.hosts.length) { facts.probeCapped = facts.hosts.length - sample.length; say(`要用的网站有 ${facts.hosts.length} 个，这次只打开前 ${sample.length} 个（还有 ${facts.probeCapped} 个没试）`); }
       say(`实际打开 ${sample.length} 个出处网页试试（任务要用的每个网站一个；正式任务的渠道：${agentChannel(engine)}）`);
       const probeMin = Number(process.env.BILLFOLD_PROBE_MIN) || 6;
-      const p = await runChild(bin, agentArgs(engine, { prompt: probePrompt(sample, runId, engine), root: ROOT, probe: true, turns: sample.length * 2 + 4 }), probeMin * 60_000, log);
-      const probe = p.timedOut || p.code ? null : parseProbe(p.out, sample, runId);
+      const p = await runChild(bin, agentArgs(engine, { prompt: probePrompt(sample, runId, engine), root: ROOT, probe: true, turns: sample.length * 2 + 4, json }), probeMin * 60_000, log);
+      counted(p);
+      const probe = p.timedOut || p.code ? null : parseProbe(agentText(p.out), sample, runId);
       if (!probe) return finish(probeFailed(net, p, engine));
       facts.readable = probe.readable;
       facts.probed = sample.length;
@@ -620,15 +713,32 @@ async function main(argv) {
     // 正式核对
     const results = path.join(os.tmpdir(), `billfold-checks-${runId}.json`);
     fs.rmSync(results, { force: true });
-    const template = fs.readFileSync(process.env.BILLFOLD_PROMPT_FILE || path.join(ROOT, 'tools/benefits-update.prompt.md'), 'utf8');
-    const prompt = buildPrompt(promptFor(engine, template), promptVars({ plan, held, day, runId, results }));
-    if (prompt.left.length) return finish({ status: 'failed', reason: `提示词里还有没替换的占位符：${prompt.left.join('、')}，没有开始`, exit: EXIT.setup });
+    // 节省模式（后台排班的一批）：精简的提示词 + 这一批的简报；全量核对、换了提示词模板的照旧
+    const compact = args.economy && !process.env.BILLFOLD_PROMPT_FILE;
+    const template = fs.readFileSync(process.env.BILLFOLD_PROMPT_FILE || path.join(ROOT, compact ? 'tools/benefits-batch.prompt.md' : 'tools/benefits-update.prompt.md'), 'utf8');
+    const urlFile = path.join(logDir, URL_CACHE);
+    let urlCache = null;
+    try { urlCache = JSON.parse(fs.readFileSync(urlFile, 'utf8')); } catch (e) { urlCache = null; }
+    const brief = path.join(os.tmpdir(), `billfold-brief-${runId}.md`);
+    if (compact) {
+      const { CHECKS: C0, SHARED_CHECKS: S0 } = await import(pathToFileURL(path.join(ROOT, 'src/data/checks.js')).href);
+      const { COVERAGE } = await import(pathToFileURL(path.join(ROOT, 'src/data/coverage.js')).href);
+      const files = Object.fromEntries(fs.readdirSync(path.join(ROOT, 'src/data')).filter(n => n.endsWith('.js')).map(n => [n, fs.readFileSync(path.join(ROOT, 'src/data', n), 'utf8')]));
+      const failures = recentFailures(urlCache, urls, day);
+      facts.knownFailedUrls = failures.length;
+      fs.writeFileSync(brief, batchBrief({ ids: [...plan.expected, ...plan.shared], cat: { cards: CARDS, programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS || [] },
+        checks: C0, shared: S0 || {}, coverage: COVERAGE || {}, failures, files, day }), { mode: 0o600 });
+    }
+    const prompt = buildPrompt(promptFor(engine, template), { ...promptVars({ plan, held, day, runId, results }), ...(compact ? { BRIEF: brief } : {}) });
+    if (prompt.left.length) { fs.rmSync(brief, { force: true }); return finish({ status: 'failed', reason: `提示词里还有没替换的占位符：${prompt.left.join('、')}，没有开始`, exit: EXIT.setup }); }
     const minutes = Number(process.env.BILLFOLD_TIMEOUT_MIN) || 180;
     say(`开 ${who} 核对（最多 ${minutes} 分钟），结果写到 ${results}`);
     // 权限只给核对要用的（读写文件、打开网页、跑那几个检查脚本和测试、看 git），没有 git commit。但 Edit / Write 能改任何文件，
     // node --test 也能跑自己写的文件（等于能跑任意代码），所以权限挡不住；真正的保证在后面：执行器自己查 HEAD 动没动、改了哪些文件，对得上才写核对结果、提交
     const head0 = git('rev-parse', 'HEAD').stdout.trim();
-    const c = await runChild(bin, agentArgs(engine, { prompt: (args.economy ? '节省模式：只核对下面预期名单明确列出的项目，不核对或修改未列出的共用实体；已有来源和待确认项作为导航，但本轮确认仍须实际读到官方正文。同一失败网址最多尝试两次，仍不可读就记录缺口，不循环重试。不自行运行发布脚本或全套测试（执行器统一执行），只运行必要的资料格式检查。\n\n' : '') + prompt.text, root: ROOT, probe: false, tools: CHECK_TOOLS }), minutes * 60_000, log);
+    const c = await runChild(bin, agentArgs(engine, { json, prompt: (args.economy && !compact ? '节省模式：只核对下面预期名单明确列出的项目，不核对或修改未列出的共用实体；已有来源和待确认项作为导航，但本轮确认仍须实际读到官方正文。同一失败网址最多尝试两次，仍不可读就记录缺口，不循环重试。不自行运行发布脚本或全套测试（执行器统一执行），只运行必要的资料格式检查。\n\n' : '') + prompt.text, root: ROOT, probe: false, tools: CHECK_TOOLS }), minutes * 60_000, log);
+    counted(c);
+    fs.rmSync(brief, { force: true });
     // 先看 HEAD：Claude 出错退出、超时以前也可能提交过，要说出来（不然下一次在它上面接着提交、没人发现）
     const head1 = git('rev-parse', 'HEAD').stdout.trim();
     if (head1 !== head0) return finish(decideFor({ claudeExit: 0, results: true, committed: head1.slice(0, 7) }), { claudeExit: c.code, timedOut: c.timedOut });
@@ -655,6 +765,15 @@ async function main(argv) {
     const applied = applyResults(CHECKS, r, { complete: id => !!(done && done[id]), shared: SHARED_CHECKS || {} });
     if (applied.downgraded.length) { facts.downgraded = applied.downgraded; say(`官方清单还没逐项对照完，只算部分成功：${applied.downgraded.join('、')}`); }
     fs.writeFileSync(path.join(ROOT, 'src/data/checks.js'), checksSource(applied.checks, applied.shared));
+    // 每一项这一次的结果（排班记「最近一次尝试」「最近一次完整成功」用；清单没对照完被降成部分的照降了的记）
+    facts.items = Object.fromEntries([...plan.expected.map(id => [id, applied.checks[id]]), ...plan.shared.map(id => [id, applied.shared[id]])]
+      .filter(([, ch]) => ch).map(([id, ch]) => [id, { result: ch.result, ok: ch.ok || '' }]));
+    // 打不开的网址记下来（只有网址、原因、日子）：这一轮不再让助手打开；读到了的清掉
+    const fetched = fetchedOf(r);
+    if (fetched.length) {
+      fs.writeFileSync(urlFile, JSON.stringify(updateUrlCache(urlCache, fetched, day, runId), null, 2) + '\n', { mode: 0o600 });
+      facts.fetched = { ok: fetched.filter(f => f.ok).length, failed: fetched.filter(f => !f.ok).length };
+    }
     // 写进去了：临时的结果文件不用留着（对不上的那些留着给人看）
     fs.rmSync(results, { force: true });
     const catFile = path.join(ROOT, 'src/data/catalog.js');

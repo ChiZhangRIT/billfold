@@ -14,6 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { selectedEngine, agentBinary, agentName } from './benefits-agent.mjs';
 import { readHeldPlan, WEEKLY_FILE, weekOf } from './benefits-weekly.mjs';
+import { WHY_OVERDUE, dayOf, coverageOf, overdueOf, gapsOf } from './benefits-schedule.mjs';
 import { denies } from './background-check.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -107,19 +108,59 @@ const RAN = new Set([0, 3, 4, 5, 6, 7, 8]);
 /**
  * 后台任务现在是哪一种（status 用，不联网、不碰 launchd）：
  *   not-installed 没装；running 正在核对（launchd 说在跑，或者每周任务的锁被活着的进程拿着）；never 尚未触发（launchd 一次都没启动过）；
- *   failed 启动失败（启动过、但退出码不是业务上的，或者跑完了却没写进度）；done 本周已完成（gaps：有项目只核对了一部分）；pending 运行过、本周还没完成。
+ *   failed 启动失败（启动过、但退出码不是业务上的，或者跑完了却没写进度）；done 今天排到的都核对完了（旧的进度：本周已完成；gaps：有项目只核对了一部分）；
+ *   pending 运行过、今天排到的还没做完（预算、用量到了、批次没跑成、取不到持有范围）。
+ * 七天排班（进度 version 2）按今天：进度里今天的日子是今天、排到的都做完了才算 done；旧的（version 1）照「这一周」。
  * 不能光凭进度文件不存在就说没运行过：launchd 自己记着启动次数和退出码
- * @param {{ loaded: boolean, state?: string, runs?: number | null, lastExit?: number | null, weekly?: any, lockAlive?: boolean, week?: string }} o
- * @returns {{ kind: 'not-installed' | 'running' | 'never' | 'failed' | 'done' | 'pending', exit?: number | null, noProgress?: boolean, gaps?: boolean }}
+ * @param {{ loaded: boolean, state?: string, runs?: number | null, lastExit?: number | null, weekly?: any, lockAlive?: boolean, week?: string, day?: string }} o
+ * @returns {{ kind: 'not-installed' | 'running' | 'never' | 'failed' | 'done' | 'pending', exit?: number | null, noProgress?: boolean, gaps?: boolean, daily?: boolean }}
  */
-export function launchStatus({ loaded, state = '', runs = null, lastExit = null, weekly = null, lockAlive = false, week = '' }) {
+export function launchStatus({ loaded, state = '', runs = null, lastExit = null, weekly = null, lockAlive = false, week = '', day = '' }) {
   if (!loaded) return { kind: 'not-installed' };
   if (state === 'running' || lockAlive) return { kind: 'running' };
   if (!runs) return { kind: 'never' };
   if (lastExit == null || !RAN.has(lastExit)) return { kind: 'failed', exit: lastExit };
   if (!weekly) return { kind: 'failed', exit: lastExit, noProgress: true };
+  if (weekly.version === 2) {
+    const today = weekly.today && (!day || weekly.today.date === day);
+    // 有缺口看排班里的项目（最近一次不是完整成功、从来没尝试过的），不看今天这几批：今天没有到期的不等于都核实了
+    const gaps = weekly.items ? gapsOf(weekly) : Number(weekly.gaps) || 0;
+    return today && weekly.finished ? { kind: 'done', exit: lastExit, gaps: gaps > 0, gapCount: gaps, idle: weekly.status === 'idle', daily: true } : { kind: 'pending', exit: lastExit, daily: true };
+  }
   if (weekly.finished && (!week || weekly.week === week)) return { kind: 'done', exit: lastExit, gaps: weekly.status === 'partial' };
   return { kind: 'pending', exit: lastExit };
+}
+/** 一个数加上千分位 @param {number} n */
+const big = n => Number(n).toLocaleString('en-US');
+/**
+ * 七天排班的几行（status 用，只读进度文件，不联网）：今天排了几项、做了几项、剩几项；七天内的覆盖、逾期的（逾期几天、为什么）；
+ * 今天的用量（CLI 报告的 tokens：不是剩余额度、不是费用；分项有才写）和预算；预算和七天覆盖冲突时照实写
+ * @param {any} w @param {string} today
+ */
+export function scheduleLines(w, today) {
+  const out = [];
+  const t = w.today && w.today.date === today ? w.today : null;
+  const p = w.plan || {};
+  out.push(`持有范围进度：${t ? `今天排了 ${p.picked ?? '?'} 项（每天的份额 ${p.quota ?? '?'} 项，到期的都在里面），已核对 ${t.done.length} 项，剩 ${Array.isArray(w.pending) ? w.pending.length : '?'} 项` : `今天还没运行（最近一次 ${w.today ? w.today.date : '—'}）`}${w.reason ? '；' + w.reason : ''}`);
+  // 覆盖、逾期照今天现算（存着的是上次运行时的：Mac 几天没开，存着的数看不出逾期）
+  const c = w.items ? coverageOf(w, today) : w.coverage;
+  if (c) out.push(`七天覆盖：共 ${c.total} 项，7 天内尝试过 ${c.fresh} 项，逾期 ${c.overdue} 项${c.never ? `，从来没尝试过 ${c.never} 项` : ''}；完整核实成功过的 ${c.verified} 项（尝试过不等于核实了）`);
+  const od = w.items ? overdueOf(w, today) : Array.isArray(w.overdue) ? w.overdue : [];
+  if (od.length) {
+    /** @type {Record<string, number>} */
+    const by = {};
+    for (const x of od) by[x.why] = (by[x.why] || 0) + 1;
+    out.push(`  逾期：最久 ${od[0].days} 天；${Object.entries(by).map(([why, n]) => `${n} 项${/** @type {any} */ (WHY_OVERDUE)[why] || why}`).join('；')}（照实记着，先补做，不会悄悄拉长周期）`);
+  }
+  if (t) {
+    const u = t.usage || {};
+    const parts = [u.input != null ? `输入 ${big(u.input)}` : '', u.cachedInput != null ? `其中缓存输入 ${big(u.cachedInput)}` : '', u.output != null ? `输出 ${big(u.output)}` : ''].filter(Boolean);
+    const unreported = (u.calls || 0) - (u.reported || 0);
+    out.push(`今天的用量：调用助手 ${t.calls} 次；CLI 报告的 tokens 合计 ${big(u.total || 0)}${parts.length ? `（${parts.join('，')}）` : '（CLI 只报了合计，分不出输入、缓存、输出）'}${unreported > 0 ? `；有 ${unreported} 次没报告用量，合计偏少` : ''}。这是 CLI 报告的用量，不是套餐剩下多少，也不是费用`);
+  }
+  out.push(`预算：每批 ${p.batchSize ?? '?'} 项；每天最多调用 ${p.callsPerDay ?? '?'} 次${p.callsSet ? '' : '（没设，默认）'}${p.tokensPerDay ? `、累计 ${big(p.tokensPerDay)} tokens` : '，用量不设上限'}。每批开始之前看，到了就停、保存进度；单次调用可能超出，不是精确的硬上限`);
+  if (p.conflict) out.push(`  预算和七天覆盖冲突：${p.conflict}`);
+  return out;
 }
 /** 退出码是什么意思（启动失败那几种；77、78、64 是专用启动程序自己的） @param {number | null | undefined} code */
 const exitMeaning = code => (code === 127 ? '：找不到要运行的脚本或命令（常见原因：没有读取所在文件夹的权限）'
@@ -137,9 +178,10 @@ export function statusText(ls, s) {
     running: '正在核对',
     // launchd 的启动次数在重新登录、重装后从 0 算：以前跑过的看下面的进度
     never: '尚未触发（这次登录或安装以来 launchd 还没启动过它）',
-    failed: `启动失败（${runsText}${ls.noProgress ? '，但没有写下这一周的进度' : exitMeaning(ls.exit)}）`,
-    done: ls.gaps ? `本周已完成，有缺口（${runsText}；有项目只核对了一部分，看核对结果）` : `本周已完成，没有缺口（${runsText}）`,
-    pending: `运行过，本周还没完成（${runsText}）`,
+    failed: `启动失败（${runsText}${ls.noProgress ? '，但没有写下进度' : exitMeaning(ls.exit)}）`,
+    done: ls.daily ? `${ls.idle ? '今天没有到期的项目' : '今天排到的已核对完'}（${runsText}）；${ls.gaps ? `持有范围里有 ${ls.gapCount} 项最近一次只核对了一部分、没成功或还没尝试过，看核对结果` : '持有范围里的都完整核对成功了'}`
+      : ls.gaps ? `本周已完成，有缺口（${runsText}；有项目只核对了一部分，看核对结果）` : `本周已完成，没有缺口（${runsText}）`,
+    pending: ls.daily ? `运行过，今天排到的还没核对完（${runsText}）` : `运行过，本周还没完成（${runsText}）`,
   }[ls.kind];
 }
 /** launchd 输出里有「Operation not permitted」而且是「文稿」等受保护的文件夹：macOS 隐私保护挡住了 @param {string[]} errors */
@@ -168,7 +210,7 @@ export function install({ last, now, template, root, plist, domain, launchctl, b
     return { code: 1, msg: `没装成：launchctl bootstrap 退出码 ${b.status}${b.stderr ? '：' + String(b.stderr).trim() : ''}；launchctl print 看不到它，plist 已经删掉（以前装的也停了）。`
       + '在 Claude Code 里跑会被沙盒挡住，请在「终端」里自己跑 node tools/benefits-install.mjs' };
   }
-  return { code: 0, msg: `装好了，launchd 已加载（state = ${s.state || '?'}${launcher ? '，由 Billfold Launcher 启动' : ''}）：${scope === 'held' ? '只核对持有范围，每周一建立新一轮，每天 9:23 分批续跑，本周完成后不调用模型；不代表已全部核实' : '每周一 9:23 跑一次（Mac 睡着就醒来以后补跑）'}。记录在 ~/Library/Logs/billfold-benefits.log` };
+  return { code: 0, msg: `装好了，launchd 已加载（state = ${s.state || '?'}${launcher ? '，由 Billfold Launcher 启动' : ''}）：${scope === 'held' ? '只核对持有范围，每天 9:23 按七天排班分批核对（每一项距上次尝试不超过 7 天，今天排到的做完就不再调用模型）；不代表已全部核实' : '每周一 9:23 跑一次（Mac 睡着就醒来以后补跑）'}。记录在 ~/Library/Logs/billfold-benefits.log` };
 }
 
 // ---------- 专用启动程序（Billfold Launcher） ----------
@@ -450,7 +492,7 @@ async function main(argv) {
     try { const pid = Number(fs.readFileSync(path.join(logDir, 'billfold-benefits-weekly.lock', 'pid'), 'utf8')); if (pid) { process.kill(pid, 0); lockAlive = true; } } catch (e) { lockAlive = /** @type {any} */ (e).code === 'EPERM'; }
     let errors = /** @type {string[]} */ ([]);
     try { if (s.errPath) errors = launchErrors(fs.readFileSync(s.errPath, 'utf8').split('\n').slice(-60).join('\n')); } catch { errors = []; }
-    const ls = launchStatus({ ...s, weekly, lockAlive, week: weekOf(new Date()) });
+    const ls = launchStatus({ ...s, weekly, lockAlive, week: weekOf(new Date()), day: dayOf(new Date()) });
     const viaLauncher = path.basename(s.program) === path.basename(launcherPaths().exe);
     console.log('后台状态：' + statusText(ls, s));
     if (ls.kind === 'failed' && errors.length) for (const l of errors) console.log('  ' + l);
@@ -459,7 +501,7 @@ async function main(argv) {
     if (s.loaded) console.log(`启动方式：${viaLauncher ? '专用启动程序 Billfold Launcher' : s.program ? `${s.program}（launchd 直接启动）` : '?'}`);
     const st = launcherState({ logDir });
     if (viaLauncher || st.built || needsLauncher([ROOT, dataDirNow()])) for (const l of launcherLines(st)) console.log(l);
-    console.log('计划范围：只核对未关闭、已关联的卡和账户及关联资料（每次运行前从私人同步仓库取远端最新的，不动工作区）；每天 9:23 续跑，本周完成后等待下周');
+    console.log('计划范围：只核对未关闭、已关联的卡和账户及关联资料（每次运行前从私人同步仓库取远端最新的，不动工作区）；每天 9:23 按七天排班：每一项距上次尝试不超过 7 天，每天大约总数的七分之一，到期和逾期的先做');
     console.log(`当前选择：${agentName(engine)}；最近运行：${last ? last.engine || 'claude（旧记录）' : '无'}`);
     console.log(`plist：${fs.existsSync(plistPath()) ? plistPath() : '没有（没装）'}`);
     console.log(`launchd：${s.loaded ? `已加载（state = ${s.state || '?'}${s.runs != null ? `，启动过 ${s.runs} 次` : ''}${s.lastExit != null ? `，最近退出码 ${s.lastExit}` : ''}）` : '没加载'}`);
@@ -470,7 +512,8 @@ async function main(argv) {
       if (w.unlinked) console.log(`有 ${w.unlinked} 条在用记录未关联资料库，未纳入本轮核对`);
       // 最近一次后台唤醒有没有取到同步仓库远端最新的持有范围（status 只读记录，不联网）
       if (w.heldFetch) console.log(w.heldFetch.ok ? `持有范围：${w.heldFetch.at} 取到远端最新（${w.heldFetch.upstream} ${w.heldFetch.commit}）` : `持有范围：${w.heldFetch.at} 未取得最新持有范围，那一次没有调用模型`);
-      console.log(`持有范围进度：${w.status}；剩余 ${Array.isArray(w.pending) ? w.pending.length : '?'} 项；${w.finished ? '本轮已结束（有无缺口看核对结果）' : '后续每日唤醒继续'}${w.reason ? '；' + w.reason : ''}`);
+      if (w.version === 2) for (const l of scheduleLines(w, dayOf(new Date()))) console.log(l);
+      else console.log(`持有范围进度：${w.status}；剩余 ${Array.isArray(w.pending) ? w.pending.length : '?'} 项；${w.finished ? '本轮已结束（有无缺口看核对结果）' : '后续每日唤醒继续'}${w.reason ? '；' + w.reason : ''}`);
     } else console.log('持有范围进度：还没有进度记录（是不是启动过看上面的后台状态）');
     return s.loaded ? 0 : 1;
   }

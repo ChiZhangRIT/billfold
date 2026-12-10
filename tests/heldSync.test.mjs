@@ -73,12 +73,12 @@ test('关联新增、关闭：后台这一次的范围跟着远端变（关掉�
   const calls = [];
   const runBatch = async (ids, heldFile) => { calls.push({ ids, snap: heldFromSnapshot(heldFile) }); lastResult(logDir, ids, 'run-' + calls.length); return 3; };
   const now = new Date(2026, 11, 8, 10);
-  const first = await weeklyOnce({ dataDir: r.work, logDir, engine: 'codex', runBatch, now, cat, maxBatches: 1, batchSize: 1 });
+  const first = await weeklyOnce({ dataDir: r.work, logDir, engine: 'codex', runBatch, now, cat, budget: { batchSize: 1, callsPerDay: 1 } });
   assert.deepEqual(calls.map(c => c.ids), [['card-a']]);
   assert.equal(first.progress.heldFetch.ok, true);
   // App 那边：card-a 关掉，账户连上 deposit-a
   r.write(state({ c1: { product: 'card-a', status: 'closed', ...SECRET } }, { a1: { product: 'deposit-a', status: 'open', ...SECRET } }), 'v2');
-  await weeklyOnce({ dataDir: r.work, logDir, engine: 'codex', runBatch, now, cat, maxBatches: 3, batchSize: 1 });
+  await weeklyOnce({ dataDir: r.work, logDir, engine: 'codex', runBatch, now, cat, budget: { batchSize: 1 } });
   assert.deepEqual(calls.slice(1).map(c => c.ids), [['deposit:deposit-a']], '关掉的卡不再核对；新关联的进队列');
   assert.deepEqual(calls[1].snap, { held: [], heldShared: ['deposit:deposit-a'] });
   const files = [WEEKLY_FILE, HELD_FILE].map(f => fs.readFileSync(path.join(logDir, f), 'utf8')).join('\n');
@@ -87,9 +87,10 @@ test('关联新增、关闭：后台这一次的范围跟着远端变（关掉�
   assert.deepEqual(snapshot(r.work).file, JSON.stringify(V1), '工作区还是旧的：没替用户 pull');
 });
 
-test('取远端失败：记下「未取得最新持有范围」，这一次不调用模型、进度不变，不拿工作区的旧文件顶替', async t => {
+test('取远端失败：记下「未取得最新持有范围」，这一次不调用模型、排班不变（旧进度迁过来，尝试过的日子不动），不拿工作区的旧文件顶替', async t => {
   const r = repos(t), logDir = logDirOf(t);
-  const previous = { version: 1, engine: 'codex', week: '2026-12-07', attempted: ['card-a'], pending: ['issuer:bank-a'], finished: false, status: 'pending', batches: [] };
+  const previous = { version: 1, engine: 'codex', week: '2026-12-07', attempted: ['card-a'], pending: ['issuer:bank-a'], finished: false, status: 'pending',
+    batches: [{ ids: ['card-a'], run: '20261207-1-abc', status: 'partial', commit: 'x' }] };
   fs.writeFileSync(path.join(logDir, WEEKLY_FILE), JSON.stringify(previous));
   git(r.work, 'remote', 'set-url', 'origin', path.join(r.root, 'gone.git'));
   let called = 0;
@@ -98,7 +99,9 @@ test('取远端失败：记下「未取得最新持有范围」，这一次不�
   assert.equal(out.code, 4);
   assert.deepEqual([out.progress.heldFetch.ok, out.progress.heldFetch.why], [false, 'fetch-failed']);
   assert.match(out.progress.reason, /^未取得最新持有范围：/);
-  assert.deepEqual([out.progress.attempted, out.progress.pending], [previous.attempted, previous.pending], '进度不变');
+  assert.deepEqual(Object.keys(out.progress.items).sort(), ['card-a', 'issuer:bank-a'], '排班里的项目照旧');
+  assert.deepEqual([out.progress.items['card-a'].lastAttempt, out.progress.items['issuer:bank-a'].lastAttempt], ['2026-12-07', ''], '尝试过的日子不动，没做的还是没做');
+  assert.deepEqual([out.progress.status, out.progress.today.stopped], ['no-held', 'no-held'], '逾期的原因能看出是没取到持有范围');
   assert.match(fs.readFileSync(path.join(logDir, 'billfold-benefits.log'), 'utf8'), /status=no-latest-held exit=4 未取得最新持有范围/);
   assert.doesNotMatch(fs.readFileSync(path.join(logDir, 'billfold-benefits.log'), 'utf8'), /gone\.git|remote\.git/, '记录里不写远端地址');
   assert.equal(fs.existsSync(path.join(logDir, HELD_FILE)), false, '没有快照：单批执行器也不会拿到旧的');
