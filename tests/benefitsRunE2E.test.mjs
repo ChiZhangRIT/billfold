@@ -12,6 +12,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lockPath } from '../tools/benefits-run.mjs';
 import { CARDS, PROGRAMS, ISSUERS, DEPOSITS, MERCHANTS } from '../src/data/catalog.js';
+import { neededUrls, sourcesOf } from '../tools/benefits-run.mjs';
+import { entitiesOf } from '../tools/catalog-checks.mjs';
 import { CHECKS } from '../src/data/checks.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,10 +22,11 @@ const REPO = path.join(T, 'repo'), LOGS = path.join(T, 'logs'), FAKE = path.join
 const GIT_ENV = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' };
 let ready = false;
 // 资料库有几张卡、几个出处网址（不写死：以后加了卡测试照样对）
-// 全部范围要用的出处网址：每张卡写着的出处，加上换发卡行的公告、商家规则的出处（执行器的 neededUrls）
+// 全部范围要用的出处网址：直接用执行器的 neededUrls 算（卡、共用实体、商家规则和比较依据的出处），不在测试里再抄一份公式——
+// 资料以后多了一种出处，这里不会因为漏算而卡住后台核对
 const N_CARDS = CARDS.length;
-const allEntities = [...CARDS, ...Object.values(PROGRAMS), ...Object.values(ISSUERS), ...DEPOSITS, ...MERCHANTS];
-const N_URLS = new Set(allEntities.flatMap(c => [...(c.sources || []), ...(c.transitions || []).flatMap(x => x.src), ...(c.rules || []).flatMap(r => (MERCHANTS.includes(c) && r.src) || [])])).size;
+const CAT_ALL = { cards: CARDS, programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS, merchants: MERCHANTS };
+const N_URLS = neededUrls(CAT_ALL, { expected: CARDS.map(c => c.id), shared: Object.keys(entitiesOf(CAT_ALL)) }).length;
 
 // 假的 Claude：命令行和真的一样（-p 提示词 …），探测、核对各按提示词里的格式回答；FAKE_MODE 决定这一轮怎么「核对」
 const FAKE_SRC = `#!/usr/bin/env node
@@ -307,7 +310,7 @@ test('商家进节省模式的一批：和卡共用的官方出处在简报里�
   if (!ready) { t.skip('取不到 git'); return; }
   // Apple Card 和 Apple 这一家写着的同一个官方页面（从现在的资料里找，不写死：以后核对换了网址测试照样对）
   const card = CARDS.find(c => c.id === 'apple-card'), apple = MERCHANTS.find(m => m.key === 'apple');
-  const url = card && apple ? (card.sources || []).find(u => apple.sources.includes(u)) : '';
+  const url = card && apple ? sourcesOf('card', card).find(u => sourcesOf('merchant', apple).includes(u)) : '';
   if (!url) { t.skip('现在的资料里 Apple Card 和 Apple 没有共用的出处'); return; }
   const esc = url.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
   clean();

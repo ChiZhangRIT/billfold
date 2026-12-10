@@ -97,7 +97,7 @@ test('这一批的简报：商家资料在 src/data/merchants.js，出处含专�
   assert.match(text, /最近一次核对：2026-12-03 partial；最近完整成功 没有/);
   assert.match(text, /没确认的：channel:store（blocked）/);
   assert.match(text, /资料里写着的待确认：channel:store/);
-  assert.match(text, /- 商家规则写的卡：card-wf（倍数、资格要和卡的资料、出处一致）/);
+  assert.match(text, /- 商家规则、比较依据写的卡：card-wf（倍数、资格、类别要和卡的资料、出处一致；一家银行的分类只写它自己的卡）/);
   assert.match(text, /## 这一批共用的出处（每个最多打开一次，读到的正文给写着它的几项共用）\n- https:\/\/bank-a\.example\/card-wf：card-wf、merchant:grocer\n$/);
   // 商家核对时记了和这张卡对不上：核对这张卡时照正式出处两处一起改
   const conflict = batchBrief({ ids: ['card-wf'], cat: CAT, checks: {}, shared: { 'merchant:grocer': { at: '2026-12-03', ok: '', result: 'partial', open: [{ what: 'rule:0', why: 'conflict' }] } }, coverage: {}, failures: [], files, day: '2026-12-10' });
@@ -184,7 +184,7 @@ test('提示词点名商家和 src/data/merchants.js：卡的倍数改了商家�
   const read = p => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
   const batch = read('../tools/benefits-batch.prompt.md'), full = read('../tools/benefits-update.prompt.md'), doc = read('../docs/CATALOG.md');
   for (const [name, s] of [['精简提示词', batch], ['全量提示词', full], ['CATALOG.md', doc]]) {
-    for (const k of ['merchant:', 'src/data/merchants.js', '商家专属规则', '一起改成一样的', 'Apple Pay 不改变卡组织', 'pending']) assert.ok(s.includes(k), `${name}：${k}`);
+    for (const k of ['merchant:', 'src/data/merchants.js', '商家专属规则', '一起改成一样的', 'Apple Pay 不改变卡组织', 'pending', 'paths', 'derived', '一家银行的分类只写它自己的卡']) assert.ok(s.includes(k), `${name}：${k}`);
   }
   assert.ok(batch.includes('同一个出处只打开一次') && batch.includes('这一批共用的出处') && batch.includes('这一轮别的项目已经读过') && batch.includes('这一项自己的事实'));
   // 反过来：核对商家发现和卡的资料对不上，卡不在这一批就两处都先不改、记 conflict

@@ -3,6 +3,16 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-10（手动整理：商家渠道细分，依据 docs/research/merchant-channels-evidence-2026-12-10.md）
+
+**范围**：只核实限定的分类、渠道和受理条件，**不是哪张卡、哪一家的完整核对成功**；不改个人开卡奖励。三家商家（merchant:apple、merchant:costco、merchant:home-depot）记**部分**核对（`tools/catalog-checks.mjs apply`），最近成功的日子留空。
+
+- **新增 The Home Depot（merchant:home-depot）：partial**，accept（unclear）、channel:store / channel:online（unclear）。[BoA 类别说明](https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/cash-back-category-choices/)：家装和家居用品点名 The Home Depot；网购按网站 / App 下单付款认定，店内付款（含网上订店里付、店内数字钱包）不算网购——只用于个人版 Customized Cash（门店 named、网站的网购 derived）。[收据说明](https://www.homedepot.com/c/receipt-lookup)列了 Amex、Discover、Mastercard、Visa 的收据查询，是收据规则、不是受理清单；[客服 FAQ](https://www.homedepot.com/c/Customer_Support_Answers) 只读到框架。不写受理限制
+- **Apple：partial**，channel:store、channel:online、channel:music、channel:services（unclear）：除了 Cash+ 点名的，别的发卡行把 Apple Store、Apple Music 算成哪一类没确认。买法分成不确定 / 门店 / 网站买产品 / Apple Music / App Store 等服务 / 别的商家（`direct` 留着当「不确定」，旧地址照认）。[Cash+ 示例商家](https://cashplus.usbank.com/cash-plus/samplemerchants)：Apple Store 列在电子产品店、Apple Music 列在电视 / 网络 / 流媒体（named，只给 Cash+，要这一季选了）；Customized Cash 在 apple.com 的网购是 derived。[Amex BCE 产品页](https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/)：美国网购零售 3%、每年 $6,000；[协议 PDF](https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-adhoc-2025-10-08/cps-lending/blue-cash-everyday-10-08-2025.pdf)（2025-10-08 版）排除服务等非零售交易；Amex 类别页、BCE 条款页打不开，不把 Apple 的服务算进 BCE 网购，也不说 Apple、Home Depot 在 Amex 算哪一类
+- **Costco：partial**，channel:online（unclear）、accept（unclear）。[Costco.com 线上付款方式](https://www.costco.com/f/-/online-payment-methods)：信用卡列 Visa、Mastercard，没有 Amex，没写 Apple Pay；Customized Cash 的网购按 BoA 的通用定义推导（官网没点名 Costco.com），和会员店 2% 取高的、合用每季度上限。只算普通商品订单
+- 读到的 BoA 申请披露 PDF 是 secured 卡的，不当成个人版、商业版的证据，没有写进资料
+- 卡的资料（倍数、上限）没改；CATALOG_VERSION 原已是 2026-12-10，不变
+
 ## 2026-12-10（手动整理：商家进定期核对，依据 docs/research/merchant-product-evidence-2026-12-10.md）
 
 **范围**：三家商家（merchant:whole-foods、merchant:costco、merchant:apple）按研究文档记**部分**核对，**不是完整成功**：用 `tools/catalog-checks.mjs apply` 写进 checks.js，最近成功的日子留空。规则、倍数、受理方式都没改。

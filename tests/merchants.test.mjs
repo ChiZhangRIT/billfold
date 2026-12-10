@@ -148,7 +148,7 @@ const NETWORKS = new Set(['visa', 'mastercard', 'amex', 'discover']);
 test('真实的商家资料：写法对、规则指向资料库里有的卡和这一家的买法；key 只能多不能少；Whole Foods 不归到「亚马逊」；分 Prime 会员的两档都写着；Apple 自营和别的商家卖 Apple 产品分开；收哪几种卡组织只写认得的', () => {
   useMerchants();
   try {
-    for (const key of ['whole-foods', 'costco', 'apple']) assert.ok(MERCHANTS.some(m => m.key === key), key);
+    for (const key of ['whole-foods', 'costco', 'apple', 'home-depot']) assert.ok(MERCHANTS.some(m => m.key === key), key);
     const cats = new Set(CATEGORIES.map(c => c.key));
     for (const m of MERCHANTS) {
       assert.ok(m.aliases.length && m.sources.every(u => /^https:\/\//.test(u)) && /^\d{4}-\d{2}-\d{2}$/.test(m.seen), m.key);
@@ -159,6 +159,23 @@ test('真实的商家资料：写法对、规则指向资料库里有的卡和�
       for (const r of m.rules) assert.ok(CARDS.some(c => c.id === r.product) && r.channels.every(k => m.channels.some(ch => ch.key === k)) && r.rate > 0, `${m.key} ${r.product}`);
       // 分 Prime 会员的：有和没有两档都写着（不知道的时候按没有的那一档，不能没有那一档）
       for (const r of m.rules.filter(r => r.need && typeof r.need.prime === 'boolean')) assert.ok(m.rules.some(x => x.product === r.product && x.need && x.need.prime === !r.need.prime), `${m.key} ${r.product} prime`);
+    }
+    // 买法的 key 和商家的 key 一样只能多不能少（地址 ?ch=、核对记录的 channel:<买法> 记着它：Apple 旧的 direct 也还认），一家里不重复
+    for (const [key, chs] of [['whole-foods', ['store', 'thirdParty']], ['costco', ['warehouse', 'online', 'gas']],
+      ['apple', ['direct', 'store', 'online', 'music', 'services', 'reseller']], ['home-depot', ['store', 'online', 'special']]]) {
+      for (const k of chs) assert.ok(merchantOf(key).channels.some(ch => ch.key === k), `${key}.${k}`);
+    }
+    for (const m of MERCHANTS) assert.equal(new Set(m.channels.map(ch => ch.key)).size, m.channels.length, `${m.key}：买法的 key 不重复`);
+    // 比较依据（paths）：类别认得、写的卡资料库里有、写了卡就要写依据（官方点名 / 按条款推导）、出处是 https；不确定是哪种的买法最多一种，而且要能比
+    for (const m of MERCHANTS) {
+      for (const ch of m.channels) {
+        for (const p of ch.paths || []) {
+          assert.ok(cats.has(p.cat) && Array.isArray(p.products) && p.products.every(id => CARDS.some(c => c.id === id)), `${m.key}.${ch.key} → ${p.cat}`);
+          assert.ok(!p.products.length || ['named', 'derived'].includes(p.basis), `${m.key}.${ch.key} → ${p.cat}：依据`);
+          assert.ok((p.src || []).every(u => /^https:\/\//.test(u)), `${m.key}.${ch.key} → ${p.cat}：出处`);
+        }
+      }
+      assert.ok(m.channels.filter(ch => ch.unsure).length <= 1 && m.channels.every(ch => !ch.unsure || (!ch.none && ch.cat)), `${m.key} unsure`);
     }
     assert.ok(merchantOf('whole-foods').channels.every(ch => ch.cat !== 'amazon'), 'Whole Foods 不整体归到「亚马逊」');
     assert.ok(merchantOf('apple').channels.some(ch => ch.none), '在别的商家买 Apple 产品：这里不比较');
@@ -181,7 +198,8 @@ test('真实的商家资料进定期核对：以商家命名的类别（ownCats�
   for (const m of MERCHANTS) {
     for (const c of CARDS.filter(c => linkedMerchants(c, MERCHANTS).includes('merchant:' + m.key))) {
       const own = (c.earn || []).some(r => (r.cats || []).some(k => (m.ownCats || []).includes(k)));
-      assert.ok(m.rules.some(r => r.product === c.id) || (c.store && c.store.merchant === m.key) || own, `${c.id} → ${m.key}`);
+      const inPaths = m.channels.some(ch => (ch.paths || []).some(p => p.products.includes(c.id)));
+      assert.ok(m.rules.some(r => r.product === c.id) || inPaths || (c.store && c.store.merchant === m.key) || own, `${c.id} → ${m.key}`);
     }
     // 规则写着的卡一定连着这一家（核对这张卡时商家专属规则不会被落下）
     for (const r of m.rules) assert.ok(linkedMerchants(CARDS.find(c => c.id === r.product), MERCHANTS).includes('merchant:' + m.key), `${r.product} → ${m.key}`);

@@ -271,10 +271,11 @@ test('排名以外的几句（复查补的）：上限写多少、哪种期（�
   } finally { useCatalog(demoCatalog.map(p => (EARN[p.id] ? { ...p, earn: EARN[p.id] } : p))); }
 });
 
-test('最下面说比较范围：按类别比，商家专属的要搜商家，别的商家的专属倍数、限时活动没算进来，排第一不保证最划算（不写具体商家的倍数）；三种语言', () => {
-  for (const [lang, want] of [['zh-Hans', '按类别比较：商家算哪一类以发卡行认定为准；商家专属的倍数要在上面搜商家（现在能查 Whole Foods、Costco、Apple），别的商家的专属倍数、限时活动没算进来，排第一不代表一定最划算。'],
-    ['zh-Hant-TW', '依類別比較：商家算哪一類以發卡機構認定為準；商家專屬的倍數要在上面搜尋商家（目前能查 Whole Foods、Costco、Apple），其他商家的專屬倍數、限時活動沒算進來，排第一不代表一定最划算。'],
-    ['en', 'Compared by category: the issuer decides which category a merchant counts as. For merchant-specific rates, search the store above (Whole Foods, Costco and Apple so far); other stores’ special rates and limited-time offers aren’t included, so the top card isn’t guaranteed to be the best.']]) {
+test('最下面说比较范围：按类别比，商家专属的要搜商家（能查哪几家从商家资料来，不写死），别的商家的专属倍数、限时活动没算进来，排第一不保证最划算（不写具体商家的倍数）；三种语言', () => {
+  for (const [lang, want] of [['zh-Hans', '按类别比较：商家算哪一类以发卡行认定为准；商家专属的倍数要在上面搜商家（现在能查 Fake Whole Foods、Fake Costco），别的商家的专属倍数、限时活动没算进来，排第一不代表一定最划算。'],
+    ['zh-Hant-TW', '依類別比較：商家算哪一類以發卡機構認定為準；商家專屬的倍數要在上面搜尋商家（目前能查 Fake Whole Foods、Fake Costco），其他商家的專屬倍數、限時活動沒算進來，排第一不代表一定最划算。'],
+    ['en', 'Compared by category: the issuer decides which category a merchant counts as. For merchant-specific rates, search the store above (Fake Whole Foods, Fake Costco so far); other stores’ special rates and limited-time offers aren’t included, so the top card isn’t guaranteed to be the best.']]) {
+    useMerchants(FAKE_MERCHANTS);
     const env = setup({ lang });
     try {
       const scope = byCls(env.main, 'earn-scope');
@@ -282,7 +283,7 @@ test('最下面说比较范围：按类别比，商家专属的要搜商家，�
       assert.ok(!/\d+(\.\d+)?(x|%)/.test(text(scope)), '不写倍数');
       const kids = env.main.querySelector('.page').children;
       assert.ok(kids.indexOf(scope) > kids.indexOf(byCls(env.main, 'earn-results')) && kids.indexOf(scope) < kids.indexOf(byCls(env.main, 'earn-foot')), '在结果下面、估值那句上面');
-    } finally { env.done(); }
+    } finally { env.done(); useMerchants(); }
   }
   // 没有能比较的卡也照样说（范围本身就不完整）
   const s = wallet();
@@ -386,7 +387,7 @@ test('搜类别、回车选第一项、没找到时说现在能查哪几家；�
     assert.deepEqual(pressed(env.main), ['groceries']);
     assert.equal(env.hashes.at(-1), '/earn?c=groceries');
     typeIn(env, 'zzzz');
-    assert.equal(text(byCls(env.main, 'earn-sugg-none')), '没找到「zzzz」：现在能查的商家只有 Whole Foods、Costco、Apple，别的选类别。');
+    assert.equal(text(byCls(env.main, 'earn-sugg-none')), '没找到「zzzz」：现在能查的商家有 Fake Whole Foods、Fake Costco，别的直接选下面的类别。', '能查哪几家从商家资料来；没收录的不编，直接选类别');
     typeIn(env, '万豪');
     allCls(env.main, 'earn-sugg-item')[0].fire('click');
     assert.deepEqual(pressed(env.main), ['marriott']);
@@ -441,4 +442,38 @@ test('查商家：核对过程（哪一页没打开、待联网确认的、查�
     assert.match(text(det), /还没联网核对；以官网和条款为准。/);
     assert.ok(!text(e2.main).includes('null'));
   } finally { e2.done(); useMerchants(); }
+});
+
+test('查商家：按写明了这张卡的类别比的写依据（官方点名 / 按条款推导）；没写这张卡的那一类只另写一句；不确定是哪种买法的另写「选那种买法可得」；详情里列比较依据', () => {
+  const paths = { key: 'x-paths', name: 'Fake Hardware', region: 'US', aliases: ['Hardware'], rules: [], sources: [], seen: '2026-12-10',
+    channels: [{ key: 'any', label: MTXT('Not sure', '不确定哪种'), cat: 'homeImprovement', catSure: false, unsure: true },
+      { key: 'web', label: MTXT('Website', '网站'), cat: 'homeImprovement', catSure: false,
+        paths: [{ cat: 'groceries', products: ['amex-blue-cash-everyday'], basis: 'named' }, { cat: 'dining', products: [] }] }] };
+  useMerchants([...FAKE_MERCHANTS, paths]);
+  const env = setup({ query: { m: 'x-paths', ch: 'web' } });
+  try {
+    const li = name => allCls(env.main, 'earn-row').find(x => text(byCls(x, 'rec-title')) === name);
+    assert.match(text(byCls(li('Blue Cash Everyday'), 'earn-rate')), /^3% .*按「超市」类别（官方点名）$/);
+    assert.deepEqual(allCls(li('Marriott Brilliant'), 'earn-more').map(text), ['如果按「餐饮」入账可得 7x（这张卡没确认）'], '别家没确认的类别：不排名，只写一句');
+    assert.match(text(byCls(li('Marriott Brilliant'), 'earn-rate')), /按基础倍数$/);
+    assert.match(text(byCls(env.main, 'earn-src')), /比较依据「网站」：Blue Cash Everyday按「超市」比（官方点名）/);
+    find(byCls(env.main, 'earn-ch'), el => el.dataset.fid === 'earn-ch-any').fire('click');
+    assert.deepEqual(allCls(li('Blue Cash Everyday'), 'earn-more').map(text), ['选「网站」可得 3%'], '不确定是哪种买法：按保守的算，另写别的买法');
+    assert.ok(!text(env.main).includes('null'));
+  } finally { env.done(); useMerchants(); }
+});
+
+test('搜的字就是某一种买法（「Apple Music」）：建议里写上是哪一种，点了直接看它，不用再选一次', () => {
+  const apple = { key: 'x-ap', name: 'Fake Apple', region: 'US', aliases: ['Apple'], rules: [], sources: [], seen: '2026-12-10',
+    channels: [{ key: 'direct', label: MTXT('Not sure', '不确定哪种'), cat: 'apple', unsure: true }, { key: 'music', label: MTXT('Apple Music', 'Apple Music'), cat: 'apple', aliases: ['Apple Music'] }] };
+  useMerchants([...FAKE_MERCHANTS, apple]);
+  const env = setup();
+  try {
+    typeIn(env, 'Apple Music');
+    assert.deepEqual(sugg(env)[0], ['Fake Apple · Apple Music', '商家']);
+    allCls(env.main, 'earn-sugg-item')[0].fire('click');
+    assert.equal(env.hashes.at(-1), '/earn?m=x-ap&ch=music');
+    typeIn(env, 'Apple');
+    assert.deepEqual(sugg(env)[0], ['Fake Apple', '商家'], '只搜商家名：不替人选买法');
+  } finally { env.done(); useMerchants(); }
 });

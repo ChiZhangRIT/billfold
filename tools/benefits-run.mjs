@@ -266,9 +266,10 @@ export function entityOf(cat, id) {
     : kind === 'deposit' ? (cat.deposits || []).find(d => d.id === key) : kind === 'merchant' ? (cat.merchants || []).find(m => m.key === key) : null;
   return { kind, key, obj: obj || null };
 }
-/** 一项的出处：sources、换发卡行的公告；商家还有每条专属规则的出处（去重） @param {string} kind @param {any} obj @returns {string[]} */
+/** 一项的出处：sources、换发卡行的公告；商家还有每条专属规则、每种买法的比较依据（paths）的出处（去重） @param {string} kind @param {any} obj @returns {string[]} */
 export const sourcesOf = (kind, obj) => [...new Set([...(obj.sources || []), ...(obj.transitions || []).flatMap((/** @type {any} */ x) => x.src || []),
-  ...(kind === 'merchant' ? (obj.rules || []).flatMap((/** @type {any} */ r) => r.src || []) : [])])];
+  ...(kind === 'merchant' ? [...(obj.rules || []).flatMap((/** @type {any} */ r) => r.src || []),
+    ...(obj.channels || []).flatMap((/** @type {any} */ ch) => (ch.paths || []).flatMap((/** @type {any} */ p) => p.src || []))] : [])])];
 /**
  * 这一轮要用的出处网址：要核对的每张卡、每个共用实体写着的全部出处，加上换发卡行的公告、商家规则的出处。共用实体还没写出处的没有网址（核对时去找）
  * @param {{ cards: readonly any[], programs: Readonly<Record<string, any>>, issuers: Readonly<Record<string, any>>, deposits: readonly any[], merchants?: readonly any[] }} cat
@@ -479,7 +480,11 @@ export function batchBrief({ ids, cat, checks, shared, coverage, failures, reads
       const c = (shared['merchant:' + m.key] && shared['merchant:' + m.key].open || []).find((/** @type {any} */ o) => o.what === 'rule:' + i && o.why === 'conflict');
       return `merchant:${m.key} 的 rule:${i}（${r.rate}${c ? '；商家核对时记了和这张卡对不上' : ''}）`;
     }).filter(Boolean)) : [];
-    const mCards = kind === 'merchant' ? [...new Set((obj.rules || []).map((/** @type {any} */ r) => r.product))] : [];
+    // 某种买法写着这张卡另外按哪一类比（paths）：卡的类别、自选的选项改了，这几处也要对照
+    const mPaths = kind === 'card' ? merchants.flatMap(m => (m.channels || []).flatMap((/** @type {any} */ ch) => (ch.paths || [])
+      .filter((/** @type {any} */ p) => (p.products || []).includes(key)).map((/** @type {any} */ p) => `merchant:${m.key} 的 channel:${ch.key} 按 ${p.cat}（${p.basis || '?'}）`))) : [];
+    const mCards = kind === 'merchant' ? [...new Set([...(obj.rules || []).map((/** @type {any} */ r) => r.product),
+      ...(obj.channels || []).flatMap((/** @type {any} */ ch) => (ch.paths || []).flatMap((/** @type {any} */ p) => p.products || []))])] : [];
     out.push('', `## ${id}：${text(obj.name) || key}`,
       `- 资料：${dataFileOf(id, files) || '（找不到）'}`,
       `- 出处：${srcs.length ? srcs.join(' ') : '（还没有，核对时找官方出处）'}`,
@@ -490,7 +495,8 @@ export function batchBrief({ ids, cat, checks, shared, coverage, failures, reads
       `- 这一轮已经打不开（本轮不要再打开，找别的官方入口）：${bad.length ? bad.map(f => `${f.url}（${f.why}，${f.at}）`).join(' ') : '没有'}`);
     if (read.length) out.push(`- 这一轮别的项目已经读过（按它核对了那几项自己的资料）：${read.map(r => `${r.url}（${r.at}，${r.for.map(x => { const o = openOf(x); return o.length ? `${x} 没确认的：${o.join('、')}` : x; }).join('、')}）`).join(' ')}——那几项资料里写着、而且不在没确认里的同一件事直接对照，不为它再打开；这一项自己的事实、要写 ok 时对照的官方完整清单照常打开`);
     if (mRules.length) out.push(`- 商家专属规则也写着这张卡（src/data/merchants.js）：${mRules.join('、')}——这张卡的倍数、资格、起止改了（或者商家核对时记了对不上），照正式出处这几条和卡一起改成一样的`);
-    if (mCards.length) out.push(`- 商家规则写的卡：${mCards.join('、')}（倍数、资格要和卡的资料、出处一致）`);
+    if (mPaths.length) out.push(`- 商家的比较依据也写着这张卡（src/data/merchants.js 的 paths）：${mPaths.join('、')}——这张卡的类别、自选的选项改了，这几处要一起对照`);
+    if (mCards.length) out.push(`- 商家规则、比较依据写的卡：${mCards.join('、')}（倍数、资格、类别要和卡的资料、出处一致；一家银行的分类只写它自己的卡）`);
   }
   // 同一个网址这一批里几项都用：只打开一次，读到的正文给这几项共用
   const both = [...owners].filter(([u, xs]) => xs.length > 1 && !seenBad.has(u));

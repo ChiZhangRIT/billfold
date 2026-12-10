@@ -1,5 +1,5 @@
 // 用哪张卡（#/earn、#/earn?c=<类别>、#/earn?m=<商家>&ch=<买法>；README「用哪张卡」）：推入的页面（ui/dom.js 的 pushFrame，返回回概览）。
-// 最上面一个搜索框：搜商家（Whole Foods、Costco、Apple，中英文别名都认）或类别（core/merchants.js 的 search），点一项就看它。
+// 最上面一个搜索框：搜商家（src/data/merchants.js 里的几家，中英文别名都认；没收录的不编，直接选类别）或类别（core/merchants.js 的 search），点一项就看它。
 // 下面是类别：常用的几类（src/data/categories.js 的 QUICK_CATS）一排小按钮，其余收在「全部类别」里（选中的在里面就展开）；aria-pressed 是选中的那个。
 // 看类别：在用的卡在这一类按「每美元大概值多少」排（core/earn.js 的 bestCards：倍数 × 每点值几美分 × 加成）：名次、卡面、卡的短名、几倍 / 百分之几和哪种积分、
 // 条件和上限，第一名突出一点；下面几句排名以外的：上限（多少、多久一期、和别的类别合计的写出来）和这一期还剩多少（自己记的）、满足条件 / 激活以后才有的更高倍数、
@@ -14,7 +14,7 @@ import { h, pushFrame, linkTo } from '../ui/dom.js';
 import { t, listJoin, STRINGS } from '../i18n.js';
 import { cardFaceEl } from '../ui/cardTile.js';
 import { bestCards, unrankedCount, capShared, storeCardCount, unitForCard } from '../core/earn.js';
-import { merchantCards, merchantOf, search } from '../core/merchants.js';
+import { merchantCards, merchantOf, search, allMerchants } from '../core/merchants.js';
 import { openCards, cardShort } from '../core/cards.js';
 import { CATEGORIES, product, program, text, catChain, sharedKind } from '../core/catalog.js';
 import { QUICK_CATS } from '../data/catalog.js';
@@ -58,9 +58,11 @@ export function render(main, params, ctx) {
   function suggest() {
     const q = String(input.value || '').trim();
     const found = search(q, CAT_NAMES);
-    const items = found.items.map(x => (x.kind === 'merchant' ? sItem('merchant', x.merchant.name, t('earn.sugg.merchant'), () => openMerchant(x.merchant.key, ''), 'earn-m-' + x.merchant.key)
+    // 搜的字就是某一种买法（「Apple Music」）：建议里写上是哪一种，点了直接看它
+    const chName = (/** @type {any} */ x) => { const c = x.channel ? x.merchant.channels.find((/** @type {any} */ y) => y.key === x.channel) : null; return c ? `${x.merchant.name} · ${text(c.label, lang)}` : x.merchant.name; };
+    const items = found.items.map(x => (x.kind === 'merchant' ? sItem('merchant', chName(x), t('earn.sugg.merchant'), () => openMerchant(x.merchant.key, x.channel || ''), 'earn-m-' + x.merchant.key)
       : sItem('cat', t('cat.' + x.cat), t('earn.sugg.cat'), () => chooseCat(x.cat), 'earn-s-' + x.cat))).slice(0, 8);
-    sugg.replaceChildren(...(q && !items.length ? [h('li.group-row.earn-sugg-none', null, t('earn.noMatch', { q }))] : items));
+    sugg.replaceChildren(...(q && !items.length ? [h('li.group-row.earn-sugg-none', null, t('earn.noMatch', { q, list: merchantList() }))] : items));
     sugg.hidden = !q;
     input.setAttribute('aria-expanded', String(!!q && !!items.length));
   }
@@ -125,6 +127,10 @@ export function render(main, params, ctx) {
       : t('earn.statusNone', { cat: name });
   }
 
+  /** 现在能查的商家（从资料来：加了商家这里跟着变） */
+  const merchantList = () => listJoin(allMerchants().map(x => x.name), lang);
+  /** 看着的这一家的某种买法给人看的名字 @param {string} k */
+  const chLabel = k => { const c = (merchantOf(mode.key) || { channels: [] }).channels.find((/** @type {any} */ x) => x.key === k); return c ? text(c.label, lang) : k; };
   /** 几倍 / 百分之几 @param {any} r @param {number} rate */
   const rateText = (r, rate) => fmtTimes(rate, r.unit === 'pct' ? 'cash' : 'pt');
   /**
@@ -145,6 +151,9 @@ export function render(main, params, ctx) {
     for (const m of r.maybe || []) {
       if (m.why === 'prime') { out.push(t('earn.maybePrime', { rate: rateText(r, m.rate) })); continue; }
       if (m.why === 'applePay') { out.push(t('earn.maybeApplePay', { rate: rateText(r, m.rate) })); continue; }
+      // 一家银行的分类没写这张卡：那一类更划算的只说一句（没确认，不排名）；不确定是哪种买法：别的买法更划算的说一句
+      if (m.why === 'cat') { out.push(t('earn.maybeCat', { rate: rateText(r, m.rate), cat: t('cat.' + m.cat) })); continue; }
+      if (m.why === 'channel') { out.push(t('earn.maybeChannel', { rate: rateText(r, m.rate), channel: chLabel(m.channel) })); continue; }
       const note = text(m.rule && m.rule.note, lang);
       out.push(m.why === 'activate' ? t('earn.maybeActivate', { rate: rateText(r, m.rate) }) : note ? t('earn.maybeCond', { rate: rateText(r, m.rate), note }) : t('earn.maybeCondBare', { rate: rateText(r, m.rate) }));
     }
@@ -189,7 +198,7 @@ export function render(main, params, ctx) {
     return mode.kind === 'merchant' ? paintMerchant() : paintCat();
   }
   function paintCat() {
-    scope.textContent = t('earn.scope');
+    scope.textContent = t('earn.scope', { list: merchantList() });
     srcSlot.replaceChildren();
     const rows = bestCards(ctx.state, cat, ctx.today());
     const open = openCards(ctx.state);
@@ -223,10 +232,13 @@ export function render(main, params, ctx) {
     // 会影响结果的条件才问；不确定的按保守的算
     const asks = r.asks.map(a => condRow(a));
     // 按类别算的：写实际用上的是哪一类（这一类、它的上级），只拿到基础倍数的写「按基础倍数」
+    // 按的不是这种买法的类别、而是写明了这张卡的那一类（paths）：写依据（官方点名 / 按条款推导）
     const tagOf = (/** @type {any} */ x) => {
       if (x.source === 'merchant') return t('earn.tagMerchant', { name: m.name });
-      const hit = x.rule && !x.rule.pick ? catChain(ch.cat).find(k => x.rule.cats.includes(k)) || 'other' : ch.cat;
-      return hit === 'other' && ch.cat !== 'other' ? t('earn.tagBase') : t('earn.tagCat', { cat: t('cat.' + hit) });
+      const at = x.cat || ch.cat;
+      const hit = x.rule && !x.rule.pick ? catChain(at).find(k => x.rule.cats.includes(k)) || 'other' : at;
+      if (hit === 'other' && at !== 'other') return t('earn.tagBase');
+      return x.basis ? t('earn.tagCatBasis', { cat: t('cat.' + hit), basis: t('earn.basis.' + x.basis) }) : t('earn.tagCat', { cat: t('cat.' + hit) });
     };
     const accept = ch.accept ? listJoin(ch.accept.map(n => NETWORK[n]), lang) : '';
     const notes = [
@@ -264,11 +276,17 @@ export function render(main, params, ctx) {
       const s = text(p.text, lang);
       return s ? (kind === 'channel' ? t('earn.src.onChannel', { what: label(k), text: s }) : s) : '';
     }).filter(Boolean);
-    const srcs = [...new Set([...(m.sources || []), ...(m.rules || []).flatMap((/** @type {any} */ r) => r.src || [])])];
+    const srcs = [...new Set([...(m.sources || []), ...(m.rules || []).flatMap((/** @type {any} */ r) => r.src || []),
+      ...m.channels.flatMap((/** @type {any} */ c) => (c.paths || []).flatMap((/** @type {any} */ p) => p.src || []))])];
+    // 比较依据：某种买法写明了哪几张卡另外按哪一类比（官方点名、按条款推导）；没写卡的那一类不列（页面上那一句「如果按…入账」就是它）
+    const basis = m.channels.flatMap((/** @type {any} */ c) => (c.paths || []).filter((/** @type {any} */ p) => p.products.length).map((/** @type {any} */ p) => t('earn.src.basisLine', {
+      channel: text(c.label, lang), cards: listJoin(p.products.map((/** @type {string} */ id) => { const pr = product(id); return pr ? pr.short || pr.name : id; }), lang),
+      cat: t('cat.' + p.cat), basis: t('earn.basis.' + p.basis) })));
     return h('footer.cd-foot.earn-src-foot', null, h('details.cd-src-details.earn-src', { open: srcOpen || null, ontoggle: (/** @type {any} */ e) => { srcOpen = !!e.target.open; } },
       h('summary', { dataset: { fid: 'earn-src' } }, h('span', null, t('card.det.h')), h('span.cd-src-sep', { 'aria-hidden': 'true' }, '·'),
         h('span.cd-src-status', null, t('card.src.s.' + sharedKind('merchant:' + m.key)))),
       h('p', null, sharedCheckLine('merchant:' + m.key, lang, name)),
+      basis.length ? h('div.cd-det-part', null, h('h3.cd-subh', null, t('earn.src.basisH')), h('ul.earn-src-pending', null, basis.map(x => h('li', null, x)))) : null,
       pending.length ? h('div.cd-det-part', null, h('h3.cd-subh', null, t('earn.src.pendingH')), h('ul.earn-src-pending', null, pending.map(x => h('li', null, x)))) : null,
       isDay(m.seen) ? h('p', null, t('earn.src.seen', { date: fmtDate(m.seen, lang) })) : null,
       srcLinks(srcs)));

@@ -6,6 +6,10 @@
 //      Apple Pay 不改变卡组织；
 //   3. 通用类别：照「用哪张卡」的类别算（earn.js 的 cardRow：每期填的类别、激活、上限照样算），付款方式看 pay：
 //      选了 Apple Pay 才算要 Apple Pay 的那条，选了实体卡就不算，不知道的不算、另写「用 Apple Pay 可得」；
+//      这种买法的类别（cat）每张卡都比；paths 写明了哪几张卡另外按哪个类别比（官方点名 named / 按发卡行条款推导 derived），只对那几张卡算，
+//      几条里取每美元值得多的一条、不相加（几类合用一个上限的还是那一个上限，用完了照样降档）。一家银行的分类不套给别的卡：
+//      别的卡在那个类别更划算的另写「如果按那一类入账可得」（没确认，不拿去排名）；
+//   3b. 不确定是哪种买法的（unsure：Apple 没选是门店、网上还是服务）：只按这种买法的类别算（保守），别的买法更划算的另写「选那种买法可得」；
 //   4. 商家专属的规则（merchants.js 的 rules）：起止日期过了的不算；资格（Prime 会员）选了「有」才算要会员的那条，「没有」算没会员的那一档，
 //      不知道的按没会员的那一档算（保底），另写「有 Prime 会员可得」——不知道的资格不当成满足；有结构化上限的照样看这一期用完了没有；
 //   5. 两边取每美元值得多的那个，写明是商家专属还是按哪个类别。
@@ -40,7 +44,8 @@ export const searchKey = s => toSimplified(String(s || '')).normalize('NFKC').to
  * 整个对上的在前，再是开头对上的、中间对上的（打「超市」先出「超市」这个类别，再是别名里带着超市的商家）；一样的商家在前。
  * names：类别的名字（页面给：{ 类别键: [各种语言的名字] }）。空的 → 什么都不列
  * @param {unknown} query @param {Record<string, readonly string[]>} names
- * @returns {{ merchants: Merchant[], cats: string[], items: ({ kind: 'merchant', merchant: Merchant } | { kind: 'cat', cat: string })[] }}
+ * 搜的字本身就说了是哪种买法（「Apple Music」「Costco.com」，买法的 aliases 对得不比商家差）：商家那一项带上 channel，点了直接看那一种，不用再选一次
+ * @returns {{ merchants: Merchant[], cats: string[], items: ({ kind: 'merchant', merchant: Merchant, channel: string } | { kind: 'cat', cat: string })[] }}
  */
 export function search(query, names) {
   const q = searchKey(query);
@@ -49,9 +54,15 @@ export function search(query, names) {
     const keys = words.map(searchKey).filter(Boolean);
     return keys.some(k => k === q) ? 3 : keys.some(k => k.startsWith(q)) ? 2 : keys.some(k => k.includes(q)) ? 1 : 0;
   };
-  const ms = merchants.map(m => ({ m, s: score([m.name, m.key, ...m.aliases]) })).filter(x => x.s).sort((a, b) => b.s - a.s);
+  const chOf = (/** @type {Merchant} */ m, /** @type {number} */ s) => {
+    let best = '', bs = 0;
+    for (const ch of m.channels) { const c = ch.aliases ? score([...ch.aliases]) : 0; if (c > bs) { best = ch.key; bs = c; } }
+    return bs && bs >= s ? best : '';
+  };
+  const ms = merchants.map(m => ({ m, s: score([m.name, m.key, ...m.aliases, ...m.channels.flatMap(ch => ch.aliases || [])]) })).filter(x => x.s).sort((a, b) => b.s - a.s)
+    .map(x => ({ ...x, ch: chOf(x.m, x.s) }));
   const cs = CATEGORIES.map(c => ({ k: c.key, s: score([c.key, ...(names[c.key] || [])]) })).filter(x => x.s).sort((a, b) => b.s - a.s);
-  const items = [...ms.map(x => ({ s: x.s, o: 0, it: /** @type {const} */ ({ kind: 'merchant', merchant: x.m }) })), ...cs.map(x => ({ s: x.s, o: 1, it: /** @type {any} */ ({ kind: 'cat', cat: x.k }) }))]
+  const items = [...ms.map(x => ({ s: x.s, o: 0, it: /** @type {any} */ ({ kind: 'merchant', merchant: x.m, channel: x.ch }) })), ...cs.map(x => ({ s: x.s, o: 1, it: /** @type {any} */ ({ kind: 'cat', cat: x.k }) }))]
     .sort((a, b) => b.s - a.s || a.o - b.o).map(x => x.it);
   return { merchants: ms.map(x => x.m), cats: cs.map(x => x.k), items };
 }
@@ -66,8 +77,10 @@ function eligible(r, prime) {
 }
 
 /**
+ * cat：实际按哪个类别算的（source 是 category 时）；basis：这张卡按这一类比的依据（官方点名 named、按条款推导 derived；只是这种买法的建议类别 → null）
  * @typedef {{ card: Card, rate: number, unit: 'x' | 'pct', cents: number, source: 'merchant' | 'category', rule: any, merchantRule: MerchantRule | null,
- *   cat: string, catRow: any, cap: any, maybe: { rate: number, cents: number, why: 'prime' | 'applePay' | 'cond' | 'activate', note?: any }[], channels: any[], skipped: any[], after: any }} MerchantRow
+ *   cat: string, basis: 'named' | 'derived' | null, catRow: any, cap: any,
+ *   maybe: { rate: number, cents: number, why: 'prime' | 'applePay' | 'cond' | 'activate' | 'cat' | 'channel', note?: any, cat?: string, channel?: string }[], channels: any[], skipped: any[], after: any }} MerchantRow
  */
 /**
  * 一家商家、一种买法：在用的卡怎么排（每美元值得多的在前）。
@@ -78,12 +91,33 @@ function eligible(r, prime) {
 export function merchantCards(state, key, { channel = '', cond = {}, day = '' } = {}) {
   const m = merchantOf(key);
   if (!m) return null;
-  const ch = m.channels.find(x => x.key === channel) || m.channels[0];
+  return channelCards(state, m, m.channels.find(x => x.key === channel) || m.channels[0], cond, day, true);
+}
+/**
+ * 一种买法（传的是买法本身，不按 key 再找：资料里两种买法 key 一样也不会绕回「不确定」那一种，无限地算下去）；
+ * siblings：「不确定」那一种要不要看别的买法（看别的买法时不再看，只看一层）
+ * @param {State} state @param {Merchant} m @param {import('../data/merchants.js').MerchantChannel} ch @param {Conditions} cond @param {string} day @param {boolean} siblings
+ */
+function channelCards(state, m, ch, cond, day, siblings) {
   const out = { merchant: m, channel: ch, rows: /** @type {MerchantRow[]} */ ([]), refused: /** @type {Card[]} */ ([]), unknownNetwork: /** @type {Card[]} */ ([]), stores: 0, asks: /** @type {string[]} */ ([]) };
   if (ch.none || !ch.cat) return out;
   const cat = ch.cat;
   const pay = cond.pay || 'unknown', prime = cond.prime || 'unknown';
   const asks = new Set();
+  // 不确定是哪种买法：只按它的类别算（写了 paths 也不用：那是某一种买法才有的依据）
+  const paths = ch.unsure ? [] : ch.paths || [];
+  // 不确定是哪种买法：别的买法（不是「这里不比较」的）每张卡最划算的那一行，排名不用、另写一句
+  /** @type {Map<string, { rate: number, cents: number, channel: string }>} */
+  const other = new Map();
+  if (ch.unsure && siblings) {
+    for (const sib of m.channels.filter(x => x !== ch && !x.none && !x.unsure && x.cat)) {
+      const r = channelCards(state, m, sib, cond, day, false);
+      for (const row of r ? r.rows : []) {
+        const prev = other.get(row.card.id);
+        if (!prev || row.cents > prev.cents) other.set(row.card.id, { rate: row.rate, cents: row.cents, channel: sib.key });
+      }
+    }
+  }
   for (const card of /** @type {Card[]} */ (live(state, 'cards'))) {
     if (card.status === 'closed') continue;
     const prod = product(card.product);
@@ -98,10 +132,32 @@ export function merchantCards(state, key, { channel = '', cond = {}, day = '' } 
       if (!net) { out.unknownNetwork.push(card); continue; }
       if (!ch.accept.includes(net)) { out.refused.push(card); continue; }
     }
-    // 通用类别：要 Apple Pay 的那条只在选了 Apple Pay 时算
-    const noPay = cardRow(state, card, cat, day, { keep: r => !r.pay });
-    const yesPay = cardRow(state, card, cat, day);
-    const catRow = pay === 'applePay' ? yesPay : noPay;
+    // 通用类别：这种买法的类别，加上写明了这张卡的别的类别（paths）；取每美元值得多的一条（一样的先用这种买法的类别）。要 Apple Pay 的那条只在选了 Apple Pay 时算
+    const mine = prod ? paths.filter(p => p.products.includes(prod.id)) : [];
+    const tries = [{ cat, basis: (mine.find(p => p.cat === cat) || { basis: null }).basis }, ...mine.filter(p => p.cat !== cat).map(p => ({ cat: p.cat, basis: p.basis }))];
+    // 排名用最划算的那一行；没选上的那几类的说明（上限用完了、激活以后可得、满足条件可得、指定渠道）照样留着，同一条规则只说一次——
+    // 不然上限用完了、两类打平的时候，用户自己选的那一类（Costco.com 的 3% 网购）就一句话都没有了
+    const bestAt = (/** @type {any} */ keep) => {
+      /** @type {{ row: any, cat: string, basis: any, all: any[] } | null} */
+      let b = null;
+      const all = [];
+      for (const p of tries) {
+        const row = cardRow(state, card, p.cat, day, keep ? { keep } : {});
+        if (!row) continue;
+        all.push(row);
+        if (!b || row.cents > b.row.cents) b = { row, cat: p.cat, basis: p.basis || null, all };
+      }
+      return b;
+    };
+    /** @param {any[]} rows @param {'maybe' | 'skipped' | 'channels'} k */
+    const merged = (rows, k) => {
+      const seen = new Set(), out = [];
+      for (const r of rows) for (const x of r[k] || []) { const id = x.rule || x; if (!seen.has(id)) { seen.add(id); out.push(x); } }
+      return out;
+    };
+    const noPayX = bestAt((/** @type {any} */ r) => !r.pay), yesPayX = bestAt(null);
+    const catX = pay === 'applePay' ? yesPayX : noPayX;
+    const noPay = noPayX && noPayX.row, yesPay = yesPayX && yesPayX.row, catRow = catX && catX.row;
     // 商家专属的规则（这张卡、这种买法、这一天还在的；上限这一期用完了的不算）：资格是 yes / no 时各取最划算的一条
     const rules = prod ? m.rules.filter(r => r.product === prod.id && r.channels.includes(ch.key) && liveOn(r, day)) : [];
     const bestFor = (/** @type {'yes' | 'no'} */ who) => {
@@ -129,13 +185,31 @@ export function merchantCards(state, key, { channel = '', cond = {}, day = '' } 
       ? { rate: /** @type {any} */ (pick).rate, cents: /** @type {any} */ (pick).cents, source: /** @type {const} */ ('merchant'), rule: null, merchantRule: /** @type {any} */ (pick).rule,
         cap: /** @type {any} */ (pick).cap, after: null, channels: [], skipped: [] }
       : { rate: catRow.rate, cents: catRow.cents, source: /** @type {const} */ ('category'), rule: catRow.rule, merchantRule: null, cap: catRow.cap, after: catRow.after,
-        channels: catRow.channels, skipped: catRow.skipped };
+        channels: merged(/** @type {any} */ (catX).all, 'channels').filter(x => x.cents > catRow.cents),
+        skipped: merged(/** @type {any} */ (catX).all, 'skipped').filter(x => x.rate > catRow.rate) };
+    // 排名那条有上限：用完了以后按什么排——这一类自己的下一档，或者别的类别里不合用这个上限的那一条，取高的（和用完了时排名用的是同一套）
+    if (!useMerchant && catX && catRow.cap) {
+      const alt = catX.all.filter(r => r !== catRow && !(r.cap && r.cap.key === catRow.cap.key)).reduce((b, r) => (!b || r.rate > b.rate ? r : b), /** @type {any} */ (null));
+      if (alt && (!base.after || alt.rate > base.after.rate)) base.after = { rate: alt.rate, cents: alt.cents };
+    }
+    const usedCat = !useMerchant && catX ? catX.cat : cat, basis = !useMerchant && catX ? catX.basis : null;
     const maybe = [];
     // 会员、付款方式不知道：更划算的那种写一句（不拿去排名）
     if (prime === 'unknown' && yes && yes.cents > base.cents) maybe.push({ rate: yes.rate, cents: yes.cents, why: /** @type {const} */ ('prime'), note: yes.rule.note });
     if (pay === 'unknown' && yesPay && yesPay.cents > base.cents) maybe.push({ rate: yesPay.rate, cents: yesPay.cents, why: /** @type {const} */ ('applePay'), note: yesPay.rule.note });
-    if (catRow) for (const x of catRow.maybe) if (x.cents > base.cents) maybe.push(x);
-    out.rows.push({ card, unit: unitForCard(card), program: programOf(card), cat, catRow, ...base, maybe: maybe.sort((a, b) => b.cents - a.cents) });
+    if (catX) for (const x of merged(catX.all, 'maybe')) if (x.cents > base.cents) maybe.push(x);
+    // 写着别的类别、但没写这张卡的（这家发卡行没确认）：那一类更划算的只写一句，最多一句
+    /** @type {{ rate: number, cents: number, cat: string } | null} */
+    let guess = null;
+    for (const p of paths) {
+      if (p.cat === cat || (prod && p.products.includes(prod.id))) continue;
+      const row = cardRow(state, card, p.cat, day, pay === 'applePay' ? {} : { keep: (/** @type {any} */ r) => !r.pay });
+      if (row && row.cents > base.cents && (!guess || row.cents > guess.cents)) guess = { rate: row.rate, cents: row.cents, cat: p.cat };
+    }
+    if (guess) maybe.push({ rate: guess.rate, cents: guess.cents, why: /** @type {const} */ ('cat'), cat: guess.cat });
+    const sib = other.get(card.id);
+    if (sib && sib.cents > base.cents) maybe.push({ rate: sib.rate, cents: sib.cents, why: /** @type {const} */ ('channel'), channel: sib.channel });
+    out.rows.push({ card, unit: unitForCard(card), program: programOf(card), cat: usedCat, basis, catRow, ...base, maybe: maybe.sort((a, b) => b.cents - a.cents) });
   }
   out.rows.sort(byValue);
   out.asks = ['prime', 'pay'].filter(a => asks.has(a));

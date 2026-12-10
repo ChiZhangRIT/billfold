@@ -170,15 +170,17 @@ hilton: {
 
 ## 商家
 
-「用哪张卡」能直接查的商家（`src/data/merchants.js`；第一批：Whole Foods、美国 Costco、Apple）。只写官方正文确认过的，没确认的照实标（`catSure: false`、`pending` 说清楚），不为了搜得全编数据：
+「用哪张卡」能直接查的商家（`src/data/merchants.js`：Whole Foods、美国 Costco、Apple、The Home Depot）。只写官方正文确认过的，没确认的照实标（`catSure: false`、`pending` 说清楚），不为了搜得全编数据：
 
 ```js
 {
-  key: 'costco',                    // 固定，不改不删（地址 ?m= 记着它）
+  key: 'costco',                    // 固定，不改不删（地址 ?m= 记着它）；买法的 key 也一样（?ch=、核对记录的 channel:<买法>），要换说法改 label，分得更细另加一种
   name: 'Costco', region: 'US',     // 官方名字；只适用于哪个国家 / 地区
   aliases: ['Costco.com', '好市多'], // 搜索认的叫法（英文、中文简繁）
   channels: [                       // 几种买法
     { key: 'warehouse', label: L(…), cat: 'costco', catSure: false, accept: ['visa'] },   // cat 和别的卡按哪个类别比（catSure false = 只是建议，入账类别以发卡行为准）；accept 只收哪几种卡组织
+    { key: 'online', label: L(…), cat: 'costco', catSure: false, accept: ['visa', 'mastercard'],
+      paths: [{ cat: 'online', products: ['boa-customized-cash'], basis: 'derived', src: ['https://…'] }] },          // 另外按哪一类比、只对哪几张卡（见下面）
     { key: 'thirdParty', label: L(…), none: true, note: L(…) },                          // 这种买法这里不比较，note 说为什么
   ],
   rules: [ { product: 'chase-amazon-prime', channels: ['store'], rate: 5, need: { prime: true }, note: L(…), src: ['https://…'] } ],   // 商家专属的规则：资格（need）、起止（from / until）、上限（key + limit + cap）照写
@@ -189,10 +191,13 @@ hilton: {
 ```
 
 - 先看刷不刷得了（`accept`）再算奖励；Apple Pay 不改变卡组织。资格、付款方式不知道的不当成满足
+- **按卡的依据比，不全局改商家的类别**（`paths`）：`cat` 是每张卡都比的建议类别；`paths` 写某几张卡（`products`）另外按哪一类比，`basis` 写依据——`named` 官方点名（U.S. Bank Cash+ 的示例商家把 Apple Store 列为电子产品店、BoA 把 The Home Depot 列为家装和家居用品）、`derived` 按发卡行的通用定义推导（BoA 个人版 Customized Cash 的网购：网站、App 下单付款，以商家报送的信息为准）。一家银行的分类只写它自己的卡，不套给商业版、别的银行；没有哪张卡确认的那一类 `products` 留空。页面上：几条里取每美元值得多的一条、不相加（几类合用一个上限的还是那一个上限，用完了照样降档；每期自选、激活照 core 算），写明依据；别的卡在 `paths` 那一类更划算的另写「如果按那一类入账可得」，不排名
+- 不确定是哪种买法的（`unsure: true`，Apple 的 `direct`，旧地址也认它）：只按 `cat` 算（保守的，不当成已经确定的网上买硬件），别的买法更划算的另写「选那种买法可得」
+- 特殊交易（Home Depot 的租赁、安装、礼品卡；Costco Travel、会费、Shop Card）不按普通商品的奖励比：`none` 的买法，或者写在 `note`、`pending` 里
 - 攒点规则的 `pay: 'applePay'`：要用 Apple Pay 才有（Apple Card 的 2%）。按类别比时照旧算上；查商家时按选的付款方式看
 - 商店卡（卡的 `store`）只在它自己那一家出现
-- `note` 只写会影响怎么用的：限制、资格、类别不确定、比较范围（Apple 自营的几种买法没有分开比、Costco.com 别的卡的网购奖励没算进来，写「排名不完整」）。核对过程（哪一页没打开）写进 `pending`：页面上只在最下面默认收起的「资料来源与核对详情」里，和这一家自己的核对记录、查阅的日子、出处在一起
-- **定期核对**：商家是一种共用实体 `merchant:<key>`（`SHARED_CHECKS`，和积分计划一样记最近一次、最近成功、待确认；`open` 的 what 写 `channel:<买法>`、`accept`、`rule:<序号>`）。持有范围只排和持有的卡实际有关的商家（`tools/catalog-checks.mjs` 的 `linkedMerchants`）：专属规则写的就是这张卡、这是那一家的商店卡、这张卡在 `ownCats` 那几类有攒点规则；只在通用类别有倍数、只是能自选那一类的不算，受理哪几种卡组织也不算（不然每张卡都连着每一家）。核对清单（`src/data/coverage.js`）的键是 `merchant:<key>`，本地项目是每一种买法 `channel:<买法>` 和每一条专属规则 `rule:<序号>`
+- `note` 一句短限制，只写会影响怎么用的：限制、资格、类别不确定（Costco.com 只算普通商品订单；App Store、iCloud 不当成流媒体、网购；Home Depot 店里付款用 Apple Pay 也不算网购）。哪张卡按哪一类、依据是什么写在 `paths`（页面的标签、详情里的「比较依据」会写），核对过程（哪一页没打开）写进 `pending`：页面上只在最下面默认收起的「资料来源与核对详情」里，和这一家自己的核对记录、查阅的日子、出处在一起
+- **定期核对**：商家是一种共用实体 `merchant:<key>`（`SHARED_CHECKS`，和积分计划一样记最近一次、最近成功、待确认；`open` 的 what 写 `channel:<买法>`、`accept`、`rule:<序号>`）。持有范围只排和持有的卡实际有关的商家（`tools/catalog-checks.mjs` 的 `linkedMerchants`）：专属规则写的就是这张卡、某种买法的 `paths` 写着这张卡、这是那一家的商店卡、这张卡在 `ownCats` 那几类有攒点规则；只在通用类别有倍数、只是能自选那一类的不算（不把所有网购卡和所有商家两两连起来），受理哪几种卡组织也不算（不然每张卡都连着每一家）。核对清单（`src/data/coverage.js`）的键是 `merchant:<key>`，本地项目是每一种买法 `channel:<买法>` 和每一条专属规则 `rule:<序号>`
 - **卡的倍数、资格、起止改了，src/data/merchants.js 里写着这张卡的商家专属规则要一起改成一样的**（同一件事两处都写着：Prime Visa 在 Whole Foods 的 5% / 3%）；那一家不在这一批的名单里就不写它的结果，`docs/CATALOG_LOG.md` 写一句，下次核对它时对照。反过来，核对商家时发现专属规则和写的那张卡的资料对不上：卡也在这一批就两处一起改；不在就两处都先不改，写 `rule:<序号>`（`conflict`），CATALOG_LOG 写一句，留给那张卡核对时一起改
 
 ## 官方名称和换发卡行

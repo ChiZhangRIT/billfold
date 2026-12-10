@@ -51,14 +51,16 @@ export function entitiesOf({ programs = {}, issuers = {}, deposits = [], merchan
 /** 一张卡连着的共用实体：发卡行、积分计划（资料库里有的） @param {any} card @param {Entities} ent @returns {string[]} */
 export const linkedShared = (card, ent) => ['issuer:' + (card && card.issuer), 'program:' + (card && card.program)].filter(k => Object.prototype.hasOwnProperty.call(ent, k));
 /**
- * 一张卡连着的商家（只排和持有的产品实际有关的）：商家专属规则写的就是这张卡、这是那一家的商店卡、这张卡在以那一家命名的类别（ownCats：Costco、Apple）有攒点规则。
- * 只在通用类别（超市、网购）上有倍数的不算：那是卡自己的资料，核对卡就核对了；商家受理哪几种卡组织也不算（不然每张卡都连着每一家）
+ * 一张卡连着的商家（只排和持有的产品实际有关的）：商家专属规则写的就是这张卡、某种买法的比较依据（paths）写着这张卡（Customized Cash 在 Home Depot 按家装、网购比）、
+ * 这是那一家的商店卡、这张卡在以那一家命名的类别（ownCats：Costco、Apple）有攒点规则。
+ * 只在通用类别（超市、网购）上有倍数的不算：那是卡自己的资料，核对卡就核对了；商家受理哪几种卡组织也不算（不然每张卡都连着每一家、每一张网购卡连着每一家网店）
  * @param {any} card @param {readonly any[]} merchants @returns {string[]}
  */
 export function linkedMerchants(card, merchants) {
   if (!card) return [];
   const cats = new Set((card.earn || []).flatMap((/** @type {any} */ r) => (Array.isArray(r && r.cats) ? r.cats : [])));
-  return (merchants || []).filter(m => m && m.key && ((m.rules || []).some((/** @type {any} */ r) => r && r.product === card.id)
+  const inPaths = (/** @type {any} */ m) => (m.channels || []).some((/** @type {any} */ ch) => (ch.paths || []).some((/** @type {any} */ p) => (p.products || []).includes(card.id)));
+  return (merchants || []).filter(m => m && m.key && ((m.rules || []).some((/** @type {any} */ r) => r && r.product === card.id) || inPaths(m)
     || (card.store && card.store.merchant === m.key) || (m.ownCats || []).some((/** @type {string} */ k) => cats.has(k)))).map(m => 'merchant:' + m.key);
 }
 
