@@ -26,7 +26,6 @@ const POOL = L('On their own, points are worth 1¢ each (cash back); move them t
   '單獨使用每點 1¢（等於現金回饋）；把點數合併到 Sapphire Preferred / Reserve 或 Ink Business Preferred，才能轉到航空、飯店夥伴。');
 const BIZ_524 = L("Business card: it doesn't add to your 5/24 count, but Chase still checks 5/24 when you apply.", '商业卡：不计入 5/24，但申请时 Chase 照样看 5/24。', '商務卡：不計入 5/24，但申請時 Chase 照樣看 5/24。');
 const BIZ_CDW = L('Rental car coverage (primary when renting for business)', '租车险（因公租车是 primary，直接由卡赔）', '租車險（因公租車是 primary，直接由卡片理賠）');
-const INK_CAP = L('First $25,000 combined each card year, then 1x', '每个卡年合计前 $25,000，超过的 1x', '每個卡片年度合計前 $25,000，超過的 1x');
 const UA_ONLY = L('United purchases only: tickets, seats, inflight purchases, bag fees', '只限 United 的消费：机票、选座、机上消费、行李费', '只限 United 的消費：機票、選位、機上消費、行李費');
 const UA_BOARDING = L('Priority boarding', '优先登机', '優先登機');
 const UA_INFLIGHT = L('25% back on United inflight purchases (food, drinks, Wi-Fi)', 'United 机上消费（餐饮、Wi-Fi）返还 25%', 'United 機上消費（餐飲、Wi-Fi）回饋 25%');
@@ -262,6 +261,7 @@ export const CARDS = Object.freeze([
     id: 'chase-freedom-unlimited',
     issuer: 'chase',
     name: 'Chase Freedom Unlimited',
+    bank: 'JPMorgan Chase Bank, N.A.',
     short: 'Freedom Unlimited',
     aliases: ['CFU'],
     network: 'visa',
@@ -270,20 +270,41 @@ export const CARDS = Object.freeze([
     program: 'ur',
     face: ['#4c8ed8', '#1f57a3'],
     earn: [
-      { rate: 5, cats: ['portal'], portal: true, note: CHASE_TRAVEL },
+      { rate: 5, cats: ['portal'], portal: true, note: L('Chase Travel card-paid purchases only; FROSCH and the points-paid portion are excluded.', '仅 Chase Travel 用卡支付的消费；不含 FROSCH 或积分支付部分。', '僅 Chase Travel 用卡支付的消費；不含 FROSCH 或點數支付部分。'), src: ['https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0509_Web.pdf'] },
       { rate: 3, cats: ['dining'], note: DINING },
       { rate: 3, cats: ['drugstores'], note: DRUGSTORES },
       { rate: 1.5, cats: ['other'] },
     ],
-    benefits: [],
-    perks: [PROTECT, FREEDOM_INS],
+    benefits: [
+      {
+        key: 'doordash', name: L('DoorDash non-restaurant discount', 'DoorDash 非餐厅订单优惠', 'DoorDash 非餐廳訂單優惠'), value: 10, period: 'quarter',
+        from: '2024-08-01', until: '2029-12-31', who: 'promo', enroll: true,
+        cond: L('Activate the card-linked DashPass benefit and keep DashPass active; pay with the enrolling card. U.S. only.', '先激活本卡 DashPass 福利并保持会员有效，用登记的卡付款；仅限美国。', '先啟用本卡 DashPass 福利並保持會員有效，用登記的卡片付款；僅限美國。'),
+        note: L('One eligible non-restaurant order per person per calendar quarter; select the discount at checkout. Unused value expires; excludes fees, tax, tips and gift cards.', '每人每自然季度一笔合格非餐厅订单，结账时选择优惠；未用金额不结转，不含费用、税、小费和礼品卡。', '每人每曆季一筆合格非餐廳訂單，結帳時選擇優惠；未用金額不遞延，不含費用、稅、小費和禮物卡。'),
+        src: ['https://www.chase.com/digital/resources/terms-of-use/freedom-doordash.html', 'https://media.chase.com/news/chase-doordash-benefits', 'https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited'],
+      },
+    ],
+    perks: [
+      L('Purchase protection: 120 days (90 in NY), $500/item, $50,000/account. Extended U.S. warranty: +1 year on eligible warranties of up to 3 years, 4 years total; $10,000/item, $50,000/account. Pay at least part with this card or rewards; exclusions apply.', '购物保障：120 天（纽约 90 天），每件 $500、每账户 $50,000。合格美国保修不超过 3 年时延长 1 年，合计不超过 4 年；每件 $10,000、每账户 $50,000。须用本卡或积分支付至少部分金额，适用除外条款。', '購物保障：120 天（紐約 90 天），每件 $500、每帳戶 $50,000。合格美國保固不超過 3 年時延長 1 年，合計不超過 4 年；每件 $10,000、每帳戶 $50,000。須用本卡或點數支付至少部分金額，適用除外條款。'),
+      L('Trip cancellation/interruption: covered nonrefundable passenger fares, up to $1,500/traveler and $6,000/trip. Rental theft/collision: up to $60,000 for rentals up to 31 days; secondary in the U.S., primary abroad. Pay the full rental with this card/rewards and decline CDW; exclusions apply.', '行程取消/中断：合格不可退客运费用，每人最高 $1,500、每行程 $6,000。租车盗损险最高 $60,000，租期不超过 31 天；美国境内 secondary、境外 primary。租车须全额用本卡/积分支付并拒绝 CDW，适用除外条款。', '行程取消/中斷：合格不可退客運費用，每人最高 $1,500、每行程 $6,000。租車失竊與碰撞保障最高 $60,000，租期不超過 31 天；美國境內 secondary、境外 primary。租車須全額用本卡/點數支付並拒絕 CDW，適用除外條款。'),
+      L('Travel and emergency assistance: referrals; service costs are yours.', '旅行和紧急援助提供转介，实际服务费用自付。', '旅遊和緊急援助提供轉介，實際服務費用自付。'),
+      L('Roadside assistance: pay per use in the U.S. and Canada; no enrollment.', '美国及加拿大道路援助，按次收费，无须登记。', '美國及加拿大道路救援，按次收費，無須登記。'),
+      L('Zero liability for unauthorized charges; report promptly. Authorized-user misuse is excluded.', '未经授权交易零责任，须及时报告；不含附卡人擅自用卡。', '未經授權交易零責任，須及時通報；不含附卡人擅自用卡。'),
+      L('DashPass: first activation Feb 1, 2025–Dec 31, 2029 gives 6 free months per account; then auto-renews at the current monthly price unless canceled. U.S. address, eligible orders and direct card payment required.', 'DashPass：2025-02-01 至 2029-12-31 首次激活，每账户免费 6 个月；之后按当时月费自动续订，除非取消。须有美国地址、合格订单并直接用本卡付款。', 'DashPass：2025-02-01 至 2029-12-31 首次啟用，每帳戶免費 6 個月；之後依當時月費自動續訂，除非取消。須有美國地址、合格訂單並直接用本卡付款。'),
+      L('Cash, gift cards and Chase Travel: 1¢/point; cash has no minimum. Amazon/PayPal checkout: 0.8¢/point. Combine only with your own or one household member’s eligible UR card; account restrictions apply.', '现金、礼品卡及 Chase Travel 每点 1 美分，现金兑换无最低门槛；Amazon/PayPal 结账每点 0.8 美分。只可合并到本人或一位同住家人的合格 UR 卡，受账户状态限制。', '現金、禮物卡及 Chase Travel 每點 1 美分，現金兌換無最低門檻；Amazon/PayPal 結帳每點 0.8 美分。只可合併到本人或一位同住家人的合格 UR 卡，受帳戶狀態限制。'),
+      L('Chase Offers: targeted merchant discounts require activation and payment with the same card; individual terms apply.', 'Chase Offers 商户定向优惠须先激活，再用同一张卡付款，条件按各项条款。', 'Chase Offers 商家專屬優惠須先啟用，再用同一張卡片付款，條件依各項條款。'),
+    ],
+    timed: [
+      { text: L('Through Sep 30, 2027: 2% total on eligible Lyft app rides, bikes/scooters and memberships; excludes gift cards, rentals and fees.', '至 2027-09-30，Lyft App 合格乘车、自行车/滑板车及会员消费合计返现 2%；不含礼品卡、租车及费用。', '至 2027-09-30，Lyft App 合格乘車、自行車/滑板車及會員消費合計現金回饋 2%；不含禮物卡、租車及費用。'), until: '2027-09-30' },
+    ],
     tips: [
       POOL,
       L('A common landing spot when you downgrade a Sapphire card: 1.5x on everything.', 'Sapphire 降级时常降成这张：所有消费 1.5x。', 'Sapphire 降級時常降成這張：所有消費 1.5x。'),
       FTF3,
     ],
-    sources: ['https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited'],
-    asOf: '2026-06',
+    changes: [{ date: '2026-12-10', what: L('Catalog review: added omitted DoorDash discounts, DashPass, Lyft and protection/redemption details; annual fee and base earning rates unchanged. This is the review date, not a policy effective date.', '资料核对：补原先漏列的 DoorDash 优惠、DashPass、Lyft 及保障/兑换细节；年费及基础攒点不变。此为核对日期，不是政策生效日。', '資料核對：補原先漏列的 DoorDash 優惠、DashPass、Lyft 及保障/兌換細節；年費及基本累積點數不變。此為核對日期，不是政策生效日。') }],
+    sources: ['https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited', 'https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0509_Web.pdf', 'https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11366_v2.pdf', 'https://www.chase.com/digital/resources/terms-of-use/freedom-doordash.html', 'https://media.chase.com/news/chase-doordash-benefits', 'https://www.lyft.com/Chase'],
+    asOf: '2026-12',
   },
   {
     id: 'chase-freedom-flex',
@@ -361,6 +382,7 @@ export const CARDS = Object.freeze([
     id: 'chase-ink-cash',
     issuer: 'chase',
     name: 'Ink Business Cash Credit Card',
+    bank: 'JPMorgan Chase Bank, N.A.',
     short: 'Ink Cash',
     aliases: ['CIC'],
     network: 'visa',
@@ -369,20 +391,44 @@ export const CARDS = Object.freeze([
     program: 'ur',
     face: ['#3b97bd', '#1a5f82'],
     earn: [
-      { rate: 5, cats: ['office', 'phone'], note: L('Office supply stores; internet, cable and phone services', '办公用品店；网费、有线电视、电话费', '辦公用品店；網路、有線電視、電信費'), cap: INK_CAP },
-      { rate: 2, cats: ['gas', 'dining'], note: L('Gas stations and restaurants', '加油站和餐厅', '加油站和餐廳'), cap: INK_CAP },
+      { key: 'essentials', rate: 5, cats: ['office', 'phone'], note: L('Office supply stores; internet, cable and phone services', '办公用品店；网费、有线电视、电话费', '辦公用品店；網路、有線電視、電信費'), cap: L('First $25,000 combined per account anniversary year, then 1x; first ends with the statement after the anniversary, then every 12 billing cycles.', '每个账户周年年度合计前 $25,000，之后 1x；首期至周年后的首张账单，此后每 12 个账单周期。', '每個帳戶週年年度合計前 $25,000，之後 1x；首期至週年後的首張帳單，此後每 12 個帳單週期。'), limit: { usd: 25000, per: 'statementYear' }, src: ['https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0475_Web.pdf'] },
+      { key: 'gasDining', rate: 2, cats: ['gas', 'dining'], note: L('Gas stations and restaurants, including takeout and eligible delivery', '加油站和餐厅，含外带及合格外送', '加油站和餐廳，含外帶及合格外送'), cap: L('Separate $25,000 combined per account anniversary year, then 1x; first ends with the statement after the anniversary, then every 12 billing cycles.', '另有每个账户周年年度合计前 $25,000，之后 1x；首期至周年后的首张账单，此后每 12 个账单周期。', '另有每個帳戶週年年度合計前 $25,000，之後 1x；首期至週年後的首張帳單，此後每 12 個帳單週期。'), limit: { usd: 25000, per: 'statementYear' }, src: ['https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0475_Web.pdf'] },
       { rate: 1, cats: ['other'] },
     ],
-    benefits: [],
-    perks: [PROTECT, BIZ_CDW],
+    benefits: [
+      {
+        key: 'instacart', name: L('Instacart credit', 'Instacart 额度', 'Instacart 額度'), value: 20, period: 'month',
+        from: '2025-05-01', until: '2027-12-31', who: 'promo', enroll: true,
+        cond: L('Activate the complimentary card-linked Instacart+ membership and keep membership active; pay with the enrolling card. One offer per household; U.S. address required.', '先激活本卡免费 Instacart+ 并保持会员有效，用登记的卡付款；每户一份，须有美国地址。', '先啟用本卡免費 Instacart+ 並保持會員有效，用登記的卡片付款；每戶一份，須有美國地址。'),
+        note: L('Calendar-month credit on one retailer’s eligible Instacart.com purchases; no rollover. Excludes taxes, fees and tips; alcohol restrictions may apply.', '自然月额度，用于 Instacart.com 单一商户的合格商品；不结转。不含税、费用及小费，酒类可能受限。', '曆月額度，用於 Instacart.com 單一商家的合格商品；不遞延。不含稅、費用及小費，酒類可能受限。'),
+        src: ['https://creditcards.chase.com/business-credit-cards/ink/cash', 'https://www.instacart.com/p/chase-ink'],
+      },
+    ],
+    perks: [
+      L('Purchase protection: 120 days (90 in NY), $10,000/item, $50,000/account. Extended U.S. warranty: +1 year on eligible warranties up to 3 years, 4 years total; $10,000/item, $50,000/calendar year. Card/rewards payment required; exclusions apply.', '购物保障：120 天（纽约 90 天），每件 $10,000、每账户 $50,000。合格美国保修不超过 3 年时延长 1 年，合计不超过 4 年；每件 $10,000、每自然年 $50,000。须用本卡/积分付款，适用除外条款。', '購物保障：120 天（紐約 90 天），每件 $10,000、每帳戶 $50,000。合格美國保固不超過 3 年時延長 1 年，合計不超過 4 年；每件 $10,000、每曆年 $50,000。須用本卡/點數付款，適用除外條款。'),
+      L('Rental theft/collision: up to $60,000, rentals up to 31 days. Primary for U.S. business rentals and abroad; U.S. personal rentals generally secondary. Pay the full rental with this card/rewards and decline CDW; exclusions apply.', '租车盗损险最高 $60,000，租期不超过 31 天；美国因公及境外租车 primary，美国私人用途通常 secondary。须全额用本卡/积分支付并拒绝 CDW，适用除外条款。', '租車失竊與碰撞保障最高 $60,000，租期不超過 31 天；美國因公及境外租車 primary，美國私人用途通常 secondary。須全額用本卡/點數支付並拒絕 CDW，適用除外條款。'),
+      L('Travel and emergency assistance provides referrals; service costs are yours.', '旅行和紧急援助提供转介，实际服务费用自付。', '旅遊和緊急援助提供轉介，實際服務費用自付。'),
+      L('Roadside assistance is charged per dispatch; service costs are yours.', '道路援助按次收费，服务费用自付。', '道路救援按次收費，服務費用自付。'),
+      L('Baggage delay over 6 hours: essentials up to $100/day, 3 days. Pay some common-carrier fare with this card/rewards; report to carrier. Exclusions apply.', '行李延误超过 6 小时：必需品每天最高 $100、最多 3 天。须用本卡/积分支付部分公共承运人票价，并向承运人报告，适用除外条款。', '行李延誤超過 6 小時：必需品每天最高 $100、最多 3 天。須用本卡/點數支付部分公共運輸業者票價，並向業者通報，適用除外條款。'),
+      L('Lost luggage: up to $3,000/traveler/trip; NY and valuables sublimits apply. Pay some common-carrier fare with this card/rewards; carrier reimbursement is deducted.', '行李遗失：每人每行程最高 $3,000，纽约及贵重物品另有限额。须用本卡/积分支付部分公共承运人票价，扣除承运人赔款。', '行李遺失：每人每行程最高 $3,000，紐約及貴重物品另有限額。須用本卡/點數支付部分公共運輸業者票價，扣除業者理賠。'),
+      L('Travel accident: up to $500,000 common-carrier / $100,000 24-hour coverage; covered loss and trip conditions apply. Pay some common-carrier fare with this card/rewards; benefits do not stack.', '旅行意外：公共承运人最高 $500,000、24 小时保障最高 $100,000，须符合损失及旅程条件；用本卡/积分支付部分票价，两种保障不叠加。', '旅遊意外：公共運輸業者最高 $500,000、24 小時保障最高 $100,000，須符合損失及旅程條件；用本卡/點數支付部分票價，兩種保障不疊加。'),
+      L('Instacart+: activate May 1, 2025–Dec 31, 2027 for 3 free months per account; then auto-renews at $99/year or the current annual price unless canceled. Existing paid/trial memberships have separate timing rules.', 'Instacart+：2025-05-01 至 2027-12-31 激活，每账户免费 3 个月；之后按每年 $99 或当时年费自动续订，除非取消。已有付费/试用会员另有衔接规则。', 'Instacart+：2025-05-01 至 2027-12-31 啟用，每帳戶免費 3 個月；之後依每年 $99 或當時年費自動續訂，除非取消。已有付費/試用會員另有銜接規則。'),
+      L('Employee cards at no additional cost; set individual spending limits.', '员工卡无额外费用，可设个人消费上限。', '員工卡無額外費用，可設個人消費上限。'),
+      L('Zero liability for unauthorized charges; report promptly. Authorized-user misuse is excluded.', '未经授权交易零责任，须及时报告；不含附卡人擅自用卡。', '未經授權交易零責任，須及時通報；不含附卡人擅自用卡。'),
+      L('Cash, gift cards and Chase Travel: 1¢/point; Amazon checkout: 0.8¢. Points must benefit the business. Combining is restricted to eligible accounts of you, one household member or the company owner, as applicable.', '现金、礼品卡及 Chase Travel 每点 1 美分，Amazon 结账每点 0.8 美分；积分须用于公司利益。只可按适用条件合并至本人、一位同住家人或公司所有人的合格账户。', '現金、禮物卡及 Chase Travel 每點 1 美分，Amazon 結帳每點 0.8 美分；點數須用於公司利益。只可依適用條件合併至本人、一位同住家人或公司所有人的合格帳戶。'),
+    ],
+    timed: [
+      { text: L('Through Sep 30, 2027: 5% total on eligible Lyft app rides, bikes/scooters and memberships; excludes gift cards, rentals and fees.', '至 2027-09-30，Lyft App 合格乘车、自行车/滑板车及会员消费合计返现 5%；不含礼品卡、租车及费用。', '至 2027-09-30，Lyft App 合格乘車、自行車/滑板車及會員消費合計現金回饋 5%；不含禮物卡、租車及費用。'), until: '2027-09-30' },
+    ],
     tips: [
       L('Gift cards bought at office supply stores (Staples, Office Depot) earn 5x too, a common way to use up the $25,000.', '在办公用品店（Staples、Office Depot）买的礼品卡也算 5x，很多人这样用满 $25,000。', '在辦公用品店（Staples、Office Depot）買的禮物卡也算 5x，很多人這樣用滿 $25,000。'),
       POOL,
       BIZ_524,
       FTF3,
     ],
-    sources: ['https://creditcards.chase.com/business-credit-cards/ink/cash'],
-    asOf: '2026-06',
+    changes: [{ date: '2026-12-10', what: L('Catalog review: clarified the two separate $25,000 billing-year caps and added omitted Instacart, Lyft, protection and redemption details. Annual fee and base rates unchanged; historical effective dates remain incomplete.', '资料核对：明确两组各 $25,000 的账单年度上限，补原先漏列的 Instacart、Lyft、保障及兑换细节。年费、基础倍数不变，历史生效日仍有缺口。', '資料核對：明確兩組各 $25,000 的帳單年度上限，補原先漏列的 Instacart、Lyft、保障及兌換細節。年費、基本倍數不變，歷史生效日仍有缺口。') }],
+    sources: ['https://creditcards.chase.com/business-credit-cards/ink/cash', 'https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0475_Web.pdf', 'https://www.chasebenefits.com/K113-016/pdf/BGC11375_v2.pdf', 'https://creditcards.chase.com/ink-business-credit-cards/customers?CELL=6H8X', 'https://www.instacart.com/p/chase-ink'],
+    asOf: '2026-12',
   },
   {
     id: 'chase-ink-unlimited',

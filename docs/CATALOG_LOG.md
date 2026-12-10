@@ -3,6 +3,30 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-10（Codex 执行器自动核对，运行标识 20261210-70715-dd9210）
+
+**范围**：部分范围，仅 2 张卡（chase-freedom-unlimited、chase-ink-cash），共用实体 0 项。**成功 0 项、部分 2 项、失败 0 项**。已实际 open 读取两张官方产品页、各自奖励协议、保险指南及相关福利条款；仅处理指定卡，不核对或修改范围外共用实体，不采录新客 offer。
+
+**Chase Freedom Unlimited：partial。** [产品页](https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited)、[本卡奖励协议 RPA0509](https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0509_Web.pdf)、[保险指南 BGC11366](https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11366_v2.pdf)均已读。名称不变，补当前法律发卡银行 **JPMorgan Chase Bank, N.A.**；年费 **$0 → $0**，Chase Travel **5%**、餐厅 **3%**、药店 **3%**、其他 **1.5%** 均不变。协议说明 FROSCH 不享 5%，积分付款部分不攒点，仍有商户编码及交易类型限制，见下列补充。
+
+- 原目录 benefits 为空，现按[Chase 的 DoorDash 条款](https://www.chase.com/digital/resources/terms-of-use/freedom-doordash.html)及 [2024-08-01 正式公告](https://media.chase.com/news/chase-doordash-benefits)，补漏列的 **每自然季度 $10** 非餐厅订单优惠：**from 2024-08-01、until 2029-12-31**，who: promo、须登记；保持本卡关联 DashPass 有效、用登记卡结账、每人每季度一笔、余额不结转、费用税小费及礼品卡不算。不是从 $0 调高到 $10，而是此前漏录。公告证明老持卡人也适用，未套用新申请者 offer。
+- 补首次于 **2025-02-01 至 2029-12-31** 激活可获 **6 个月**免费 DashPass 的说明，以及到期按当时月价自动续费。2024 年公告当时写到 2027，当前条款写到 2029；延长期限的实际生效日未找到，不编历史调整日，清单记 unconfirmed，open 为 benefit:doordash(unclear)。
+- 依据[Lyft 官方条款](https://www.lyft.com/Chase)及产品页补 **至 2027-09-30 总计 2%** 的限时说明：仅 Lyft App 合格项目，礼品卡、租车等不算；没有专属攒点类别，未套到全部交通消费。历史起始日不明，未编 from，清单另记缺口，open 为 earn(unclear)。
+- 补购物保障、延长保修、行程取消/中断、租车险的金额与关键限制；补道路及旅行紧急援助自付费用、未经授权交易零责任、定向 Chase Offers 的激活要求。补现金/礼卡/Chase Travel **每点 1 美分**、现金无最低门槛、Amazon/PayPal 结账 **每点 0.8 美分**及合并账户限制。保险按指南说明，不生成额度周期；指南称保障自 2024-10-01 有效，具体资格由 Chase 决定，不以本轮日期替代。
+- 新增 **30 项**核对清单；账户功能及法律说明逐项列为 untracked，Lyft 起始日及 DoorDash 延长期限生效日为 unconfirmed。因此 coverage(partial)，不推进成功日期。
+
+**Ink Business Cash：partial。** [产品页](https://creditcards.chase.com/business-credit-cards/ink/cash)、[本卡奖励协议 RPA0475](https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0475_Web.pdf)、[保险指南 BGC11375](https://www.chasebenefits.com/K113-016/pdf/BGC11375_v2.pdf)、[现有持卡人页的 Ink Cash 段落及保险弹层正文](https://creditcards.chase.com/ink-business-credit-cards/customers?CELL=6H8X)均已读，只提取本卡内容。名称不变，补当前法律发卡银行 **JPMorgan Chase Bank, N.A.**；年费 **$0 → $0**、办公/网费电话费 **5%**、加油餐饮 **2%**、其他 **1%** 不变。
+
+- 两组上限仍**各自 $25,000**，超过各回到 1%。旧目录未经核实地简写“每个卡年”，现按协议第 1 页定义明确：首期由开户日起至周年后的首张账单，此后每 **12 个账单周期**，结构化为 **statementYear**，新增固定 earn key essentials、gasDining 及奖励协议 src；不是自然年或简单周年重置。这是目录精确化，未查明历史定义生效日，不编 from / until，清单保留历史缺口，open 为 earn(unclear)。
+- 原 benefits 为空，现按[Instacart 官方本卡条款](https://www.instacart.com/p/chase-ink)及产品页补 **每自然月 $20**，**from 2025-05-01、until 2027-12-31**，who: promo、须登记；先激活本卡免费 Instacart+ 并保持会员有效，每户一份、美国地址、用登记卡向单一商户购买合格商品，不结转、不含税费小费。不是从 $0 调高到 $20，而是此前漏录；条款未限新申请者。补 **3 个月**免费会员、之后 **$99/年或当时年价**自动续费、已有付费/试用会员的衔接提醒。
+- 补 **至 2027-09-30 Lyft App 合格消费总计 5%** 的限时说明，不套到全部交通消费；历史起始日不明，记 earn(unclear)。
+- 补购物保障及延长保修的限额、租车险的因公 primary/美国私人用途 secondary 条件、道路及旅行紧急援助自付费用；补指南漏列的行李延误、遗失、旅行意外保障，保留各自限额及付款条件。补免费员工卡、未经授权交易零责任、现金/礼卡/Chase Travel **每点 1 美分**、Amazon 结账 **每点 0.8 美分**、积分须用于公司利益及合并账户限制。
+- 新增 **32 项**清单：当前产品页的附加福利面板只读到标题，已用现有持卡人页及保险指南核对可见权益，仍不能宣称完整面板无遗漏，该项 unconfirmed；另列上限历史定义及 Lyft 起始日缺口。open 为 earn(unclear)、coverage(partial)。
+
+**未能打开的网页与边界**：官方原 sources 的两个产品页、奖励 PDF、保险 PDF、DoorDash/Instacart/Lyft 及现有持卡人页均可读，未用搜索摘要代替正文。为寻找现有持卡人入口尝试的 https://www.chase.com/personal/credit-cards/freedom/freedom-unlimited-benefits 不可读（1 次）；https://www.chase.com/business/credit-cards/ink/cash/benefits 不可读（2 次，已停止）。这两个路径未加入资料 sources；各卡结果如实含 page(blocked)。Ink 产品页的查询参数版本也仅返回面板标题，未以搜索结果里缓存的面板内容作确认。未打开本卡定价披露正文，原有海外交易费提示保留，不把它们称为本轮新确认。共用 POOL、BIZ_524 等原提示保留，未延伸核对共用积分或发卡行实体。
+
+两张卡均补 changes、sources、asOf；CATALOG_VERSION 原已是 **2026-12-10**，值不变。仅清理这次替换后不再使用的 INK_CAP 字句常量，其他卡与共用实体不改。固定键工具生成新增 2 个福利及 2 个攒点键；本轮新键格式笔误已在交付前修正，未改既有键。必要资料/清单格式检查 **33/33** 通过；结果 JSON 的日期、运行标识、cards 正好两条、shared 为空，status 校验返回 **partial（退出码 3，非格式错误）**。未改 checks.js；不运行 apply、发布脚本或全套测试，不提交、不 push。
+
 ## 2026-12-10（Codex 执行器自动核对，运行标识 20261210-63553-1f347d）
 
 **范围**：部分范围，仅 2 张卡（boa-business-unlimited-cash、boa-travel-rewards），共用实体 0 项。**成功 0 项、部分 2 项、失败 0 项**。本轮实际 open 读取官方正文；未核对或修改未列出的共用实体，未采录新客 offer。
