@@ -8,7 +8,8 @@ import { useCatalog, CATEGORIES } from '../src/core/catalog.js';
 import { merchantCards, search, searchKey, useMerchants, merchantOf } from '../src/core/merchants.js';
 import { normalizeState, normalizeRecord } from '../src/core/store.js';
 import { MERCHANTS } from '../src/data/merchants.js';
-import { CARDS } from '../src/data/catalog.js';
+import { CARDS, SHARED_CHECKS } from '../src/data/catalog.js';
+import { linkedMerchants } from '../tools/catalog-checks.mjs';
 import { L } from '../src/data/l.js';
 
 const P = (id, network, program, earn, f = {}) => ({ id, issuer: 'amex', name: `Example ${id} Card`, short: id, network, kind: 'personal', fee: 0, program,
@@ -140,23 +141,55 @@ test('搜索：商家名字和别名（英文、中文、简繁、大小写、�
   assert.equal(searchKey('Ｃｏｓｔｃｏ．ｃｏｍ'), 'costcocom', '全角');
 });
 
-test('真实的商家资料（第一批：Whole Foods、美国 Costco、Apple）：写法对、规则指向资料库里有的卡；Whole Foods 不归到「亚马逊」；Costco 门店、加油站只收 Visa，网站收 Visa 和 Mastercard；别的商家卖 Apple 产品不比较', () => {
+// 真实资料的测试：后台定期核对会照官网改 src/data/merchants.js、src/data/checks.js（核对卡时也会顺手改写着这张卡的商家专属规则），但不能改测试
+// （执行器不提交改了测试的核对；测试没过整套核对就停下）。所以这里只查写法和不该变的规矩，不钉研究那天写进去的具体的数（倍数、收哪几种卡组织、说明的原话、核对结果）
+const NETWORKS = new Set(['visa', 'mastercard', 'amex', 'discover']);
+
+test('真实的商家资料：写法对、规则指向资料库里有的卡和这一家的买法；key 只能多不能少；Whole Foods 不归到「亚马逊」；分 Prime 会员的两档都写着；Apple 自营和别的商家卖 Apple 产品分开；收哪几种卡组织只写认得的', () => {
   useMerchants();
   try {
-    assert.deepEqual(MERCHANTS.map(m => m.key), ['whole-foods', 'costco', 'apple']);
+    for (const key of ['whole-foods', 'costco', 'apple']) assert.ok(MERCHANTS.some(m => m.key === key), key);
     const cats = new Set(CATEGORIES.map(c => c.key));
     for (const m of MERCHANTS) {
       assert.ok(m.aliases.length && m.sources.every(u => /^https:\/\//.test(u)) && /^\d{4}-\d{2}-\d{2}$/.test(m.seen), m.key);
-      for (const ch of m.channels) assert.ok(ch.none || cats.has(ch.cat), `${m.key}.${ch.key}`);
-      for (const r of m.rules) assert.ok(CARDS.some(c => c.id === r.product) && r.channels.every(k => m.channels.some(ch => ch.key === k)), `${m.key} ${r.product}`);
+      for (const ch of m.channels) {
+        assert.ok(ch.none || cats.has(ch.cat), `${m.key}.${ch.key}`);
+        assert.ok(!ch.accept || (ch.accept.length && ch.accept.every(n => NETWORKS.has(n))), `${m.key}.${ch.key} accept`);
+      }
+      for (const r of m.rules) assert.ok(CARDS.some(c => c.id === r.product) && r.channels.every(k => m.channels.some(ch => ch.key === k)) && r.rate > 0, `${m.key} ${r.product}`);
+      // 分 Prime 会员的：有和没有两档都写着（不知道的时候按没有的那一档，不能没有那一档）
+      for (const r of m.rules.filter(r => r.need && typeof r.need.prime === 'boolean')) assert.ok(m.rules.some(x => x.product === r.product && x.need && x.need.prime === !r.need.prime), `${m.key} ${r.product} prime`);
     }
-    const wf = merchantOf('whole-foods');
-    assert.ok(wf.channels.every(ch => ch.cat !== 'amazon'));
-    assert.deepEqual(wf.rules.map(r => [r.product, r.rate, r.need.prime]), [['chase-amazon-prime', 5, true], ['chase-amazon-prime', 3, false]]);
-    const costco = merchantOf('costco');
-    assert.deepEqual(costco.channels.map(ch => [ch.key, ch.accept]), [['warehouse', ['visa']], ['online', ['visa', 'mastercard']], ['gas', ['visa']]]);
-    const apple = merchantOf('apple');
-    assert.deepEqual(apple.channels.map(ch => [ch.key, !!ch.none]), [['direct', false], ['reseller', true]]);
-    assert.ok(MERCHANTS.every(m => m.channels.every(ch => ch.catSure !== true)), '类别都只是建议：入账类别以发卡行认定为准');
+    assert.ok(merchantOf('whole-foods').channels.every(ch => ch.cat !== 'amazon'), 'Whole Foods 不整体归到「亚马逊」');
+    assert.ok(merchantOf('apple').channels.some(ch => ch.none), '在别的商家买 Apple 产品：这里不比较');
   } finally { useMerchants(FAKE_M); }
+});
+
+test('真实的商家资料进定期核对：以商家命名的类别（ownCats）是这一家买法的类别；待联网确认的写在 pending（买法、规则对得上，三种语言），说明里不写核对过程；和持有的卡只靠专属规则、商店卡、以它命名的类别连（通用类别不连）；核对记录的写法', () => {
+  const cats = new Set(CATEGORIES.map(c => c.key));
+  for (const m of MERCHANTS) {
+    for (const k of m.ownCats || []) assert.ok(cats.has(k) && m.channels.some(ch => ch.cat === k), `${m.key} ownCats ${k}`);
+    for (const p of m.pending || []) {
+      const [kind, k] = String(p.on).split(':');
+      assert.ok(kind === 'channel' ? m.channels.some(ch => ch.key === k) : kind === 'rule' ? Number(k) < m.rules.length : p.on === 'accept', `${m.key} pending ${p.on}`);
+      assert.ok(p.text && p.text.en && p.text['zh-Hans'] && p.text['zh-Hant-TW'], `${m.key} pending ${p.on}：三种语言`);
+    }
+    // 说明（页面上直接显示的）只写会影响怎么用的：哪一页没打开这种核对过程在 pending 里
+    const notes = [m.note, ...m.channels.map(ch => ch.note), ...m.rules.map(r => r.note)].filter(Boolean).flatMap(n => [n.en, n['zh-Hans'], n['zh-Hant-TW']]);
+    for (const n of notes) assert.doesNotMatch(n, /没打开|沒打開|could not be opened|was not opened/, `${m.key}：${n}`);
+  }
+  for (const m of MERCHANTS) {
+    for (const c of CARDS.filter(c => linkedMerchants(c, MERCHANTS).includes('merchant:' + m.key))) {
+      const own = (c.earn || []).some(r => (r.cats || []).some(k => (m.ownCats || []).includes(k)));
+      assert.ok(m.rules.some(r => r.product === c.id) || (c.store && c.store.merchant === m.key) || own, `${c.id} → ${m.key}`);
+    }
+    // 规则写着的卡一定连着这一家（核对这张卡时商家专属规则不会被落下）
+    for (const r of m.rules) assert.ok(linkedMerchants(CARDS.find(c => c.id === r.product), MERCHANTS).includes('merchant:' + m.key), `${r.product} → ${m.key}`);
+  }
+  // 核对记录：键是资料库里有的商家；结果认得；最近成功的日子不晚于最近一次（尝试过和完整成功分开记）
+  for (const [id, ch] of Object.entries(SHARED_CHECKS).filter(([id]) => id.startsWith('merchant:'))) {
+    assert.ok(MERCHANTS.some(m => 'merchant:' + m.key === id), id);
+    assert.ok(['ok', 'partial', 'failed'].includes(ch.result) && (ch.ok === '' || (/^\d{4}-\d{2}-\d{2}$/.test(ch.ok) && ch.ok <= ch.at)), id);
+    assert.ok(ch.result === 'ok' ? !ch.open.length : ch.open.length > 0, `${id}：没成功的要写哪几项没确认`);
+  }
 });

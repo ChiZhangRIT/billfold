@@ -81,7 +81,7 @@ test('提示词：用真的模板生成最终文本，每一处占位符都换�
   for (const plan of [{ scope: 'all', expected: ['a-card', 'b-card', 'c-card'] }, { scope: 'subset', expected: ['b-card'] }]) {
     const real = buildPrompt(template, promptVars({ plan, held: ['b-card', 'zz-other'], day: DAY, runId: RUN, results: '/tmp/r.json' }));
     assert.deepEqual([real.left, real.unused], [[], []], plan.scope);
-    assert.ok(real.text.includes(plan.expected.join('、')) && real.text.includes(plan.scope === 'all' ? '资料库全部的卡、积分计划、发卡行和存款产品' : '只核对指定的 1 张卡（部分范围）'));
+    assert.ok(real.text.includes(plan.expected.join('、')) && real.text.includes(plan.scope === 'all' ? '资料库全部的卡、积分计划、发卡行、存款产品和商家' : '只核对指定的 1 张卡（部分范围）'));
     assert.ok(real.text.includes('用户持有的（先核对这些）：b-card'), '持有的只列这一轮范围里的');
   }
   assert.ok(buildPrompt(template, promptVars({ plan: { scope: 'subset', expected: ['a-card'] }, held: ['b-card'], day: DAY, runId: RUN, results: '/tmp/r.json' })).text.includes('（这一轮范围里没有）'));

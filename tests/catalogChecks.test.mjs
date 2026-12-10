@@ -79,7 +79,7 @@ test('共用的实体（积分计划、发卡行、存款产品）：每一轮�
     { id: 'program:pp', result: 'ok', open: [] }, { id: 'program:pp', result: 'ok', open: [] },
   ] };
   assert.equal(resultProblems(bad, CARDS, ent).length, 5, resultProblems(bad, CARDS, ent).join('\n'));
-  assert.deepEqual(resultProblems({ date: '2026-12-03', cards: [], shared: [{ id: 'program:pp', result: 'ok', open: [] }] }, CARDS), ['shared[0]（program:pp）：资料库里没有这个积分计划 / 发卡行 / 存款产品'], '不给共用的实体就不认');
+  assert.deepEqual(resultProblems({ date: '2026-12-03', cards: [], shared: [{ id: 'program:pp', result: 'ok', open: [] }] }, CARDS), ['shared[0]（program:pp）：资料库里没有这个积分计划 / 发卡行 / 存款产品 / 商家'], '不给共用的实体就不认');
   // checks.js：卡和共用的实体分开两份，每次写出来的一样
   const src = checksSource(out.checks, out.shared);
   assert.match(src, /export const SHARED_CHECKS = Object\.freeze\(\{\n  'deposit:dd': \{ ok: '2026-10-01', at: '2026-12-03', result: 'failed', open: \[\{ what: 'apy', why: 'blocked' \}\] \},\n  'issuer:ii'/);

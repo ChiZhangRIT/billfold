@@ -35,27 +35,14 @@ import { vouchersOf, voucherState, voucherPeriod } from '../core/vouchers.js';
 import { cardStatuses, endedStatuses, optStatuses, setOpt, isVoucherDef, benefitDefs, usesOf, setHidden, validateExtra, addExtra, updateExtra, removeExtra } from '../core/benefits.js';
 import { earnRows, cppOf, programOf, setProgram } from '../core/earn.js';
 import { openPickSheet, openCapSheet, openRuleSheet } from '../ui/earnEdit.js';
-import { product, program, issuer, text, productChanges, sharedCheck, checkKind, sharedKind } from '../core/catalog.js';
+import { product, program, issuer, text, productChanges, checkKind, sharedKind } from '../core/catalog.js';
+import { srcLinks, sharedCheckLine } from '../ui/sources.js';
 import { PROGRAMS } from '../data/catalog.js';
 import { PERIODS, CATALOG_PERIODS } from '../core/periods.js';
 import { fmtDate, fmtMonth, heldFor, isDay, cmpDay } from '../core/days.js';
 import { fmtUsd, fmtNum, fmtTimes, fmtCents, readMoney } from '../core/money.js';
 
 const STATUS_TONE = { active: 'ok', spending: 'warn', closed: 'muted' };
-
-/** 出处的链接：只认 http / https，显示域名（去掉 www.）；认不出的不画 @param {unknown} s */
-function sourceOf(s) {
-  try {
-    const u = new URL(String(s));
-    return /^https?:$/.test(u.protocol) ? { href: u.href, host: u.hostname.replace(/^www\./, '') } : null;
-  } catch (e) { return null; }
-}
-
-/** 共用实体待确认的一项：「过期规则（打不开）」「第 2 条规则（条款不明确）」 @param {{ what: string, why: string }} o */
-const sharedOpenText = o => {
-  const [kind, n] = String(o.what).split(':');
-  return (kind === 'rule' ? t('card.chk.rule', { n: Number(n) + 1 }) : t('card.chk.' + kind)) + t('card.chk.why', { why: t('card.chk.why.' + o.why) });
-};
 
 /** 待确认的一项：「福利「机票额度」（条款不明确）」 @param {any} prod @param {{ what: string, why: string }} o @param {string} lang */
 function openText(prod, o, lang) {
@@ -837,16 +824,7 @@ export function render(main, params, ctx, deps = {}) {
       h('span.cd-change-date.num', null, day(x.date)), h('span.cd-change-main', null, text(x.what, lang)))))));
   }
 
-  // ---------- 最下面：资料来源与核对详情（收起来的，点开看）：这张卡、积分计划、发卡行各用自己的核对记录和出处，不混日子 ----------
-  /** 出处链接（新标签页打开；只认 http / https） @param {unknown} list */
-  function srcLinks(list) {
-    const links = (Array.isArray(list) ? list : []).map(sourceOf).filter(Boolean);
-    // 同一个网站有好几页：在域名后面编号，不然看起来像重复的同一个链接
-    const total = links.reduce((m, u) => m.set(u.host, (m.get(u.host) || 0) + 1), new Map()), seen = new Map();
-    const label = (/** @type {{ host: string }} */ u) => { const n = (seen.get(u.host) || 0) + 1; seen.set(u.host, n); return total.get(u.host) > 1 ? `${u.host} ${n}` : u.host; };
-    return links.length ? h('p.cd-src', null, h('span', null, t('card.sources')), links.map((u, i) => [i ? ' · ' : null,
-      h('a.cd-src-a', { href: u.href, target: '_blank', rel: 'noopener noreferrer' }, h('span', null, label(u)), icon('open', { cls: 'cd-src-ic' }))])) : null;
-  }
+  // ---------- 最下面：资料来源与核对详情（收起来的，点开看）：这张卡、积分计划、发卡行各用自己的核对记录和出处，不混日子（出处链接、共用实体的那一句在 ui/sources.js） ----------
   /** 这张卡：完整核对成功过写哪天；只核对了一部分 / 没成功的写哪天、哪几项待确认（官方清单对照这种内部项目不列） @param {any} prod */
   function cardCheckLines(prod) {
     const ch = prod.check || null;
@@ -859,17 +837,6 @@ export function render(main, params, ctx, deps = {}) {
     const open = shown.length ? t('card.chkOpen', { list: listJoin(shown.map((/** @type {any} */ o) => openText(prod, o, lang)), lang) }) : '';
     return [when ? h('p', null, when) : null, lastTry ? h('p', null, lastTry, open ? h('span.cd-chk-open', null, ' ' + open) : null) : null];
   }
-  /** 积分计划、发卡行：它们自己的记录（最近完整成功、之后没核对完 / 没成功、只核对过一部分、没核对过） @param {string} entity */
-  function sharedCheckLine(entity) {
-    const ch = sharedCheck(entity);
-    const open = ch && ch.result !== 'ok' && Array.isArray(ch.open) ? listJoin(ch.open.filter((/** @type {any} */ o) => o.what !== 'coverage').map(sharedOpenText), lang) : '';
-    const failed = ch && ch.result === 'failed';
-    const key = (/** @type {string} */ withOpen, /** @type {string} */ none) => (open ? withOpen : none);
-    return !ch ? t('card.src.chkNever')
-      : isDay(ch.ok) && ch.result === 'ok' ? t('card.src.chkOk', { date: day(ch.ok) })
-        : isDay(ch.ok) ? t(failed ? key('card.src.chkOkThenFailed', 'card.src.chkOkThenFailedNone') : key('card.src.chkOkThen', 'card.src.chkOkThenNone'), { date: day(ch.ok), at: day(ch.at), open })
-          : t(failed ? key('card.src.chkTried', 'card.src.chkTriedNone') : key('card.src.chkPartial', 'card.src.chkPartialNone'), { date: day(ch.at), open });
-  }
   function footSec(c, prod) {
     const issKey = prod ? prod.issuer : issuerKeyOf(c), iss = issuer(issKey);
     // 资料库里没有的卡：认得出发卡行、上面写了申卡规则的，详情里只有发卡行那一部分
@@ -879,8 +846,8 @@ export function render(main, params, ctx, deps = {}) {
     return h('footer.cd-foot', null, h('details.cd-src-details', { open: ui.srcOpen || null, ontoggle: (/** @type {any} */ e) => { ui.srcOpen = !!e.target.open; } },
       h('summary', { dataset: { fid: 'cd-src-details' } }, h('span', null, t('card.det.h')), h('span.cd-src-sep', { 'aria-hidden': 'true' }, '·'), h('span.cd-src-status', null, srcStatus(prod, issKey))),
       prod ? h('div.cd-det-part', null, h('h3.cd-subh', null, t('card.det.card')), ...cardCheckLines(prod), ...bankLines(c), srcLinks(prod.sources)) : null,
-      prog ? h('div.cd-det-part', null, h('h3.cd-subh', null, t('card.det.program', { name: text(prog.name, lang) })), h('p', null, sharedCheckLine('program:' + prod.program)), srcLinks(prog.sources)) : null,
-      iss ? h('div.cd-det-part', null, h('h3.cd-subh', null, t('card.det.issuer', { name: iss.short || iss.name })), h('p', null, sharedCheckLine('issuer:' + issKey)), srcLinks(iss.sources)) : null));
+      prog ? h('div.cd-det-part', null, h('h3.cd-subh', null, t('card.det.program', { name: text(prog.name, lang) })), h('p', null, sharedCheckLine('program:' + prod.program, lang)), srcLinks(prog.sources)) : null,
+      iss ? h('div.cd-det-part', null, h('h3.cd-subh', null, t('card.det.issuer', { name: iss.short || iss.name })), h('p', null, sharedCheckLine('issuer:' + issKey, lang)), srcLinks(iss.sources)) : null));
   }
 
   function draw() {

@@ -74,3 +74,7 @@
 
 /* 排名以外的几句（上限还剩多少、满足条件 / 激活以后才有的、指定渠道的、这一期用不上的）：比条件那一句深一点，一句一行 */
 .earn-more { color: var(--ink-2); }
+
+/* 查商家最下面的「资料来源与核对详情」：样子照卡片页的 .cd-foot / .cd-src-details（css/cards.css），离上面的说明近一点 */
+.earn-src-foot { margin-top: 18px; }
+.earn-src-pending { margin: 0 0 6px; padding-left: 1.2em; }

@@ -5,7 +5,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { blankState, normalizeRecord } from '../src/core/store.js';
-import { useCatalog, program, text as pick, CATEGORIES } from '../src/core/catalog.js';
+import { useCatalog, program, text as pick, CATEGORIES, useSharedChecks } from '../src/core/catalog.js';
 import { QUICK_CATS } from '../src/data/catalog.js';
 import { useMerchants } from '../src/core/merchants.js';
 import { L } from '../src/data/l.js';
@@ -392,4 +392,53 @@ test('搜类别、回车选第一项、没找到时说现在能查哪几家；�
     assert.deepEqual(pressed(env.main), ['marriott']);
     assert.equal(byCls(env.main, 'earn-more-cats').open, true, '收起来的那一类：展开');
   } finally { env.done(); useMerchants(); }
+});
+
+test('查商家：核对过程（哪一页没打开、待联网确认的、查阅的日子、出处、这一家自己的核对记录）在最下面默认收起的「资料来源与核对详情」里；页面上只留会影响怎么用的说明；点开以后换买法还开着', () => {
+  const merchants = FAKE_MERCHANTS.map(m => (m.key !== 'x-wf' ? m : { ...m, seen: '2026-12-10', sources: ['https://wf.example/terms'],
+    rules: m.rules.map((r, i) => (i ? r : { ...r, src: ['https://bank.example/card', 'https://wf.example/terms'] })),
+    pending: [{ on: 'channel:store', text: MTXT('Category page not opened', '超市类别页没打开') }] }));
+  useMerchants(merchants);
+  useSharedChecks({ 'merchant:x-wf': { ok: '', at: '2026-12-10', result: 'partial', open: [{ what: 'channel:store', why: 'blocked' }, { what: 'rule:0', why: 'conflict' }] } });
+  const env = setup({ query: { m: 'x-wf', ch: 'store' } });
+  try {
+    const det = byCls(env.main, 'earn-src');
+    assert.equal(det.tagName, 'DETAILS');
+    assert.ok(!det.open && !('open' in det.attrs), '默认收起');
+    // 在整页最下面：比较范围、估值那两句后面
+    assert.deepEqual(all(env.main, el => ['earn-results', 'earn-scope', 'earn-foot', 'earn-src'].some(c => cls(el, c))).map(el => ['earn-results', 'earn-scope', 'earn-foot', 'earn-src'].find(c => cls(el, c))),
+      ['earn-results', 'earn-scope', 'earn-foot', 'earn-src']);
+    assert.equal(text(det.querySelector('summary')), '资料来源与核对详情·部分已联网核对');
+    const body = text(det);
+    assert.match(body, /2026年12月10日联网核对过一部分，待确认：「美国门店」这种买法（打不开）、「World of Hyatt 6x」这条规则（几处说法不一样）；以官网和条款为准。/, '规则写成哪张卡、几倍（页面上没有编号）');
+    assert.match(body, /待联网确认「美国门店」：超市类别页没打开/);
+    assert.match(body, /2026年12月10日查阅的官方资料。/);
+    assert.deepEqual(det.querySelectorAll('a').map(a => [a.attrs.href, a.attrs.target, a.attrs.rel]),
+      [['https://wf.example/terms', '_blank', 'noopener noreferrer'], ['https://bank.example/card', '_blank', 'noopener noreferrer']], '出处含专属规则的，同一个网址只列一次');
+    // 页面上（详情以外）不写核对过程
+    const visible = allCls(byCls(env.main, 'earn-results'), 'group-foot').map(text).join('\n');
+    assert.doesNotMatch(visible, /没打开|核对/);
+    assert.match(visible, /按「超市」类别和别的卡比/);
+    // 点开：换买法、改条件重画以后还开着
+    det.open = true;
+    det.fire('toggle', { target: det });
+    find(byCls(env.main, 'earn-ch'), el => el.dataset.fid === 'earn-ch-thirdParty').fire('click');
+    assert.ok(byCls(env.main, 'earn-src') !== det && 'open' in byCls(env.main, 'earn-src').attrs, '重画了，还开着');
+    // 换一家商家：收起来（那一家的详情没点开过）；看类别：没有这一块
+    typeIn(env, '好市多');
+    allCls(env.main, 'earn-sugg-item')[0].fire('click');
+    assert.equal(text(byCls(env.main, 'earn-results').querySelector('h2')), 'Fake Costco');
+    assert.ok(!('open' in byCls(env.main, 'earn-src').attrs), '换了一家：收着');
+    chip(env.main, 'dining').fire('click');
+    assert.equal(byCls(env.main, 'earn-src'), undefined);
+  } finally { env.done(); useMerchants(); useSharedChecks(); }
+  // 没有核对记录的商家：写还没联网核对
+  useMerchants(FAKE_MERCHANTS);
+  const e2 = setup({ query: { m: 'x-costco', ch: 'online' } });
+  try {
+    const det = byCls(e2.main, 'earn-src');
+    assert.equal(text(det.querySelector('summary')), '资料来源与核对详情·未联网核对，以官网为准');
+    assert.match(text(det), /还没联网核对；以官网和条款为准。/);
+    assert.ok(!text(e2.main).includes('null'));
+  } finally { e2.done(); useMerchants(); }
 });

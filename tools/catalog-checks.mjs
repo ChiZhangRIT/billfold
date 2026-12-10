@@ -6,8 +6,9 @@
 //   cards：资料库的卡（id 是卡的 id）。result：ok 这张卡的年费、官方名称、发卡行、每项福利、攒点都对着官网核对完了；partial 只核对了一部分、或者有的条款不明确；
 //   failed 网页打不开、什么也没核对成。open 的 what 是 'page'（网页）| 'fee' | 'name' | 'bank' | 'earn' | 'redeem' | 'coverage' | 'benefit:<key>' | 'who:<key>'（适用条件）
 //   shared：好几张卡共用的实体，每一轮只核对一次：积分计划 'program:<键>'（兑换方式、官方比例、转点伙伴、过期规则、限时活动）、
-//   发卡行 'issuer:<键>'（公开的申卡规则：哪条是条款、哪条是经验）、存款产品 'deposit:<id>'（官方名称、银行、公开 APY 和条件）。
-//   open 的 what 是 'page' | 'name' | 'bank' | 'apy' | 'terms' | 'redeem' | 'partners' | 'expiry' | 'promo' | 'coverage' | 'rule:<序号>'
+//   发卡行 'issuer:<键>'（公开的申卡规则：哪条是条款、哪条是经验）、存款产品 'deposit:<id>'（官方名称、银行、公开 APY 和条件）、
+//   商家 'merchant:<key>'（src/data/merchants.js：商家专属规则的倍数、资格、起止、上限，每种买法收哪几种卡组织、按哪个类别比）。
+//   open 的 what 是 'page' | 'name' | 'bank' | 'apy' | 'terms' | 'redeem' | 'partners' | 'expiry' | 'promo' | 'coverage' | 'rule:<序号>' | 'accept' | 'channel:<买法>'
 //   两种的 open（partial、failed 必须有，ok 必须是空的）：why 是 'blocked'（打不开 / 被拦）| 'unclear'（条款不明确）| 'partial'（只看到一部分）| 'conflict'（几处说法不一样）
 // 写进去的规矩：ok 才把 ok（最近一次成功核对的日子）改成这一天；partial、failed 只记 at / result / open，ok 留原来的——
 // 「看到了官网」不等于核对完了，没核对完的不能让 App 写成「已核对」。没在结果里的不动。
@@ -22,31 +23,44 @@ const CHECKS_FILE = fileURLToPath(new URL('../src/data/checks.js', import.meta.u
 const RESULTS = ['ok', 'partial', 'failed'];
 const WHYS = ['blocked', 'unclear', 'partial', 'conflict'];
 const WHAT = /^(?:page|fee|name|bank|earn|redeem|coverage|(?:benefit|who):[A-Za-z0-9_-]+)$/;
-const SHARED_WHAT = /^(?:page|name|bank|apy|terms|redeem|partners|expiry|promo|coverage|rule:\d+)$/;
-const SHARED_ID = /^(?:program|issuer|deposit):[A-Za-z0-9_-]+$/;
+const SHARED_WHAT = /^(?:page|name|bank|apy|terms|redeem|partners|expiry|promo|coverage|accept|rule:\d+|channel:[A-Za-z0-9_-]+)$/;
+const SHARED_ID = /^(?:program|issuer|deposit|merchant):[A-Za-z0-9_-]+$/;
 
 /**
  * @typedef {{ what: string, why: string }} Open
  * @typedef {{ ok: string, at: string, result: 'ok' | 'partial' | 'failed', open: Open[] }} Check
  * @typedef {{ id: string, result: string, open?: Open[] }} Row
  * @typedef {{ date: string, cards: Row[], shared?: Row[] }} Results
- * @typedef {Readonly<Record<string, { rules?: number }>>} Entities 共用的实体：键 → 申卡规则有几条（查 rule:<序号>）
+ * @typedef {Readonly<Record<string, { rules?: number, channels?: string[] }>>} Entities 共用的实体：键 → 规则有几条（查 rule:<序号>）、商家有哪几种买法（查 channel:<买法>）
  */
 
 /**
- * 资料库里共用的实体（每一轮只核对一次）：积分计划、发卡行、存款产品 → { 'program:ur': {}, 'issuer:amex': { rules: 3 }, … }
- * @param {{ programs?: Readonly<Record<string, any>>, issuers?: Readonly<Record<string, any>>, deposits?: readonly any[] }} cat @returns {Record<string, { rules?: number }>}
+ * 资料库里共用的实体（每一轮只核对一次）：积分计划、发卡行、存款产品、商家 → { 'program:ur': {}, 'issuer:amex': { rules: 3 }, 'merchant:costco': { rules: 0, channels: […] }, … }
+ * @param {{ programs?: Readonly<Record<string, any>>, issuers?: Readonly<Record<string, any>>, deposits?: readonly any[], merchants?: readonly any[] }} cat
+ * @returns {Record<string, { rules?: number, channels?: string[] }>}
  */
-export function entitiesOf({ programs = {}, issuers = {}, deposits = [] }) {
-  /** @type {Record<string, { rules?: number }>} */
+export function entitiesOf({ programs = {}, issuers = {}, deposits = [], merchants = [] }) {
+  /** @type {Record<string, { rules?: number, channels?: string[] }>} */
   const out = {};
   for (const k of Object.keys(programs)) out['program:' + k] = {};
   for (const [k, v] of Object.entries(issuers)) out['issuer:' + k] = { rules: Array.isArray(v && v.rules) ? v.rules.length : 0 };
   for (const d of deposits) if (d && d.id) out['deposit:' + d.id] = {};
+  for (const m of merchants) if (m && m.key) out['merchant:' + m.key] = { rules: Array.isArray(m.rules) ? m.rules.length : 0, channels: (m.channels || []).map((/** @type {any} */ c) => c.key) };
   return out;
 }
 /** 一张卡连着的共用实体：发卡行、积分计划（资料库里有的） @param {any} card @param {Entities} ent @returns {string[]} */
 export const linkedShared = (card, ent) => ['issuer:' + (card && card.issuer), 'program:' + (card && card.program)].filter(k => Object.prototype.hasOwnProperty.call(ent, k));
+/**
+ * 一张卡连着的商家（只排和持有的产品实际有关的）：商家专属规则写的就是这张卡、这是那一家的商店卡、这张卡在以那一家命名的类别（ownCats：Costco、Apple）有攒点规则。
+ * 只在通用类别（超市、网购）上有倍数的不算：那是卡自己的资料，核对卡就核对了；商家受理哪几种卡组织也不算（不然每张卡都连着每一家）
+ * @param {any} card @param {readonly any[]} merchants @returns {string[]}
+ */
+export function linkedMerchants(card, merchants) {
+  if (!card) return [];
+  const cats = new Set((card.earn || []).flatMap((/** @type {any} */ r) => (Array.isArray(r && r.cats) ? r.cats : [])));
+  return (merchants || []).filter(m => m && m.key && ((m.rules || []).some((/** @type {any} */ r) => r && r.product === card.id)
+    || (card.store && card.store.merchant === m.key) || (m.ownCats || []).some((/** @type {string} */ k) => cats.has(k)))).map(m => 'merchant:' + m.key);
+}
 
 /** @param {any} c @param {string} at @param {string[]} out */
 function rowProblems(c, at, out) {
@@ -87,13 +101,17 @@ export function resultProblems(r, cards, entities = null) {
   const seenShared = new Set();
   for (const [i, c] of r.shared.entries()) {
     const at = `shared[${i}]（${c && c.id}）`;
-    if (!c || !SHARED_ID.test(String(c.id)) || !Object.prototype.hasOwnProperty.call(ent, c.id)) { out.push(`${at}：资料库里没有这个积分计划 / 发卡行 / 存款产品`); continue; }
+    if (!c || !SHARED_ID.test(String(c.id)) || !Object.prototype.hasOwnProperty.call(ent, c.id)) { out.push(`${at}：资料库里没有这个积分计划 / 发卡行 / 存款产品 / 商家`); continue; }
     if (seenShared.has(c.id)) out.push(`${at}：重复了`);
     seenShared.add(c.id);
     for (const o of rowProblems(c, at, out)) {
       if (!o || !SHARED_WHAT.test(String(o.what)) || !WHYS.includes(o.why)) { out.push(`${at}：open 里的 ${JSON.stringify(o)} 看不懂`); continue; }
       const m = /^rule:(\d+)$/.exec(String(o.what));
       if (m && !(Number(m[1]) < (ent[c.id].rules || 0))) out.push(`${at}：没有第 ${m[1]} 条规则`);
+      // 买法、受理方式只有商家有
+      const ch = /^channel:(.+)$/.exec(String(o.what));
+      if (ch && !(ent[c.id].channels || []).includes(ch[1])) out.push(`${at}：没有买法「${ch[1]}」`);
+      if (o.what === 'accept' && !ent[c.id].channels) out.push(`${at}：accept（受理方式）只有商家有`);
     }
   }
   return out;
@@ -136,7 +154,7 @@ export function applyResults(checks, r, { complete, shared = {} } = {}) {
  * 资料库现在的样子算出来的「哪几项的官方清单这一天对照完了」（catalog-checks 的命令行、执行器另开的进程都用这一个）：
  * 卡传卡的 id，共用的实体传 'program:ur' 这种
  * @param {readonly any[]} cards @param {Readonly<Record<string, any>>} coverage @param {string} day
- * @param {{ programs?: Readonly<Record<string, any>>, issuers?: Readonly<Record<string, any>>, deposits?: readonly any[] }} [more]
+ * @param {{ programs?: Readonly<Record<string, any>>, issuers?: Readonly<Record<string, any>>, deposits?: readonly any[], merchants?: readonly any[] }} [more]
  * @returns {Promise<(id: string) => boolean>}
  */
 export async function completeOn(cards, coverage, day, more = {}) {
@@ -170,7 +188,7 @@ export const CHECKS = Object.freeze({
 ${lines(checks).join('\n')}
 });
 
-/** 共用的实体（每一轮只核对一次）：积分计划 'program:<键>'、发卡行 'issuer:<键>'、存款产品 'deposit:<id>'；没有的 = 还没核对过 @type {Readonly<Record<string, Check>>} */
+/** 共用的实体（每一轮只核对一次）：积分计划 'program:<键>'、发卡行 'issuer:<键>'、存款产品 'deposit:<id>'、商家 'merchant:<key>'；没有的 = 还没核对过 @type {Readonly<Record<string, Check>>} */
 export const SHARED_CHECKS = Object.freeze({
 ${sharedLines.length ? sharedLines.join('\n') + '\n' : ''}});
 `;
@@ -189,9 +207,9 @@ export function pendingRows(checks, items) {
 
 async function main(argv) {
   const [cmd, file, ...rest] = argv;
-  const { CARDS, COVERAGE, PROGRAMS, ISSUERS, DEPOSITS } = await import('../src/data/catalog.js');
+  const { CARDS, COVERAGE, PROGRAMS, ISSUERS, DEPOSITS, MERCHANTS } = await import('../src/data/catalog.js');
   const { CHECKS, SHARED_CHECKS } = await import('../src/data/checks.js');
-  const more = { programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS || [] };
+  const more = { programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS || [], merchants: MERCHANTS || [] };
   const ent = entitiesOf(more);
   if (cmd === 'apply' || cmd === 'status') {
     if (!file) { console.error('要给结果文件：node tools/catalog-checks.mjs ' + cmd + ' 结果.json'); return 2; }
@@ -221,7 +239,7 @@ async function main(argv) {
     const ids = Object.keys(ent).map(id => ({ id }));
     const shared = pendingRows(SHARED_CHECKS, ids);
     show(shared);
-    console.log(`${shared.length} / ${ids.length} 个共用的实体（积分计划、发卡行、存款产品）要再核对`);
+    console.log(`${shared.length} / ${ids.length} 个共用的实体（积分计划、发卡行、存款产品、商家）要再核对`);
     return 0;
   }
   console.error('用法：node tools/catalog-checks.mjs apply|status 结果.json [--dry-run] | report');

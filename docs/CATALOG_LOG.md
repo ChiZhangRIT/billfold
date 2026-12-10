@@ -3,6 +3,15 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-10（手动整理：商家进定期核对，依据 docs/research/merchant-product-evidence-2026-12-10.md）
+
+**范围**：三家商家（merchant:whole-foods、merchant:costco、merchant:apple）按研究文档记**部分**核对，**不是完整成功**：用 `tools/catalog-checks.mjs apply` 写进 checks.js，最近成功的日子留空。规则、倍数、受理方式都没改。
+
+- **Whole Foods：partial**，channel:store（blocked）：Amex 的超市类别页没打开，各家发卡行是不是都把 Whole Foods 算成超市没读到正文；Prime Visa 5% / 3% 照 [Chase 产品页](https://creditcards.chase.com/cash-back-credit-cards/amazon-prime-rewards)
+- **Costco：partial**，channel:online（unclear）：别的发卡行把 Costco.com 算成会员店还是网购没确认，网购类别的奖励没纳入比较；门店、加油站收 Visa，Costco.com 收 Visa、Mastercard 照 [Costco 支付方式](https://customerservice.costco.com/app/answers/answer_view/a_id/719/~/what-payment-methods-are-accepted-at-costco%3F)
+- **Apple：partial**，channel:direct（unclear）：Apple Store、apple.com、App Store / 服务在各家发卡行算哪一类（网购、电子产品）没确认，没有分开比较
+- 资料：说明里的核对过程（「这次没打开 Amex 的超市类别页」）挪进 `pending`；Costco.com、Apple 自营的说明加上比较范围（排名不完整）；Costco、Apple 写 `ownCats`（定期核对按持有范围排它们用）。CATALOG_VERSION 原已是 2026-12-10，不变
+
 ## 2026-12-10（手动整理，依据 docs/research/merchant-product-evidence-2026-12-10.md）
 
 **范围**：新增 2 个产品，限定字段的核实，**不是整张卡 / 整个产品核实成功**：部分 2 项（micro-center-insider、deposit:usbank-smartly-checking）。核对结果用 `tools/catalog-checks.mjs apply` 写进 checks.js。

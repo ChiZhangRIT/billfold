@@ -210,10 +210,22 @@ export function parseBudget(raw) {
  */
 export function resolveBudget(cfg, total) {
   const batchSize = cfg.batchSize || 2;
-  const need = total ? Math.ceil(Math.ceil(total / CYCLE_DAYS) / batchSize) : 0;
+  const need = needFor(total, batchSize);
   const callsSet = typeof cfg.callsPerDay === 'number';
   const callsPerDay = callsSet ? cfg.callsPerDay : need;
   return { batchSize, callsPerDay, callsSet, paused: callsSet && callsPerDay === 0, tokensPerDay: typeof cfg.tokensPerDay === 'number' ? cfg.tokensPerDay : null, usageDetail: cfg.usageDetail === true, need };
+}
+/** 七天覆盖 total 项、每批 batchSize 项，正常每天要几批（几次调用） @param {number} total @param {number} batchSize */
+export const needFor = (total, batchSize) => (total > 0 ? Math.ceil(Math.ceil(total / CYCLE_DAYS) / batchSize) : 0);
+/** 排班里各种项目有几项：卡、共用实体（积分计划、发卡行、存款产品）、商家（status 照实写，商家多了默认调用次数变没变也看它） @param {string[]} ids */
+export function kindsOf(ids) {
+  const out = { cards: 0, shared: 0, merchants: 0 };
+  for (const id of ids) {
+    if (id.startsWith('merchant:')) out.merchants++;
+    else if (id.includes(':')) out.shared++;
+    else out.cards++;
+  }
+  return out;
 }
 /**
  * 开始下一批之前：暂停了没有、今天的调用次数、累计用量到了没有（软上限：一批本身可能超出）。why 分清是自己设的预算还是没设时的默认上限；没到 → null

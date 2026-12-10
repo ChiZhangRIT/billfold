@@ -14,23 +14,29 @@ import { normalizeState, normalizeRecord } from '../src/core/store.js';
 import { CATEGORIES } from '../src/data/categories.js';
 
 const DAY = '2026-12-10';
+// 用的是真的资料：以后定期核对会照官网改这两个产品的资料和核对记录，但不能改测试（执行器不提交改了测试的核对；测试没过整套核对就停下）。
+// 所以不钉研究那天写进去的具体的数和核对结果，只查写法，和资料现在是什么样子时 App 该怎么做（分档就不能跟随、年费不知道就不当成 0……）
+const shapeOk = ch => !ch || (['ok', 'partial', 'failed'].includes(ch.result) && (ch.ok === '' || ch.ok <= ch.at) && (ch.result === 'ok' ? !ch.open.length : ch.open.length > 0));
 const state = (cards = {}, accounts = {}) => normalizeState({ app: 'billfold', v: 2, data: { cards, accounts } });
 const card = (id, over) => normalizeRecord('cards', { id, name: '', status: 'active', updatedAt: 1, ...over });
 
-test('U.S. Bank Smartly Checking：名称、银行、类型照官方；APY 两档（低于 $25,000 是 0.001%，$25,000 起 0.005%），不当成统一利率、不写生效日；只核实了这几项（部分）', () => {
+test('U.S. Bank Smartly Checking：存款产品、支票账户；按余额分档的 APY 不当成统一利率（不能跟随），低档的数和分档一起给；选了产品也不改账户自己记的利率；核对记录照写法', () => {
   const d = DEPOSITS.find(x => x.id === 'usbank-smartly-checking');
   assert.ok(d);
-  assert.deepEqual([d.name, d.brand, d.bank, d.kind], ['U.S. Bank Smartly Checking', 'U.S. Bank', 'U.S. Bank National Association', 'checking']);
-  assert.deepEqual(d.apy.tiers, [{ value: 0.001, min: 0, max: 25000 }, { value: 0.005, min: 25000 }]);
-  assert.deepEqual([d.apy.value, d.apy.uniform, d.apy.seen, d.apy.from], [0.001, false, '2026-12-10', undefined], '低档的数和分档一起给；两份来源的有效日期不一样，不写成生效日');
-  assert.match(d.apy.cond.en, /0\.001% below \$25,000, 0\.005% at \$25,000 and above/);
-  assert.match(d.note['zh-Hans'], /不是 Smartly Savings，也不是信用卡/);
-  assert.deepEqual(SHARED_CHECKS['deposit:usbank-smartly-checking'], { ok: '', at: '2026-12-10', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] }, '限定字段的核实：部分，不是完整成功');
-  // 跟随不了（分档）；选了产品、勾了跟随也照旧显示自己记的利率，不改 apy
+  assert.deepEqual([d.brand, d.kind], ['U.S. Bank', 'checking']);
+  assert.ok(shapeOk(SHARED_CHECKS['deposit:usbank-smartly-checking']));
+  const tiers = d.apy && Array.isArray(d.apy.tiers) ? d.apy.tiers : [];
+  if (tiers.length) {
+    assert.ok(tiers.every((x, i) => typeof x.value === 'number' && (i === 0 || x.min >= tiers[i - 1].min)), '分档按余额从低到高');
+    assert.ok(d.apy.uniform !== true && d.apy.value === tiers[0].value, '分档的：不是统一利率，给的数是最低一档');
+  }
+  // 跟随不了（分档、没核对成功）；选了产品、勾了跟随也照旧显示自己记的利率，不改 apy
   const acc = { id: 'a_x', bank: 'U.S. Bank', kind: 'checking', product: 'usbank-smartly-checking', rateFollow: true, apy: 0.25, apyAt: '2026-11-01' };
-  assert.deepEqual(followable(acc), { ok: false, why: 'tiers' });
-  assert.deepEqual(accountRate(acc), { value: 0.25, at: '2026-11-01', follow: false, blocked: 'tiers' });
-  assert.equal(rateCompare(acc).same, false);
+  if (tiers.length) {
+    assert.deepEqual(followable(acc), { ok: false, why: 'tiers' });
+    assert.deepEqual(accountRate(acc), { value: 0.25, at: '2026-11-01', follow: false, blocked: 'tiers' });
+    assert.equal(rateCompare(acc).same, false);
+  }
   assert.equal(acc.apy, 0.25);
 });
 
@@ -42,24 +48,24 @@ test('Smartly Checking 只是候选：写着 U.S. Bank 的支票账户列出它�
   assert.equal(s.data.accounts.a_x.product, '', '读进来不会自己连上');
 });
 
-test('Micro Center Insider：商店卡，只在 Micro Center 店内用；发卡银行 Wells Fargo；卡组织、现行年费没确认就是 null（不凑成 Visa / 0）；怎么攒点没确认（即刻折扣不当成返现）', () => {
+test('Micro Center Insider：商店卡，只在 Micro Center 用；卡组织、现行年费没确认就是 null（不凑成 Visa / 0），没确认的写在待确认里；核对记录照写法', () => {
   const p = CARDS.find(c => c.id === 'micro-center-insider');
   assert.ok(p);
-  assert.deepEqual([p.name, p.issuer, p.bank, p.network, p.fee, p.program, p.earn.length], ['Micro Center Insider Credit Card', 'wf', 'Wells Fargo Bank, N.A.', null, null, '', 0]);
-  assert.deepEqual(p.store, { merchant: 'micro-center', inStore: true, online: false });
-  assert.ok(p.pending.some(x => x.on === 'fee' && /截至 2022 年 10 月/.test(x.text['zh-Hans'])), '免年费只是 2022 年协议里的历史资料：写在待确认里');
-  assert.ok(p.pending.some(x => /即刻 5% 折扣/.test(x.text['zh-Hans']) && /不当成返现/.test(x.text['zh-Hans'])));
-  assert.ok(p.sources.includes('https://www.microcenter.com/site/content/mcinsidercard.aspx'), '打不开的专属产品页也留着，下次核对再试');
-  assert.equal(CHECKS['micro-center-insider'].result, 'partial');
-  assert.deepEqual(CHECKS['micro-center-insider'].open.map(o => o.what), ['page', 'fee', 'earn', 'coverage']);
+  assert.equal(p.store && p.store.merchant, 'micro-center');
+  assert.ok(p.network === null || ['visa', 'mastercard', 'amex', 'discover'].includes(p.network));
+  assert.ok(p.fee === null || (typeof p.fee === 'number' && p.fee >= 0));
+  if (p.fee === null) assert.ok(p.pending.some(x => x.on === 'fee'), '年费不知道：待确认里写为什么');
+  assert.ok(shapeOk(CHECKS['micro-center-insider']));
 });
 
-test('商店卡、年费没确认：「用哪张卡」所有类别都不排它（页面说有几张商店卡）；年费合计不当成 0（另数）；自己写了年费的照自己的', () => {
+test('商店卡、年费没确认：「用哪张卡」所有类别都不排它（页面说有几张商店卡）；年费合计不当成 0（另数）；自己写了年费的照自己的', t => {
+  // 用的是真的 Micro Center Insider：资料库确认了年费以后就不是「不知道」这种情况了（编的卡在 tests/cards.test.mjs 照样测）
+  if (product('micro-center-insider').fee !== null) { t.skip('年费已经确认'); return; }
   const s = state({ c_mc: card('c_mc', { product: 'micro-center-insider' }), c_ac: card('c_ac', { product: 'wf-active-cash' }) });
   for (const c of CATEGORIES) assert.ok(!bestCards(s, c.key, DAY).some(r => r.card.id === 'c_mc'), c.key);
   assert.ok(bestCards(s, 'electronics', DAY).some(r => r.card.id === 'c_ac'), '别的卡照常');
   assert.equal(storeCardCount(s), 1);
-  assert.deepEqual(earnRows(s, s.data.cards.c_mc, DAY), []);
+  if (!product('micro-center-insider').earn.length) assert.deepEqual(earnRows(s, s.data.cards.c_mc, DAY), [], '怎么攒点没确认：卡片页也不列');
   assert.deepEqual([cardFee(s.data.cards.c_mc), feeSource(s.data.cards.c_mc)], [null, 'unknown']);
   const tot = cardTotals(s, DAY);
   assert.deepEqual([tot.fees, tot.feeUnknown], [0, 1], '不知道的不当成 0，另数一张');

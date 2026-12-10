@@ -168,9 +168,9 @@ hilton: {
 - 银行账户只按用户选的连（`accounts.product`），不凭银行名猜；能不能「跟随官方利率」由 `core/deposits.js` 的 `followable` 算：定存、促销、分档、`uniform` 不是 true、没核对过的都不能跟随；有数值还不够，`SHARED_CHECKS` 最近一次须为成功、无待确认项，`at` / `ok` 必须与 `apy.seen` 对应，来源和数值也必须有效
 - 开户奖励不在这里（用户自己的记录）
 
-## 商家（`src/data/merchants.js`）
+## 商家
 
-「用哪张卡」能直接查的商家（第一批：Whole Foods、美国 Costco、Apple）。只写官方正文确认过的，没确认的照实标（`catSure: false`、`note` 说清楚），不为了搜得全编数据：
+「用哪张卡」能直接查的商家（`src/data/merchants.js`；第一批：Whole Foods、美国 Costco、Apple）。只写官方正文确认过的，没确认的照实标（`catSure: false`、`pending` 说清楚），不为了搜得全编数据：
 
 ```js
 {
@@ -182,6 +182,8 @@ hilton: {
     { key: 'thirdParty', label: L(…), none: true, note: L(…) },                          // 这种买法这里不比较，note 说为什么
   ],
   rules: [ { product: 'chase-amazon-prime', channels: ['store'], rate: 5, need: { prime: true }, note: L(…), src: ['https://…'] } ],   // 商家专属的规则：资格（need）、起止（from / until）、上限（key + limit + cap）照写
+  ownCats: ['costco', 'costcoGas'], // 以这家命名的类别：持有的卡在这几类有攒点规则，这家就和持有的产品有关（定期核对排不排它）；通用类别（超市）不写
+  pending: [{ on: 'channel:online', text: L(…) }],   // 待联网确认的：on 写 channel:<买法>、rule:<序号>、accept；核对过程（哪一页没打开）写在这里
   sources: ['https://…'], seen: '2026-12-10',
 }
 ```
@@ -189,7 +191,9 @@ hilton: {
 - 先看刷不刷得了（`accept`）再算奖励；Apple Pay 不改变卡组织。资格、付款方式不知道的不当成满足
 - 攒点规则的 `pay: 'applePay'`：要用 Apple Pay 才有（Apple Card 的 2%）。按类别比时照旧算上；查商家时按选的付款方式看
 - 商店卡（卡的 `store`）只在它自己那一家出现
-- 商家规则的出处现在还没进每周的核对（核对按卡、积分计划、发卡行、存款产品去重）；ROADMAP 记着
+- `note` 只写会影响怎么用的：限制、资格、类别不确定、比较范围（Apple 自营的几种买法没有分开比、Costco.com 别的卡的网购奖励没算进来，写「排名不完整」）。核对过程（哪一页没打开）写进 `pending`：页面上只在最下面默认收起的「资料来源与核对详情」里，和这一家自己的核对记录、查阅的日子、出处在一起
+- **定期核对**：商家是一种共用实体 `merchant:<key>`（`SHARED_CHECKS`，和积分计划一样记最近一次、最近成功、待确认；`open` 的 what 写 `channel:<买法>`、`accept`、`rule:<序号>`）。持有范围只排和持有的卡实际有关的商家（`tools/catalog-checks.mjs` 的 `linkedMerchants`）：专属规则写的就是这张卡、这是那一家的商店卡、这张卡在 `ownCats` 那几类有攒点规则；只在通用类别有倍数、只是能自选那一类的不算，受理哪几种卡组织也不算（不然每张卡都连着每一家）。核对清单（`src/data/coverage.js`）的键是 `merchant:<key>`，本地项目是每一种买法 `channel:<买法>` 和每一条专属规则 `rule:<序号>`
+- **卡的倍数、资格、起止改了，src/data/merchants.js 里写着这张卡的商家专属规则要一起改成一样的**（同一件事两处都写着：Prime Visa 在 Whole Foods 的 5% / 3%）；那一家不在这一批的名单里就不写它的结果，`docs/CATALOG_LOG.md` 写一句，下次核对它时对照。反过来，核对商家时发现专属规则和写的那张卡的资料对不上：卡也在这一批就两处一起改；不在就两处都先不改，写 `rule:<序号>`（`conflict`），CATALOG_LOG 写一句，留给那张卡核对时一起改
 
 ## 官方名称和换发卡行
 
@@ -225,14 +229,15 @@ hilton: {
 
 **不核对、也不能改的：开卡 / 开户奖励是用户自己的历史记录。** 申请时的奖励金额或点数、消费 / 入金要求、期限和起算规则、预计到账、持有要求和奖励追回条件、那一份 offer 附带的个人条件和权益（首年返现翻倍、限期多给）都记在用户的数据里（`cards.sub`、`accounts.bonus`，见 `docs/DATA_MODEL.md`），不在资料库里：每周的核对不查新客 offer、不拿当前公开的 offer 去改它们，也不要把新客 offer 写进资料库（`benefits`、`tips` 都不写「现在申请送多少」）。达标进度、到账、提醒照常由 App 算，用户自己能改；附带的权益按用户自己的开卡 / 开户日期算到期，新客 offer 换了也不会提前结束或被替换。银行账户（利率、开户奖励）不在资料库里，自动核对不碰。
 
-**共用的实体每一轮只核对一次。** 积分计划、发卡行、存款产品是好几张卡（账户）共用的，单独记核对结果（`src/data/checks.js` 的 `SHARED_CHECKS`，键是 `program:<键>`、`issuer:<键>`、`deposit:<id>`），每个都有自己的出处（`sources`）、最近一次核对、最近成功的日子、待确认的项目；卡片页「怎么花点」「申卡规则」下面照实写：
+**共用的实体每一轮只核对一次。** 积分计划、发卡行、存款产品、商家是好几张卡（账户）共用的，单独记核对结果（`src/data/checks.js` 的 `SHARED_CHECKS`，键是 `program:<键>`、`issuer:<键>`、`deposit:<id>`、`merchant:<key>`），每个都有自己的出处（`sources`）、最近一次核对、最近成功的日子、待确认的项目；卡片页「怎么花点」「申卡规则」下面照实写：
 
 - 积分计划：兑换方式、官方比例、转点伙伴、过期规则、写明了起止的限时活动
 - 发卡行：公开的申卡规则，每条标 `kind`（官方查不到的经验只能是 `exp`，不能写成银行保证）
 - 存款产品：官方名称、现在的银行、公开 APY 和条件（分档、地区、直接存款、会员、新老客户、促销），哪天看到的、官方写的生效日期
+- 商家（`src/data/merchants.js`）：商家专属规则的倍数、资格、起止、上限，每种买法收哪几种卡组织的信用卡（Apple Pay 不改变卡组织）、按哪个通用类别和别的卡比；确认不了的写进 `pending`（见上面「商家」）
 - 卡本身还要核对官方名称、现在的发卡行
 
-手动全部范围时每个共用实体都核对；只核对几张卡（`--only`，未加 `--economy`）时，那几张连着的发卡行、积分计划也一起核对（每个一次）。核对没成功、只核对了一部分的，最近成功的日子不推进。
+手动全部范围时每个共用实体都核对；只核对几张卡（`--only`，未加 `--economy`）时，那几张连着的发卡行、积分计划和有关的商家（专属规则写着它、它的商店卡、它在 `ownCats` 那几类有倍数）也一起核对（每个一次）。**同一个官方出处每一轮只打开一次**：卡和商家写着同一个页面的，读到的正文给它们共用。核对没成功、只核对了一部分的，最近成功的日子不推进。
 
 **搜索只用来找出处。** WebSearch 能用来找官方条款、公告在哪，但搜索摘要、第三方转述不能代替打开正式出处读到的条款；没打开读到的不算核对过。
 
@@ -272,16 +277,16 @@ hilton: {
 1. `node tools/catalog-checks.mjs report` 列出没核对成功过的、最近一次没成功的、有待确认项目的卡；`node tools/catalog-report.mjs` 列出每张卡最近成功核对的日期、来源。**先核对用户实际持有的产品**（只用产品名称查，不发送开户日期、尾号、笔记）
 2. 一张张打开 `sources`（没有就找发卡行官网的卡片页、条款页；上面那几个论坛、博客只当线索），按上面的范围对照：年费、每一项福利的金额、使用条件、周期、要不要登记、适用人群（所有人 / 某一批 / 限时 / 定向）、老持卡人从哪天生效，攒点的类别、倍数、上限、指定渠道、轮换 / 自选类别，兑换方式、比例、转点伙伴和有期限的转点活动。资料里写着、网页上没看到的，去查对应的公告、条款，查不到就记成待确认，不要删（「改资料的规矩」第 8 条）。同时照官网的完整清单写这张卡的核对清单（上面「核对清单」，两个方向）
 3. 照上面「改资料的规矩」改
-4. 把这一次的结果写成一个 JSON（不进仓库，比如 `/tmp/billfold-checks-YYYYMMDD.json`）：`{ date, run?, cards: [{ id, result: 'ok' | 'partial' | 'failed', open: [{ what: 'page' | 'fee' | 'name' | 'bank' | 'earn' | 'redeem' | 'coverage' | 'benefit:<key>' | 'who:<key>', why: 'blocked' | 'unclear' | 'partial' | 'conflict' }] }], shared?: [{ id: 'program:<键>' | 'issuer:<键>' | 'deposit:<id>', result, open: [{ what: 'page' | 'name' | 'bank' | 'apy' | 'terms' | 'redeem' | 'partners' | 'expiry' | 'promo' | 'coverage' | 'rule:<序号>', why }] }] }`；`node tools/catalog-checks.mjs status 那个文件` 查格式、说这一次整体是 success / partial / failed
+4. 把这一次的结果写成一个 JSON（不进仓库，比如 `/tmp/billfold-checks-YYYYMMDD.json`）：`{ date, run?, cards: [{ id, result: 'ok' | 'partial' | 'failed', open: [{ what: 'page' | 'fee' | 'name' | 'bank' | 'earn' | 'redeem' | 'coverage' | 'benefit:<key>' | 'who:<key>', why: 'blocked' | 'unclear' | 'partial' | 'conflict' }] }], shared?: [{ id: 'program:<键>' | 'issuer:<键>' | 'deposit:<id>' | 'merchant:<key>', result, open: [{ what: 'page' | 'name' | 'bank' | 'apy' | 'terms' | 'redeem' | 'partners' | 'expiry' | 'promo' | 'coverage' | 'rule:<序号>' | 'accept' | 'channel:<买法>', why }] }] }`；`node tools/catalog-checks.mjs status 那个文件` 查格式、说这一次整体是 success / partial / failed
 5. 在 `docs/CATALOG_LOG.md` 最上面记一条：日期、成功 / 部分 / 失败各几张和原因、改了什么（哪张卡、哪一项、从多少改成多少、出处）。然后：
    - **手动核对**（人自己做）：跑 `node tools/catalog-checks.mjs apply 那个文件`（写错了一条也不写），跑测试、发布清单，提交（不要 push）
    - **自动核对**（`tools/benefits-run.mjs` 开的助手）：助手到这里就停，**不跑 apply、不提交**（提示词里写着，以提示词为准）；执行器校验结果以后自己 apply、跑发布清单和测试、提交
 6. 提交了不等于用户已经用上：要 Chi 在 GitHub Desktop 上推送、GitHub Pages 发布以后，设备上的 App 才会发现新版（设置 → 关于里写着「新版本已下载」，关掉再打开就用上）
 
 若选择 Claude 渠道，本机的 Claude Code 网络是受限的：要能打开发卡行和这些网站，得先在本机 Claude Code 沙盒的网络允许列表里加上它们（见 README「福利资料」）；执行器从仓库外私人目录里的 `benefits-network.json` 读这份列表在哪（见 `tools/benefits-run.mjs` 的 `readNetworkConfig`）。
-后台排班的一批（`--economy --only`）用精简的提示词 `tools/benefits-batch.prompt.md` 和执行器写的这一批简报（只有这几项的资料位置、出处、最近的核对、没确认的项目、核对清单的日子、这一轮打不开的网址）；规矩和全量核对一样（事实只照正式出处、隐私、适用条件、两个方向的完整性），结果文件可以多写 `fetched`（打开过的官方网址、读到正文没有、原因；不写网页内容），执行器记下打不开的，7 天内不再让助手打开。网页没变化不算核对过。
+后台排班的一批（`--economy --only`）用精简的提示词 `tools/benefits-batch.prompt.md` 和执行器写的这一批简报（只有这几项的资料位置、出处、最近的核对、没确认的项目、核对清单的日子、这一轮打不开的网址；卡写着商家专属规则的、商家规则写的是哪几张卡；这一批几项共用的出处，每个只打开一次；这一轮别的批次已经读过的出处——网址缓存记着读到时按它核对了哪几项（只算结果里有、没失败的，提交了才记），7 天内那几项资料里写着的同一件事直接对照、不为它再打开，这一项自己的事实和要写 ok 的官方完整清单照常打开）；规矩和全量核对一样（事实只照正式出处、隐私、适用条件、两个方向的完整性），结果文件可以多写 `fetched`（打开过的官方网址、读到正文没有、原因；不写网页内容），执行器记下打不开的，7 天内不再让助手打开。网页没变化不算核对过。
 
-`tools/benefits-update.sh`（→ `tools/benefits-run.mjs`）是给每周跑用的：一次只跑一个、仓库有没提交的修改就不动；联网先看获准访问（本机沙盒的网络允许列表）、再用正式任务的渠道实际打开几个出处网页，读不了就记成 blocked、不开始；然后用所选助手（默认 Codex CLI）按这一节做一遍（提示词在 `tools/benefits-update.prompt.md`，这一轮的范围、预期名单、运行标识、结果文件路径都写进去，占位符没换完就不开始）。助手只改资料、写结果（每张卡正好一条，带 `date`、`run`），不跑 apply、不提交；执行器校验结果（日期、运行标识、重复、范围以外、漏掉）以后自己写进 `checks.js`（有卡核对成功时资料版本日期推到这一天）、跑发布清单和测试、提交。漏了卡的记成 incomplete。自动跑（macOS launchd）由 `node tools/benefits-install.mjs` 安装，默认只核对仓库外最新备份中关联的在用卡、账户及共用实体。`benefits-weekly.mjs` 按七天排班：每个实体按自己上次尝试的日子 7 天到期，每天的份额是总数 ÷ 7（进一），到期和逾期的先做，逾期照实记原因；共用实体只算一项；今天排到的做完就不调用模型。预算（调用次数、累计用量）每批开始之前看，是软上限，和七天覆盖冲突时照实报告；旧的每周进度会自动迁过来。进度保存在仓库外的日志目录，不向公开核对记录泄露持有名单。安装只需相同助手近期一批真实核对的完整名单和通过测试的提交证明，不要求全库先核实或所有域名全可读；这只证明助手能运行，绝不等于资料准确或后台已实跑。未关联产品不纳入范围。装好后用 launchctl print 验证加载，失败删掉 plist；正式沙盒外后台运行仍需本机验证。
+`tools/benefits-update.sh`（→ `tools/benefits-run.mjs`）是给每周跑用的：一次只跑一个、仓库有没提交的修改就不动；联网先看获准访问（本机沙盒的网络允许列表）、再用正式任务的渠道实际打开几个出处网页，读不了就记成 blocked、不开始；然后用所选助手（默认 Codex CLI）按这一节做一遍（提示词在 `tools/benefits-update.prompt.md`，这一轮的范围、预期名单、运行标识、结果文件路径都写进去，占位符没换完就不开始）。助手只改资料、写结果（每张卡正好一条，带 `date`、`run`），不跑 apply、不提交；执行器校验结果（日期、运行标识、重复、范围以外、漏掉）以后自己写进 `checks.js`（有卡核对成功时资料版本日期推到这一天）、跑发布清单和测试、提交。漏了卡的记成 incomplete。自动跑（macOS launchd）由 `node tools/benefits-install.mjs` 安装，默认只核对仓库外最新备份中关联的在用卡、账户及共用实体（商家只排和持有的卡有关的）。`benefits-weekly.mjs` 按七天排班：每个实体按自己上次尝试的日子 7 天到期，每天的份额是总数 ÷ 7（进一），到期和逾期的先做，逾期照实记原因；共用实体只算一项；今天排到的做完就不调用模型。商家也算进每天的份额：没设调用次数时默认的次数按总数算，商家让它变多时 `status` 照实写从几次变成几次（不想多调用就在预算文件写 `callsPerDay`）。预算（调用次数、累计用量）每批开始之前看，是软上限，和七天覆盖冲突时照实报告；旧的每周进度会自动迁过来。进度保存在仓库外的日志目录，不向公开核对记录泄露持有名单。安装只需相同助手近期一批真实核对的完整名单和通过测试的提交证明，不要求全库先核实或所有域名全可读；这只证明助手能运行，绝不等于资料准确或后台已实跑。未关联产品不纳入范围。装好后用 launchctl print 验证加载，失败删掉 plist；正式沙盒外后台运行仍需本机验证。
 
 ### 首次官方核对的日期缺口
 

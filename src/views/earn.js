@@ -6,18 +6,21 @@
 // 在指定渠道订才有的、这一期用不上的。最下面说一句只按类别比，和每点值多少从哪来（设置 → 积分估值，能改）。
 // 看商家（core/merchants.js 的 merchantCards）：几种买法（门店 / 网站 / 加油站……）一排按钮；会影响结果的条件（Prime 会员、付款方式）才问，不确定的按保守的算；
 // 每一行写是商家专属的规则还是按哪个类别算的；刷不了的（卡组织不收）、不知道卡组织的、别家的商店卡不排，下面说几张；这种买法这里不比较的（第三方平台、
-// 别的商家卖 Apple 的产品）说为什么。条件记在这台设备上（billfold.local 的 earnCond）。
+// 别的商家卖 Apple 的产品）说为什么。条件记在这台设备上（billfold.local 的 earnCond）。页面上只写会影响怎么用的限制、资格、类别不确定和比较范围；
+// 核对过程（哪一页没打开、哪天查的、出处、这一家自己的核对记录）收在最下面默认收起的「资料来源与核对详情」里（和卡片页一样，ui/sources.js）。
 // 打开时先看地址里的 ?m= / ?c=，再看上次看的类别（earnCat），都没有看餐饮；换了地址栏跟着换（ctx.replaceHash：不重画、不加历史记录）。
 // 自己管更新（返回 onChange）：数据变了（改了估值、加了卡、别的设备同步来的）只重画结果，搜索框、类别按钮不动，焦点不丢。
 import { h, pushFrame, linkTo } from '../ui/dom.js';
 import { t, listJoin, STRINGS } from '../i18n.js';
 import { cardFaceEl } from '../ui/cardTile.js';
-import { bestCards, unrankedCount, capShared, storeCardCount } from '../core/earn.js';
+import { bestCards, unrankedCount, capShared, storeCardCount, unitForCard } from '../core/earn.js';
 import { merchantCards, merchantOf, search } from '../core/merchants.js';
 import { openCards, cardShort } from '../core/cards.js';
-import { CATEGORIES, product, program, text, catChain } from '../core/catalog.js';
+import { CATEGORIES, product, program, text, catChain, sharedKind } from '../core/catalog.js';
 import { QUICK_CATS } from '../data/catalog.js';
 import { fmtTimes, fmtCents, fmtUsd } from '../core/money.js';
+import { fmtDate, isDay } from '../core/days.js';
+import { srcLinks, sharedCheckLine } from '../ui/sources.js';
 
 const KEYS = new Set(CATEGORIES.map(c => c.key));
 /** 美国的 Costco 店里、加油站只收 Visa 信用卡（和 core/earn.js 的 VISA_ONLY 一样）：这两类下面说一句为什么只列 Visa 卡 */
@@ -38,6 +41,8 @@ export function render(main, params, ctx) {
   const lang = ctx.lang();
   /** @type {{ kind: 'cat' | 'merchant', cat?: string, key: string, channel: string }} */
   let mode = startMode(params, ctx);
+  // 「资料来源与核对详情」点开了没有：换买法、改条件、同步来的重画以后照旧；新打开这一页、换了一家商家是收着的
+  let srcOpen = false;
   let cat = mode.cat || ctx.local.earnCat || DEFAULT_CAT;
   // 从概览的常用类别点进来（?c=gas）也算「上次看的」：下次直接打开这一页时还是它
   if (mode.kind === 'cat' && cat !== ctx.local.earnCat) ctx.setLocal({ earnCat: cat });
@@ -82,6 +87,8 @@ export function render(main, params, ctx) {
   // 读屏：按了一个类别、商家，念出哪张排第一（结果在按钮下面，不念的话按了像没反应）
   const status = h('p.sr-only', { role: 'status' });
   const scope = h('p.group-foot.earn-scope');
+  // 查商家时最下面的「资料来源与核对详情」（看类别时空着）：放在比较范围、估值那两句后面，和卡片页一样在整页最下面
+  const srcSlot = h('div.earn-src-slot');
   page.append(
     h('div.earn-searchbox', null, input, sugg),
     h('div.chips.earn-cats.earn-quick', { role: 'group', 'aria-label': t('earn.quickCats') }, quickChips),
@@ -89,7 +96,8 @@ export function render(main, params, ctx) {
     status,
     results,
     scope,
-    h('p.group-foot.earn-foot', null, t('earn.foot'), ' ', h('a', { href: '#/settings/values', onclick: linkTo(ctx, '/settings/values') }, t('val.title'))));
+    h('p.group-foot.earn-foot', null, t('earn.foot'), ' ', h('a', { href: '#/settings/values', onclick: linkTo(ctx, '/settings/values') }, t('val.title'))),
+    srcSlot);
 
   const paintChips = () => { for (const b of chips) b.setAttribute('aria-pressed', String(mode.kind === 'cat' && b.dataset.cat === cat)); };
   /** @param {string} key */
@@ -104,6 +112,7 @@ export function render(main, params, ctx) {
   }
   /** @param {string} key @param {string} channel */
   function openMerchant(key, channel) {
+    if (key !== mode.key) srcOpen = false;
     mode = { kind: 'merchant', key, channel };
     clearSearch();
     announce(paint());
@@ -181,6 +190,7 @@ export function render(main, params, ctx) {
   }
   function paintCat() {
     scope.textContent = t('earn.scope');
+    srcSlot.replaceChildren();
     const rows = bestCards(ctx.state, cat, ctx.today());
     const open = openCards(ctx.state);
     // 没有攒点资料的卡（资料库里没有、自己也没写）不列（core/earn.js）：说一声，免得以为漏了
@@ -236,7 +246,32 @@ export function render(main, params, ctx) {
       asks.length ? h('div.earn-conds', null, asks, h('p.group-foot.earn-cond-hint', null, t('earn.condHint'))) : null,
       body,
       ...(ch.none ? notes.slice(1) : notes).map(x => h('p.group-foot', null, x))].filter(Boolean));
+    srcSlot.replaceChildren(srcDetails(m));
     return ch.none ? [] : r.rows;
+  }
+  /**
+   * 最下面的「资料来源与核对详情」（默认收起）：这一家自己的核对记录（SHARED_CHECKS 的 merchant:<key>，和卡的不混）、待联网确认的、哪天查阅的官方资料、出处
+   * @param {any} m
+   */
+  function srcDetails(m) {
+    const label = (/** @type {string} */ k) => { const c = m.channels.find((/** @type {any} */ x) => x.key === k); return c ? text(c.label, lang) : k; };
+    // 待确认里的「rule:<序号>」页面上没有编号：写成哪张卡、几倍（「Prime Visa 5%」）
+    const ruleName = (/** @type {string} */ n) => { const r = m.rules[Number(n)], p = r && product(r.product);
+      return r ? `${(p && (p.short || p.name)) || r.product} ${fmtTimes(r.rate, unitForCard({ product: r.product }) === 'pct' ? 'cash' : 'pt')}` : ''; };
+    const name = (/** @type {string} */ kind, /** @type {string} */ k) => (kind === 'channel' ? label(k) : kind === 'rule' ? ruleName(k) : '');
+    const pending = (m.pending || []).map((/** @type {any} */ p) => {
+      const [kind, k] = String(p.on).split(':');
+      const s = text(p.text, lang);
+      return s ? (kind === 'channel' ? t('earn.src.onChannel', { what: label(k), text: s }) : s) : '';
+    }).filter(Boolean);
+    const srcs = [...new Set([...(m.sources || []), ...(m.rules || []).flatMap((/** @type {any} */ r) => r.src || [])])];
+    return h('footer.cd-foot.earn-src-foot', null, h('details.cd-src-details.earn-src', { open: srcOpen || null, ontoggle: (/** @type {any} */ e) => { srcOpen = !!e.target.open; } },
+      h('summary', { dataset: { fid: 'earn-src' } }, h('span', null, t('card.det.h')), h('span.cd-src-sep', { 'aria-hidden': 'true' }, '·'),
+        h('span.cd-src-status', null, t('card.src.s.' + sharedKind('merchant:' + m.key)))),
+      h('p', null, sharedCheckLine('merchant:' + m.key, lang, name)),
+      pending.length ? h('div.cd-det-part', null, h('h3.cd-subh', null, t('earn.src.pendingH')), h('ul.earn-src-pending', null, pending.map(x => h('li', null, x)))) : null,
+      isDay(m.seen) ? h('p', null, t('earn.src.seen', { date: fmtDate(m.seen, lang) })) : null,
+      srcLinks(srcs)));
   }
   /** 一个条件：标题 + 三个按钮（有 / 没有 / 不确定），选了记在这台设备上、重画 @param {string} a */
   function condRow(a) {

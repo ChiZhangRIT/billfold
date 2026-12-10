@@ -25,10 +25,10 @@ export const ITEM_STATUS = /** @type {const} */ (['mapped', 'info', 'untracked',
 /** 处理好了的（有去处）：对上了、只作说明、暂不追踪但会在 App 里列出来 */
 const HANDLED = new Set(['mapped', 'info', 'untracked']);
 /** 本地项目的写法：卡的 fee、name、bank、benefit:<key>、earn:<key 或序号>、perk:<序号>；积分计划的 name、expiry、redeem:<序号>、partner:<序号>、promo:<序号>；
- * 发卡行的 name、rule:<序号>；存款产品的 name、bank、apy */
-const REF = /^(?:fee|name|bank|apy|expiry|(?:benefit|earn|perk|redeem|partner|promo|rule):[A-Za-z0-9_-]+)$/;
-/** 实体的键：'card:<资料库的卡 id>'、'program:<积分>'、'issuer:<发卡行>'、'deposit:<存款产品>'（核对清单、共用实体的核对结果都用它） */
-export const ENTITY = /^(card|program|issuer|deposit):([A-Za-z0-9_-]+)$/;
+ * 发卡行的 name、rule:<序号>；存款产品的 name、bank、apy；商家的 channel:<买法>、rule:<序号> */
+const REF = /^(?:fee|name|bank|apy|expiry|(?:benefit|earn|perk|redeem|partner|promo|rule|channel):[A-Za-z0-9_-]+)$/;
+/** 实体的键：'card:<资料库的卡 id>'、'program:<积分>'、'issuer:<发卡行>'、'deposit:<存款产品>'、'merchant:<商家>'（核对清单、共用实体的核对结果都用它） */
+export const ENTITY = /^(card|program|issuer|deposit|merchant):([A-Za-z0-9_-]+)$/;
 const live = (/** @type {any} */ x, /** @type {string} */ day) => !(isDay(x.until) && isDay(day) && x.until < day) && !(isDay(x.from) && isDay(day) && x.from > day);
 
 /**
@@ -53,9 +53,11 @@ export const programRefs = (prog, day = '') => (prog ? ['name', ...(prog.expiry 
 export const issuerRefs = iss => (iss ? ['name', ...(iss.rules || []).map((/** @type {any} */ _, i) => 'rule:' + i)] : []);
 /** 存款产品的本地项目：官方名称、现在的银行、公开 APY 和条件 @param {any} dep @returns {string[]} */
 export const depositRefs = dep => (dep ? ['name', 'bank', 'apy'] : []);
+/** 商家的本地项目：每一种买法（收哪几种卡组织、按哪个类别比）、每一条商家专属规则 @param {any} m @returns {string[]} */
+export const merchantRefs = m => (m ? [...(m.channels || []).map((/** @type {any} */ c) => 'channel:' + c.key), ...(m.rules || []).map((/** @type {any} */ _, i) => 'rule:' + i)] : []);
 /**
  * 一个实体（'card:<id>' 这种键）的本地项目；资料库里没有 → null
- * @param {string} key @param {{ cards?: readonly any[], programs?: Readonly<Record<string, any>>, issuers?: Readonly<Record<string, any>>, deposits?: readonly any[] }} cat @param {string} day
+ * @param {string} key @param {{ cards?: readonly any[], programs?: Readonly<Record<string, any>>, issuers?: Readonly<Record<string, any>>, deposits?: readonly any[], merchants?: readonly any[] }} cat @param {string} day
  * @returns {string[] | null}
  */
 export function entityRefs(key, cat, day) {
@@ -66,6 +68,7 @@ export function entityRefs(key, cat, day) {
   if (kind === 'card') { const p = (cat.cards || []).find(c => c.id === id); return p ? cardRefs(p, day) : null; }
   if (kind === 'program') { const p = own(cat.programs); return p ? programRefs(p, day) : null; }
   if (kind === 'issuer') { const p = own(cat.issuers); return p ? issuerRefs(p) : null; }
+  if (kind === 'merchant') { const p = (cat.merchants || []).find(x => x.key === id); return p ? merchantRefs(p) : null; }
   const p = (cat.deposits || []).find(d => d.id === id);
   return p ? depositRefs(p) : null;
 }

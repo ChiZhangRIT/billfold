@@ -77,7 +77,7 @@ export const CHECKS = Object.freeze({
   'wf-autograph-journey': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
 });
 
-/** 共用的实体（每一轮只核对一次）：积分计划 'program:<键>'、发卡行 'issuer:<键>'、存款产品 'deposit:<id>'；没有的 = 还没核对过 @type {Readonly<Record<string, Check>>} */
+/** 共用的实体（每一轮只核对一次）：积分计划 'program:<键>'、发卡行 'issuer:<键>'、存款产品 'deposit:<id>'、商家 'merchant:<key>'；没有的 = 还没核对过 @type {Readonly<Record<string, Check>>} */
 export const SHARED_CHECKS = Object.freeze({
   'deposit:ally-savings': { ok: '2026-12-06', at: '2026-12-06', result: 'ok', open: [] },
   'deposit:amex-rewards-checking': { ok: '2026-12-06', at: '2026-12-06', result: 'ok', open: [] },
@@ -87,6 +87,9 @@ export const SHARED_CHECKS = Object.freeze({
   'deposit:usbank-smartly-checking': { ok: '', at: '2026-12-10', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'issuer:amex': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'rule:1', why: 'unclear' }, { what: 'rule:2', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
   'issuer:chase': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'rule:2', why: 'unclear' }, { what: 'rule:3', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
+  'merchant:apple': { ok: '', at: '2026-12-10', result: 'partial', open: [{ what: 'channel:direct', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
+  'merchant:costco': { ok: '', at: '2026-12-10', result: 'partial', open: [{ what: 'channel:online', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
+  'merchant:whole-foods': { ok: '', at: '2026-12-10', result: 'partial', open: [{ what: 'channel:store', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
   'program:hilton': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'redeem', why: 'partial' }, { what: 'partners', why: 'blocked' }, { what: 'promo', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
   'program:ur': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'redeem', why: 'partial' }, { what: 'partners', why: 'blocked' }, { what: 'promo', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
 });

@@ -12,12 +12,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { CARDS, PROGRAMS, ISSUERS, DEPOSITS, SHARED_CHECKS } from '../src/data/catalog.js';
-import { entitiesOf, linkedShared } from './catalog-checks.mjs';
+import { CARDS, PROGRAMS, ISSUERS, DEPOSITS, MERCHANTS, SHARED_CHECKS } from '../src/data/catalog.js';
+import { entitiesOf, linkedShared, linkedMerchants } from './catalog-checks.mjs';
 import { newestBackup, acquireLock, releaseLock } from './benefits-run.mjs';
 import { latestSync, WHY, FETCH_TIMEOUT_MS } from './held-sync.mjs';
 import { selectedEngine } from './benefits-agent.mjs';
-import { migrate, syncItems, startDay, planToday, overdueOf, coverageOf, resolveBudget, budgetStop, budgetConflict, addUsage, dayOf, nextBatch, gapsOf, parseBudget, todayPlan, dueOf } from './benefits-schedule.mjs';
+import { migrate, syncItems, startDay, planToday, overdueOf, coverageOf, resolveBudget, budgetStop, budgetConflict, addUsage, dayOf, nextBatch, gapsOf, parseBudget, todayPlan, dueOf, kindsOf, needFor } from './benefits-schedule.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const WEEKLY_FILE = 'billfold-benefits-weekly.json';
@@ -25,9 +25,12 @@ export const WEEKLY_FILE = 'billfold-benefits-weekly.json';
 export const HELD_FILE = 'billfold-held-latest.json';
 /** 预算设置的文件名（放在仓库外的私人目录里，和 benefits-network.json 在一起；没有就用默认的） */
 export const BUDGET_FILE = 'benefits-budget.json';
-const CATALOG = { cards: CARDS, programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS };
+const CATALOG = { cards: CARDS, programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS, merchants: MERCHANTS };
 
-/** 仅使用未删除、未关闭记录的产品 id，不把私人字段带到计划里。共用的实体（积分计划、发卡行、存款产品）好几张卡连着也只算一个 */
+/**
+ * 仅使用未删除、未关闭记录的产品 id，不把私人字段带到计划里。共用的实体（积分计划、发卡行、存款产品、商家）好几张卡连着也只算一个。
+ * 商家只排和持有的卡实际有关的（catalog-checks 的 linkedMerchants：专属规则写的这张卡、它的商店卡、以它命名的类别），没有持有相关的卡就不排
+ */
 export function heldPlan(file, cat) {
   const st = file?.state || file;
   if (!st?.data || typeof st.data !== 'object') throw new Error('备份没有有效的数据结构，不回退到全库');
@@ -39,7 +42,8 @@ export function heldPlan(file, cat) {
   const entities = entitiesOf(cat);
   const unknown = [...ids.filter(id => !cat.cards.some(c => c.id === id)), ...deposits.filter(id => !entities[id])];
   if (unknown.length) throw new Error('备份中有资料库无法识别的产品关联，请先修正关联；不回退到全库');
-  const shared = unique([...ids.flatMap(id => linkedShared(cat.cards.find(c => c.id === id), entities)), ...deposits]);
+  const shared = unique([...ids.flatMap(id => linkedShared(cat.cards.find(c => c.id === id), entities)), ...deposits,
+    ...ids.flatMap(id => linkedMerchants(cat.cards.find(c => c.id === id), cat.merchants || []))]);
   return { cards: ids, shared, ids: [...ids, ...shared], unlinked: [...cards, ...accounts].filter(x => !x.product).length };
 }
 
@@ -142,6 +146,8 @@ function snapshot(s, now, o) {
   const today = dayOf(now);
   const total = Object.keys(s.items).length;
   const tp = todayPlan(s, today, o.picked, o.budget, o.catchUp || 0);
+  // 商家也算进七天的份额：没设调用次数时，默认的次数可能因为它们变多——照实记下没有商家时是几次，status 写出来，不悄悄多调用
+  const kinds = kindsOf(Object.keys(s.items));
   return {
     ...s,
     week: weekOf(now), at: now.toISOString(),
@@ -150,6 +156,7 @@ function snapshot(s, now, o) {
     attempted: s.today ? s.today.done.slice() : [], pending: o.left.slice(), finished: !o.left.length,
     plan: { quota: o.quota, picked: o.picked.length, catchUp: tp.catchUp, remaining: tp.remaining, needCalls: tp.needCalls, callsUsed: tp.callsUsed, callsLeft: tp.callsLeft,
       batchSize: o.budget.batchSize, callsPerDay: o.budget.callsPerDay, callsSet: o.budget.callsSet, paused: o.budget.paused, need: o.budget.need, tokensPerDay: o.budget.tokensPerDay,
+      kinds, needNoMerchants: needFor(total - kinds.merchants, o.budget.batchSize),
       conflict: budgetConflict(s, o.budget, total), todayNote: tp.note },
     // 预算从哪来：默认（没有预算文件）、预算文件、预算文件无效（今天没调用模型）
     budget: { state: o.budgetState.state, file: tilde(o.budgetState.file), errors: o.budgetState.errors },

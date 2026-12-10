@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lockPath } from '../tools/benefits-run.mjs';
-import { CARDS, PROGRAMS, ISSUERS, DEPOSITS } from '../src/data/catalog.js';
+import { CARDS, PROGRAMS, ISSUERS, DEPOSITS, MERCHANTS } from '../src/data/catalog.js';
 import { CHECKS } from '../src/data/checks.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,10 +20,10 @@ const REPO = path.join(T, 'repo'), LOGS = path.join(T, 'logs'), FAKE = path.join
 const GIT_ENV = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' };
 let ready = false;
 // 资料库有几张卡、几个出处网址（不写死：以后加了卡测试照样对）
-// 全部范围要用的出处网址：每张卡写着的出处，加上换发卡行的公告（执行器的 neededUrls）
+// 全部范围要用的出处网址：每张卡写着的出处，加上换发卡行的公告、商家规则的出处（执行器的 neededUrls）
 const N_CARDS = CARDS.length;
-const allEntities = [...CARDS, ...Object.values(PROGRAMS), ...Object.values(ISSUERS), ...DEPOSITS];
-const N_URLS = new Set(allEntities.flatMap(c => [...(c.sources || []), ...(c.transitions || []).flatMap(x => x.src)])).size;
+const allEntities = [...CARDS, ...Object.values(PROGRAMS), ...Object.values(ISSUERS), ...DEPOSITS, ...MERCHANTS];
+const N_URLS = new Set(allEntities.flatMap(c => [...(c.sources || []), ...(c.transitions || []).flatMap(x => x.src), ...(c.rules || []).flatMap(r => (MERCHANTS.includes(c) && r.src) || [])])).size;
 
 // 假的 Claude：命令行和真的一样（-p 提示词 …），探测、核对各按提示词里的格式回答；FAKE_MODE 决定这一轮怎么「核对」
 const FAKE_SRC = `#!/usr/bin/env node
@@ -35,6 +35,8 @@ if (process.env.FAKE_CALL_LOG) fs.appendFileSync(process.env.FAKE_CALL_LOG, prom
 // 精简的提示词（节省模式）：先读这一批的简报——简报要真的在那里
 const brief = /先读这一批的简报 \`([^\`]+)\`/.exec(prompt);
 if (brief && process.env.FAKE_CALL_LOG) fs.appendFileSync(process.env.FAKE_CALL_LOG, 'brief:' + (fs.existsSync(brief[1]) ? fs.readFileSync(brief[1], 'utf8').split('\\n').filter(l => l.startsWith('## ')).map(l => l.slice(3).split('：')[0]).join(',') : 'missing') + '\\n');
+// 要看简报全文的测试：抄一份出来（执行器用完就删）
+if (brief && process.env.FAKE_BRIEF_COPY && fs.existsSync(brief[1])) fs.copyFileSync(brief[1], process.env.FAKE_BRIEF_COPY);
 // 本机 codex exec 平常的输出：最后报一句 tokens used 和合计
 process.on('exit', () => { if (process.argv.includes('exec')) process.stderr.write('tokens used\\n12,345\\n'); });
 if (prompt.includes('BILLFOLD_PROBE')) {
@@ -60,7 +62,7 @@ if (mode === 'quota') {
 }
 let cards = ids.map((id, n) => (n % 2 ? { id, result: 'failed', open: [{ what: 'page', why: 'blocked' }] } : { id, result: 'ok', open: [] }));
 const shared = sharedIds.map(id => ({ id, result: 'failed', open: [{ what: 'page', why: 'blocked' }] }));
-if (mode === 'missing') cards = cards.slice(1);
+if (mode === 'missing' || mode === 'apple-missing') cards = cards.slice(1);
 if (mode === 'newbenefit') {
   const f = 'src/data/cards-amex.js';
   const s = fs.readFileSync(f, 'utf8');
@@ -68,7 +70,8 @@ if (mode === 'newbenefit') {
   fs.writeFileSync(f, s.slice(0, at + 11) + "\\n      { key: 'zzfake', name: 'Fake credit', value: 1, period: 'year' }," + s.slice(at + 11));
   cards = cards.map(c => (c.id === 'amex-green' ? { id: c.id, result: 'partial', open: [{ what: 'benefit:zzfake', why: 'unclear' }] } : c));
 }
-const fetched = mode === 'fetched' ? [{ url: 'https://www.americanexpress.com/fake-terms', ok: false, why: '403' }, { url: 'https://www.americanexpress.com/fake-card', ok: true }] : undefined;
+const fetched = mode === 'fetched' ? [{ url: 'https://www.americanexpress.com/fake-terms', ok: false, why: '403' }, { url: 'https://www.americanexpress.com/fake-card', ok: true }]
+  : mode === 'apple-src' || mode === 'apple-missing' ? [{ url: process.env.FAKE_READ_URL, ok: true }] : undefined;
 fs.writeFileSync(results, JSON.stringify({ date: today, run: mode === 'wrongrun' ? 'stale-run' : run, summary: '假的核对', cards, shared, ...(fetched ? { fetched } : {}) }));
 if (mode !== 'nochange') {
   const log = 'docs/CATALOG_LOG.md';
@@ -299,6 +302,44 @@ test('节省模式：只点名卡时不带共用实体、只启动一次助手�
   assert.equal(fs.readFileSync(calls, 'utf8'), '');
 });
 
+
+test('商家进节省模式的一批：和卡共用的官方出处在简报里只列一次、最多打开一次；读到正文记下按它核对了哪几项（没成功的、结果里漏掉的不算）；之后的批次同一件事不再打开；商家的结果照实记成没成功，不推进最近成功', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  // Apple Card 和 Apple 这一家写着的同一个官方页面（从现在的资料里找，不写死：以后核对换了网址测试照样对）
+  const card = CARDS.find(c => c.id === 'apple-card'), apple = MERCHANTS.find(m => m.key === 'apple');
+  const url = card && apple ? (card.sources || []).find(u => apple.sources.includes(u)) : '';
+  if (!url) { t.skip('现在的资料里 Apple Card 和 Apple 没有共用的出处'); return; }
+  const esc = url.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+  clean();
+  const calls = path.join(T, 'merchant-calls.txt'), copy = path.join(T, 'merchant-brief.md');
+  fs.writeFileSync(calls, '');
+  const env = { BILLFOLD_ENGINE: 'codex', CODEX_BIN: FAKE, FAKE_CALL_LOG: calls, FAKE_BRIEF_COPY: copy, FAKE_READ_URL: url };
+  const r = runner(['--economy', '--only', 'apple-card,merchant:apple'], { ...env, FAKE_MODE: 'apple-src' });
+  assert.equal(r.code, 3, r.out);
+  assert.deepEqual(r.last.expectedIds, ['apple-card', 'merchant:apple']);
+  assert.equal(r.last.agentCalls, 1, '一批只调用一次助手');
+  const brief = fs.readFileSync(copy, 'utf8');
+  assert.match(brief, /## merchant:apple：Apple\n- 资料：src\/data\/merchants\.js/);
+  assert.match(brief, new RegExp(`## 这一批共用的出处（每个最多打开一次，读到的正文给写着它的几项共用）\\n- ${esc}：apple-card、merchant:apple`));
+  assert.deepEqual(r.last.items['merchant:apple'], { result: 'failed', ok: '' }, '假助手把共用实体写成没成功：照实记');
+  const checks = fs.readFileSync(path.join(REPO, 'src/data/checks.js'), 'utf8');
+  assert.match(checks, new RegExp(`'merchant:apple': \\{ ok: '', at: '${r.last.day}', result: 'failed'`), '尝试过了（at），最近成功的日子不推进');
+  const cache = JSON.parse(fs.readFileSync(path.join(LOGS, 'billfold-benefits-urls.json'), 'utf8'));
+  assert.deepEqual(cache.urls[url].for, ['apple-card'], '提交了：记下按它核对的是卡（没成功的商家不算）');
+  // 之后只核对商家的一批：这个网址这一轮别的项目读过，同一件事不再打开
+  clean();
+  const r2 = runner(['--economy', '--only', 'merchant:apple'], { ...env, FAKE_MODE: 'complete' });
+  assert.equal(r2.code, 4, r2.out);
+  assert.equal(r2.last.knownReadUrls, 1);
+  assert.match(fs.readFileSync(copy, 'utf8'), new RegExp(`这一轮别的项目已经读过（按它核对了那几项自己的资料）：${esc}（\\d{4}-\\d{2}-\\d{2}，apple-card`));
+  // 结果里漏了卡（不完整）：漏掉的那张留着的是旧记录，不算按这一页核对过——不记给它
+  clean();
+  const r3 = runner(['--economy', '--only', 'apple-card,merchant:apple'], { ...env, FAKE_MODE: 'apple-missing' });
+  assert.equal(r3.code, 8, r3.out);
+  assert.deepEqual(r3.last.missing, ['apple-card']);
+  const cache3 = JSON.parse(fs.readFileSync(path.join(LOGS, 'billfold-benefits-urls.json'), 'utf8'));
+  assert.equal(cache3.urls[url].for, undefined, '读到了，但这一轮没有按它核对成任何一项');
+});
 
 test('持有范围协调器与真实执行器衔接：假助手试跑跳过测试时不得推进周轮，也不触碰系统定时任务', t => {
   if (!ready) { t.skip('取不到 git'); return; }

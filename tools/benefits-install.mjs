@@ -158,6 +158,12 @@ export function scheduleLines(w, today, budgetNow = null) {
   // 覆盖、逾期照今天现算（存着的是上次运行时的：Mac 几天没开，存着的数看不出逾期）
   const c = w.items ? coverageOf(w, today) : w.coverage;
   if (c) out.push(`七天覆盖：共 ${c.total} 项，7 天内尝试过 ${c.fresh} 项，逾期 ${c.overdue} 项${c.never ? `，从来没尝试过 ${c.never} 项` : ''}；完整核实成功过的 ${c.verified} 项（尝试过不等于核实了）`);
+  // 商家：只排和持有的卡有关的；没设调用次数时默认的次数按总数算，因为商家变多了要照实说
+  const k = p.kinds;
+  if (k && k.merchants) {
+    const more = !p.callsSet && !p.paused && typeof p.needNoMerchants === 'number' && typeof p.need === 'number' && p.need > p.needNoMerchants;
+    out.push(`  其中卡 ${k.cards} 项、共用实体 ${k.shared} 项、商家 ${k.merchants} 项（只排和持有的卡有关的商家）${more ? `；没设预算时每天的调用次数按总数算，算上商家从 ${p.needNoMerchants} 次变成 ${p.need} 次（不想多调用就在预算文件写 callsPerDay）` : ''}`);
+  }
   const od = w.items ? overdueOf(w, today) : Array.isArray(w.overdue) ? w.overdue : [];
   if (od.length) {
     /** @type {Record<string, number>} */
@@ -456,7 +462,7 @@ async function sourcesNow(engine, scope = 'all') {
   const run = await import('./benefits-run.mjs');
   const cc = await import('./catalog-checks.mjs');
   const m = await import('../src/data/catalog.js');
-  const cat = { cards: m.CARDS, programs: m.PROGRAMS, issuers: m.ISSUERS, deposits: m.DEPOSITS || [] };
+  const cat = { cards: m.CARDS, programs: m.PROGRAMS, issuers: m.ISSUERS, deposits: m.DEPOSITS || [], merchants: m.MERCHANTS || [] };
   const ent = cc.entitiesOf(cat);
   const plan = scope === 'held' ? (() => { const h = readHeldPlan(ROOT); if (!h.ids.length) throw new Error('备份中没有已关联的在用产品，不能安装持有范围任务'); return { expected: h.cards, shared: h.shared, unlinked: h.unlinked, source: h.source }; })() : run.planScope(m.CARDS.map((/** @type {any} */ c) => c.id), [], null, { all: Object.keys(ent), of: () => [] });
   const urls = run.neededUrls(cat, plan);

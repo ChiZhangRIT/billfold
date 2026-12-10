@@ -30,7 +30,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { selectedEngine, agentBinary, agentName, agentChannel, agentArgs, promptFor, usageFailure, agentUsage, agentText } from './benefits-agent.mjs';
-import { resultProblems, applyResults, checksSource, entitiesOf, linkedShared } from './catalog-checks.mjs';
+import { resultProblems, applyResults, checksSource, entitiesOf, linkedShared, linkedMerchants } from './catalog-checks.mjs';
 import { addUsage, blankUsage, diffDays, isDay, CYCLE_DAYS } from './benefits-schedule.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -51,7 +51,7 @@ export function parseArgs(argv) {
     else if (a === '--only' || a.startsWith('--only=')) {
       const v = a === '--only' ? argv[++i] : a.slice(7);
       const ids = String(v || '').split(',').map(s => s.trim()).filter(Boolean);
-      if (!ids.length) out.errors.push('--only 后面要写资料库的卡 id 或共用实体的键（program:ur、issuer:amex 这种，用逗号隔开）');
+      if (!ids.length) out.errors.push('--only 后面要写资料库的卡 id 或共用实体的键（program:ur、issuer:amex、merchant:costco 这种，用逗号隔开）');
       else out.only = [...new Set([...(out.only || []), ...ids])];
     } else out.errors.push(`认不出的参数：${a}`);
   }
@@ -59,9 +59,9 @@ export function parseArgs(argv) {
   return out;
 }
 /**
- * 这一轮要核对哪些（预期名单）：卡（expected）和共用的实体（shared：积分计划、发卡行、存款产品，好几张卡共用，每一轮只核对一次）。
+ * 这一轮要核对哪些（预期名单）：卡（expected）和共用的实体（shared：积分计划、发卡行、存款产品、商家，好几张卡共用，每一轮只核对一次）。
  * 不给 only → 资料库全部（scope all），持有的卡在前，共用实体里持有的卡连着的在前；
- * 给了 → 只那几项（scope subset，照给的顺序）：卡的 id 和共用实体的键都认，指定的卡连着的发卡行、积分计划也一起核对（卡片页上的「怎么花点」「申卡规则」就是它们）。
+ * 给了 → 只那几项（scope subset，照给的顺序）：卡的 id 和共用实体的键都认，指定的卡连着的发卡行、积分计划（卡片页上的「怎么花点」「申卡规则」就是它们）和有关的商家（catalog-checks 的 linkedMerchants）也一起核对。
  * includeLinked 为 false 时只核对点名的项目，避免分批时反复核对同一个积分计划；默认行为不变。
  * 资料库里没有的列进 unknown（不开始）
  * @param {string[]} ids 资料库的卡 id（资料库的顺序） @param {string[]} held
@@ -256,17 +256,36 @@ export function probeSample(net, urls, max = 40) {
   return [...byHost.values()].slice(0, max);
 }
 /**
- * 这一轮要用的出处网址：要核对的每张卡、每个共用实体写着的全部出处，加上换发卡行的公告。共用实体还没写出处的没有网址（核对时去找）
- * @param {{ cards: readonly any[], programs: Readonly<Record<string, any>>, issuers: Readonly<Record<string, any>>, deposits: readonly any[] }} cat
+ * 资料库的一项：卡的 id，或者共用实体的键（program:、issuer:、deposit:、merchant:）→ 哪一种、键、资料（没有 → null）
+ * @param {{ cards: readonly any[], programs?: any, issuers?: any, deposits?: readonly any[], merchants?: readonly any[] }} cat @param {string} id
+ */
+export function entityOf(cat, id) {
+  const [kind, key] = id.includes(':') ? id.split(':') : ['card', id];
+  const own = (/** @type {any} */ o) => (o && Object.prototype.hasOwnProperty.call(o, key) ? o[key] : null);
+  const obj = kind === 'card' ? cat.cards.find(c => c.id === key) : kind === 'program' ? own(cat.programs) : kind === 'issuer' ? own(cat.issuers)
+    : kind === 'deposit' ? (cat.deposits || []).find(d => d.id === key) : kind === 'merchant' ? (cat.merchants || []).find(m => m.key === key) : null;
+  return { kind, key, obj: obj || null };
+}
+/** 一项的出处：sources、换发卡行的公告；商家还有每条专属规则的出处（去重） @param {string} kind @param {any} obj @returns {string[]} */
+export const sourcesOf = (kind, obj) => [...new Set([...(obj.sources || []), ...(obj.transitions || []).flatMap((/** @type {any} */ x) => x.src || []),
+  ...(kind === 'merchant' ? (obj.rules || []).flatMap((/** @type {any} */ r) => r.src || []) : [])])];
+/**
+ * 这一轮要用的出处网址：要核对的每张卡、每个共用实体写着的全部出处，加上换发卡行的公告、商家规则的出处。共用实体还没写出处的没有网址（核对时去找）
+ * @param {{ cards: readonly any[], programs: Readonly<Record<string, any>>, issuers: Readonly<Record<string, any>>, deposits: readonly any[], merchants?: readonly any[] }} cat
  * @param {{ expected: string[], shared: string[] }} plan @returns {string[]}
  */
 export function neededUrls(cat, plan) {
-  const obj = (/** @type {string} */ k) => {
-    const [kind, id] = k.split(':');
-    return kind === 'program' ? cat.programs[id] : kind === 'issuer' ? cat.issuers[id] : kind === 'deposit' ? cat.deposits.find(d => d.id === id) : null;
-  };
-  const items = [...plan.expected.map(id => cat.cards.find(c => c.id === id)), ...plan.shared.map(obj)].filter(Boolean);
-  return [...new Set(items.flatMap(c => [...(c.sources || []), ...(c.transitions || []).flatMap((/** @type {any} */ x) => x.src || [])]))];
+  return [...new Set([...plan.expected, ...plan.shared].map(id => entityOf(cat, id)).filter(e => e.obj).flatMap(e => sourcesOf(e.kind, e.obj)))];
+}
+/** 每个出处网址是哪几项写着的（这一批的；网址缓存记「读到正文时给哪几项核对过」用） @param {any} cat @param {string[]} ids @returns {Record<string, string[]>} */
+export function urlOwners(cat, ids) {
+  /** @type {Record<string, string[]>} */
+  const out = {};
+  for (const id of ids) {
+    const e = entityOf(cat, id);
+    if (e.obj) for (const u of sourcesOf(e.kind, e.obj)) (out[u] = out[u] || []).push(id);
+  }
+  return out;
 }
 /**
  * 探测本身没跑成（Claude 退出了、超时、回答读不出来）：不知道网页能不能读。允许列表里一个都没有 → 记成被拦（没有获准，实际也没打开成）；
@@ -296,7 +315,7 @@ export function promptVars({ plan, held, day, runId, results }) {
   const shared = plan.shared || [];
   return {
     RESULTS: results, TODAY: day, RUN: runId,
-    SCOPE: plan.scope === 'all' ? '资料库全部的卡、积分计划、发卡行和存款产品'
+    SCOPE: plan.scope === 'all' ? '资料库全部的卡、积分计划、发卡行、存款产品和商家'
       : `只核对指定的 ${plan.expected.length} 张卡${shared.length ? `和 ${shared.length} 个共用的实体` : ''}（部分范围）`,
     EXPECTED: `卡：${plan.expected.join('、') || '（这一轮没有）'}。共用的实体（每个只核对一次，结果写在 shared 里）：${shared.join('、') || '（这一轮没有）'}`,
     HELD: held.length ? held.filter(id => plan.expected.includes(id)).join('、') || '（这一轮范围里没有）' : '（没有）',
@@ -376,14 +395,16 @@ export function fetchedOf(r) {
   return [...out.values()];
 }
 /**
- * 打不开的网址记下来：读到了的清掉失败记录（记最近读到的日子）；没读到的记原因、日子、连着几次。30 天没再试过的删掉
- * @param {any} cache @param {{ url: string, ok: boolean, why: string }[]} fetched @param {string} day @param {string} run
+ * 打不开的网址记下来：读到了的清掉失败记录（记最近读到的日子，和这一轮靠它核对了哪几项：owners，没成功的项目不算）；没读到的记原因、日子、连着几次。
+ * 30 天没再试过的删掉
+ * @param {any} cache @param {{ url: string, ok: boolean, why: string }[]} fetched @param {string} day @param {string} run @param {Record<string, string[]>} [owners]
  */
-export function updateUrlCache(cache, fetched, day, run) {
+export function updateUrlCache(cache, fetched, day, run, owners = {}) {
   const urls = { ...((cache && cache.urls) || {}) };
   for (const f of fetched) {
     const prev = urls[f.url];
-    urls[f.url] = f.ok ? { ok: true, lastTry: day, lastOk: day, fails: 0, run }
+    const used = Object.prototype.hasOwnProperty.call(owners, f.url) ? owners[f.url] : [];
+    urls[f.url] = f.ok ? { ok: true, lastTry: day, lastOk: day, fails: 0, run, ...(used.length ? { for: used.slice() } : {}) }
       : { ok: false, why: f.why, lastTry: day, lastOk: prev && prev.lastOk ? prev.lastOk : '', fails: (prev && !prev.ok ? prev.fails || 0 : 0) + 1, run };
   }
   for (const [u, e] of Object.entries(urls)) if (!isDay(e && e.lastTry) || diffDays(day, e.lastTry) > 30) delete urls[u];
@@ -399,34 +420,66 @@ export function recentFailures(cache, urls, day) {
     .map(x => ({ url: x.u, why: String(x.e.why || 'error'), at: x.e.lastTry, fails: Number(x.e.fails) || 1 }));
 }
 /**
- * 资料在哪个文件：src/data/ 下写着「id: '<id>'」的那个（卡、存款产品）；积分计划、发卡行在 programs.js、issuers.js
+ * 这一轮（距读到不到 7 天）已经读到正文、资料已经按它核对过的网址（别的项目核对时读的）：只看给的这几个。和卡共用的官方出处不再为商家（或反过来）重新打开。
+ * 没记是给哪几项核对的（旧的缓存）不算
+ * @param {any} cache @param {string[]} urls @param {string} day @returns {{ url: string, at: string, for: string[] }[]}
+ */
+export function recentReads(cache, urls, day) {
+  const all = (cache && cache.urls) || {};
+  return urls.map(u => ({ u, e: all[u] })).filter(x => x.e && x.e.ok === true && isDay(x.e.lastOk) && x.e.lastOk <= day && diffDays(day, x.e.lastOk) < CYCLE_DAYS
+    && Array.isArray(x.e.for) && x.e.for.length).map(x => ({ url: x.u, at: x.e.lastOk, for: x.e.for.map(String) }));
+}
+/**
+ * 资料在哪个文件：src/data/ 下写着「id: '<id>'」的那个（卡、存款产品）；积分计划、发卡行、商家在 programs.js、issuers.js、merchants.js
  * @param {string} id @param {Record<string, string>} files 文件名 → 内容
  */
 export function dataFileOf(id, files) {
   const [kind, key] = id.includes(':') ? id.split(':') : ['card', id];
   if (kind === 'program') return 'src/data/programs.js';
   if (kind === 'issuer') return 'src/data/issuers.js';
+  if (kind === 'merchant') return 'src/data/merchants.js';
   const pat = new RegExp(`id: ['"]${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"]`);
   const f = Object.keys(files).find(n => pat.test(files[n]));
   return f ? 'src/data/' + f : '';
 }
 /**
  * 这一批的简报（给助手先读的，只有这几项）：名字、资料在哪个文件、出处、最近一次核对（哪天、结果、最近完整成功、没确认的项目）、资料里写着的待确认、
- * 核对清单哪天写的、这一轮已经打不开的网址。没有用户的任何记录（尾号、日期、笔记），也不说用户持有几张
- * @param {{ ids: string[], cat: { cards: readonly any[], programs: any, issuers: any, deposits: readonly any[] }, checks: any, shared: any, coverage: any,
- *   failures: { url: string, why: string, at: string, fails: number }[], files: Record<string, string>, day: string }} o
+ * 核对清单哪天写的、这一轮已经打不开的网址、这一轮别的项目已经读到正文的网址（reads：不再打开，对照那几项的资料）；
+ * 卡写着商家专属规则的、商家规则写的是哪几张卡（src/data/merchants.js：卡的倍数改了，商家规则不能还是旧的）；这一批几项共用的出处（只打开一次）。
+ * 没有用户的任何记录（尾号、日期、笔记），也不说用户持有几张
+ * @param {{ ids: string[], cat: { cards: readonly any[], programs: any, issuers: any, deposits: readonly any[], merchants?: readonly any[] }, checks: any, shared: any, coverage: any,
+ *   failures: { url: string, why: string, at: string, fails: number }[], reads?: { url: string, at: string, for: string[] }[], files: Record<string, string>, day: string }} o
  */
-export function batchBrief({ ids, cat, checks, shared, coverage, failures, files, day }) {
+export function batchBrief({ ids, cat, checks, shared, coverage, failures, reads = [], files, day }) {
   const text = (/** @type {any} */ v) => (v && typeof v === 'object' ? v.en || v['zh-Hans'] || '' : String(v || ''));
+  const merchants = cat.merchants || [];
   const out = [`# 这一批的简报（${day}）`, '', '只核对下面这几项；资料只读这里指出的那几段。'];
+  /** @type {Map<string, string[]>} 出处 → 这一批写着它的几项 */
+  const owners = new Map();
+  // 这一批已经说了打不开的网址：不再列进「共用的出处」（免得一句说别打开、一句说打开一次）
+  const seenBad = new Set();
+  // 读过它的那几项最近一次没确认的（核对清单的对照不算）：那几件事不算对照过，不能照抄
+  const openOf = (/** @type {string} */ x) => { const ch = x.includes(':') ? shared[x] : checks[x];
+    return ch && ch.result !== 'ok' && Array.isArray(ch.open) ? ch.open.filter((/** @type {any} */ o) => o.what !== 'coverage').map((/** @type {any} */ o) => `${o.what}（${o.why}）`) : []; };
   for (const id of ids) {
-    const [kind, key] = id.includes(':') ? id.split(':') : ['card', id];
-    const obj = kind === 'card' ? cat.cards.find(c => c.id === key) : kind === 'program' ? cat.programs[key] : kind === 'issuer' ? cat.issuers[key] : cat.deposits.find(d => d.id === key);
+    const { kind, key, obj } = entityOf(cat, id);
     if (!obj) { out.push('', `## ${id}`, '资料库里没有这一项'); continue; }
     const ch = kind === 'card' ? checks[key] : shared[id];
     const cov = coverage && coverage[kind === 'card' ? 'card:' + key : id];
-    const srcs = [...(obj.sources || []), ...((obj.transitions || []).flatMap((/** @type {any} */ x) => x.src || []))];
+    const srcs = sourcesOf(kind, obj);
+    for (const u of srcs) owners.set(u, [...(owners.get(u) || []), id]);
     const bad = failures.filter(f => srcs.includes(f.url));
+    // 别的项目（不在这一批的）这一轮已经读到正文、按它核对过自己的资料：同一件事对照它们的资料，不为它再打开；这一项自己的事实、要写 ok 的官方完整清单照常打开
+    const read = reads.filter(r => srcs.includes(r.url) && r.for.some(x => !ids.includes(x)));
+    for (const f of bad) seenBad.add(f.url);
+    // 卡 ↔ 商家专属规则：同一件事（Prime Visa 在 Whole Foods 几倍）两处都写着，改一处要对照另一处
+    // 规则写成结果文件里的写法（rule:<序号>，从 0 起），助手照抄进 open、核对清单不会错位；商家核对时记了对不上的也写出来（核对这张卡时照正式出处两处一起改）
+    const mRules = kind === 'card' ? merchants.flatMap(m => (m.rules || []).map((/** @type {any} */ r, i) => {
+      if (r.product !== key) return '';
+      const c = (shared['merchant:' + m.key] && shared['merchant:' + m.key].open || []).find((/** @type {any} */ o) => o.what === 'rule:' + i && o.why === 'conflict');
+      return `merchant:${m.key} 的 rule:${i}（${r.rate}${c ? '；商家核对时记了和这张卡对不上' : ''}）`;
+    }).filter(Boolean)) : [];
+    const mCards = kind === 'merchant' ? [...new Set((obj.rules || []).map((/** @type {any} */ r) => r.product))] : [];
     out.push('', `## ${id}：${text(obj.name) || key}`,
       `- 资料：${dataFileOf(id, files) || '（找不到）'}`,
       `- 出处：${srcs.length ? srcs.join(' ') : '（还没有，核对时找官方出处）'}`,
@@ -435,7 +488,13 @@ export function batchBrief({ ids, cat, checks, shared, coverage, failures, files
       `- 资料里写着的待确认：${Array.isArray(obj.pending) && obj.pending.length ? obj.pending.map((/** @type {any} */ p) => p.on).join('、') : '没有'}`,
       `- 核对清单：${cov && cov.at ? `${cov.at} 写的${cov.at === day ? '' : '（这一轮要重新对照才能写 ok）'}` : '还没有（要写 ok 得这一轮照官网写好）'}`,
       `- 这一轮已经打不开（本轮不要再打开，找别的官方入口）：${bad.length ? bad.map(f => `${f.url}（${f.why}，${f.at}）`).join(' ') : '没有'}`);
+    if (read.length) out.push(`- 这一轮别的项目已经读过（按它核对了那几项自己的资料）：${read.map(r => `${r.url}（${r.at}，${r.for.map(x => { const o = openOf(x); return o.length ? `${x} 没确认的：${o.join('、')}` : x; }).join('、')}）`).join(' ')}——那几项资料里写着、而且不在没确认里的同一件事直接对照，不为它再打开；这一项自己的事实、要写 ok 时对照的官方完整清单照常打开`);
+    if (mRules.length) out.push(`- 商家专属规则也写着这张卡（src/data/merchants.js）：${mRules.join('、')}——这张卡的倍数、资格、起止改了（或者商家核对时记了对不上），照正式出处这几条和卡一起改成一样的`);
+    if (mCards.length) out.push(`- 商家规则写的卡：${mCards.join('、')}（倍数、资格要和卡的资料、出处一致）`);
   }
+  // 同一个网址这一批里几项都用：只打开一次，读到的正文给这几项共用
+  const both = [...owners].filter(([u, xs]) => xs.length > 1 && !seenBad.has(u));
+  if (both.length) out.push('', '## 这一批共用的出处（每个最多打开一次，读到的正文给写着它的几项共用）', ...both.map(([u, xs]) => `- ${u}：${xs.join('、')}`));
   return out.join('\n') + '\n';
 }
 
@@ -522,12 +581,12 @@ export function catalogShape() {
 }
 
 /**
- * 资料库现在的样子里共用的实体（积分计划、发卡行、存款产品 → 申卡规则有几条）：另开一个 node 进程读磁盘上最新的（Claude 改过以后的）。读不出来 → null
+ * 资料库现在的样子里共用的实体（积分计划、发卡行、存款产品、商家 → 规则有几条、商家有哪几种买法）：另开一个 node 进程读磁盘上最新的（Claude 改过以后的）。读不出来 → null
  * @returns {Record<string, { rules?: number }> | null}
  */
 export function sharedShape() {
   const code = "Promise.all([import('./src/data/catalog.js'), import('./tools/catalog-checks.mjs')]).then(([m, cc]) => "
-    + 'console.log(JSON.stringify(cc.entitiesOf({ programs: m.PROGRAMS, issuers: m.ISSUERS, deposits: m.DEPOSITS || [] }))))';
+    + 'console.log(JSON.stringify(cc.entitiesOf({ programs: m.PROGRAMS, issuers: m.ISSUERS, deposits: m.DEPOSITS || [], merchants: m.MERCHANTS || [] }))))';
   const out = run('node', ['--input-type=module', '-e', code]);
   if (out.status !== 0) return null;
   try { return JSON.parse(out.stdout); } catch (e) { return null; }
@@ -540,7 +599,7 @@ export function sharedShape() {
  */
 export function coverageDone(day) {
   const code = `const day = ${JSON.stringify(day)}; Promise.all([import('./src/data/catalog.js'), import('./tools/catalog-checks.mjs')]).then(async ([m, cc]) => { `
-    + 'const more = { programs: m.PROGRAMS, issuers: m.ISSUERS, deposits: m.DEPOSITS || [] }; const f = await cc.completeOn(m.CARDS, m.COVERAGE, day, more); '
+    + 'const more = { programs: m.PROGRAMS, issuers: m.ISSUERS, deposits: m.DEPOSITS || [], merchants: m.MERCHANTS || [] }; const f = await cc.completeOn(m.CARDS, m.COVERAGE, day, more); '
     + 'const ids = [...m.CARDS.map(c => c.id), ...Object.keys(cc.entitiesOf(more))]; console.log(JSON.stringify(Object.fromEntries(ids.map(id => [id, f(id)])))); })';
   const out = run('node', ['--input-type=module', '-e', code]);
   if (out.status !== 0) return null;
@@ -638,11 +697,13 @@ async function main(argv) {
     const branch = git('rev-parse', '--abbrev-ref', 'HEAD').stdout.trim();
     if (branch !== 'main') return finish({ status: 'skipped', reason: `不在 main 上（现在是 ${branch}），不动`, exit: EXIT.dirty });
 
-    const { CARDS, PROGRAMS, ISSUERS, DEPOSITS } = await import(pathToFileURL(path.join(ROOT, 'src/data/catalog.js')).href);
+    const { CARDS, PROGRAMS, ISSUERS, DEPOSITS, MERCHANTS } = await import(pathToFileURL(path.join(ROOT, 'src/data/catalog.js')).href);
+    const cat = { cards: CARDS, programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS || [], merchants: MERCHANTS || [] };
     const ids = CARDS.map((/** @type {any} */ c) => c.id);
-    const ent0 = entitiesOf({ programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS || [] });
+    const ent0 = entitiesOf(cat);
     const sharedAll = Object.keys(ent0);
-    const linked = (/** @type {string} */ id) => linkedShared(CARDS.find((/** @type {any} */ c) => c.id === id), ent0);
+    // 点名的卡连着的：发卡行、积分计划，和写着这张卡的商家（商家专属规则不能比卡的资料旧）
+    const linked = (/** @type {string} */ id) => { const card = CARDS.find((/** @type {any} */ c) => c.id === id); return [...linkedShared(card, ent0), ...linkedMerchants(card, cat.merchants)]; };
     const dataDir = process.env.BILLFOLD_DATA || path.join(ROOT, '..', 'billfold-data');
     let held = /** @type {string[]} */ ([]), heldShared = /** @type {string[]} */ ([]);
     if (process.env.BILLFOLD_HELD_FILE) {
@@ -660,12 +721,12 @@ async function main(argv) {
     if (plan.unknown.length) return finish({ status: 'failed', reason: `资料库里没有这些：${plan.unknown.join('、')}`, exit: EXIT.setup });
     Object.assign(facts, { scope: plan.scope, expected: plan.expected.length, shared: plan.shared.length, economy: args.economy, expectedIds: [...plan.expected, ...plan.shared] });
     say(plan.scope === 'all'
-      ? `范围：资料库全部 ${plan.expected.length} 张卡、${plan.shared.length} 个共用的实体（积分计划、发卡行、存款产品，每个只核对一次）${held.length ? `，先核对持有的 ${held.filter(id => ids.includes(id)).length} 张（从仓库外的备份只读出资料库 id）` : '（没找到用户的备份 ../billfold-data/billfold*.json：按资料库的顺序）'}`
+      ? `范围：资料库全部 ${plan.expected.length} 张卡、${plan.shared.length} 个共用的实体（积分计划、发卡行、存款产品、商家，每个只核对一次）${held.length ? `，先核对持有的 ${held.filter(id => ids.includes(id)).length} 张（从仓库外的备份只读出资料库 id）` : '（没找到用户的备份 ../billfold-data/billfold*.json：按资料库的顺序）'}`
       : `范围：只核对指定的 ${plan.expected.length} 张卡和 ${plan.shared.length} 个共用的实体（部分范围：不算一次完整的核对，不能拿来装定时任务）`);
 
     // 联网第一步：获准访问（本机网络设置里的允许列表，加上不用列也放行的域名；设置在仓库外的私人目录里）。这只说明准不准去
     // 要实际打开的出处：每张卡、每个共用实体写着的出处、换发卡行的公告（共用实体还没写出处的，只能核对时去找）；每个网站实际打开一个
-    const urls = neededUrls({ cards: CARDS, programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS || [] }, plan);
+    const urls = neededUrls(cat, plan);
     const netFile = process.env.BILLFOLD_NETWORK || path.join(dataDir, 'benefits-network.json');
     // Claude 的代理允许列表不代表 Codex 的权限；Codex 用自己的网页工具实测，不读取或修改那份设置。
     const net = networkCheck(urls, engine === 'claude' ? allowTextOf(readNetworkConfig(netFile, ROOT, os.homedir())) : null);
@@ -725,9 +786,10 @@ async function main(argv) {
       const { COVERAGE } = await import(pathToFileURL(path.join(ROOT, 'src/data/coverage.js')).href);
       const files = Object.fromEntries(fs.readdirSync(path.join(ROOT, 'src/data')).filter(n => n.endsWith('.js')).map(n => [n, fs.readFileSync(path.join(ROOT, 'src/data', n), 'utf8')]));
       const failures = recentFailures(urlCache, urls, day);
+      const reads = recentReads(urlCache, urls, day);
       facts.knownFailedUrls = failures.length;
-      fs.writeFileSync(brief, batchBrief({ ids: [...plan.expected, ...plan.shared], cat: { cards: CARDS, programs: PROGRAMS, issuers: ISSUERS, deposits: DEPOSITS || [] },
-        checks: C0, shared: S0 || {}, coverage: COVERAGE || {}, failures, files, day }), { mode: 0o600 });
+      facts.knownReadUrls = reads.length;
+      fs.writeFileSync(brief, batchBrief({ ids: [...plan.expected, ...plan.shared], cat, checks: C0, shared: S0 || {}, coverage: COVERAGE || {}, failures, reads, files, day }), { mode: 0o600 });
     }
     const prompt = buildPrompt(promptFor(engine, template), { ...promptVars({ plan, held, day, runId, results }), ...(compact ? { BRIEF: brief } : {}) });
     if (prompt.left.length) { fs.rmSync(brief, { force: true }); return finish({ status: 'failed', reason: `提示词里还有没替换的占位符：${prompt.left.join('、')}，没有开始`, exit: EXIT.setup }); }
@@ -768,12 +830,20 @@ async function main(argv) {
     // 每一项这一次的结果（排班记「最近一次尝试」「最近一次完整成功」用；清单没对照完被降成部分的照降了的记）
     facts.items = Object.fromEntries([...plan.expected.map(id => [id, applied.checks[id]]), ...plan.shared.map(id => [id, applied.shared[id]])]
       .filter(([, ch]) => ch).map(([id, ch]) => [id, { result: ch.result, ok: ch.ok || '' }]));
-    // 打不开的网址记下来（只有网址、原因、日子）：这一轮不再让助手打开；读到了的清掉
+    // 打不开的网址记下来（只有网址、原因、日子）：这一轮不再让助手打开；读到了的清掉。
+    // 「靠它核对了哪几项」是说资料已经按它核对过：只算这一轮结果里真有、没失败的项目（漏掉的那几项留着的是旧记录，不算），提交了才记（下面 markOwners）
     const fetched = fetchedOf(r);
+    let cacheNow = urlCache;
     if (fetched.length) {
-      fs.writeFileSync(urlFile, JSON.stringify(updateUrlCache(urlCache, fetched, day, runId), null, 2) + '\n', { mode: 0o600 });
+      cacheNow = updateUrlCache(urlCache, fetched, day, runId);
+      fs.writeFileSync(urlFile, JSON.stringify(cacheNow, null, 2) + '\n', { mode: 0o600 });
       facts.fetched = { ok: fetched.filter(f => f.ok).length, failed: fetched.filter(f => !f.ok).length };
     }
+    const checked = [...r.cards, ...(Array.isArray(r.shared) ? r.shared : [])].filter((/** @type {any} */ x) => x && x.result !== 'failed' && !chk.missing.includes(x.id)).map((/** @type {any} */ x) => String(x.id));
+    const markOwners = () => {
+      const read = fetched.filter(f => f.ok);
+      if (read.length) fs.writeFileSync(urlFile, JSON.stringify(updateUrlCache(cacheNow, read, day, runId, urlOwners(cat, checked)), null, 2) + '\n', { mode: 0o600 });
+    };
     // 写进去了：临时的结果文件不用留着（对不上的那些留着给人看）
     fs.rmSync(results, { force: true });
     const catFile = path.join(ROOT, 'src/data/catalog.js');
@@ -792,10 +862,11 @@ async function main(argv) {
     const complete = plan.scope === 'all' && !chk.missing.length;
     const d = decideFor({ claudeExit: 0, results: true, missing: chk.missing, testsOk: true, summary: applied.summary });
     // 同一天又核对了一遍、什么都没变：没有要提交的，照实际的结果记，不当成提交失败
-    if (git('diff', '--cached', '--quiet').status === 0) return finish(d, { commit: '', nothing: true, pushed: false, complete });
+    if (git('diff', '--cached', '--quiet').status === 0) { markOwners(); return finish(d, { commit: '', nothing: true, pushed: false, complete }); }
     const cm = git('commit', '-m', commitMessage(r, day, runId, applied.summary, { scope: plan.scope, expected: plan.expected.length, shared: plan.shared.length, missing: chk.missing }));
     const commit = cm.status === 0 ? git('rev-parse', '--short', 'HEAD').stdout.trim() : '';
     if (!commit) return finish({ status: 'failed', reason: '提交没成功（改动留着给人看）', exit: EXIT.failed });
+    markOwners();
     // 提交了不等于用户用上了：要在 GitHub Desktop 上推送、Pages 发布以后，设备上的 App 才会提示新版
     return finish(d, { commit, pushed: false, complete });
   } finally {

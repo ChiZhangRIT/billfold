@@ -10,8 +10,9 @@ import { CATEGORIES, QUICK_CATS } from './categories.js';
 import { CHECKS, SHARED_CHECKS } from './checks.js';
 import { COVERAGE } from './coverage.js';
 import { DEPOSITS } from './deposits.js';
+import { MERCHANTS } from './merchants.js';
 
-export { ISSUERS, PROGRAMS, CATEGORIES, QUICK_CATS, COVERAGE, SHARED_CHECKS, DEPOSITS };
+export { ISSUERS, PROGRAMS, CATEGORIES, QUICK_CATS, COVERAGE, SHARED_CHECKS, DEPOSITS, MERCHANTS };
 
 /** 资料最后一次改的日期：改了任何一张卡、积分、发卡行就改成那天（关于里显示、每月核对时更新） */
 export const CATALOG_VERSION = '2026-12-10';
