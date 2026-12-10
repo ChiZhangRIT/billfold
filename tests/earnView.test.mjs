@@ -6,6 +6,8 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { blankState, normalizeRecord } from '../src/core/store.js';
 import { useCatalog, program, text as pick, CATEGORIES } from '../src/core/catalog.js';
+import { QUICK_CATS } from '../src/data/catalog.js';
+import { useMerchants } from '../src/core/merchants.js';
 import { L } from '../src/data/l.js';
 import { setLang, t } from '../src/i18n.js';
 import * as earn from '../src/views/earn.js';
@@ -78,9 +80,14 @@ test('推入的页面：返回回概览、标题「用哪张卡」；类别是�
     assert.equal(text(back), '概览');
     back.fire('click');
     assert.deepEqual(env.backs, ['/']);
-    const group = byCls(env.main, 'earn-cats');
-    assert.deepEqual([group.attrs.role, group.attrs['aria-label']], ['group', '消费类别']);
-    assert.deepEqual(chips(env.main).map(b => b.dataset.cat), CATEGORIES.map(c => c.key));
+    // 常用的几类一排，其余收在「全部类别」里（默认收着：上次看的餐饮是常用的）
+    const quick = byCls(env.main, 'earn-quick');
+    assert.deepEqual([quick.attrs.role, quick.attrs['aria-label']], ['group', '常用类别']);
+    assert.deepEqual(allCls(quick, 'chip').map(b => b.dataset.cat), QUICK_CATS);
+    const rest = byCls(env.main, 'earn-more-cats');
+    assert.ok(!rest.open && !('open' in rest.attrs), '其余的收着');
+    assert.equal(text(rest.children[0]), `全部类别（另外 ${CATEGORIES.length - QUICK_CATS.length} 类）`);
+    assert.deepEqual([...allCls(quick, 'chip'), ...allCls(rest, 'chip')].map(b => b.dataset.cat).sort(), CATEGORIES.map(c => c.key).sort(), '一个类别都不少');
     assert.ok(chips(env.main).every(b => b.tag === 'button' && b.attrs.type === 'button' && text(b) === t('cat.' + b.dataset.cat)));
     assert.deepEqual(pressed(env.main), ['dining'], '上次看的（默认餐饮）');
     assert.deepEqual(env.locals, [], '和上次看的一样：不用再存');
@@ -174,14 +181,14 @@ test('Costco、Costco 加油只列 Visa 卡，下面说为什么；一张 Visa �
     assert.deepEqual(names(env.main), ['Freedom Flex', 'Double Cash', 'World of Hyatt', 'Aeroplan (AU)', 'Ink Business Preferred', 'Active Cash']);
     assert.ok(!names(env.main).includes('Marriott Brilliant') && !names(env.main).includes('Quicksilver'), 'Amex、Mastercard 不列');
     assert.deepEqual(allCls(byCls(env.main, 'earn-results'), 'group-foot').map(text),
-      ['美国的 Costco 只收 Visa 信用卡，这里只列 Visa 卡。', '1 张卡没有攒点的资料，没参与比较（资料库里没有的卡可以在卡片页自己写怎么攒点）。']);
+      ['美国 Costco 的门店和加油站只收 Visa 信用卡，这里只列 Visa 卡；Costco.com 另外收 Mastercard，在上面搜「Costco」选网站。', '1 张卡没有攒点的资料，没参与比较（资料库里没有的卡可以在卡片页自己写怎么攒点）。']);
   } finally { env.done(); }
   const amexOnly = blankState();
   amexOnly.data.cards.c_a = normalizeRecord('cards', { id: 'c_a', product: 'amex-marriott-brilliant', updatedAt: 1 });
   env = setup({ state: amexOnly, query: { c: 'costcoGas' } });
   try {
     assert.equal(allCls(env.main, 'earn-row').length, 0);
-    assert.equal(text(byCls(env.main, 'earn-empty')), '美国的 Costco 只收 Visa 信用卡，你在用的卡里没有 Visa。');
+    assert.equal(text(byCls(env.main, 'earn-empty')), '美国 Costco 的门店和加油站只收 Visa 信用卡，你在用的卡里没有 Visa。');
   } finally { env.done(); }
 });
 
@@ -264,10 +271,10 @@ test('排名以外的几句（复查补的）：上限写多少、哪种期（�
   } finally { useCatalog(demoCatalog.map(p => (EARN[p.id] ? { ...p, earn: EARN[p.id] } : p))); }
 });
 
-test('最下面说比较范围：只按消费类别比，上面没单独列出的商家的专属倍数、限时活动没算进来，排第一不保证最划算（不写具体商家的倍数）；三种语言', () => {
-  for (const [lang, want] of [['zh-Hans', '只按消费类别比较：商家算哪一类以发卡行认定为准；上面没单独列出的商家的专属倍数、限时活动没算进来，排第一不代表一定最划算。'],
-    ['zh-Hant-TW', '只按消費類別比較：商家算哪一類以發卡機構認定為準；上面沒單獨列出的商家的專屬倍數、限時活動沒算進來，排第一不代表一定最划算。'],
-    ['en', 'Compared by category only: the issuer decides which category a merchant counts as, and rates for merchants not listed above and limited-time offers aren’t included, so the top card isn’t guaranteed to be the best.']]) {
+test('最下面说比较范围：按类别比，商家专属的要搜商家，别的商家的专属倍数、限时活动没算进来，排第一不保证最划算（不写具体商家的倍数）；三种语言', () => {
+  for (const [lang, want] of [['zh-Hans', '按类别比较：商家算哪一类以发卡行认定为准；商家专属的倍数要在上面搜商家（现在能查 Whole Foods、Costco、Apple），别的商家的专属倍数、限时活动没算进来，排第一不代表一定最划算。'],
+    ['zh-Hant-TW', '依類別比較：商家算哪一類以發卡機構認定為準；商家專屬的倍數要在上面搜尋商家（目前能查 Whole Foods、Costco、Apple），其他商家的專屬倍數、限時活動沒算進來，排第一不代表一定最划算。'],
+    ['en', 'Compared by category: the issuer decides which category a merchant counts as. For merchant-specific rates, search the store above (Whole Foods, Costco and Apple so far); other stores’ special rates and limited-time offers aren’t included, so the top card isn’t guaranteed to be the best.']]) {
     const env = setup({ lang });
     try {
       const scope = byCls(env.main, 'earn-scope');
@@ -296,4 +303,93 @@ test('上限以后几倍算不出（后面没有别的规则）：不写数，�
       assert.ok(!/超过后/.test(text(qs)), '不从说明文字里拆数');
     } finally { env.done(); }
   } finally { useCatalog(demoCatalog.map(p => (EARN[p.id] ? { ...p, earn: EARN[p.id] } : p))); }
+});
+
+// ---------- 查商家（编的商家，规则指向演示数据里的卡） ----------
+const MTXT = (en, zh) => L(en, zh, zh);
+const FAKE_MERCHANTS = [
+  { key: 'x-wf', name: 'Fake Whole Foods', region: 'US', aliases: ['Whole Foods', '全食', '全食超市'],
+    channels: [{ key: 'store', label: MTXT('Store', '美国门店'), cat: 'groceries', catSure: false, note: MTXT('As groceries', '按「超市」类别和别的卡比（以发卡行认定为准）') },
+      { key: 'thirdParty', label: MTXT('Third party', '第三方平台下单'), none: true, note: MTXT('Not compared', '通过第三方平台下单：这里不比较。') }],
+    rules: [{ product: 'chase-hyatt', channels: ['store'], rate: 6, need: { prime: true }, note: MTXT('With membership', '有会员') },
+      { product: 'chase-hyatt', channels: ['store'], rate: 3, need: { prime: false }, note: MTXT('Without', '没有会员') }], sources: [], seen: '2026-12-10' },
+  { key: 'x-costco', name: 'Fake Costco', region: 'US', aliases: ['Costco', '好市多'],
+    channels: [{ key: 'warehouse', label: MTXT('Warehouse', '美国门店'), cat: 'costco', catSure: false, accept: ['visa'] },
+      { key: 'online', label: MTXT('Website', 'Costco.com 网站'), cat: 'costco', catSure: false, accept: ['visa', 'mastercard'] }], rules: [], sources: [], seen: '2026-12-10' },
+];
+const mSetup = (o = {}) => { useMerchants(FAKE_MERCHANTS); return setup(o); };
+const typeIn = (env, text) => { const i = byCls(env.main, 'earn-search'); i.value = text; i.fire('input'); return i; };
+const sugg = env => allCls(env.main, 'earn-sugg-item').map(li => [text(byCls(li, 'rec-title')), text(byCls(li, 'earn-sugg-tag'))]);
+
+test('搜商家：中文别名也认，建议里写是商家还是类别；点了看这家（地址栏跟着换），会影响结果的条件才问，不确定按保守的算；每一行写是专属规则还是按哪个类别', async () => {
+  const env = mSetup();
+  try {
+    const input = typeIn(env, '全食');
+    assert.equal(input.attrs['aria-expanded'], 'true');
+    assert.deepEqual(sugg(env), [['Fake Whole Foods', '商家']]);
+    allCls(env.main, 'earn-sugg-item')[0].fire('click');
+    assert.equal(input.value, '', '选了以后搜索框清空');
+    assert.equal(text(byCls(env.main, 'earn-results').querySelector('h2')), 'Fake Whole Foods');
+    assert.equal(env.hashes.at(-1), '/earn?m=x-wf&ch=store');
+    assert.deepEqual(pressed(env.main), [], '看商家时类别按钮都不选');
+    assert.doesNotMatch(text(env.main), /null|undefined/, '空的部分不写成字「null」');
+    // 两种买法、Prime 会员要问（有卡的结果会变）；不确定的按没会员的 3x 算，另写一句
+    assert.deepEqual(byCls(env.main, 'earn-ch').children.map(text), ['美国门店', '第三方平台下单']);
+    const conds = allCls(env.main, 'earn-cond');
+    assert.deepEqual(conds.map(c => text(byCls(c, 'earn-cond-h'))), ['Prime 会员']);
+    assert.deepEqual(byCls(conds[0], 'earn-cond-seg').children.map(b => [text(b), b.attrs['aria-pressed']]), [['有', 'false'], ['没有', 'false'], ['不确定', 'true']]);
+    const hyatt = () => allCls(env.main, 'earn-row').find(li => text(byCls(li, 'rec-title')) === 'World of Hyatt');
+    assert.match(text(byCls(hyatt(), 'earn-rate')), /^3x .*Fake Whole Foods 专属$/);
+    assert.deepEqual(allCls(hyatt(), 'earn-more').map(text), ['有 Prime 会员可得 6x']);
+    const bce = allCls(env.main, 'earn-row').find(li => text(byCls(li, 'rec-title')) === 'Blue Cash Everyday');
+    assert.match(text(byCls(bce, 'earn-rate')), /按「超市」类别$/);
+    const ink = allCls(env.main, 'earn-row').find(li => text(byCls(li, 'rec-title')) === 'Ink Business Preferred');
+    assert.match(text(byCls(ink, 'earn-rate')), /按基础倍数$/, '只拿到基础倍数的照实写');
+    assert.ok(allCls(byCls(env.main, 'earn-results'), 'group-foot').map(text).includes('按「超市」类别和别的卡比（以发卡行认定为准）'));
+    assert.match(text(byCls(env.main, 'earn-scope')), /比较的是资料库确认过的商家规则和通用类别/);
+    // 选「有」：记在这台设备上，按 6x 算
+    byCls(conds[0], 'earn-cond-seg').children[0].fire('click');
+    assert.deepEqual(env.locals.at(-1), { earnCond: { prime: 'yes', pay: 'unknown' } });
+    assert.match(text(byCls(hyatt(), 'earn-rate')), /^6x /);
+    assert.equal(text(byCls(allCls(env.main, 'earn-row')[0], 'rec-title')), 'World of Hyatt');
+    // 换成第三方平台下单：不比较，说为什么
+    find(byCls(env.main, 'earn-ch'), el => el.dataset.fid === 'earn-ch-thirdParty').fire('click');
+    assert.equal(env.hashes.at(-1), '/earn?m=x-wf&ch=thirdParty');
+    assert.equal(allCls(env.main, 'earn-row').length, 0);
+    assert.equal(text(byCls(env.main, 'earn-none')), '通过第三方平台下单：这里不比较。');
+  } finally { env.done(); useMerchants(); }
+});
+
+test('Costco（编的）：门店只收 Visa，Amex、Mastercard 的卡不排，下面说几张刷不了、Apple Pay 也不改变卡组织；网站留着 Mastercard；地址带 ?m= 直接打开', () => {
+  let env = mSetup({ query: { m: 'x-costco', ch: 'warehouse' } });
+  try {
+    assert.equal(text(byCls(env.main, 'earn-results').querySelector('h2')), 'Fake Costco');
+    const names = allCls(env.main, 'earn-row').map(li => text(byCls(li, 'rec-title')));
+    assert.ok(!names.includes('Marriott Brilliant') && !names.includes('Blue Cash Everyday') && !names.includes('Quicksilver'), names.join(','));
+    assert.ok(allCls(byCls(env.main, 'earn-results'), 'group-foot').map(text).includes('3 张卡在这里刷不了（只收 Visa 信用卡；Apple Pay 也不改变卡组织），没参与比较。'));
+  } finally { env.done(); useMerchants(); }
+  env = mSetup({ query: { m: 'x-costco', ch: 'online' } });
+  try {
+    const names = allCls(env.main, 'earn-row').map(li => text(byCls(li, 'rec-title')));
+    assert.ok(names.includes('Quicksilver'), '网站收 Mastercard');
+    assert.ok(allCls(byCls(env.main, 'earn-results'), 'group-foot').map(text).includes('2 张卡在这里刷不了（只收 Visa、Mastercard 信用卡；Apple Pay 也不改变卡组织），没参与比较。'));
+  } finally { env.done(); useMerchants(); }
+});
+
+test('搜类别、回车选第一项、没找到时说现在能查哪几家；选了收起来的类别，「全部类别」展开', () => {
+  const env = mSetup();
+  try {
+    typeIn(env, '超市');
+    assert.deepEqual(sugg(env)[0], ['超市', '类别']);
+    const input = byCls(env.main, 'earn-search');
+    for (const fn of input.events.keydown || []) fn({ key: 'Enter', preventDefault() {} });
+    assert.deepEqual(pressed(env.main), ['groceries']);
+    assert.equal(env.hashes.at(-1), '/earn?c=groceries');
+    typeIn(env, 'zzzz');
+    assert.equal(text(byCls(env.main, 'earn-sugg-none')), '没找到「zzzz」：现在能查的商家只有 Whole Foods、Costco、Apple，别的选类别。');
+    typeIn(env, '万豪');
+    allCls(env.main, 'earn-sugg-item')[0].fire('click');
+    assert.deepEqual(pressed(env.main), ['marriott']);
+    assert.equal(byCls(env.main, 'earn-more-cats').open, true, '收起来的那一类：展开');
+  } finally { env.done(); useMerchants(); }
 });

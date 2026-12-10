@@ -1,0 +1,162 @@
+// 查商家（core/merchants.js）：全是编的卡、编的商家（useCatalog、useMerchants），不用真实的规则做断言（真实资料只查写法）。
+// 按交接文档的场景：Whole Foods 同时比商家专属和「超市」类别、不知道 Prime 会员不当成有；不把 Whole Foods 整体算成「亚马逊」；
+// Costco 门店只收 Visa（Mastercard、Amex 不排，不知道卡组织的也不排），网站留着 Mastercard；Apple Pay 不绕过卡组织的限制；
+// Apple 自营和别的商家卖 Apple 产品分开；别家的商店卡不出现；商家规则的起止日期、结构化上限、类别规则的激活照样生效；搜索认中英文别名、简繁。
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { useCatalog, CATEGORIES } from '../src/core/catalog.js';
+import { merchantCards, search, searchKey, useMerchants, merchantOf } from '../src/core/merchants.js';
+import { normalizeState, normalizeRecord } from '../src/core/store.js';
+import { MERCHANTS } from '../src/data/merchants.js';
+import { CARDS } from '../src/data/catalog.js';
+import { L } from '../src/data/l.js';
+
+const P = (id, network, program, earn, f = {}) => ({ id, issuer: 'amex', name: `Example ${id} Card`, short: id, network, kind: 'personal', fee: 0, program,
+  face: ['#222222', '#444444'], earn, benefits: [], perks: [], sources: [], verified: '', asOf: '2026-06', ...f });
+const FAKE = [
+  P('x-prime', 'visa', 'cash', [{ rate: 5, cats: ['amazon'] }, { rate: 2, cats: ['dining'] }, { rate: 1, cats: ['other'] }]),
+  P('x-grocer', 'amex', 'cash', [{ rate: 4, cats: ['groceries'] }, { rate: 1, cats: ['other'] }]),
+  P('x-costco', 'visa', 'cash', [{ rate: 5, cats: ['costcoGas'] }, { rate: 4, cats: ['gas'] }, { rate: 2, cats: ['costco'] }, { rate: 1, cats: ['other'] }]),
+  P('x-apple', 'mastercard', 'cash', [{ rate: 3, cats: ['apple'] }, { rate: 2, cats: ['other'], pay: 'applePay' }, { rate: 1, cats: ['other'] }]),
+  P('x-mc', 'mastercard', 'cash', [{ rate: 3, cats: ['wholesale'] }, { rate: 1.5, cats: ['other'] }]),
+  P('x-store', null, '', [], { fee: null, store: { merchant: 'x-shop', inStore: true, online: false } }),
+  P('x-rotate', 'visa', 'cash', [{ key: 'rot', rate: 5, cats: [], pick: { kind: 'rotating', per: 'quarter', activate: true } }, { rate: 1, cats: ['other'] }]),
+];
+const TXT = (s) => L(s, s, s);
+const FAKE_M = [
+  { key: 'x-wf', name: 'Fake Whole Foods', region: 'US', aliases: ['Whole Foods', 'WFM', '全食', '全食超市'],
+    channels: [{ key: 'store', label: TXT('Store'), cat: 'groceries', catSure: false }, { key: 'thirdParty', label: TXT('Third party'), none: true, note: TXT('not compared') }],
+    rules: [{ product: 'x-prime', channels: ['store'], rate: 5, need: { prime: true } }, { product: 'x-prime', channels: ['store'], rate: 3, need: { prime: false } }], sources: [], seen: '2026-12-10' },
+  { key: 'x-costco', name: 'Fake Costco', region: 'US', aliases: ['Costco', 'Costco.com', '好市多', '开市客'],
+    channels: [{ key: 'warehouse', label: TXT('Warehouse'), cat: 'costco', catSure: false, accept: ['visa'] }, { key: 'online', label: TXT('Website'), cat: 'costco', catSure: false, accept: ['visa', 'mastercard'] },
+      { key: 'gas', label: TXT('Gas'), cat: 'costcoGas', accept: ['visa'] }], rules: [], sources: [], seen: '2026-12-10' },
+  { key: 'x-apple', name: 'Fake Apple', region: 'US', aliases: ['Apple', 'Apple Store', '苹果', '苹果店'],
+    channels: [{ key: 'direct', label: TXT('Direct'), cat: 'apple', catSure: false }, { key: 'reseller', label: TXT('Elsewhere'), none: true, note: TXT('not Apple') }], rules: [], sources: [], seen: '2026-12-10' },
+  { key: 'x-promo', name: 'Fake Promo Store', region: 'US', aliases: ['Promo'],
+    channels: [{ key: 'store', label: TXT('Store'), cat: 'groceries' }],
+    rules: [{ product: 'x-mc', channels: ['store'], rate: 9, until: '2026-11-30' }, { product: 'x-mc', channels: ['store'], rate: 6, key: 'promoCap', limit: { usd: 100, per: 'year' }, cap: TXT('First $100 a year') }],
+    sources: [], seen: '2026-12-10' },
+  { key: 'x-shop', name: 'Fake Shop', region: 'US', aliases: ['Shop'],
+    channels: [{ key: 'store', label: TXT('Store'), cat: 'electronics' }, { key: 'online', label: TXT('Online'), cat: 'online' }], rules: [], sources: [], seen: '2026-12-10' },
+];
+useCatalog(FAKE);
+useMerchants(FAKE_M);
+after(() => { useCatalog(); useMerchants(); });
+
+const DAY = '2026-12-01';
+const card = (id, prod, f = {}) => normalizeRecord('cards', { id, product: prod, status: 'active', updatedAt: 1, ...f });
+function wallet(extra = {}) {
+  const cards = { c_prime: card('c_prime', 'x-prime'), c_grocer: card('c_grocer', 'x-grocer'), c_costco: card('c_costco', 'x-costco'), c_apple: card('c_apple', 'x-apple'),
+    c_mc: card('c_mc', 'x-mc'), c_store: card('c_store', 'x-store'), c_own: card('c_own', '', { name: 'Hand-made', program: 'cash', earn: [{ key: 'e1', rate: 2, cats: ['other'] }] }), ...extra };
+  return normalizeState({ app: 'billfold', v: 2, data: { cards } });
+}
+const ids = r => r.rows.map(x => [x.card.id, x.rate, x.source]);
+
+test('Whole Foods：商家专属规则和「超市」类别一起比；不知道有没有 Prime 会员按没会员的那一档算（保底），另写「有 Prime 会员可得」；有 / 没有照选的；会影响结果才问', () => {
+  const s = wallet();
+  const unknown = merchantCards(s, 'x-wf', { day: DAY });
+  assert.equal(unknown.channel.key, 'store');
+  assert.deepEqual(ids(unknown).slice(0, 2), [['c_grocer', 4, 'category'], ['c_prime', 3, 'merchant']], '超市类别 4% 的卡排第一；Prime 卡按保底的 3%');
+  const prime = unknown.rows.find(x => x.card.id === 'c_prime');
+  assert.deepEqual(prime.maybe.map(m => [m.why, m.rate]), [['prime', 5]]);
+  assert.deepEqual(unknown.asks, ['prime', 'pay'], 'Prime 会员、付款方式都会改变结果');
+  assert.deepEqual(ids(merchantCards(s, 'x-wf', { day: DAY, cond: { prime: 'yes' } })).slice(0, 2), [['c_prime', 5, 'merchant'], ['c_grocer', 4, 'category']]);
+  assert.equal(merchantCards(s, 'x-wf', { day: DAY, cond: { prime: 'no' } }).rows.find(x => x.card.id === 'c_prime').rate, 3);
+  // 没有商家规则：不把 Whole Foods 当成「亚马逊」（x-prime 的 amazon 5% 不算），按超市类别就是基础的 1%
+  useMerchants(FAKE_M.map(m => (m.key === 'x-wf' ? { ...m, rules: [] } : m)));
+  try {
+    const plain = merchantCards(s, 'x-wf', { day: DAY });
+    assert.deepEqual(plain.rows.find(x => x.card.id === 'c_prime').rate, 1);
+    assert.ok(!plain.asks.includes('prime'), '没有要会员的规则：不问');
+  } finally { useMerchants(FAKE_M); }
+  // 第三方平台下单：不比较
+  const third = merchantCards(s, 'x-wf', { day: DAY, channel: 'thirdParty' });
+  assert.deepEqual([third.channel.none, third.rows.length], [true, 0]);
+});
+
+test('Costco：门店只收 Visa（Mastercard、Amex 不排，用 Apple Pay 也不行；不知道卡组织的不当成能刷）；网站留着 Mastercard；加油站另算；Costco 专属的 2% 不扩大到所有会员店', () => {
+  const s = wallet();
+  const store = merchantCards(s, 'x-costco', { day: DAY, channel: 'warehouse', cond: { pay: 'applePay' } });
+  assert.deepEqual(ids(store), [['c_costco', 2, 'category'], ['c_prime', 1, 'category']]);
+  assert.deepEqual(store.refused.map(c => c.id).sort(), ['c_apple', 'c_grocer', 'c_mc'], 'Apple Pay 不改变卡组织');
+  assert.deepEqual(store.unknownNetwork.map(c => c.id), ['c_own'], '自己写的卡不知道卡组织：不排');
+  assert.equal(store.stores, 1, '别家的商店卡不出现');
+  const web = merchantCards(s, 'x-costco', { day: DAY, channel: 'online' });
+  assert.deepEqual(ids(web).slice(0, 2), [['c_mc', 3, 'category'], ['c_costco', 2, 'category']], '网站收 Mastercard：会员店 3% 的卡排进来');
+  assert.deepEqual(web.refused.map(c => c.id), ['c_grocer']);
+  const gas = merchantCards(s, 'x-costco', { day: DAY, channel: 'gas' });
+  assert.deepEqual(ids(gas)[0], ['c_costco', 5, 'category']);
+  // 认不出的买法：用第一种
+  assert.equal(merchantCards(s, 'x-costco', { channel: 'nope' }).channel.key, 'warehouse');
+});
+
+test('Apple：直接向 Apple 买和在别的商家买 Apple 产品分开；Apple Pay 只在会改变结果时问（选实体卡就不算要 Apple Pay 的那条）', () => {
+  const s = wallet();
+  const direct = merchantCards(s, 'x-apple', { day: DAY, channel: 'direct' });
+  assert.deepEqual(ids(direct)[0], ['c_apple', 3, 'category']);
+  assert.ok(!direct.asks.includes('pay'), '直接向 Apple 买是 3%：付款方式不改变结果，不问');
+  const elsewhere = merchantCards(s, 'x-apple', { day: DAY, channel: 'reseller' });
+  assert.deepEqual([elsewhere.channel.none, elsewhere.rows.length], [true, 0], '别的商家卖 Apple 产品不算 Apple 自营');
+  // 在 Whole Foods 用 Apple Card：Apple Pay 2%，实体卡 1%，不知道按 1% 算、另写一句
+  const wf = (pay) => merchantCards(s, 'x-wf', { day: DAY, cond: { pay } }).rows.find(x => x.card.id === 'c_apple');
+  assert.deepEqual([wf('applePay').rate, wf('card').rate, wf('unknown').rate], [2, 1, 1]);
+  assert.deepEqual(wf('unknown').maybe.map(m => [m.why, m.rate]), [['applePay', 2]]);
+});
+
+test('商店卡只在它自己那一家出现（店内能用、网上不能用的照样分开）', () => {
+  const s = wallet();
+  for (const m of FAKE_M.filter(x => x.key !== 'x-shop')) for (const ch of m.channels) assert.ok(!merchantCards(s, m.key, { channel: ch.key, day: DAY }).rows.some(x => x.card.id === 'c_store'), `${m.key} ${ch.key}`);
+  // 它自己的店：没确认怎么攒点，排不上；网上用不了算刷不了
+  const own = merchantCards(s, 'x-shop', { channel: 'store', day: DAY });
+  assert.equal(own.stores, 0);
+  assert.ok(!own.refused.some(c => c.id === 'c_store'));
+  assert.ok(merchantCards(s, 'x-shop', { channel: 'online', day: DAY }).refused.some(c => c.id === 'c_store'));
+});
+
+test('商家规则的起止日期、结构化上限照样生效；类别规则的每期类别和激活也照样（待激活的写「激活以后可得」）', () => {
+  const s = wallet({ c_rot: card('c_rot', 'x-rotate', { picks: [{ rule: 'rot', start: '2026-10-01', cats: ['groceries'], active: 'pending', updatedAt: 1 }] }) });
+  const promo = merchantCards(s, 'x-promo', { day: DAY });
+  const mc = promo.rows.find(x => x.card.id === 'c_mc');
+  assert.deepEqual([mc.rate, mc.source], [6, 'merchant'], '9% 的那条 11 月 30 日结束了；6% 有上限、这一期还没用完');
+  // 上限这一期记成用完了：不算，退回类别规则
+  const full = wallet({ c_mc: card('c_mc', 'x-mc', { caps: { promoCap: { start: '2026-01-01', spent: 100, full: true } } }) });
+  assert.deepEqual([merchantCards(full, 'x-promo', { day: DAY }).rows.find(x => x.card.id === 'c_mc').rate, merchantCards(full, 'x-promo', { day: DAY }).rows.find(x => x.card.id === 'c_mc').source], [1.5, 'category']);
+  // 每期的类别：这一期填了超市但还没激活 → 不排 5%，写「激活以后可得」
+  const rot = merchantCards(s, 'x-wf', { day: DAY }).rows.find(x => x.card.id === 'c_rot');
+  assert.deepEqual([rot.rate, rot.maybe.map(m => [m.why, m.rate])], [1, [['activate', 5]]]);
+});
+
+test('搜索：商家名字和别名（英文、中文、简繁、大小写、空格、标点都不管），开头对上的在前；类别按三种语言的名字认；空的什么都不列', () => {
+  const names = { groceries: ['超市', '超市', 'Groceries'], wholesale: ['会员店', '會員店', 'Warehouse clubs'] };
+  assert.deepEqual(search('全食', names).merchants.map(m => m.key), ['x-wf']);
+  assert.deepEqual(search('  WHOLE   foods ', names).merchants.map(m => m.key), ['x-wf']);
+  assert.deepEqual(search('好市多', names).merchants.map(m => m.key), ['x-costco']);
+  assert.deepEqual(search('costco.com', names).merchants.map(m => m.key), ['x-costco']);
+  assert.deepEqual(search('蘋果', names).merchants.map(m => m.key), ['x-apple'], '繁体也认');
+  assert.deepEqual(search('會員店', names).cats, ['wholesale']);
+  assert.deepEqual(search('超市', names).cats, ['groceries']);
+  assert.deepEqual(search('', names), { merchants: [], cats: [], items: [] });
+  assert.deepEqual(search('超市', names).items.map(x => x.kind === 'cat' ? x.cat : x.merchant.key), ['groceries', 'x-wf'], '整个对上的类别在前，别名里带着的商家在后');
+  assert.equal(searchKey('Ｃｏｓｔｃｏ．ｃｏｍ'), 'costcocom', '全角');
+});
+
+test('真实的商家资料（第一批：Whole Foods、美国 Costco、Apple）：写法对、规则指向资料库里有的卡；Whole Foods 不归到「亚马逊」；Costco 门店、加油站只收 Visa，网站收 Visa 和 Mastercard；别的商家卖 Apple 产品不比较', () => {
+  useMerchants();
+  try {
+    assert.deepEqual(MERCHANTS.map(m => m.key), ['whole-foods', 'costco', 'apple']);
+    const cats = new Set(CATEGORIES.map(c => c.key));
+    for (const m of MERCHANTS) {
+      assert.ok(m.aliases.length && m.sources.every(u => /^https:\/\//.test(u)) && /^\d{4}-\d{2}-\d{2}$/.test(m.seen), m.key);
+      for (const ch of m.channels) assert.ok(ch.none || cats.has(ch.cat), `${m.key}.${ch.key}`);
+      for (const r of m.rules) assert.ok(CARDS.some(c => c.id === r.product) && r.channels.every(k => m.channels.some(ch => ch.key === k)), `${m.key} ${r.product}`);
+    }
+    const wf = merchantOf('whole-foods');
+    assert.ok(wf.channels.every(ch => ch.cat !== 'amazon'));
+    assert.deepEqual(wf.rules.map(r => [r.product, r.rate, r.need.prime]), [['chase-amazon-prime', 5, true], ['chase-amazon-prime', 3, false]]);
+    const costco = merchantOf('costco');
+    assert.deepEqual(costco.channels.map(ch => [ch.key, ch.accept]), [['warehouse', ['visa']], ['online', ['visa', 'mastercard']], ['gas', ['visa']]]);
+    const apple = merchantOf('apple');
+    assert.deepEqual(apple.channels.map(ch => [ch.key, !!ch.none]), [['direct', false], ['reseller', true]]);
+    assert.ok(MERCHANTS.every(m => m.channels.every(ch => ch.catSure !== true)), '类别都只是建议：入账类别以发卡行认定为准');
+  } finally { useMerchants(FAKE_M); }
+});

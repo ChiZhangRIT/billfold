@@ -430,20 +430,40 @@ export function bestCards(state, cat, day = '') {
     // 商店卡只在自己那一家用：类别比较里不排它（商家查询另外看）
     if (prod && prod.store) continue;
     if (VISA_ONLY.has(cat) && (!prod || prod.network !== 'visa')) continue;
-    const rules = rulesOf(card), prog = programOf(card);
-    const cpp = prog ? cppOf(state, prog) : null;
-    if (!rules.length || cpp == null) continue;
-    const { best, after, maybe, channels, skipped } = evaluate(card, rules, cat, day);
-    if (!best) continue;
-    const c = (/** @type {number} */ rate) => centsOf(rate, cpp, card.boost);
-    rows.push({
-      card, rule: best.rule, rate: best.rate, unit: unitOf(prog), program: prog, cpp, cents: c(best.rate), cap: best.cap,
-      after: after ? { rate: after.rate, cents: c(after.rate) } : null,
-      maybe: maybe.map(m => ({ ...m, cents: c(m.rate) })), channels: channels.map(ch => ({ ...ch, cents: c(ch.rate) })), skipped,
-    });
+    const row = cardRow(state, card, cat, day);
+    if (row) rows.push(row);
   }
-  return rows.sort((a, b) => b.cents - a.cents || byName(a.card, b.card));
+  return rows.sort(byValue);
 }
+/** 排序：每美元值得多的在前，一样的按卡名 @param {BestRow} a @param {BestRow} b */
+export const byValue = (a, b) => b.cents - a.cents || byName(a.card, b.card);
+/**
+ * 一张卡在这个类别的那一行（bestCards 的一行；商家查询也用它）：没有能用的规则、积分不认识 → null。
+ * keep(rule)：只用这些规则（商家查询按付款方式去掉要 Apple Pay 的那条）；不给 = 全部
+ * @param {State} state @param {Card} card @param {string} cat @param {string} day @param {{ keep?: (rule: EarnRule) => boolean }} [o] @returns {BestRow | null}
+ */
+export function cardRow(state, card, cat, day, { keep } = {}) {
+  const all = rulesOf(card), prog = programOf(card);
+  const rules = keep ? all.filter(keep) : all;
+  const cpp = prog ? cppOf(state, prog) : null;
+  if (!rules.length || cpp == null) return null;
+  const { best, after, maybe, channels, skipped } = evaluate(card, rules, cat, day);
+  if (!best) return null;
+  const c = (/** @type {number} */ rate) => centsOf(rate, cpp, card.boost);
+  return {
+    card, rule: best.rule, rate: best.rate, unit: unitOf(prog), program: prog, cpp, cents: c(best.rate), cap: best.cap,
+    after: after ? { rate: after.rate, cents: c(after.rate) } : null,
+    maybe: maybe.map(m => ({ ...m, cents: c(m.rate) })), channels: channels.map(ch => ({ ...ch, cents: c(ch.rate) })), skipped,
+  };
+}
+/** 这张卡每美元值几美分（rate 倍 / 百分之几，按这张卡的积分估值和加成）；积分不认识 → null @param {State} state @param {Card} card @param {number} rate */
+export function centsForCard(state, card, rate) {
+  const prog = programOf(card);
+  const cpp = prog ? cppOf(state, prog) : null;
+  return cpp == null ? null : centsOf(rate, cpp, card.boost);
+}
+/** 这张卡是点数还是返现（「14x」还是「3%」） @param {Card} card */
+export const unitForCard = card => unitOf(programOf(card));
 /**
  * 在用的卡里不参与「用哪张卡」比较的有几张：没连资料库、自己也没写攒点规则（或者没选积分）的（页面说一声，免得以为漏了）
  * @param {State} state @returns {number}

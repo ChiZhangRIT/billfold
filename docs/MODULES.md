@@ -204,6 +204,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `setCpp(state, program, value, now)` | 改估值（`null` = 恢复默认） |
 | `ruleFor(product, cat)` | 这张卡在这个类别（含上级，最后 `other`）倍数最大的那条规则 |
 | `rulesOf(card)` / `programOf(card)` | 这张卡的攒点规则（资料库的；没连的是自己写的）、攒的积分 |
+| `cardRow(state, card, cat, day, { keep })` / `centsForCard` / `unitForCard` / `byValue` | 一张卡在一个类别的那一行（bestCards 和查商家共用；`keep` 只用这些规则：按付款方式去掉要 Apple Pay 的那条）；`storeCardCount` 在用的商店卡几张 |
 | `bestCards(state, cat, day)` | `[{ card, rule, rate, unit: 'x' \| 'pct', program, cpp, cents, cap, after, maybe, channels, skipped }]`（`after`：上限用完以后这一类按几倍 `{ rate, cents }`，从结构化规则算，算不出是 `null`），按 `cents`（每美元值几美分，含 `boost`）从大到小；Costco、Costco 加油只排 Visa 卡；`portal: true` 的只在「发卡行旅行网站」这一类排（别的类别进 `channels`）；`cond` 的、待激活的进 `maybe`；上限用完了、没激活的进 `skipped`；`cap` 是排名那条的上限（`{ key, usd, per, win, spent, full, left }`） |
 | `unrankedCount(state)` | 在用的卡里没有攒点资料（不参与比较）的有几张 |
 | `earnRows(state, card, day)` | 卡片页「怎么攒点」：`[{ rule, rate, unit, cents, pick, cap }]`（每期自己填的在最前，按倍数从大到小，`other` 最后；`pick` 是 `{ win, pick }` 这一期填了什么） |
@@ -213,6 +214,14 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `capShared(rule)` | 上限是不是几类合用的（`limit.key`、好几类、`other`、每期自己选不止一类）：「用哪张卡」写「和别的类别合计」 |
 | `capOf(card, rule, day)` / `validateCapUse(rule, input, day)` / `setCapUse(state, cardId, key, { spent, full, start?, end? }, day, now)` | 上限这一期的样子（账单年度：`userPeriod`、`pending` 起止待确认、`last` 上一次填的那一期）、检查（`earn.capErr`、`earn.err.cap*`）、记这一期花了多少（空 = 不知道；账单年度要照账单填起止；写错了 → `null`） |
 | `validateEarnRule(input)` / `saveEarnRule(state, cardId, key, input \| null, now)` / `setProgram(state, cardId, program, now)` | 没连资料库的卡自己写的攒点规则（`key` 是 `null` = 加，`input` 是 `null` = 删；错误键 `earn.err.rate` / `earn.err.cats`）、攒的积分 |
+
+## core/merchants.js（查商家；资料在 src/data/merchants.js）
+
+| 函数 | 说明 |
+| --- | --- |
+| `merchantCards(state, key, { channel, cond, day })` | 一家商家、一种买法：`{ merchant, channel, rows, refused, unknownNetwork, stores, asks }`。每一行 `source` 是 `merchant`（商家专属）或 `category`（按 `cat` 这一类；`catRow` 是这张卡在这一类的那一行，页面照它的规则写实际对上的类别或「按基础倍数」）；刷不了的（`accept` 不收）、不知道卡组织的、别家的商店卡不排；`cond.prime` / `cond.pay` 不知道的按保守的算，更划算的写进 `maybe`（`why: 'prime' \| 'applePay'`）；商家规则看 `from` / `until`、`need`、结构化上限；`asks` 是会影响结果的条件 |
+| `search(query, names)` | 搜商家（名字、别名，中英文、简繁、全角半角、大小写不管）和类别（`names`：三种语言的类别名）：`{ merchants, cats, items }`，`items` 两种合在一起排（整个对上 > 开头对上 > 包含；一样时商家在前） |
+| `merchantOf(key)` / `allMerchants()` / `useMerchants(list?)` / `searchKey(s)` | 取一家、全部；测试换成编的商家（不传 = 换回内置的）；搜索用的归一化 |
 
 ## core/vouchers.js（券）
 

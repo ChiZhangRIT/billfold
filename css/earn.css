@@ -4,6 +4,29 @@
 /* ---------- 用哪张卡 ---------- */
 .earn { padding-top: 4px; }
 .earn-cats { margin: 4px 0 2px; gap: 8px 6px; }
+/* 搜商家或类别：一个输入框，打了字下面列建议（商家在前；右边小字是商家还是类别） */
+.earn-searchbox { position: relative; margin: 4px 0 10px; }
+.earn-search { width: 100%; }
+.earn-sugg { margin-top: 6px; }
+.earn-sugg[hidden] { display: none; }
+.earn-sugg-item { cursor: pointer; justify-content: space-between; gap: 10px; min-height: 48px; padding: 8px 14px; }
+.earn-sugg-tag { flex: none; color: var(--muted); font-size: 12.5px; }
+.earn-sugg-none { min-height: 48px; padding: 10px 14px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+/* 常用的类别一排；其余收在「全部类别」里 */
+.earn-more-cats { margin-top: 6px; }
+.earn-more-s { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0 4px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.earn-more-s::-webkit-details-marker { display: none; }
+.earn-more-s::before { content: "▸"; font-size: 12px; }
+.earn-more-cats[open] > .earn-more-s::before { content: "▾"; }
+/* 查商家：几种买法、会影响结果的条件（三个一组的按钮） */
+.earn-ch { display: flex; flex-wrap: wrap; margin: 2px 0 10px; }
+.earn-conds { margin: 4px 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.earn-cond { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.earn-cond-h { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.earn-cond-hint { margin: 0; }
+/* 这一行是商家专属的规则（主色）还是按哪个类别算的（灰） */
+.earn-tag { display: inline-block; margin-left: 2px; vertical-align: 1px; white-space: nowrap; }
+.earn-tag.on { background: var(--accent-soft); color: var(--accent-text); }
 .earn-results { margin-top: 18px; }
 .earn-results > .group-h { margin-top: 0; }
 .earn-row { gap: 10px; min-height: 66px; padding: 10px 12px 10px 12px; }

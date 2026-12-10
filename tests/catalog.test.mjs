@@ -23,7 +23,7 @@ const LANGS = ['en', 'zh-Hans', 'zh-Hant-TW'];
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 /** 认得的字段：多出来的多半是拼错了（benefit / verifed），App 读不到也不报错 */
 const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'store', 'face', 'earn', 'benefits', 'perks', 'tips', 'timed', 'bank', 'transitions', 'pending', 'sources', 'verified', 'asOf'];
-const EARN_FIELDS = ['rate', 'cats', 'note', 'cap', 'portal', 'cond', 'key', 'limit', 'pick', 'src'];
+const EARN_FIELDS = ['rate', 'cats', 'note', 'cap', 'portal', 'cond', 'key', 'limit', 'pick', 'pay', 'src'];
 const BENEFIT_FIELDS = ['key', 'name', 'value', 'count', 'values', 'period', 'from', 'until', 'note', 'enroll', 'worth', 'afterAnniv', 'voucher', 'who', 'cond', 'opened', 'src'];
 /** values 的键是一期开始的月份：每季度只有 1、4、7、10 月开始，半年只有 1、7 月 */
 const START_MONTHS = { month: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], quarter: [1, 4, 7, 10], half: [1, 7], year: [1] };
@@ -166,6 +166,7 @@ test('攒点规则：至少一条（怎么攒点没确认的商店卡可以没�
       assert.equal(new Set(r.cats).size, r.cats.length, `${at}：cats 重复`);
       if (r.portal !== undefined) assert.equal(typeof r.portal, 'boolean', `${at}：portal`);
       if (r.cond !== undefined) assert.equal(r.cond, true, `${at}：cond`);
+      if (r.pay !== undefined) assert.equal(r.pay, 'applePay', `${at}：pay 只认 applePay`);
       if (r.key !== undefined) assert.match(r.key, /^[a-z][A-Za-z0-9]*$/, `${at}：key`);
       if (r.limit || r.pick) assert.ok(r.key, `${at}：有 limit / pick 的要写 key（用户的数据记着它）`);
       if (r.limit) {

@@ -1,6 +1,6 @@
 // 每次启动固定使用同一份完整缓存。新版安装时按 release.json 校验文件，等旧页面全部关闭后再启用。
 // 只管本网站的文件。同步（api.github.com）不经过这里，也不进缓存。
-const CACHE = 'billfold-v74';
+const CACHE = 'billfold-v77';
 // 程序文件全部预先缓存（tests/sw.test.mjs 检查这张表和磁盘上的文件、index.html、import 关系一致），第一次打开之后就能离线用
 const CORE = [
   './', './index.html', './styles.css',
@@ -11,8 +11,8 @@ const CORE = [
   './src/core/util.js', './src/core/hanzi.js', './src/core/store.js', './src/core/persistence.js', './src/core/state.js',
   './src/core/sync.js', './src/core/backup.js', './src/core/deleted.js', './src/core/dates.js', './src/core/days.js', './src/core/money.js',
   './src/core/catalog.js', './src/core/periods.js', './src/core/benefits.js', './src/core/cards.js', './src/core/accounts.js',
-  './src/core/overview.js', './src/core/earn.js', './src/core/notion.js', './src/core/ident.js', './src/core/review.js', './src/core/vouchers.js', './src/core/coverage.js', './src/core/deposits.js',
-  './src/data/l.js', './src/data/categories.js', './src/data/issuers.js', './src/data/programs.js', './src/data/catalog.js', './src/data/checks.js', './src/data/coverage.js', './src/data/deposits.js',
+  './src/core/overview.js', './src/core/earn.js', './src/core/notion.js', './src/core/ident.js', './src/core/review.js', './src/core/vouchers.js', './src/core/coverage.js', './src/core/deposits.js', './src/core/merchants.js',
+  './src/data/l.js', './src/data/categories.js', './src/data/issuers.js', './src/data/programs.js', './src/data/catalog.js', './src/data/checks.js', './src/data/coverage.js', './src/data/deposits.js', './src/data/merchants.js',
   './src/data/cards-amex.js', './src/data/cards-chase.js', './src/data/cards-citi-capone.js', './src/data/cards-other.js',
   './src/strings/core.js', './src/strings/settings.js', './src/strings/recovery.js', './src/strings/sync.js', './src/strings/data.js',
   './src/strings/cards.js', './src/strings/accounts.js', './src/strings/edit.js', './src/strings/benefits.js', './src/strings/overview.js', './src/strings/earn.js', './src/strings/review.js',

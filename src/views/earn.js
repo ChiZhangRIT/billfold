@@ -1,54 +1,116 @@
-// 用哪张卡（#/earn、#/earn?c=<类别>；README「用哪张卡」）：推入的页面（ui/dom.js 的 pushFrame，返回回概览）。
-// 上面是所有的消费类别（src/data/categories.js 的顺序，一排排的小按钮，aria-pressed 是选中的那个）；下面是在用的卡在这一类按「每美元大概值多少」排
-// （core/earn.js 的 bestCards：倍数 × 每点值几美分 × 加成）：名次、卡面、卡的短名、几倍 / 百分之几和哪种积分、条件和上限，第一名突出一点；
-// 下面几句排名以外的：上限（多少、多久一期、和别的类别合计的写出来）和这一期还剩多少（自己记的）、满足条件 / 激活以后才有的更高倍数、在指定渠道订才有的、这一期用不上的。
-// 最下面说一句只按类别比（商家算哪一类发卡行说了算，指定商家的专属倍数、限时活动没算进来，排第一不保证最划算），和每点值多少从哪来（设置 → 积分估值，能改）。
-// 打开时先看地址里的 ?c=，再看上次看的（billfold.local 的 earnCat），都没有看餐饮；换类别存进 earnCat，地址栏跟着换（ctx.replaceHash：不重画、不加历史记录）。
-// 自己管更新（返回 onChange）：数据变了（改了估值、加了卡、别的设备同步来的）只重画结果，类别按钮不动，焦点不丢。
+// 用哪张卡（#/earn、#/earn?c=<类别>、#/earn?m=<商家>&ch=<买法>；README「用哪张卡」）：推入的页面（ui/dom.js 的 pushFrame，返回回概览）。
+// 最上面一个搜索框：搜商家（Whole Foods、Costco、Apple，中英文别名都认）或类别（core/merchants.js 的 search），点一项就看它。
+// 下面是类别：常用的几类（src/data/categories.js 的 QUICK_CATS）一排小按钮，其余收在「全部类别」里（选中的在里面就展开）；aria-pressed 是选中的那个。
+// 看类别：在用的卡在这一类按「每美元大概值多少」排（core/earn.js 的 bestCards：倍数 × 每点值几美分 × 加成）：名次、卡面、卡的短名、几倍 / 百分之几和哪种积分、
+// 条件和上限，第一名突出一点；下面几句排名以外的：上限（多少、多久一期、和别的类别合计的写出来）和这一期还剩多少（自己记的）、满足条件 / 激活以后才有的更高倍数、
+// 在指定渠道订才有的、这一期用不上的。最下面说一句只按类别比，和每点值多少从哪来（设置 → 积分估值，能改）。
+// 看商家（core/merchants.js 的 merchantCards）：几种买法（门店 / 网站 / 加油站……）一排按钮；会影响结果的条件（Prime 会员、付款方式）才问，不确定的按保守的算；
+// 每一行写是商家专属的规则还是按哪个类别算的；刷不了的（卡组织不收）、不知道卡组织的、别家的商店卡不排，下面说几张；这种买法这里不比较的（第三方平台、
+// 别的商家卖 Apple 的产品）说为什么。条件记在这台设备上（billfold.local 的 earnCond）。
+// 打开时先看地址里的 ?m= / ?c=，再看上次看的类别（earnCat），都没有看餐饮；换了地址栏跟着换（ctx.replaceHash：不重画、不加历史记录）。
+// 自己管更新（返回 onChange）：数据变了（改了估值、加了卡、别的设备同步来的）只重画结果，搜索框、类别按钮不动，焦点不丢。
 import { h, pushFrame, linkTo } from '../ui/dom.js';
-import { t } from '../i18n.js';
+import { t, listJoin, STRINGS } from '../i18n.js';
 import { cardFaceEl } from '../ui/cardTile.js';
 import { bestCards, unrankedCount, capShared, storeCardCount } from '../core/earn.js';
+import { merchantCards, merchantOf, search } from '../core/merchants.js';
 import { openCards, cardShort } from '../core/cards.js';
-import { CATEGORIES, product, program, text } from '../core/catalog.js';
+import { CATEGORIES, product, program, text, catChain } from '../core/catalog.js';
+import { QUICK_CATS } from '../data/catalog.js';
 import { fmtTimes, fmtCents, fmtUsd } from '../core/money.js';
 
 const KEYS = new Set(CATEGORIES.map(c => c.key));
 /** 美国的 Costco 店里、加油站只收 Visa 信用卡（和 core/earn.js 的 VISA_ONLY 一样）：这两类下面说一句为什么只列 Visa 卡 */
 const VISA_ONLY = new Set(['costco', 'costcoGas']);
 const DEFAULT_CAT = 'dining';
+const NETWORK = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', discover: 'Discover' };
+/** 搜类别时认的名字：三种语言的类别名（简体、繁体、英文都能搜到） */
+const CAT_NAMES = Object.fromEntries(CATEGORIES.map(c => [c.key, Object.values(STRINGS).map(s => s['cat.' + c.key]).filter(x => typeof x === 'string')]));
 
-/** 地址里的、上次看的、餐饮，第一个认得的 @param {any} params @param {any} ctx */
-const startCat = (params, ctx) => [params.query && params.query.c, ctx.local.earnCat].find(k => KEYS.has(k)) || DEFAULT_CAT;
+/** 打开时看什么：地址里的商家（?m=，认得的）→ 地址里的类别 → 上次看的类别 → 餐饮 @param {any} params @param {any} ctx */
+function startMode(params, ctx) {
+  const q = params.query || {};
+  if (q.m && merchantOf(q.m)) return { kind: 'merchant', key: String(q.m), channel: String(q.ch || '') };
+  return { kind: 'cat', cat: [q.c, ctx.local.earnCat].find(k => KEYS.has(k)) || DEFAULT_CAT, key: '', channel: '' };
+}
 
 export function render(main, params, ctx) {
   const lang = ctx.lang();
-  let cat = startCat(params, ctx);
+  /** @type {{ kind: 'cat' | 'merchant', cat?: string, key: string, channel: string }} */
+  let mode = startMode(params, ctx);
+  let cat = mode.cat || ctx.local.earnCat || DEFAULT_CAT;
   // 从概览的常用类别点进来（?c=gas）也算「上次看的」：下次直接打开这一页时还是它
-  if (cat !== ctx.local.earnCat) ctx.setLocal({ earnCat: cat });
+  if (mode.kind === 'cat' && cat !== ctx.local.earnCat) ctx.setLocal({ earnCat: cat });
 
   const page = pushFrame(main, ctx, t('nav.earn'), { back: '/', backLabel: t('nav.overview'), cls: 'earn' });
-  const chips = CATEGORIES.map(c => h('button.chip', { type: 'button', 'aria-pressed': String(c.key === cat), dataset: { fid: 'earn-cat-' + c.key, cat: c.key },
-    onclick: () => choose(c.key) }, t('cat.' + c.key)));
+  // ---------- 搜索 ----------
+  const sugg = h('ul.group.earn-sugg', { id: 'earn-sugg', role: 'listbox', 'aria-label': t('earn.searchLabel'), hidden: true });
+  const input = h('input.f-in.earn-search', { type: 'search', placeholder: t('earn.searchPh'), 'aria-label': t('earn.searchLabel'), autocomplete: 'off', enterkeyhint: 'search',
+    role: 'combobox', 'aria-controls': 'earn-sugg', 'aria-expanded': 'false', dataset: { fid: 'earn-search' },
+    oninput: () => suggest(),
+    onkeydown: (/** @type {any} */ e) => { if (e.key === 'Enter') { e.preventDefault(); const first = sugg.children[0]; if (first && first.onpick) first.onpick(); } } });
+  /** 打了字：列出认得的商家和类别（商家在前）；什么都没有就说现在能查哪几家 */
+  function suggest() {
+    const q = String(input.value || '').trim();
+    const found = search(q, CAT_NAMES);
+    const items = found.items.map(x => (x.kind === 'merchant' ? sItem('merchant', x.merchant.name, t('earn.sugg.merchant'), () => openMerchant(x.merchant.key, ''), 'earn-m-' + x.merchant.key)
+      : sItem('cat', t('cat.' + x.cat), t('earn.sugg.cat'), () => chooseCat(x.cat), 'earn-s-' + x.cat))).slice(0, 8);
+    sugg.replaceChildren(...(q && !items.length ? [h('li.group-row.earn-sugg-none', null, t('earn.noMatch', { q }))] : items));
+    sugg.hidden = !q;
+    input.setAttribute('aria-expanded', String(!!q && !!items.length));
+  }
+  /** 一项建议：名字、右边小字是商家还是类别 */
+  function sItem(kind, name, tag, pick, fid) {
+    const li = h('li.group-row.earn-sugg-item', { role: 'option', tabindex: 0, dataset: { fid, kind },
+      onclick: () => pick(), onkeydown: (/** @type {any} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } } },
+    h('span.rec-title', null, name), h('span.earn-sugg-tag', null, tag));
+    li.onpick = pick;
+    return li;
+  }
+  const clearSearch = () => { input.value = ''; sugg.replaceChildren(); sugg.hidden = true; input.setAttribute('aria-expanded', 'false'); };
+
+  // ---------- 类别：常用的一排，其余收起来 ----------
+  const quick = new Set(QUICK_CATS);
+  const chip = (/** @type {string} */ key) => h('button.chip', { type: 'button', 'aria-pressed': 'false', dataset: { fid: 'earn-cat-' + key, cat: key }, onclick: () => chooseCat(key) }, t('cat.' + key));
+  const quickChips = QUICK_CATS.filter(k => KEYS.has(k)).map(chip);
+  const restChips = CATEGORIES.filter(c => !quick.has(c.key)).map(c => chip(c.key));
+  const chips = [...quickChips, ...restChips];
+  const more = h('details.earn-more-cats', { open: mode.kind === 'cat' && !quick.has(cat) ? true : null },
+    h('summary.earn-more-s', { dataset: { fid: 'earn-more-cats' } }, t('earn.allCats', { n: restChips.length })),
+    h('div.chips.earn-cats', { role: 'group', 'aria-label': t('earn.cats') }, restChips));
   const results = h('section.sec.earn-results', { 'aria-labelledby': 'earn-results-h' });
-  // 读屏：按了一个类别，念出哪张排第一（结果在按钮下面，不念的话按了像没反应）
+  // 读屏：按了一个类别、商家，念出哪张排第一（结果在按钮下面，不念的话按了像没反应）
   const status = h('p.sr-only', { role: 'status' });
+  const scope = h('p.group-foot.earn-scope');
   page.append(
-    h('div.chips.earn-cats', { role: 'group', 'aria-label': t('earn.cats') }, chips),
+    h('div.earn-searchbox', null, input, sugg),
+    h('div.chips.earn-cats.earn-quick', { role: 'group', 'aria-label': t('earn.quickCats') }, quickChips),
+    more,
     status,
     results,
-    // 只按消费类别比：指定商家的专属倍数还没算进来，排第一的不一定最划算（这里不写具体商家的倍数，等官方资料确认了再做商家的比较）
-    h('p.group-foot.earn-scope', null, t('earn.scope')),
+    scope,
     h('p.group-foot.earn-foot', null, t('earn.foot'), ' ', h('a', { href: '#/settings/values', onclick: linkTo(ctx, '/settings/values') }, t('val.title'))));
 
+  const paintChips = () => { for (const b of chips) b.setAttribute('aria-pressed', String(mode.kind === 'cat' && b.dataset.cat === cat)); };
   /** @param {string} key */
-  function choose(key) {
+  function chooseCat(key) {
+    mode = { kind: 'cat', cat: key, key: '', channel: '' };
     cat = key;
-    for (const b of chips) b.setAttribute('aria-pressed', String(b.dataset.cat === key));
+    clearSearch();
+    if (!quick.has(key)) more.open = true;
     ctx.setLocal({ earnCat: key });
     ctx.replaceHash('/earn?c=' + key);
-    const rows = paint();
-    const name = t('cat.' + key);
+    announce(paint());
+  }
+  /** @param {string} key @param {string} channel */
+  function openMerchant(key, channel) {
+    mode = { kind: 'merchant', key, channel };
+    clearSearch();
+    announce(paint());
+  }
+  /** @param {any} rows */
+  function announce(rows) {
+    const name = mode.kind === 'cat' ? t('cat.' + cat) : (merchantOf(mode.key) || { name: '' }).name;
     status.textContent = rows.length
       ? t('earn.status', { cat: name, name: cardShort(rows[0].card) || t('card.untitled'), c: fmtCents(rows[0].cents) })
       : t('earn.statusNone', { cat: name });
@@ -58,24 +120,26 @@ export function render(main, params, ctx) {
   const rateText = (r, rate) => fmtTimes(rate, r.unit === 'pct' ? 'cash' : 'pt');
   /**
    * 排名以外要说的几句：上限（多少、多久一期；几类、几条规则合用一个上限的说合计；超过以后几倍，算得出才写）和这一期还剩多少（自己记的）/ 没记 / 起止待确认（都按没超过算）；
-   * 比它高、但要满足条件 / 激活以后才有的；要在指定渠道订才有的；这一期用不上的（上限用完了、没激活）
+   * 比它高、但要满足条件 / 激活以后才有的、要有 Prime 会员 / 用 Apple Pay 才有的；要在指定渠道订才有的；这一期用不上的（上限用完了、没激活）
    * @param {any} r @returns {string[]}
    */
   function extraLines(r) {
     const out = [];
-    if (r.cap) {
+    if (r.cap && r.rule) {
       const line = t(capShared(r.rule) ? 'earn.capLineShared' : 'earn.capLine', { usd: fmtUsd(r.cap.usd, { cents: false }), per: t('earn.per.' + r.cap.per) });
       // 超过以后几倍：core 从结构化的规则算出来的（和上限用完了时排名用的是同一条）；算不出就不写数
       const cap = r.after ? t('earn.capAfter', { cap: line, rate: rateText(r, r.after.rate) }) : line;
       out.push(r.cap.pending ? t('earn.capPendingRow', { cap })
         : r.cap.left != null ? t('earn.capLeft', { cap, left: fmtUsd(r.cap.left) }) : t('earn.capNoLog', { cap }));
     }
-    for (const s of r.skipped) out.push(t(s.why === 'capFull' ? 'earn.skipCap' : 'earn.skipActive', { rate: rateText(r, s.rate) }));
-    for (const m of r.maybe) {
-      const note = text(m.rule.note, lang);
+    for (const s of r.skipped || []) out.push(t(s.why === 'capFull' ? 'earn.skipCap' : 'earn.skipActive', { rate: rateText(r, s.rate) }));
+    for (const m of r.maybe || []) {
+      if (m.why === 'prime') { out.push(t('earn.maybePrime', { rate: rateText(r, m.rate) })); continue; }
+      if (m.why === 'applePay') { out.push(t('earn.maybeApplePay', { rate: rateText(r, m.rate) })); continue; }
+      const note = text(m.rule && m.rule.note, lang);
       out.push(m.why === 'activate' ? t('earn.maybeActivate', { rate: rateText(r, m.rate) }) : note ? t('earn.maybeCond', { rate: rateText(r, m.rate), note }) : t('earn.maybeCondBare', { rate: rateText(r, m.rate) }));
     }
-    for (const c of r.channels) {
+    for (const c of r.channels || []) {
       const note = text(c.rule.note, lang);
       out.push(note ? t('earn.channel', { rate: rateText(r, c.rate), note }) : t('earn.channelBare', { rate: rateText(r, c.rate) }));
     }
@@ -84,33 +148,41 @@ export function render(main, params, ctx) {
   /**
    * 一行：名次（一样划算的名次一样）、卡面、短名、几倍和哪种积分、条件和上限；右边每美元约几美分；下面是排名以外要说的几句。
    * 规则自己的说明照写（「要用 Apple Pay」这种会改变能不能拿到）；有结构化上限的，上限在下面那一行写（多少、哪种期、合计、超过以后几倍），
-   * 资料库那句上限的原话（首年怎么算这种）不在排名里重复，卡片页「怎么攒点」里照样有
-   * @param {any} r @param {number} rank
+   * 资料库那句上限的原话（首年怎么算这种）不在排名里重复，卡片页「怎么攒点」里照样有。
+   * 查商家时多一个小标签：这一行是商家专属的规则，还是按哪个类别算的
+   * @param {any} r @param {number} rank @param {string} [tag]
    */
-  function row(r, rank) {
+  function row(r, rank, tag = '') {
     const prog = program(r.program);
-    const notes = [text(r.rule.note, lang), r.cap ? '' : text(r.rule.cap, lang), r.rule.portal ? t('earn.portal') : '', r.card.boost > 0 ? t('earn.boost', { n: r.card.boost }) : '']
-      .filter(Boolean).join(' · ');
+    const rule = r.rule || {};
+    const notes = [text(r.merchantRule ? r.merchantRule.note : rule.note, lang), r.cap && r.rule ? '' : text(rule.cap, lang), rule.portal ? t('earn.portal') : '',
+      r.card.boost > 0 ? t('earn.boost', { n: r.card.boost }) : ''].filter(Boolean).join(' · ');
     const more = extraLines(r);
     return h('li.group-row.earn-row' + (rank === 1 ? '.top' : ''), null,
       h('span.earn-rank.num', null, String(rank)),
       cardFaceEl(r.card, { size: 'mini' }),
       h('span.rec-main', null,
         h('span.rec-title', null, cardShort(r.card) || t('card.untitled')),
-        h('span.earn-rate', null, h('b.num', null, fmtTimes(r.rate, r.unit === 'pct' ? 'cash' : 'pt')), prog ? ' ' + text(prog.name, lang) : ''),
+        h('span.earn-rate', null, h('b.num', null, fmtTimes(r.rate, r.unit === 'pct' ? 'cash' : 'pt')), prog ? ' ' + text(prog.name, lang) : '',
+          tag ? [' ', h('span.tag.earn-tag' + (r.source === 'merchant' ? '.on' : ''), null, tag)] : null),
         notes ? h('span.earn-note', null, notes) : null,
         more.map(x => h('span.earn-note.earn-more', null, x))),
       // 返现就是那么多钱（3% 是每美元 3¢）；点数按估值算，写「约」
       h('span.earn-val', null, h('span.earn-cents.num', null, r.unit === 'pct' ? fmtCents(r.cents) : t('earn.about', { c: fmtCents(r.cents) })),
         h('span.earn-per', null, t('earn.perDollar'))));
   }
+  /** 名次按「比它划算的有几张」算：一样划算的并列（1、1、3） @param {any[]} rows */
+  const ranked = rows => rows.map(r => [r, 1 + rows.filter(x => x.cents > r.cents).length]);
 
   /** 重画结果，返回排好的几行 */
   function paint() {
+    paintChips();
+    return mode.kind === 'merchant' ? paintMerchant() : paintCat();
+  }
+  function paintCat() {
+    scope.textContent = t('earn.scope');
     const rows = bestCards(ctx.state, cat, ctx.today());
     const open = openCards(ctx.state);
-    // 名次按「比它划算的有几张」算：一样划算的并列（1、1、3）
-    const rank = (/** @type {any} */ r) => 1 + rows.filter(x => x.cents > r.cents).length;
     // 没有攒点资料的卡（资料库里没有、自己也没写）不列（core/earn.js）：说一声，免得以为漏了
     const unlisted = unrankedCount(ctx.state);
     const visa = VISA_ONLY.has(cat);
@@ -120,9 +192,61 @@ export function render(main, params, ctx) {
     const notes = [rows.length && visa ? t('earn.visaOnly') : '', rows.length && unlisted ? t('earn.unlisted', { n: unlisted }) : '', stores ? t('earn.storeCards', { n: stores }) : ''].filter(Boolean);
     results.replaceChildren(
       h('h2.group-h#earn-results-h', null, t('cat.' + cat)),
-      rows.length ? h('ul.group.earn-list', null, rows.map(r => row(r, rank(r)))) : h('p.card.earn-empty', null, empty),
+      rows.length ? h('ul.group.earn-list', null, ranked(rows).map(([r, n]) => row(r, n))) : h('p.card.earn-empty', null, empty),
       ...notes.map(x => h('p.group-foot', null, x)));
     return rows;
+  }
+  /** 条件（这台设备记着的）：Prime 会员 yes / no / unknown，付款方式 applePay / card / unknown */
+  const cond = () => ({ prime: 'unknown', pay: 'unknown', ...(ctx.local.earnCond || {}) });
+  function paintMerchant() {
+    scope.textContent = t('earn.mScope');
+    const m = merchantOf(mode.key);
+    if (!m) return [];
+    const r = merchantCards(ctx.state, m.key, { channel: mode.channel, cond: cond(), day: ctx.today() });
+    const ch = r.channel;
+    if (mode.channel !== ch.key) mode.channel = ch.key;
+    ctx.replaceHash('/earn?m=' + m.key + '&ch=' + ch.key);
+    // 几种买法：一排按钮（只有一种就不画）
+    const chBtns = m.channels.length > 1 ? h('div.seg.earn-ch', { role: 'group', 'aria-label': t('earn.mChannel') }, m.channels.map(c => h('button', {
+      type: 'button', 'aria-pressed': String(c.key === ch.key), class: c.key === ch.key ? 'on' : null, dataset: { fid: 'earn-ch-' + c.key },
+      onclick: () => { mode.channel = c.key; announce(paint()); } }, text(c.label, lang)))) : null;
+    // 会影响结果的条件才问；不确定的按保守的算
+    const asks = r.asks.map(a => condRow(a));
+    // 按类别算的：写实际用上的是哪一类（这一类、它的上级），只拿到基础倍数的写「按基础倍数」
+    const tagOf = (/** @type {any} */ x) => {
+      if (x.source === 'merchant') return t('earn.tagMerchant', { name: m.name });
+      const hit = x.rule && !x.rule.pick ? catChain(ch.cat).find(k => x.rule.cats.includes(k)) || 'other' : ch.cat;
+      return hit === 'other' && ch.cat !== 'other' ? t('earn.tagBase') : t('earn.tagCat', { cat: t('cat.' + hit) });
+    };
+    const accept = ch.accept ? listJoin(ch.accept.map(n => NETWORK[n]), lang) : '';
+    const notes = [
+      ch.note ? text(ch.note, lang) : '',
+      r.refused.length ? t('earn.refused', { n: r.refused.length, accept: accept ? t('earn.acceptOnly', { list: accept }) : t('earn.refusedStore') }) : '',
+      r.unknownNetwork.length ? t('earn.unknownNet', { n: r.unknownNetwork.length }) : '',
+      r.stores ? t('earn.storeCards', { n: r.stores }) : '',
+      m.note ? text(m.note, lang) : '',
+    ].filter(Boolean);
+    const body = ch.none
+      ? h('p.card.earn-empty.earn-none', null, text(ch.note, lang))
+      : r.rows.length ? h('ul.group.earn-list', null, ranked(r.rows).map(([x, n]) => row(x, n, tagOf(x)))) : h('p.card.earn-empty', null, openCards(ctx.state).length ? t('earn.mEmpty') : t('earn.noCards'));
+    // replaceChildren 会把 null 写成字「null」：先去掉
+    results.replaceChildren(...[
+      h('h2.group-h#earn-results-h', null, m.name),
+      chBtns,
+      asks.length ? h('div.earn-conds', null, asks, h('p.group-foot.earn-cond-hint', null, t('earn.condHint'))) : null,
+      body,
+      ...(ch.none ? notes.slice(1) : notes).map(x => h('p.group-foot', null, x))].filter(Boolean));
+    return ch.none ? [] : r.rows;
+  }
+  /** 一个条件：标题 + 三个按钮（有 / 没有 / 不确定），选了记在这台设备上、重画 @param {string} a */
+  function condRow(a) {
+    const c = cond();
+    const opts = a === 'prime' ? ['yes', 'no', 'unknown'] : ['applePay', 'card', 'unknown'];
+    const cur = /** @type {any} */ (c)[a];
+    return h('div.earn-cond', null, h('span.earn-cond-h', null, t('earn.cond.' + a)),
+      h('div.seg.earn-cond-seg', { role: 'group', 'aria-label': t('earn.cond.' + a) }, opts.map(v => h('button', {
+        type: 'button', 'aria-pressed': String(cur === v), class: cur === v ? 'on' : null, dataset: { fid: `earn-cond-${a}-${v}` },
+        onclick: () => { ctx.setLocal({ earnCond: { ...cond(), [a]: v } }); announce(paint()); } }, t(`earn.cond.${a}.${v}`)))));
   }
 
   paint();

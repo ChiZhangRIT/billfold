@@ -46,10 +46,11 @@ export const CATALOG_VERSION = '2026-12-10';
  */
 /**
  * @typedef {{ rate: number, cats: readonly string[], note?: Text | string, cap?: Text | string, portal?: boolean, cond?: boolean,
- *   key?: string, limit?: EarnLimit, pick?: EarnPick, src?: readonly string[] }} EarnRule
+ *   key?: string, limit?: EarnLimit, pick?: EarnPick, pay?: 'applePay', src?: readonly string[] }} EarnRule
  * portal：只在指定渠道（发卡行旅行网站、aa.com 订酒店……）才有；cond：有条件的倍数（每期花得最多的一类、某几个晚上），「用哪张卡」写「满足条件可得」不拿去排名；
  * key：用户的数据记着它的（pick、limit 的规则要写，一张卡里不重复，永远不改）；limit 结构化的上限（cap 是给人看的那句）；pick 每期自己填的类别；
- * src 这一条的出处（奖励协议、条款页）
+ * pay：要用这种付款方式才有（'applePay'：Apple Card 的 2%）：「用哪张卡」按类别比时照旧算上；查商家时按选的付款方式看，不知道就当成没有、写「用 Apple Pay 可得」；
+ * Apple Pay 不改变卡组织（商家只收 Visa 的，Mastercard 用 Apple Pay 付也不行）。src 这一条的出处（奖励协议、条款页）
  */
 /**
  * @typedef {{ id: string, issuer: string, name: string, short: string, nick?: Text, aliases?: readonly string[], formerly?: readonly string[], network: 'visa' | 'mastercard' | 'amex' | 'discover' | null,

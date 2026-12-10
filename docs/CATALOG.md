@@ -168,6 +168,29 @@ hilton: {
 - 银行账户只按用户选的连（`accounts.product`），不凭银行名猜；能不能「跟随官方利率」由 `core/deposits.js` 的 `followable` 算：定存、促销、分档、`uniform` 不是 true、没核对过的都不能跟随；有数值还不够，`SHARED_CHECKS` 最近一次须为成功、无待确认项，`at` / `ok` 必须与 `apy.seen` 对应，来源和数值也必须有效
 - 开户奖励不在这里（用户自己的记录）
 
+## 商家（`src/data/merchants.js`）
+
+「用哪张卡」能直接查的商家（第一批：Whole Foods、美国 Costco、Apple）。只写官方正文确认过的，没确认的照实标（`catSure: false`、`note` 说清楚），不为了搜得全编数据：
+
+```js
+{
+  key: 'costco',                    // 固定，不改不删（地址 ?m= 记着它）
+  name: 'Costco', region: 'US',     // 官方名字；只适用于哪个国家 / 地区
+  aliases: ['Costco.com', '好市多'], // 搜索认的叫法（英文、中文简繁）
+  channels: [                       // 几种买法
+    { key: 'warehouse', label: L(…), cat: 'costco', catSure: false, accept: ['visa'] },   // cat 和别的卡按哪个类别比（catSure false = 只是建议，入账类别以发卡行为准）；accept 只收哪几种卡组织
+    { key: 'thirdParty', label: L(…), none: true, note: L(…) },                          // 这种买法这里不比较，note 说为什么
+  ],
+  rules: [ { product: 'chase-amazon-prime', channels: ['store'], rate: 5, need: { prime: true }, note: L(…), src: ['https://…'] } ],   // 商家专属的规则：资格（need）、起止（from / until）、上限（key + limit + cap）照写
+  sources: ['https://…'], seen: '2026-12-10',
+}
+```
+
+- 先看刷不刷得了（`accept`）再算奖励；Apple Pay 不改变卡组织。资格、付款方式不知道的不当成满足
+- 攒点规则的 `pay: 'applePay'`：要用 Apple Pay 才有（Apple Card 的 2%）。按类别比时照旧算上；查商家时按选的付款方式看
+- 商店卡（卡的 `store`）只在它自己那一家出现
+- 商家规则的出处现在还没进每周的核对（核对按卡、积分计划、发卡行、存款产品去重）；ROADMAP 记着
+
 ## 官方名称和换发卡行
 
 - **id 永远不变，改名不换 id**：官方改了名字，`name` 写新的，旧名字挪进 `formerly`（卡、存款产品）或 `aka`（发卡行）——Notion 导入、搜索还认它。发布过的名字记在 `tests/fixtures/catalog-keys.json` 的 `names` 里，只往里加；`node tools/catalog-keys.mjs` 发现旧名字认不出了就不写、退出码 1（测试也查）

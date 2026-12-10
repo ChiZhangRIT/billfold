@@ -716,7 +716,7 @@ export const CARDS = Object.freeze([
     earn: [
       { rate: 3, cats: ['apple'], note: L('Purchases made directly with Apple: Apple Store, apple.com, App Store, Apple services and subscriptions', '直接向 Apple 买的：Apple Store、apple.com、App Store、Apple 的服务和订阅', '直接向 Apple 買的：Apple Store、apple.com、App Store、Apple 的服務和訂閱') },
       // 「用哪张卡」取倍数最大的那条：拿 Apple Card 的人大多用 Apple Pay 付，按 2% 算；实体卡的 1% 另写一条，卡片页上看得到
-      { rate: 2, cats: ['other'], note: L('With Apple Pay (in stores, in apps and online)', '要用 Apple Pay（店里、App 里、网上都算）', '要用 Apple Pay（店裡、App 裡、網路上都算）') },
+      { rate: 2, cats: ['other'], pay: 'applePay', note: L('With Apple Pay (in stores, in apps and online)', '要用 Apple Pay（店里、App 里、网上都算）', '要用 Apple Pay（店裡、App 裡、網路上都算）') },
       { rate: 1, cats: ['other'], note: L('With the titanium card, or where Apple Pay is not accepted', '用钛金属实体卡，或者不能用 Apple Pay 的地方', '用鈦金屬實體卡，或不能用 Apple Pay 的地方') },
     ],
     benefits: [],
