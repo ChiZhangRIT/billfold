@@ -2,6 +2,11 @@
 
 银行账户和信用卡的管理 App（自己用）。**先读**：`README.md`（行为规格，从用户角度写）、`docs/DATA_MODEL.md`（数据结构和规则，改合并、算法前必读）、`docs/CATALOG.md`（内置的信用卡资料和怎么更新）、`docs/MODULES.md`（各模块的接口）、`docs/ROADMAP.md`（分步计划和已定的决定）。
 
+## 交流语言
+
+- 和 Chi 交流**一律用简体中文**：进度、完成报告、审查结果、recap、提问都是；子任务、审查流程返回的英文结果也要转成中文再说
+- 代码、命令、文件路径、官方产品名称（Apple Card、Costco.com、Customized Cash……）保留原文，不翻译
+
 ## 技术约定（和 pick-nest、babble、house-ledger 这几个仓库一致，拿不准的以 PickNest 的代码为准）
 
 - **无构建**：原生 ES modules，没有 `package.json`、没有 npm 依赖、没有打包。部署 = GitHub Pages 发布 `main` 的根目录（`https://chizhangrit.github.io/billfold/`）
