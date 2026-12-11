@@ -123,7 +123,7 @@ function setup({ id, state = demoState(), lang = 'zh-Hans' } = {}) {
   return env;
 }
 
-test('等待奖励的账户：最上面名字、银行 · 尾号、琥珀色状态；资料、关户提醒（按晚的那个日子先别关，自设、条款各一行，奖励待到账）；奖励金额、要求、截止还有几天、「标记为已到账」；月费、笔记', () => {
+test('等待奖励的账户：最上面名字、银行 · 尾号、琥珀色状态；资料、关户提醒（按晚的那个日子写哪天起可安全销户，自设、条款各一行，奖励待到账）；奖励金额、要求、截止还有几天、「标记为已到账」；月费、笔记', () => {
   const env = setup({ id: 'a_demo_chase_chk' });
   try {
     const main = env.mount();
@@ -137,9 +137,9 @@ test('等待奖励的账户：最上面名字、银行 · 尾号、琥珀色状�
     assert.equal(byCls(main, 'btile').attrs['aria-hidden'], 'true', '银行的方块是装饰');
     assert.deepEqual(factsOf(main), {
       类型: '支票账户', 开户日期: '2026年10月2日持有 2 个月',
-      关户提醒: '2027年4月2日前先别关自设持有期 180 天：2027年3月31日满（还有 118 天）条款要求的持有期2027年4月2日满（还有 120 天）条款写的持有要求：开户 6 个月内关户，奖励会被扣回开户奖励待到账',
+      关户提醒: '2027年4月2日起可安全销户自设持有期 180 天：2027年3月31日满（还有 118 天）条款要求的持有期2027年4月2日满（还有 120 天）条款写的持有要求：开户 6 个月内关户，奖励会被扣回开户奖励待到账',
     }, '银行、尾号、状态最上面写着，资料里不重复；没有关户日期、利率的不画；自设持有期、条款的持有要求各一行，不再有「不代表银行保证」那种免责声明');
-    assert.deepEqual(pillIn(main, '关户提醒'), ['2027年4月2日前先别关', 'warn'], '提醒按已知日子里晚的那个（条款的），不说「哪天起可以关」');
+    assert.deepEqual(pillIn(main, '关户提醒'), ['2027年4月2日起可安全销户', 'warn'], '提醒按已知日子里晚的那个（条款的）');
     assert.equal(closeLine(main, 'own'), '自设持有期 180 天：2027年3月31日满（还有 118 天）');
     assert.equal(closeLine(main, 'terms'), '条款要求的持有期2027年4月2日满（还有 120 天）');
     assert.equal(closeLine(main, 'bonus'), '开户奖励待到账');
@@ -209,12 +209,12 @@ test('自设持有期满了：灰色「自设持有期已满」（不是绿色�
   } finally { env.done(); }
 });
 
-test('还要等几天：琥珀色「2026年12月7日前先别关」、下面「自设持有期 180 天：哪天满（还有 4 天）」；天数改过的照改过的算；日子过了不再说先别关', () => {
+test('还要等几天：琥珀色「2026年12月7日起可安全销户」、下面「自设持有期 180 天：哪天满（还有 4 天）」；天数改过的照改过的算；日子过了不再说哪天起可安全销户', () => {
   const state = demoState();
   let env = setup({ id: 'a_demo_citi_chk', state });
   try {
     const main = env.mount();
-    assert.deepEqual(pillIn(main, '关户提醒'), ['2026年12月7日前先别关', 'warn']);
+    assert.deepEqual(pillIn(main, '关户提醒'), ['2026年12月7日起可安全销户', 'warn']);
     assert.equal(closeLine(main, 'own'), '自设持有期 180 天：2026年12月7日满（还有 4 天）');
     assert.equal(factsOf(main).设定的持有期限, undefined, '天数写在这一格里，不另起一行');
     assert.equal(byCls(secOf(main, 'acct-fee'), 'acct-prose').textContent, '每月 $15；日均余额 $1,500 免');
@@ -225,7 +225,7 @@ test('还要等几天：琥珀色「2026年12月7日前先别关」、下面「�
     const main = env.mount();
     assert.deepEqual(pillIn(main, '关户提醒'), ['自设持有期已满', 'muted']);
     assert.equal(closeLine(main, 'own'), '自设持有期 90 天：2026年9月8日已满');
-    assert.ok(!main.textContent.includes('先别关'));
+    assert.ok(!main.textContent.includes('起可安全销户'));
   } finally { env.done(); }
 });
 
@@ -356,7 +356,7 @@ test('English / 繁體：标签、持有期限、奖励的说法跟着界面语�
     const main = env.mount();
     assert.deepEqual(factsOf(main), {
       Type: 'Checking', Opened: 'Oct 2, 2026Held 2 months',
-      'Closing reminder': "Don't close before Apr 2, 2027Your holding period (180 days): ends Mar 31, 2027 (118 days left)The terms' holding period ends Apr 2, 2027 (120 days left)"
+      'Closing reminder': "Safe to close from Apr 2, 2027Your holding period (180 days): ends Mar 31, 2027 (118 days left)The terms' holding period ends Apr 2, 2027 (120 days left)"
         + 'Holding requirement in the terms: 开户 6 个月内关户，奖励会被扣回Opening bonus not received yet',
     }, '条款的原话（自己写的）不翻译');
     assert.deepEqual(bonusOf(main), { amount: '$300', req: ['Requirements', '开户 90 天内有一笔 $500 以上的直存'], state: ['Meet by Dec 31 (28 days left)', 'wait'], button: 'Mark as qualified' });
@@ -431,13 +431,13 @@ test('对应的公开产品和官方参考 APY：没选的列出按银行名找�
     assert.equal(linked.公开产品, undefined, '选了的不在资料里重复（官方名称最上面写着）');
     assert.equal(linked['官方参考 APY'], '3.80% APY官网写的生效日期：2026年11月1日', '和自己记的不一样：留着对照；哪天看到、出处在详情里，资料库怎么存的说明不写');
     const det = (() => { Object.assign(acc, { product: 'x-flat', rateFollow: false }); const env = setup({ id: 'a_demo_ally_sav', state: st }); try { return detOf(env.mount()); } finally { env.done(); } })();
-    assert.deepEqual(det, ['资料来源与核对详情·已联网核对', '公开产品：Flat Savings（Demo Bank）', '编的一句说明', '现在提供账户的银行：Demo Bank, N.A.', '官网利率 3.80% APY：2026年11月16日在官网看到', '来源：example.com']);
+    assert.deepEqual(det, ['资料来源与核对详情·已联网核对', '公开产品：Flat Savings（Demo Bank）', '编的一句说明', '现在提供账户的银行：Demo Bank, N.A.', '官网利率 3.80% APY：2026年11月16日见于官网', '来源：example.com']);
     assert.equal(linked.账户利率, own, '没选跟随：照旧是自己记的');
-    assert.match(mount({ product: 'x-flat', rateFollow: true }).账户利率, /^3\.80% APY跟随官方利率（2026年11月16日在官网看到）/, '能跟随：显示官方的、说是跟随');
+    assert.match(mount({ product: 'x-flat', rateFollow: true }).账户利率, /^3\.80% APY跟随官方利率（2026年11月16日见于官网）/, '能跟随：显示官方的、说是跟随');
     assert.equal(acc.apy, 3.6, '跟随不写进自己记的');
     const tier = mount({ product: 'x-tier', rateFollow: true });
     assert.ok(tier.账户利率.startsWith(own.slice(0, 9)) && tier.账户利率.endsWith('跟随不了官方利率：官方利率分档，不知道这个账户在哪一档；显示的是你记的'), tier.账户利率);
-    assert.match(tier['官方参考 APY'], /分档：\$0–\$10,000: 4\.20%; \$10,000\+: 3\.00%/);
+    assert.match(tier['官方参考 APY'], /\$0–\$10,000：4\.20%；\$10,000 以上：3\.00%/);
     assert.equal(mount({ product: 'x-save' })['官方参考 APY'], '还没核对', '没核对过：照实说，不写数');
     assert.equal(mount({ product: 'gone-id' }).公开产品, 'gone-id资料库里没有这个产品，更新 App 以后再看');
     assert.match(mount({ product: 'x-flat', rateFollow: true }, 'en')['Account rate'], /^3\.80% APYfollowing the official rate \(seen Nov 16, 2026\)/);
@@ -456,7 +456,7 @@ test('对应的公开产品和官方参考 APY：没选的列出按银行名找�
   } finally { useDeposits([]); useSharedChecks(); }
 });
 
-test('银行：选了公开产品、写的银行认得出是那一家 → 跟随资料库（最上面写品牌；资料里只在宣布了换银行时写，银行全名、开户时记的在详情里）；自己选了自定义的写自己的', () => {
+test('银行：选了公开产品、写的银行认得出是那一家 → 跟随资料库（最上面写品牌；资料里只在宣布了换银行时写，银行全名在详情里，开户时记的只在编辑页）；自己选了自定义的写自己的', () => {
   useDeposits([{ id: 'x-save', name: 'Made-up Savings', brand: 'Demo', bank: 'Demo Bank, N.A.', kind: 'savings', match: ['Demo', 'Demo Bank'], apy: null, asOf: '2026-06',
     transitions: [{ to: 'Next Bank, N.A.', announced: '2026-02-03', effective: '', src: ['https://example.com/news'] }] }]);
   const st = demoState();
@@ -469,14 +469,14 @@ test('银行：选了公开产品、写的银行认得出是那一家 → 跟随
   try {
     const a = view({});
     assert.equal(a.f.银行, 'Demo2026年2月3日正式宣布将换成 Next Bank, N.A.；还没生效，以正式通知为准', '宣布了换银行：影响怎么用，写在资料里');
-    assert.ok(a.det.includes('公开产品：Made-up Savings（Demo）') && a.det.includes('现在提供账户的银行：Demo Bank, N.A.') && a.det.includes('开户时记的：Demo Bank'), a.det.join(' / '));
+    assert.ok(a.det.includes('公开产品：Made-up Savings（Demo）') && a.det.includes('现在提供账户的银行：Demo Bank, N.A.') && !a.det.some(x => x.startsWith('开户时记的')), a.det.join(' / '));
     assert.ok(a.sub.startsWith('Demo · '), '最上面也写品牌');
     assert.ok(view({ bankMode: 'custom' }).sub.startsWith('Demo Bank · '), '自定义：写自己写的');
     assert.equal(acc.bank, 'Demo Bank', '写的字一直留着');
   } finally { useDeposits([]); }
 });
 
-test('关户提醒的几种临界（今天是 2026-12-03）：自设已满、条款还没满 → 按条款的先别关；自设今天满；条款今天满；只记了条款原话；缺开户日期写了条款月数；奖励待确认', () => {
+test('关户提醒的几种临界（今天是 2026-12-03）：自设已满、条款还没满 → 按条款的写哪天起可安全销户；自设今天满；条款今天满；只记了条款原话；缺开户日期写了条款月数；奖励待确认', () => {
   const state = demoState();
   const base = state.data.accounts.a_demo_bmo_mm;
   const put = (id, over) => { state.data.accounts[id] = { ...base, id, reminders: [], ...over, bonus: { ...base.bonus, ...over.bonus } }; };
@@ -487,7 +487,7 @@ test('关户提醒的几种临界（今天是 2026-12-03）：自设已满、条
   put('a_t_noopen', { openDate: '', bonus: { paid: 'no', holdMonths: 6 } });
   put('a_t_unk', { openDate: '2026-01-10', bonus: { amount: 200, paid: '', got: '' } });
   const see = id => { const env = setup({ id, state }); try { const m = env.mount(); return [pillIn(m, '关户提醒')[0], closeLine(m, 'own'), closeLine(m, 'terms'), closeLine(m, 'note'), closeLine(m, 'bonus')]; } finally { env.done(); } };
-  assert.deepEqual(see('a_t_terms'), ['2026年12月5日前先别关', '自设持有期 180 天：2026年12月2日已满', '条款要求的持有期2026年12月5日满（还有 2 天）', null, null], '自设满了、条款还没满：还在等');
+  assert.deepEqual(see('a_t_terms'), ['2026年12月5日起可安全销户', '自设持有期 180 天：2026年12月2日已满', '条款要求的持有期2026年12月5日满（还有 2 天）', null, null], '自设满了、条款还没满：还在等');
   assert.deepEqual(see('a_t_own0').slice(0, 2), ['自设持有期已满', '自设持有期 180 天：今天满']);
   assert.deepEqual(see('a_t_terms0').slice(0, 3), ['已知的持有期都满了', '自设持有期 180 天：2026年11月30日已满', '条款要求的持有期今天满']);
   assert.deepEqual(see('a_t_note').slice(0, 4), ['自设持有期已满', '自设持有期 180 天：2026年7月9日已满', '条款的持有要求没写多久，算不出哪天', '条款写的持有要求：编的：一年内关户扣回'],
@@ -517,10 +517,10 @@ test('利率：跟随官网、自己记的不一样 → 另写一句你记的（
   const mount = (/** @type {any} */ over) => { Object.assign(acc, { bank: 'Demo Bank' }, over); const env = setup({ id: 'a_demo_ally_sav', state: st }); try { return factsOf(env.mount()); } finally { env.done(); } };
   try {
     const follow = mount({ product: 'x-flat', rateFollow: true, apy: 3.6, apyAt: '2026-11-27' });
-    assert.equal(follow.账户利率, '3.80% APY跟随官方利率（2026年11月16日在官网看到）你记的是 3.60% APY（2026年11月27日确认）');
+    assert.equal(follow.账户利率, '3.80% APY跟随官方利率（2026年11月16日见于官网）你记的是 3.60% APY（2026年11月27日确认）');
     assert.equal(follow['官方参考 APY'], '官网写的生效日期：2026年11月1日', '跟随：官方那格不再写数，生效日期照留（来源在详情里）');
     const same = mount({ product: 'x-flat', rateFollow: false, apy: 3.8, apyAt: '2026-11-27' });
-    assert.equal(same.账户利率, '3.80% APY2026年11月27日确认和官网一样（2026年11月16日在官网看到）');
+    assert.equal(same.账户利率, '3.80% APY2026年11月27日确认和官网一样（2026年11月16日见于官网）');
     assert.ok(!same['官方参考 APY'].includes('3.80%'), same['官方参考 APY']);
   } finally { useDeposits([]); useSharedChecks(); }
 });
@@ -558,14 +558,15 @@ test('资料来源与核对详情：展开以后，同一栏重画（app 整页�
   } finally { env.done(); useDeposits([]); }
 });
 
-test('连着 U.S. Bank Smartly Checking（真实资料，两档 APY）：官方参考 APY 写低档的数和分档，不当成统一利率；勾了跟随也跟随不了（分档），显示的是自己记的', () => {
+test('连着 U.S. Bank Smartly Checking（真实资料，两档 APY）：官方参考 APY 写最低到最高、条件和分档合成一句，不当成统一利率；勾了跟随也跟随不了（分档），显示的是自己记的', () => {
   useDeposits(); useSharedChecks();
   const st = demoState();
   Object.assign(st.data.accounts.a_demo_ally_sav, { bank: 'U.S. Bank', kind: 'checking', product: 'usbank-smartly-checking', rateFollow: true });
   const env = setup({ id: 'a_demo_ally_sav', state: st });
   try {
     const f = factsOf(env.mount());
-    assert.match(f['官方参考 APY'], /^0\.001% APY.*分档：\$0–\$25,000: 0\.001%; \$25,000\+: 0\.005%/);
+    // 真实资料：只查写法（核对会改数）——分档的写范围，不写成一个数；分档跟在条件后面一句说完
+    assert.match(f['官方参考 APY'], /^[\d.]+%–[\d.]+% APY.*：\$[\d,]+–\$[\d,]+：[\d.]+%；\$[\d,]+ 以上：[\d.]+%$/);
     assert.match(f.账户利率, /^3\.60% APY.*跟随不了官方利率：官方利率分档，不知道这个账户在哪一档；显示的是你记的/);
     assert.equal(st.data.accounts.a_demo_ally_sav.apy, 3.6, '自己记的利率不改');
   } finally { env.done(); useDeposits([]); }

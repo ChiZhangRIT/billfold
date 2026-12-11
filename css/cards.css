@@ -188,13 +188,14 @@
 .cd-rem.done .cd-rem-text, .cd-rem.done .cd-rem-date { color: var(--muted); text-decoration: line-through; }
 .cd-rem .pill { flex: none; }
 
-/* 最下面：资料什么时候核对的、出处 */
-.cd-foot { margin: 30px 4px 0; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
-/* 资料来源与核对详情：收起来的，点开看这张卡、积分计划、发卡行各自的核对记录和出处 */
-.cd-src-details > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink-2); list-style: none; }
-.cd-src-details > summary::-webkit-details-marker { display: none; }
-.cd-src-details > summary::before { content: "▸"; }
-.cd-src-details[open] > summary::before { content: "▾"; }
+/* 最下面：资料什么时候核对的、出处（脚注：比正文小、灰字；账户页的同一节 .acct-foot 用同一套） */
+.cd-foot, .acct-foot { margin: 30px 4px 0; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+/* 资料来源与核对详情：收起来的，点开看这张卡、积分计划、发卡行（账户：公开产品、银行、官网利率）各自的核对记录和出处 */
+.cd-src-details > summary, .acct-src-details > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink-2); list-style: none; }
+.cd-src-details > summary::-webkit-details-marker, .acct-src-details > summary::-webkit-details-marker { display: none; }
+.cd-src-details > summary::before, .acct-src-details > summary::before { content: "▸"; }
+.cd-src-details[open] > summary::before, .acct-src-details[open] > summary::before { content: "▾"; }
+.acct-det p { margin: 2px 0; }
 .cd-src-status { font-weight: 400; color: var(--muted); }
 .cd-tips-note { margin: 0 4px 8px; }
 .cd-det-part { margin-top: 6px; }

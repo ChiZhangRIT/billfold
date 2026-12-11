@@ -1,5 +1,5 @@
 // 影响判断的几条规则（core/accounts.js 的 closeInfo、core/deposits.js 的 rateCompare、core/cards.js 的 5/24 / 年费日期 / 截止日缺什么、开卡奖励的进度）：
-// 关户提醒分开说自设持有期和条款的持有要求，日子过了不再说「先别关」，没有奖励记录不等于没到账；列表和详情的利率是同一个数；
+// 关户提醒分开说自设持有期和条款的持有要求，日子过了不再说「哪天起可安全销户」，没有奖励记录不等于没到账；列表和详情的利率是同一个数；
 // 缺日期时说缺什么、不当成 0、不猜日期；新写的奖励要明确选进度，以前的记录不被改分类；保存、同步不制造没意义的修改。全是编的数据，日子都是传进去的
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,7 +29,7 @@ const stateOf = (/** @type {any[]} */ cards = [], /** @type {any[]} */ accounts 
 };
 
 // ---------- 关户提醒 ----------
-test('关户提醒：自设持有期那天就算满（不再说先别关），前一天还在等；条款的日子晚就按条款的；两个日子分开留着', () => {
+test('关户提醒：自设持有期那天就算满（不再说哪天起可安全销户），前一天还在等；条款的日子晚就按条款的；两个日子分开留着', () => {
   const open = addDays(DAY, -180);
   const own = mkAcc({ openDate: open, bonus: { amount: 100, paid: 'yes' } });
   assert.deepEqual([closeInfo(own, DAY).kind, closeInfo(own, DAY).until, closeInfo(own, DAY).own.left], ['met', '', 0], '那天就是今天：满了');
@@ -38,7 +38,7 @@ test('关户提醒：自设持有期那天就算满（不再说先别关），�
   const terms = mkAcc({ openDate: '2026-06-20', bonus: { amount: 100, paid: 'yes', holdMonths: 6 } });
   const ci = closeInfo(terms, DAY);
   assert.deepEqual([ci.own.date, ci.terms && ci.terms.date, ci.until, ci.last, ci.kind], ['2026-12-17', '2026-12-20', '2026-12-20', '2026-12-20', 'wait']);
-  // 条款的日子到了那天、自设的早就满了：满了（「先别关」不会一直挂着）
+  // 条款的日子到了那天、自设的早就满了：满了（「哪天起可安全销户」不会一直挂着）
   assert.deepEqual([closeInfo(terms, '2026-12-20').kind, closeInfo(terms, '2026-12-20').until, closeInfo(terms, '2027-03-01').kind], ['met', '', 'met']);
 });
 
@@ -87,7 +87,7 @@ test('利率：跟随时官网那格不再写数、自己记的另一个数留�
 test('关户提醒的临界：自设已满、条款还没满 → 还在等（按条款的日子）；条款那天就满；前一天还差 1 天', () => {
   const acc = mkAcc({ openDate: '2026-03-03', bonus: { amount: 100, paid: 'no', met: 'yes', holdMonths: 6 } });
   const a = closeInfo(acc, '2026-08-31');
-  assert.deepEqual([a.own.date, a.kind, a.until, a.own.left, a.terms && a.terms.left, a.bonus], ['2026-08-30', 'wait', '2026-09-03', -1, 3, 'pending'], '自设 8月30日满了，条款 9月3日：先别关');
+  assert.deepEqual([a.own.date, a.kind, a.until, a.own.left, a.terms && a.terms.left, a.bonus], ['2026-08-30', 'wait', '2026-09-03', -1, 3, 'pending'], '自设 8月30日满了，条款 9月3日：还在等');
   assert.deepEqual([closeInfo(acc, '2026-09-02').until, closeInfo(acc, '2026-09-02').terms.left], ['2026-09-03', 1], '条款前一天');
   assert.deepEqual([closeInfo(acc, '2026-09-03').kind, closeInfo(acc, '2026-09-03').until, closeInfo(acc, '2026-09-03').terms.left], ['met', '', 0], '条款那天就算满');
   // 条款记了、日子算不出：有缺口，不说都满了

@@ -35,7 +35,7 @@ export const STRINGS = {
     // 资料库来的几个框下面的短提示（views/card.js 的 srcFoot）：各用各的核对记录说是哪一种；日子、出处、待确认的细节在最下面「资料来源与核对详情」
     // 官方名称和自己起的名字、发卡银行和换发卡行（core/cards.js 的 bankInfo）
     'card.altMine': '自己起的名字：{name}', 'card.altOfficial': '官方名称：{name}',
-    'card.bankNow': '发卡银行：{bank}', 'card.bankAtClose': '关卡时的发卡银行：{bank}', 'card.bankRecorded': '申请时记的：{name}',
+    'card.bankNow': '发卡银行：{bank}', 'card.bankAtClose': '关卡时的发卡银行：{bank}',
     'card.bankPending': '{date}正式宣布将换成 {to}（预计：{eta}）；还没生效，以正式通知为准', 'card.bankPendingNoEta': '{date}正式宣布将换成 {to}；还没生效，以正式通知为准',
     'card.bankDone': '{date}起由 {to} 发卡（{announced}宣布）',
     'card.src.tips': '多是用卡经验和社区数据点，不是发卡行的承诺',
@@ -128,7 +128,7 @@ export const STRINGS = {
     'offer.perksH': '附帶的權益', 'offer.perkLeft': '{date}結束（還有 {n} 天）', 'offer.perkToday': '今天是最後一天', 'offer.perkEnded': '{date}已結束',
     'offer.perkNoDate': '算不出哪天結束：要有開卡／開戶日期，或寫最後一天', 'offer.perkUntitled': '沒寫名稱的權益',
     'card.altMine': '自己取的名稱：{name}', 'card.altOfficial': '官方名稱：{name}',
-    'card.bankNow': '發卡銀行：{bank}', 'card.bankAtClose': '停卡時的發卡銀行：{bank}', 'card.bankRecorded': '申請時記的：{name}',
+    'card.bankNow': '發卡銀行：{bank}', 'card.bankAtClose': '停卡時的發卡銀行：{bank}',
     'card.bankPending': '{date}正式宣布將換成 {to}（預計：{eta}）；還沒生效，以正式通知為準', 'card.bankPendingNoEta': '{date}正式宣布將換成 {to}；還沒生效，以正式通知為準',
     'card.bankDone': '{date}起由 {to} 發卡（{announced}宣布）',
     'card.src.tips': '多是用卡經驗和社群資料點，不是發卡機構的承諾',
@@ -222,7 +222,7 @@ export const STRINGS = {
     'offer.perksH': 'Perks that came with the offer', 'offer.perkLeft': v => `Ends ${v.date} (${v.n} ${plural(v.n, 'day', 'days')} left)`, 'offer.perkToday': 'Last day today',
     'offer.perkEnded': 'Ended {date}', 'offer.perkNoDate': 'No end date yet: needs the open date, or enter the last day', 'offer.perkUntitled': 'Unnamed perk',
     'card.altMine': 'Your name: {name}', 'card.altOfficial': 'Official name: {name}',
-    'card.bankNow': 'Issuing bank: {bank}', 'card.bankAtClose': 'Issuing bank when closed: {bank}', 'card.bankRecorded': 'Recorded at application: {name}',
+    'card.bankNow': 'Issuing bank: {bank}', 'card.bankAtClose': 'Issuing bank when closed: {bank}',
     'card.bankPending': 'Announced {date}: moving to {to} (expected: {eta}); not in effect yet, official notices are what count',
     'card.bankPendingNoEta': 'Announced {date}: moving to {to}; not in effect yet, official notices are what count', 'card.bankDone': 'Issued by {to} since {date} (announced {announced})',
     'card.src.tips': 'Mostly card-use experience and community data points, not promises from the issuer',

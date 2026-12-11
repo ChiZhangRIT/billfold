@@ -3,6 +3,14 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-11（手动整理：存款产品的说明改得简练，不联网、不改事实）
+
+**范围**：只改 `src/data/deposits.js` 六个产品 `apy.cond`、`note` 的写法（三种语言），利率、分档、日期、出处、核对结果都不动。
+
+- 去掉核对过程：Ally、Amex Rewards Checking、Apple Savings 的「官网标注截至哪天」，Smartly Checking 的「产品页、PDF 标注的有效日期、两处的数一样」，Amex Savings、Capital One 的「可读内容没有 / 为 NaN、不反推、不凭记忆」（改成「官网未列出 / 未显示可读取的 APY」）
+- 去掉区分产品的话：Smartly Checking 的「这是支票账户，不是 Smartly Savings，也不是信用卡」（整条 `note`），Apple Savings 的「这是储蓄账户，不是信用卡」「和 Apple Card 是两个产品」
+- Ally 的「将来可能分档」是推测，去掉；Smartly Checking 的分档只写在 `tiers`，`cond` 改成「浮动 APY，按余额分档」，页面合成一句
+
 ## 2026-12-11（手动整理：资料库繁体用词，不联网、不改事实）
 
 **范围**：只改内置资料的繁体译文，和界面文案、[CATALOG.md](CATALOG.md) 的叫法一致；英文、简体、数字、日期、出处、核对结果都不动，不改核对日子。改了资料，CATALOG_VERSION 照规矩改成 2026-12-11。

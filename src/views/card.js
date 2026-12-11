@@ -160,11 +160,10 @@ export function render(main, params, ctx, deps = {}) {
       ...b.pending.map(x => h('small.cd-bank-pending', null, eta(x) ? t('card.bankPending', { date: day(x.announced), to: x.to, eta: eta(x) }) : t('card.bankPendingNoEta', { date: day(x.announced), to: x.to }))),
       ...b.done.map(x => h('small', null, t('card.bankDone', { date: day(x.effective), to: x.to, announced: day(x.announced) })))];
   }
-  /** 详情里的发卡银行全名（关掉的卡写关卡时的）、申请时自己记的 @param {any} c */
+  /** 详情里的发卡银行全名（关掉的卡写关卡时的）；申请时自己记的在编辑页里，这里不再重复 @param {any} c */
   function bankLines(c) {
     const b = bankInfo(c, today());
-    return [b.bank ? h('p', null, t(c.status === 'closed' ? 'card.bankAtClose' : 'card.bankNow', { bank: b.bank })) : null,
-      b.recorded ? h('p', null, t('card.bankRecorded', { name: b.recorded })) : null];
+    return [b.bank ? h('p', null, t(c.status === 'closed' ? 'card.bankAtClose' : 'card.bankNow', { bank: b.bank })) : null];
   }
   /**
    * 年费：$550（下面一小行：下次大概哪天扣）；0 写免年费；不知道写不知道。跟着资料库的写一句（资料库改了会跟着变）：

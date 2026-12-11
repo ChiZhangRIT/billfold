@@ -157,6 +157,12 @@ export function render(main, params, ctx) {
     return cands.length ? [t('acct.f.product'), [h('span', null, t('acct.productNone')),
       h('small', null, t('acct.productCands', { list: listJoin(cands.map(d => d.name + ' (' + d.brand + ')'), lang) }))], { cls: 'acct-product' }] : null;
   }
+  /** 官网的利率怎么写：分档的写最低到最高（「0.001%–0.005% APY」），不拿代表的那一档当成整个产品的利率 @param {any} a dep.apy */
+  function apyText(a) {
+    const vs = (Array.isArray(a.tiers) ? a.tiers : []).map((/** @type {any} */ x) => x.value).filter((/** @type {any} */ v) => typeof v === 'number');
+    const lo = vs.length ? Math.min(...vs) : a.value, hi = vs.length ? Math.max(...vs) : a.value;
+    return (lo !== hi ? fmtRate(lo) + '–' + fmtRate(hi) : fmtRate(a.value)) + ' APY';
+  }
   /**
    * 官方参考 APY（资料库照官网写的）：数和哪天在官网看到（跟随着、或者和自己记的一样时上面已经写了，这里不重复）；官网写的生效日期、条件、分档、促销、出处
    * 不管跟不跟随都照写（它们决定这个利率适不适用）；什么都不用写的不画这一格。没核对过照实说
@@ -170,14 +176,19 @@ export function render(main, params, ctx) {
       const tried = !!(ch && isDay(ch.at)) || !!(a && isDay(a.seen));
       return [t('acct.f.refApy'), h('span', null, t(tried ? 'acct.refUnclear' : 'acct.refNone')), { cls: 'acct-ref' }];
     }
-    const tiers = Array.isArray(a.tiers) ? a.tiers.map(x => `${fmtUsd(typeof x.min === 'number' ? x.min : 0)}${typeof x.max === 'number' ? '–' + fmtUsd(x.max) : '+'}: ${fmtRate(x.value)}`) : [];
+    // 每一档整段不拆（窄屏上不在「$0–」后面折行）
+    const tiers = (Array.isArray(a.tiers) ? a.tiers : []).map(x => {
+      const min = fmtUsd(typeof x.min === 'number' ? x.min : 0), rate = fmtRate(x.value);
+      return h('span.acct-tier', null, typeof x.max === 'number' ? t('acct.tierRange', { min, max: fmtUsd(x.max), rate }) : t('acct.tierFrom', { min, rate }));
+    }).flatMap((el, i) => (i ? [t('acct.tierSep'), el] : [el]));
+    // 条件和分档合成一句（「浮动 APY，按余额分档：…」），不另起一行「分档：」重复说
+    const cond = a.cond ? text(a.cond, lang).trim() : '';
     const conds = [
       isDay(a.from) ? h('small', null, t('acct.refFrom', { date: fmtDate(a.from, lang) })) : null,
-      a.cond ? h('small', null, text(a.cond, lang)) : null,
-      tiers.length ? h('small', null, t('acct.refTiers', { list: tiers.join('; ') })) : null,
+      tiers.length ? h('small', null, cond ? cond.replace(/[。.；;：:]+$/, '') : t('acct.refTiersH'), t('acct.listColon'), ...tiers) : cond ? h('small', null, cond) : null,
       a.promo ? h('small', null, t('acct.refPromo')) : null].filter(Boolean);
     if (!rc.showValue && !conds.length) return null;
-    return [t('acct.f.refApy'), [rc.showValue ? h('span.num', null, fmtRate(a.value) + ' APY') : null, ...conds], { cls: 'acct-ref' }];
+    return [t('acct.f.refApy'), [rc.showValue ? h('span.num', null, apyText(a)) : null, ...conds], { cls: 'acct-ref' }];
   }
   // 官网公开的利率另写一行：可能是新开户、促销、某个余额档位的，不当成这个账户的
   const pub = typeof acc.pubApy === 'number' ? fmtRate(acc.pubApy) + ' APY' : '';
@@ -305,9 +316,8 @@ export function render(main, params, ctx) {
     // 银行的全名按日子算（宣布了、生效了的换银行照 accountBankInfo）：关了的写关户时的，和上面资料里那一格对得上
     const fullBank = b.bank || (dep ? dep.bank : '');
     if (fullBank) lines.push(h('p', null, t(acc.status === 'closed' ? 'acct.bankAtClose' : 'acct.bankNow', { bank: fullBank })));
-    if (b.recorded) lines.push(h('p', null, t('acct.bankRecorded', { name: b.recorded })));
     const a = dep && dep.apy;
-    if (a && typeof a.value === 'number' && isDay(a.seen)) lines.push(h('p', null, t('acct.det.seen', { rate: fmtRate(a.value) + ' APY', date: fmtDate(a.seen, lang) })));
+    if (a && typeof a.value === 'number' && isDay(a.seen)) lines.push(h('p', null, t('acct.det.seen', { rate: apyText(a), date: fmtDate(a.seen, lang) })));
     let host = '', href = '';
     try { const u = new URL(String(a && a.src)); if (u.protocol === 'https:') { host = u.hostname.replace(/^www\./, ''); href = u.href; } } catch (e) { host = ''; }
     if (host) lines.push(h('p', null, t('acct.refSrc'), h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, host)));

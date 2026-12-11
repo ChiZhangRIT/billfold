@@ -1225,7 +1225,7 @@ test('积分计划、发卡行自己的核对记录（几张卡共用，每周�
   } finally { env3.done(); useSharedChecks(); usePrograms(); }
 });
 
-test('名字和发卡行：设置选了官方名称时大字写官方名称、自己起的另写一行（反过来也一样）；资料里发卡行那一格只写宣布了还没生效的换发卡行（预计的时间到了也不算换了），发卡银行全名、申请时记的在详情里', async () => {
+test('名字和发卡行：设置选了官方名称时大字写官方名称、自己起的另写一行（反过来也一样）；资料里发卡行那一格只写宣布了还没生效的换发卡行（预计的时间到了也不算换了），发卡银行全名在详情里（申请时记的只在编辑页）', async () => {
   const { setNameStyle } = await import('../src/core/cards.js');
   useCatalog(catalog.map(p => (p.id !== 'amex-marriott-brilliant' ? p : { ...p, bank: 'Made-up National Bank',
     transitions: [{ to: 'Other Made-up Bank, N.A.', announced: '2026-02-03', expected: L('About a year', '大约一年', '大約一年'), effective: '', src: ['https://example.com/news'] }] })));
@@ -1234,9 +1234,9 @@ test('名字和发卡行：设置选了官方名称时大字写官方名称、�
     const head = () => byCls(env.main, 'cd-head');
     let main = env.mount('c_demo_brilliant');
     assert.deepEqual([text(head().querySelector('h1')), text(byCls(head(), 'cd-alt'))], ['万豪那张', '官方名称：' + catalog.find(p => p.id === 'amex-marriott-brilliant').name]);
-    // 自己写的「AmEx Bank」认得出是 Amex（aka）：跟随资料库，写的字留着当申请时记的
+    // 自己写的「AmEx Bank」认得出是 Amex（aka）：跟随资料库，写的字留着当申请时记的（编辑页里看得到，详情不再重复写）
     assert.equal(factsOf(main)['发卡行'], 'American Express2026年2月3日正式宣布将换成 Other Made-up Bank, N.A.（预计：大约一年）；还没生效，以正式通知为准');
-    assert.deepEqual(detOf(main, 0).filter(x => x.startsWith('发卡银行') || x.startsWith('申请时记的')), ['发卡银行：Made-up National Bank', '申请时记的：AmEx Bank']);
+    assert.deepEqual(detOf(main, 0).filter(x => x.startsWith('发卡银行') || x.startsWith('申请时记的')), ['发卡银行：Made-up National Bank']);
     setNameStyle('official');
     main = env.mount('c_demo_brilliant');
     assert.deepEqual([text(head().querySelector('h1')), text(byCls(head(), 'cd-alt'))], [catalog.find(p => p.id === 'amex-marriott-brilliant').name, '自己起的名字：万豪那张']);

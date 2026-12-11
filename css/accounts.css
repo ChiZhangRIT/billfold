@@ -101,3 +101,5 @@
 
 .acct-promo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; color: var(--ink-2); font-size: 14px; }
 .acct-promo code { min-width: 0; overflow-wrap: anywhere; user-select: text; }
+/* 官方参考 APY 的分档：每一档整段不拆（窄屏上不在「$0–」后面折行） */
+.acct-tier { white-space: nowrap; }
