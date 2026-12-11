@@ -19,7 +19,7 @@ const CHASE_TRAVEL = L('Travel booked through Chase Travel', '通过 Chase Trave
 const DASHPASS = L('Complimentary DashPass (activate by Dec 31, 2027)', '送 DoorDash 的 DashPass 会员（2027 年底前激活）', '送 DoorDash 的 DashPass 會員（2027 年底前啟用）');
 const SAPPHIRE_RULE = L('Since mid-2025 you can hold both Sapphire cards; the welcome bonus is generally once per card (Chase shows a pop-up during the application if you are not eligible).',
   '2025 年年中起两张 Sapphire 可以同时持有；开卡奖励基本上每张卡一辈子一次（不符合条件时，申请过程中 Chase 会弹窗提示）。',
-  '2025 年年中起兩張 Sapphire 可以同時持有；開卡獎勵基本上每張卡一輩子一次（不符合資格時，申請過程中 Chase 會跳出提示）。');
+  '2025 年年中起兩張 Sapphire 可以同時持有；首刷禮基本上每張卡一輩子一次（不符合資格時，申請過程中 Chase 會跳出提示）。');
 // Freedom、Ink Cash / Unlimited 攒的也是 UR，但单独拿着只能当返现用：转点要合并到下面这几张卡
 const POOL = L('On their own, points are worth 1¢ each (cash back); move them to a Sapphire Preferred / Reserve or Ink Business Preferred account to transfer to airline and hotel partners.',
   '单独用每点 1¢（等于返现）；把点数合并到 Sapphire Preferred / Reserve 或 Ink Business Preferred，才能转到航空、酒店伙伴。',
@@ -34,7 +34,7 @@ const SW_ONLY = L('Southwest purchases only', '只限西南航空的消费', '�
 const SW_BAG = L('First checked bag free for you and up to 8 others on the same reservation', '本人和同一订单最多 8 位同伴，第一件托运行李免费', '本人和同一訂單最多 8 位同行者，第一件託運行李免費');
 const SW_CP = L('10,000 Companion Pass qualifying points each year', '每年送 10,000 Companion Pass 资格积分', '每年送 10,000 Companion Pass 資格點數');
 const SW_INFLIGHT = L('25% back on inflight drinks and Wi-Fi', '机上饮料和 Wi-Fi 返还 25%', '機上飲料和 Wi-Fi 回饋 25%');
-const SW_CP_TIP = L('Points from the card, including the welcome bonus, count toward the Companion Pass.', '刷卡攒的积分（含开卡奖励）都算 Companion Pass 的资格积分。', '刷卡累積的點數（含開卡獎勵）都算 Companion Pass 的資格點數。');
+const SW_CP_TIP = L('Points from the card, including the welcome bonus, count toward the Companion Pass.', '刷卡攒的积分（含开卡奖励）都算 Companion Pass 的资格积分。', '刷卡累積的點數（含首刷禮）都算 Companion Pass 的資格點數。');
 const SW_EARN_TIP = L('Before the 2025 changes it also earned 2x on Rapid Rewards hotel and car partners, local transit and commuting, and internet, cable, phone and select streaming; these may have changed (to be confirmed).',
   '2025 年改版前还有：Rapid Rewards 合作的酒店和租车、市内交通和通勤、网费有线电视电话费和指定流媒体各 2x；改版后可能变了，待确认。',
   '2025 年改版前還有：Rapid Rewards 合作的飯店和租車、市內交通和通勤、網路有線電視電信費和指定串流服務各 2x；改版後可能變了，待確認。');
@@ -237,7 +237,7 @@ export const CARDS = Object.freeze([
     ],
     tips: [
       L('Combine eligible UR points here to transfer to travel partners. Most partners are 1:1; World of Hyatt is 4:3 for all Preferred cardmembers from October 1, 2026. Transfers are final, in 1,000-point increments.', '合并合格 UR 积分到本卡可转旅行伙伴。大多数为 1:1；2026-10-01 起所有 Preferred 持卡人转凯悦为 4:3。以 1,000 点为单位，转出不可撤销。', '合併合格 UR 點數到本卡可轉旅遊夥伴。大多數為 1:1；2026-10-01 起所有 Preferred 持卡人轉凱悅為 4:3。以 1,000 點為單位，轉出不可撤銷。'),
-      L('An application for this card is unavailable if you already have this same card open; see the issuer rules and current application terms.', '现在已持有同一款卡时不可再申请此卡；详见发卡行规则及当前申请条款。', '目前已持有同款卡片時不可再申請此卡；詳見發卡行規則及目前申請條款。'),
+      L('An application for this card is unavailable if you already have this same card open; see the issuer rules and current application terms.', '现在已持有同一款卡时不可再申请此卡；详见发卡行规则及当前申请条款。', '目前已持有同款卡片時不可再申請此卡；詳見發卡機構規則及目前申請條款。'),
       L("Don't want the fee anymore? Product change to Freedom Unlimited or Freedom Flex instead of closing.", '不想付年费：降级成 Freedom Unlimited 或 Freedom Flex，不要直接关卡。', '不想付年費：降級成 Freedom Unlimited 或 Freedom Flex，不要直接停卡。'),
     ],
     changes: [

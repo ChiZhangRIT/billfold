@@ -57,7 +57,8 @@ export function render(main, params, ctx) {
     const what = it.col === 'cards' ? str(info.offer).trim() : info.amount != null ? fmtUsd(info.amount) : str(info.req);
     const why = it.kind === 'paidGuess' ? t('rev.why.guess') : info.by ? t('rev.why.past', { date: fmtDate(info.by, lang) }) : t('rev.why.noDate');
     return h('li.rv-item', null, head(it, [what, why].filter(Boolean).join(' · ')),
-      paidActs(ctx, { col: it.col, id: it.id, current: info.paid, guess: it.kind === 'paidGuess', today: ctx.today, onDone: focusNext(next), prefix: 'rv-' + it.id }));
+      // 账户「到账没有不知道」时记着的 'no' 只是读入时替旧记录补的（自己说过没到的已经是在等了）：按下的是「不知道」
+      paidActs(ctx, { col: it.col, id: it.id, current: it.col === 'accounts' && info.state === 'unknown' ? '' : info.paid, guess: it.kind === 'paidGuess', today: ctx.today, onDone: focusNext(next), prefix: 'rv-' + it.id }));
   }
   function feeRow(it, next) {
     const fee = it.fee;

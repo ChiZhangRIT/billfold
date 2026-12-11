@@ -260,8 +260,8 @@ test('没写开户日期、名字：「未命名账户」，不写开户日期�
     assert.deepEqual(pillIn(main, '关户提醒'), ['缺开户日期', 'muted']);
     assert.equal(closeLine(main, 'own'), '自设持有期 365 天：缺开户日期，算不出哪天');
     assert.equal(closeLine(main, 'bonus'), '开户奖励的进度待确认', '只写了要求、没写金额：有奖励记录、到账没有不知道 → 待确认（不当成没有奖励，也不猜成待到账）');
-    assert.deepEqual(bonusOf(main), { amount: null, req: ['要求', '用借记卡刷满 10 笔'], state: ['11月30日截止，已经过了 3 天', 'late'], button: '标记为已达标' },
-      '没写金额：没有大字；还没到账照样能标');
+    assert.deepEqual(bonusOf(main), { amount: null, req: ['要求', '用借记卡刷满 10 笔'], state: ['待确认', 'late'], button: '标记为已达标' },
+      '没写金额：没有大字；和关户提醒一样说待确认（不按截止日猜成没达标），照样能标');
   } finally { env.done(); }
 });
 
@@ -595,5 +595,43 @@ test('等待奖励入账、没写金额和要求（Notion 只有状态的那种�
     main = env.mount();
     assert.ok(bonusOf(main), '这一节还在');
     assert.equal(bonusOf(main).state[0], '待确认');
+  } finally { env.done(); }
+});
+
+test('Notion 导入的账户：「Bonus Received」没勾、也没写奖励的，不说开户奖励（关户提醒、这一节都没有）；没勾、只写了要求的，关户提醒说待确认，这一节也说待确认、有按钮和改状态', () => {
+  const state = demoState();
+  const base = { ...state.data.accounts.a_demo_chase_chk, reminders: [], status: 'open' };
+  state.data.accounts.a_t_nb = { ...base, id: 'a_t_nb', name: '编的账户 A', bonus: { amount: null, req: '', months: null, days: null, by: '', payBy: '', payDays: null, paid: 'no', got: '' } };
+  state.data.accounts.a_t_rq = { ...base, id: 'a_t_rq', name: '编的账户 B', bonus: { amount: null, req: '开户后存满 $500', months: null, days: null, by: '', payBy: '', payDays: null, paid: 'no', got: '' } };
+  let env = setup({ id: 'a_t_nb', state });
+  try {
+    const main = env.mount();
+    assert.equal(closeLine(main, 'bonus'), null, '没有奖励记录：不说');
+    assert.equal(bonusOf(main), null);
+  } finally { env.done(); }
+  env = setup({ id: 'a_t_rq', state });
+  try {
+    const main = env.mount();
+    assert.equal(closeLine(main, 'bonus'), '开户奖励的进度待确认');
+    const b = bonusOf(main);
+    assert.deepEqual([b.state[0], b.button], ['待确认', '标记为已达标'], '说待确认的地方就有按钮');
+    assert.ok(fid(secOf(main, 'acct-bonus'), 'acct-bonus-progress'), '也能直接改状态');
+  } finally { env.done(); }
+});
+
+test('只写了附带的权益（没有奖励记录）：开户奖励这一节照样列出权益，但不写状态、没有进度按钮（关户提醒也不说），不猜成「等待入账」', () => {
+  const state = demoState();
+  const base = { ...state.data.accounts.a_demo_chase_chk, reminders: [], status: 'open' };
+  state.data.accounts.a_t_pk = { ...base, id: 'a_t_pk', name: '编的账户 C', bonus: { amount: null, req: '', months: null, days: null, by: '', payBy: '', payDays: null, paid: '', got: '',
+    perks: [{ name: '编的：免 ATM 费', months: 12, days: null }] } };
+  const env = setup({ id: 'a_t_pk', state });
+  try {
+    const main = env.mount();
+    const sec = secOf(main, 'acct-bonus');
+    assert.ok(sec && sec.textContent.includes('编的：免 ATM 费'), '权益照样列出来');
+    assert.ok(!byCls(sec, 'acct-bonus-state'), '不写状态');
+    assert.ok(!byCls(sec, 'acct-bonus-acts'), '没有进度按钮');
+    assert.ok(!sec.textContent.includes('等待入账'));
+    assert.equal(closeLine(main, 'bonus'), null);
   } finally { env.done(); }
 });

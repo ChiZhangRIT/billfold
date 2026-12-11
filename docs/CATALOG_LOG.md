@@ -3,6 +3,15 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-11（手动整理：资料库繁体用词，不联网、不改事实）
+
+**范围**：只改内置资料的繁体译文，和界面文案、[CATALOG.md](CATALOG.md) 的叫法一致；英文、简体、数字、日期、出处、核对结果都不动，不改核对日子。改了资料，CATALOG_VERSION 照规矩改成 2026-12-11。
+
+- 開卡獎勵 → 首刷禮：Sapphire、Southwest 的提示，Southwest Companion Pass 的说明，Citi、BoA、Wells Fargo、Barclays 的申卡规则
+- 品牌那一级的發卡行 → 發卡機構：返现的三种用法（抵账单、存入账户、礼品卡），Sapphire Preferred「已持有同款卡片」的提示，Amex 申卡规则核对记录里标成经验的两条（「非發卡機構條款」）
+- 關戶 → 停卡：Freedom Unlimited、Ink Cash 核对记录里点数保留规则那一句
+- 法律上的发卡银行、Apple Card 换发卡银行（Goldman Sachs → Chase）的几句照旧写「發卡銀行」
+
 ## 2026-12-10（手动整理：福利基线第一批，依据 docs/research/benefit-baseline-evidence-2026-12-10.md）
 
 **范围**：个人 Platinum、Gold 的限定字段，**不是整卡核对成功**：两张记部分核对（`tools/catalog-checks.mjs apply`），最近成功的日子不动。不改个人开卡 offer、福利 key、已记的用量和收到的券；Aspire 这次只再确认了现行内容，资料不改。

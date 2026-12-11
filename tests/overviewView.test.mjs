@@ -10,7 +10,7 @@ import { L } from '../src/data/l.js';
 import { h } from '../src/ui/dom.js';
 import { setLang, t } from '../src/i18n.js';
 import * as overview from '../src/views/overview.js';
-import { tabNoteKind } from '../src/views/overview.js';
+import { tabNoteKind, clipText } from '../src/views/overview.js';
 import { Element, all, find, installDom } from './helpers/dom.mjs';
 import { demoCatalog, demoState, DEMO_DAY } from './fixtures/demo.mjs';
 
@@ -491,4 +491,83 @@ test('Chase 5/24 的出坑日：窄屏上折成两行，不截掉日期（英文
     const rows = allCls(secOf(env.main, 's524'), 'ov-524-row');
     assert.ok(rows.length && rows.every(a => /^Drops off /.test(text(byCls(a, 'rec-sub')))));
   } finally { env.done(); }
+});
+
+test('窄屏上日期不被截掉：待办里用户写的奖励、附带的权益太长只留前面一段（读屏念全文），整句不限两行，截止日期、还差多少完整；快到期的福利截卡名、哪天整段不拆、「·」跟着卡名；三种语言', () => {
+  // 编的长文字：奖励在句首（还差多少、截止）、前面有「已花够，等」的、附带的权益（后面是哪天结束）；汉字按两个宽算
+  const LONG = '75,000 Ultimate Rewards points plus a $300 travel credit after spending $4,000 in the first 3 months';
+  const LONG_INK = '编的超长奖励：九万点数再加上一张每年都能用的免费房券和机场贵宾室通行证两张';
+  const LONG_PERK = 'Earn 2x total points on dining purchases for the first two months of card membership (made up)';
+  const css = fs.readFileSync(new URL('../css/overview.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = sel => { const m = new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}').exec(css); return m ? m[1] : ''; };
+  assert.match(rule('.ov-item-split'), /line-clamp:\s*none/, '有用户写的字的那一行：整句不限两行');
+  assert.doesNotMatch(css, /\.ov-item-mine\s*\{[^}]*nowrap/, '用户写的那段不是整块不折行（宽屏上两行放得下的不截）');
+  assert.match(rule('.ov-ben-card'), /ellipsis/);
+  assert.match(rule('.ov-ben-when'), /white-space:\s*nowrap/);
+  // 看得见的字（读屏用的全文另放在 .sr-only 里）
+  const shown = el => (cls(el, 'sr-only') ? '' : (el._text || '') + el.children.map(shown).join(''));
+  for (const [lang, due] of [['zh-Hans', '截止'], ['zh-Hant-TW', '截止'], ['en', 'due ']]) {
+    const state = demoState();
+    state.data.cards.c_demo_hyatt.sub.offer = LONG;
+    state.data.cards.c_demo_hyatt.sub.perks[0].name = LONG_PERK;
+    state.data.cards.c_demo_ink.sub.offer = LONG_INK;
+    state.data.cards.c_demo_brilliant.name = 'My very long personal card nickname for testing';
+    const env = setup({ state, lang });
+    try {
+      const rows = allCls(secOf(env.main, 'needs'), 'ov-item');
+      for (const [mine, what] of [[LONG, 'sub'], [LONG_INK, 'met'], [LONG_PERK, 'perk']]) {
+        const row = rows.find(a => byCls(a, 'sr-only') && text(byCls(a, 'sr-only')).includes(mine));
+        assert.ok(row, `${lang} ${what}：长文字的那一行，读屏念全文`);
+        const sub = byCls(row, 'ov-item-text');
+        assert.ok(cls(sub, 'ov-item-split'));
+        const full = text(byCls(sub, 'sr-only'));
+        const short = text(byCls(sub, 'ov-item-mine'));
+        assert.ok(short.endsWith('…') && mine.startsWith(short.slice(0, -1)) && short.length < mine.length, `${lang} ${what}：用户写的只留前面一段 → ${short}`);
+        assert.equal(shown(sub), full.replace(mine, short), `${lang} ${what}：App 写的前后两段原样都在`);
+        assert.ok(find(sub, el => el.getAttribute('aria-hidden') === 'true' && el.contains(byCls(sub, 'ov-item-mine'))), '截短的那份读屏不念');
+        const before = shown(sub).slice(0, shown(sub).indexOf(short)), after = shown(sub).slice(shown(sub).indexOf(short) + short.length);
+        if (what === 'sub') assert.ok(after.includes(due) && /\d/.test(after), `${lang}：截止日期在后面 → ${after}`);
+        if (what === 'met') assert.ok(before.trim() && after.trim(), `${lang}：前面「已花够，等」、后面「到账」都在 → ${before} / ${after}`);
+        if (what === 'perk') assert.ok(/\d/.test(after), `${lang}：哪天结束在后面 → ${after}`);
+      }
+      // 不长的照原样写全，不另放一份
+      const store = rows.find(a => text(a).includes('$50 statement credit'));
+      assert.ok(store && cls(byCls(store, 'ov-item-text'), 'ov-item-split') && !byCls(store, 'sr-only'), `${lang}：短的不截`);
+      const ben = allCls(secOf(env.main, 'soon'), 'ov-ben-sub');
+      const dated = ben.filter(s => byCls(s, 'ov-ben-when'));
+      assert.ok(dated.length >= 2, `${lang}：快到期的福利有哪天`);
+      for (const s of dated) {
+        assert.match(text(byCls(s, 'ov-ben-when')), /\d/);
+        assert.ok(text(byCls(s, 'ov-ben-card')).endsWith(' ·'), `${lang}：「·」跟着卡名 → ${text(s)}`);
+        assert.ok(!s.children.some(c => /^\s*·/.test(c.textContent)), `${lang}：没有以「·」开头的一段`);
+      }
+      const bce = dated.find(s => text(byCls(s, 'ov-ben-card')).startsWith('My very long'));
+      assert.ok(bce, `${lang}：卡名很长的那一行也有哪天`);
+    } finally { env.done(); }
+    // 窗口宽（不看布局名：宽的手机布局也算）地方多：窄屏截了的中等长度（38 个汉字）写全，太长的照样截
+    const wq = { matches: true, addEventListener() {}, removeEventListener() {} };
+    const wide = setup({ state, lang, deps: { matchMedia: q => (/min-width: 500px/.test(q) ? wq : { matches: false }) } });
+    try {
+      const rows = allCls(secOf(wide.main, 'needs'), 'ov-item');
+      const ink = rows.find(a => text(a).includes(LONG_INK));
+      assert.ok(ink && !byCls(ink, 'sr-only') && text(byCls(ink, 'ov-item-text')).includes(LONG_INK), `${lang}：宽屏写全`);
+      assert.ok(rows.some(a => byCls(a, 'sr-only') && text(byCls(a, 'sr-only')).includes(LONG)), `${lang}：宽屏上太长的照样截`);
+    } finally { wide.done(); }
+  }
+});
+
+test('clipText：按字素截（国旗、组合 emoji、带附加符号的字母不拆），汉字、扩展区汉字、emoji 算两个宽，半角片假名算一个；英文尽量截在词中间', () => {
+  assert.equal(clipText('短的不截', 40), '短的不截');
+  assert.equal(clipText('a'.repeat(40), 40), 'a'.repeat(40), '正好等于上限不截');
+  const flag = clipText('a'.repeat(38) + '🇺🇸 bonus', 40);
+  assert.ok(flag === 'a'.repeat(38) + '🇺🇸…', `国旗整个留着 → ${flag}`);
+  const fam = clipText('a'.repeat(37) + '👨‍👩‍👧 bonus', 40);
+  assert.ok(fam.endsWith('👨‍👩‍👧…') || fam === 'a'.repeat(37) + '…', `组合 emoji 不拆 → ${fam}`);
+  const acc = clipText('a'.repeat(39) + 'e\u0301xyz', 40);
+  assert.equal(acc, 'a'.repeat(39) + 'e\u0301…', '附加符号跟着字母');
+  assert.equal(clipText('𠀀'.repeat(30), 40), '𠀀'.repeat(20) + '…', '扩展区汉字算两个宽');
+  assert.equal(clipText('😀'.repeat(30), 40), '😀'.repeat(20) + '…', 'emoji 算两个宽');
+  assert.equal(clipText('ｱ'.repeat(40), 40), 'ｱ'.repeat(40), '半角片假名算一个宽');
+  assert.equal(clipText('汉'.repeat(21), 40), '汉'.repeat(20) + '…');
+  assert.equal(clipText('75,000 Ultimate Rewards points after spending $4,000', 40), '75,000 Ultimate Rewards points after…', '截在词中间，不截半个金额');
 });

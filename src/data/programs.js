@@ -454,7 +454,7 @@ export const PROGRAMS = Object.freeze({
         name: L('Companion Pass', 'Companion Pass（同伴免费坐）', 'Companion Pass（同行者免費搭）'), value: L('Up to double', '最多相当于翻倍', '最多相當於翻倍'),
         note: L('Earn the qualifying points in a calendar year (135,000 in 2025; card spending and bonuses count) or fly 100 one-ways, and a companion flies with you for taxes only for the rest of that year and all of the next.',
           '一个自然年攒够门槛的积分（2025 年是 135,000，刷卡和开卡奖励都算）或者飞 100 段，当年剩下的时间加下一整年，同伴只付税就能跟你坐。',
-          '一個日曆年累積到門檻的點數（2025 年是 135,000，刷卡和開卡獎勵都算）或飛 100 段，當年剩下的時間加下一整年，同行者只付稅就能跟你搭。'),
+          '一個日曆年累積到門檻的點數（2025 年是 135,000，刷卡和首刷禮都算）或飛 100 段，當年剩下的時間加下一整年，同行者只付稅就能跟你搭。'),
       },
       {
         name: L('Hotels, cars, gift cards', '订酒店、租车、礼品卡', '訂飯店、租車、禮物卡'), value: '<1¢',
@@ -703,19 +703,19 @@ export const PROGRAMS = Object.freeze({
         name: L('Statement credit', '抵账单', '折抵帳單'), value: '1¢',
         note: L('Applied to the card balance; usually any amount, though some issuers want $25 or more.',
           '直接抵这张卡的欠款；大多没有最低金额，有的发卡行要满 $25。',
-          '直接折抵這張卡的帳款；大多沒有最低金額，有的發卡行要滿 $25。'),
+          '直接折抵這張卡的帳款；大多沒有最低金額，有的發卡機構要滿 $25。'),
       },
       {
         name: L('Deposit to a bank account', '存进银行账户', '存入銀行帳戶'), value: '1¢',
         note: L("Direct deposit to checking or savings; some cards only deposit to the issuer's own accounts.",
           '直接存进支票或储蓄账户；有的卡只能存进发卡行自己的账户。',
-          '直接存入支票或儲蓄帳戶；有的卡只能存入發卡行自己的帳戶。'),
+          '直接存入支票或儲蓄帳戶；有的卡只能存入發卡機構自己的帳戶。'),
       },
       {
         name: L('Gift cards or paying at checkout', '礼品卡、结账时直接用', '禮物卡、結帳時直接用'), value: '1¢',
         note: L('Usually 1¢; some issuers (Discover, for one) sometimes discount partner gift cards.',
           '一般 1¢；有的发卡行（比如 Discover）部分礼品卡有折扣。',
-          '通常 1¢；有的發卡行（例如 Discover）部分禮物卡有折扣。'),
+          '通常 1¢；有的發卡機構（例如 Discover）部分禮物卡有折扣。'),
       },
       {
         name: L('Convert to travel points', '换成能转点的积分', '換成能轉點的點數'), value: L('1¢ or more', '1¢ 或更多', '1¢ 或更多'),

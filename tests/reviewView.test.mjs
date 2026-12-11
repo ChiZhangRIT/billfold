@@ -147,3 +147,17 @@ test('奖励的要求（以前的条件原文里有、「要求」里没有的�
     assert.ok(!groups(main).some(g => /奖励的要求/.test(g.h)), '补过了不再列');
   } finally { env.done(); }
 });
+
+test('账户只写了要求（旧记录读入时补了「没到账」）：到账待确认，按下的是「不知道」不是「还没到账」；点「还没到账」就是在等入账、这一行去掉', () => {
+  const state = v1();
+  state.data.accounts.a_req = normalizeState({ app: 'billfold', v: 1, data: { accounts: { a_req: { id: 'a_req', updatedAt: 4, name: '编的 Harbor Savings', bank: 'River Bank', openDate: '2026-06-01', bonus: { req: '编的：存满 $500' } } } } }).data.accounts.a_req;
+  assert.equal(state.data.accounts.a_req.bonus.paid, 'no', '旧记录读入时补的');
+  const env = setup({ state });
+  try {
+    assert.deepEqual(['yes', 'no', 'unknown'].map(v => fid(env.main, 'rv-a_req-' + v).getAttribute('aria-pressed')), ['false', 'false', 'true']);
+    fid(env.main, 'rv-a_req-no').click();
+    env.mount();
+    assert.equal(fid(env.main, 'rv-a_req-no'), null, '点了就去掉');
+    assert.equal(env.state.data.accounts.a_req.bonus.paid, 'no');
+  } finally { env.done(); }
+});

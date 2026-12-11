@@ -143,15 +143,18 @@ export function bonusInfo(acc, day) {
   const dl = deadlineOf(b, acc && acc.openDate);
   const payBy = isDay(b.payBy) ? b.payBy : dl.by && b.payDays != null ? addDays(dl.by, b.payDays) : '';
   const payKind = isDay(b.payBy) ? 'set' : payBy ? 'est' : '';
-  // 自己明确选过进度（met 这一栏写过：哪怕选的是「待确认」）也算在追踪：没写金额的账户选了「待确认」，开户奖励这一节不能跟着消失
+  // 有没有奖励记录：和关户提醒、概览、编辑页用同一个口径（hasBonus）——账户页这一节、关户提醒那一句不会一边说待确认、一边没有地方确认。
+  // 有记录以后是「在等」还是「待确认」照旧：写了金额、明确选了未达标、账户是「等待奖励入账」才算在等；只写了要求（旧版替它记的「没到账」不算数）、
+  // 选了待确认的都是待确认——不凭没写的那几栏猜成在等或者到了
   const explicit = 'met' in b;
-  const has = b.amount != null || b.met === 'no' || (acc && acc.status === 'pending') || explicit;
+  const has = hasBonus(acc);
+  const tracked = b.amount != null || b.met === 'no' || (acc && acc.status === 'pending') || explicit;
   /** @type {BonusInfo['state']} */
   let state;
   if (b.paid === 'yes') state = 'done';
   else if (b.met === 'yes') state = 'qualified';
   else if (!has) state = 'none';
-  else if (b.met === 'no' || b.paid === 'no' || (!explicit && acc.status === 'pending')) state = 'pending';
+  else if (tracked && (b.met === 'no' || b.paid === 'no' || (!explicit && acc.status === 'pending'))) state = 'pending';
   else state = 'unknown';
   return {
     state, amount: b.amount, req: b.req, months: b.months, days: b.days, by: dl.by, byKind: dl.kind, need: dl.need,
@@ -163,13 +166,20 @@ export function bonusInfo(acc, day) {
 /** 旧版只记了没到账，不等于没达标；旧版猜的到账也仍要确认（规则和开卡奖励一样：cards.js 的 stageOf） @param {Account} acc */
 export const bonusStage = acc => stageOf(normalizeAccBonus(acc.bonus), acc.check);
 /**
- * 有没有开户奖励的记录（关户提醒、编辑页判断是不是新写的奖励用）：金额、要求、Promo Code 写了一样，记了达标没有、到账没有，
- * 或者账户是「等待奖励入账」，都算有。只写了要求、没写金额的（积分、免房这类）也算有记录——到账没有不知道时照实说待确认
+ * 有没有开户奖励的记录（账户页这一节、关户提醒、概览、编辑页判断是不是新写的奖励都用它）：金额、要求、Promo Code 写了一样，
+ * 自己选过进度（met 这一栏写过：哪怕选的是「待确认」），记了已到账，或者账户是「等待奖励入账」，都算有。
+ * 只写了要求、没写金额的（积分、免房这类）也算有记录——到账没有不知道时照实说待确认（有操作入口）。
+ * 只有到账记成「没到」、别的什么都没写的（Notion 的 Bonus Received 列没勾、也没写奖励）不算：不知道有没有奖励，不猜成在等，也不挂一条确认不掉的待确认
  * @param {Account | null | undefined} acc
  */
 export function hasBonus(acc) {
   const b = normalizeAccBonus(acc && acc.bonus);
-  return b.amount != null || !!b.req.trim() || !!str(b.promo).trim() || b.met === 'yes' || b.met === 'no' || b.paid !== '' || !!(acc && acc.status === 'pending');
+  return offerWritten(b) || 'met' in b || b.paid === 'yes' || !!(acc && acc.status === 'pending');
+}
+/** 开户奖励自己写了金额、要求或 Promo Code（hasBonus 里写下来的那几样） @param {any} bonus */
+function offerWritten(bonus) {
+  const b = normalizeAccBonus(bonus);
+  return b.amount != null || !!b.req.trim() || !!str(b.promo).trim();
 }
 
 /** 一次保存达标、到账和日期，支持直接更正成任一步；不会更改已关户的账户状态。
@@ -339,7 +349,12 @@ export function saveAccount(state, input, now = Date.now()) {
   const clean = cleanAccount(input, prev);
   if (!prev) return /** @type {Account} */ (writeRecord(state, 'accounts', { id: newId('a_'), createdAt: now, ...clean, check: [], hintsOff: [] }, now));
   const check = checksAfter(input.check, prev.check || [], { paid: clean.bonus.paid !== prev.bonus.paid || clean.bonus.got !== prev.bonus.got });
-  return /** @type {Account} */ (writeRecord(state, 'accounts', { ...prev, ...clean, bonus: { ...prev.bonus, ...clean.bonus }, check, hintsOff: reqHintsOff(prev, prev.bonus.req, clean.bonus.req) }, now));
+  const bonus = { ...prev.bonus, ...clean.bonus };
+  // 原来写着的金额、要求、Promo Code 这次全清空了，进度又是待确认：就是没有这份奖励了（编辑页没有「没有奖励」这一项）。
+  // 留着 met 的话 hasBonus 还算有记录，关户提醒、概览、复核会一直挂着一条确认不掉的待确认
+  // 「等待奖励入账」的账户不算：状态本身就说明在等，删了 met 反而从自己选的待确认变成在等入账
+  if (offerWritten(prev.bonus) && !offerWritten(bonus) && bonus.met === '' && bonus.paid !== 'yes' && clean.status !== 'pending') delete bonus.met;
+  return /** @type {Account} */ (writeRecord(state, 'accounts', { ...prev, ...clean, bonus, check, hintsOff: reqHintsOff(prev, prev.bonus.req, clean.bonus.req) }, now));
 }
 
 /**
@@ -353,7 +368,10 @@ export function setBonusPaid(state, id, paid, day, now = Date.now()) {
   const b = normalizeAccBonus(a.bonus);
   const got = paid === 'yes' ? b.got || (isDay(day) ? day : '') : '';
   const status = paid === 'yes' && a.status === 'pending' ? 'open' : a.status;
-  return /** @type {Account} */ (writeRecord(state, 'accounts', { ...a, status, bonus: { ...b, paid, got, ...(paid === 'yes' ? { met: 'yes' } : {}) }, check: (a.check || []).filter(k => k !== 'paid') }, now));
+  // 「还没到账」是自己给的回答：只写了要求、Promo Code 的旧记录本来就带着读入时替它补的 'no'，光写 paid 分不出是谁说的，
+  // 复核里点了也去不掉。没选过进度的补一个 met: ''（达标没说，照旧待确认），就算自己确认过、在等入账
+  const met = paid === 'yes' ? { met: 'yes' } : paid === 'no' && !('met' in b) ? { met: '' } : {};
+  return /** @type {Account} */ (writeRecord(state, 'accounts', { ...a, status, bonus: { ...b, paid, got, ...met }, check: (a.check || []).filter(k => k !== 'paid') }, now));
 }
 /** 「标记为已到账」（今天）：setBonusPaid 的 'yes' @param {State} state @param {string} id @param {string} day @param {number} [now] */
 export const markBonusDone = (state, id, day, now = Date.now()) => setBonusPaid(state, id, 'yes', day, now);

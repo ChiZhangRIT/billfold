@@ -25,6 +25,34 @@ const EXPIRING_MAX = 6;
 const EXPIRING_DAYS = 31;
 /** 快到期的券：几天以内到期（房券、同伴票要早一点订：60 天） */
 const VOUCHER_DAYS = 60;
+/**
+ * 待办里用户写的奖励、附带的权益最多占多宽（汉字、全角、emoji 算 2，别的算 1）：按窗口实际多宽，不按布局名——
+ * 手机布局一直到 719 宽，宽的手机布局（iPad 分屏、拉窄的窗口）一行和侧栏差不多宽。窄的整句三行左右，宽的两行左右；全文在卡片、账户页
+ */
+const MINE_MAX = { narrow: 40, wide: 96 };
+const MINE_WIDE = '(min-width: 500px)';
+/** 显示时占两个字宽的（半角片假名、半角谚文不算） */
+const WIDE_CH = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff01-\uff60\uffe0-\uffe6\p{Extended_Pictographic}\u{1f1e6}-\u{1f1ff}]/u;
+const HALF_CH = /^[\uff61-\uffdc]/;
+const SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+/**
+ * 用户写的字太长时只留前面一段、末尾加省略号：按字素截（国旗、组合的 emoji、带附加符号的字母不拆开），
+ * 英文尽量截在词和词中间（最后一个空格在留下的后四成里才往回退，不然照字截）
+ * @param {string} s @param {number} max
+ */
+export function clipText(s, max) {
+  const gs = SEG ? [...SEG.segment(s)].map(x => x.segment) : [...s];
+  let w = 0, i = 0;
+  for (; i < gs.length; i++) {
+    w += WIDE_CH.test(gs[i]) && !HALF_CH.test(gs[i]) ? 2 : 1;
+    if (w > max) break;
+  }
+  if (i >= gs.length) return s;
+  let keep = gs.slice(0, i).join('');
+  const sp = keep.search(/\s\S*$/);
+  if (!/\s/.test(gs[i]) && sp >= keep.length * 0.6) keep = keep.slice(0, sp);
+  return keep.trimEnd() + '…';
+}
 /** 待办每一种左边的小图标 */
 const KIND_ICON = { sub: 'card', subMissed: 'alert', subAsk: 'alert', fee: 'coin', accBonus: 'coin', accLate: 'alert', perk: 'clock', safe: 'shield', reminder: 'bell', review: 'check' };
 
@@ -55,6 +83,11 @@ const unknown524 = s => (s.unknown || 0) + (s.unknownAU || 0);
 
 export function render(main, params, ctx, deps = {}) {
   const openUsage = deps.openUsage || openUsageSheet;
+  // 窗口宽窄跨过 MINE_WIDE 时重画（待办里用户写的字留多长跟着变）；换布局由 ctx.on('layout') 管
+  const mm = deps.matchMedia || globalThis.matchMedia;
+  let wideQ = null;
+  try { wideQ = mm ? mm(MINE_WIDE) : null; } catch (e) { wideQ = null; }
+  const isWide = () => !!(wideQ && wideQ.matches);
   const go = (/** @type {string} */ path) => ({ href: '#' + path, onclick: linkTo(ctx, path) });
   const cardPath = (/** @type {string} */ id) => '/c/' + encodeURIComponent(id);
 
@@ -149,9 +182,25 @@ export function render(main, params, ctx, deps = {}) {
         h('span.ov-ic.ov-ic-' + it.kind, null, icon(KIND_ICON[it.kind] || 'info')),
         h('span.rec-main', null,
           h('span.rec-title', null, name),
-          h('span.rec-sub.ov-item-text', null, t('ov.item.' + it.kind, it.vars))),
+          itemText(it)),
         daysTag(it)));
     };
+    /**
+     * 那一行字：有用户写的奖励、附带的权益（可能很长）时整句照常折行、不限两行，用户写的太长就只留前面一段（clipText），
+     * 后面 App 写的截止日期、还差多少照样完整；截了的话读屏念的是全文。没有用户写的字（年费、关户提醒、提醒自己那一行）照旧最多两行
+     * @param {any} it
+     */
+    function itemText(it) {
+      const full = t('ov.item.' + it.kind, it.vars);
+      const mine = ['offer', 'perk'].map(k => (it.vars && typeof it.vars[k] === 'string' ? it.vars[k] : '')).find(Boolean);
+      const at = mine ? full.indexOf(mine) : -1;
+      if (at < 0) return h('span.rec-sub.ov-item-text', null, full);
+      const short = clipText(mine, isWide() ? MINE_MAX.wide : MINE_MAX.narrow);
+      if (short === mine) return h('span.rec-sub.ov-item-text.ov-item-split', null, full);
+      return h('span.rec-sub.ov-item-text.ov-item-split', null,
+        h('span', { 'aria-hidden': 'true' }, full.slice(0, at), h('span.ov-item-mine', null, short), full.slice(at + mine.length)),
+        h('span.sr-only', null, full));
+    }
     return sec(t('ov.needH'), items.length ? h('ul.group.ov-list', null, items.map(row)) : h('p.card.ov-none', null, t('ov.needNone')), { id: 'needs' });
   }
 
@@ -164,13 +213,19 @@ export function render(main, params, ctx, deps = {}) {
       .sort((a, b) => cmpDay(lastDay(a), lastDay(b)));
     // 都在 60 天以内：日子不用写年份（12 月里看到的「1月1日」就是下个月 1 日）
     const dateOf = (/** @type {string} */ d) => fmtDate(d, lang, { year: false });
+    /**
+     * 下面一行「卡 · 哪天重置 / 到期」：窄屏上卡名截断，哪天整段不拆、不截（放不下就换一行）。
+     * 「·」跟着卡名（卡名截断时一起省略），换到下一行的不会以「·」开头 @param {any} card @param {string} when
+     */
+    const benSub = (card, when) => h('span.rec-sub.ov-ben-sub', null, h('span.ov-ben-card', null, (cardShort(card) || t('card.untitled')) + (when ? ' ·' : '')),
+      when ? [' ', h('span.ov-ben-when', null, when)] : null);
     const voucherRow = (/** @type {any} */ { card, def, voucher: v }) => {
       const fid = 'ov-vch-' + v.id, back = () => focusBack(fid, 'soon');
       return h('li', null, h('button.group-row.rec-row.ov-ben.ov-vch', { type: 'button', dataset: { fid }, onclick: () => openUsage(ctx, card.id, def.key, { onClose: back }) },
         cardFaceEl(card, { size: 'mini' }),
         h('span.rec-main', null,
           h('span.rec-title', null, benefitName(def.versions[def.versions.length - 1], lang)),
-          h('span.rec-sub', null, [cardShort(card) || t('card.untitled'), t('vch.expiresOn', { date: dateOf(v.expires) })].join(' · '))),
+          benSub(card, t('vch.expiresOn', { date: dateOf(v.expires) }))),
         h('span.rec-val.ov-left', null, t('vch.one'))));
     };
     const row = (/** @type {any} */ r) => {
@@ -183,7 +238,7 @@ export function render(main, params, ctx, deps = {}) {
         cardFaceEl(card, { size: 'mini' }),
         h('span.rec-main', null,
           h('span.rec-title', null, benefitName(s.version, lang)),
-          h('span.rec-sub', null, [cardShort(card) || t('card.untitled'), s.resets ? t('ben.resets', { date: dateOf(s.resets) }) : s.ends ? t('ben.ends', { date: dateOf(s.ends) }) : ''].filter(Boolean).join(' · '))),
+          benSub(card, s.resets ? t('ben.resets', { date: dateOf(s.resets) }) : s.ends ? t('ben.ends', { date: dateOf(s.ends) }) : '')),
         h('span.rec-val.ov-left', null, leftText(s))));
     };
     return sec(t('ov.benH'), rows.length ? h('ul.group.ov-list.ov-faces', null, rows.slice(0, EXPIRING_MAX).map(row)) : h('p.card.ov-none', null, t('ov.benNone')), {
@@ -275,5 +330,8 @@ export function render(main, params, ctx, deps = {}) {
     if (el) el.focus({ preventScroll: true });
   }
   if (ctx.on) ctx.on('layout', () => redraw());
+  const onWidth = () => redraw();
+  if (wideQ && wideQ.addEventListener) wideQ.addEventListener('change', onWidth);
   draw();
+  return () => { if (wideQ && wideQ.removeEventListener) wideQ.removeEventListener('change', onWidth); };
 }

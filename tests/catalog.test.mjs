@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CARDS, ISSUERS, PROGRAMS, CATEGORIES, QUICK_CATS, CATALOG_VERSION, DEPOSITS } from '../src/data/catalog.js';
+import { CARDS, ISSUERS, PROGRAMS, CATEGORIES, QUICK_CATS, CATALOG_VERSION, DEPOSITS, COVERAGE, MERCHANTS } from '../src/data/catalog.js';
 import { CATALOG_PERIODS as PERIODS } from '../src/core/periods.js';
 import { isDay, cmpDay } from '../src/core/days.js';
 import { matchProduct, productMatch } from '../src/core/catalog.js';
@@ -302,6 +302,26 @@ test('检查用的字集：简体字（照抄简体也就查出来了）、大�
   assert.throws(() => checkText('x', 'Hilton', { allowString: false }), /L\(/);
   checkText('x', Object.freeze({ en: 'Hotel credit', 'zh-Hans': '酒店额度', 'zh-Hant-TW': '飯店額度' }));
   checkText('x', 'Priority Pass');
+});
+
+test('内置资料所有繁体（卡、发卡行、积分、存款、商家、核对记录）和界面一个叫法：开卡奖励写首刷禮、品牌那一级的发卡行写發卡機構、信用卡关掉写停卡，不写開卡獎勵、發卡行、關戶', () => {
+  // 只查写法：后台核对改写资料时照样要过（核对记录、存款、商家不经过上面的 checkText，单独走一遍）
+  const seen = new Set();
+  const bad = [];
+  const walk = (v, where) => {
+    if (!v || typeof v !== 'object' || seen.has(v)) return;
+    seen.add(v);
+    const hant = v['zh-Hant-TW'];
+    if (typeof hant === 'string') {
+      const m = /開卡獎勵|發卡行|關戶/.exec(hant);
+      if (m) bad.push(`${where}：「${m[0]}」→ ${hant}`);
+      return;
+    }
+    for (const [k, x] of Object.entries(v)) walk(x, `${where}.${k}`);
+  };
+  walk({ CARDS, ISSUERS, PROGRAMS, DEPOSITS, COVERAGE, MERCHANTS, CATEGORIES }, 'data');
+  assert.ok(seen.size > 1000, '真的走到了资料里');
+  assert.deepEqual(bad, []);
 });
 
 // ---------- 积分、发卡行、类别 ----------

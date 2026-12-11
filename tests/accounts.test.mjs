@@ -7,8 +7,9 @@ import { addDays } from '../src/core/days.js';
 import { reqBody } from '../src/core/util.js';
 import {
   ACCOUNT_STATUS, ACCOUNT_KINDS, liveAccounts, liveAccount, accountName, safeInfo, bonusInfo, rateText, accountSections, accountTotals,
-  blankAccount, validateAccount, saveAccount, markBonusDone, bonusStage, setBonusStage,
+  blankAccount, validateAccount, saveAccount, markBonusDone, bonusStage, setBonusStage, closeInfo, hasBonus,
 } from '../src/core/accounts.js';
+import { reviewItems, resolvePaid } from '../src/core/review.js';
 import { demoState, DEMO_DAY } from './fixtures/demo.mjs';
 
 const DAY = '2026-12-03';
@@ -79,14 +80,14 @@ test('safeInfo：天数能改；已关户是 closed；没填 / 填错开户日�
 });
 
 // ---------- 开户奖励 ----------
-test('bonusInfo：到账了 done；状态是等待奖励、或者写了金额没到账 → pending（有截止的算还剩几天）；都没有 → none', () => {
+test('bonusInfo：到账了 done；状态是等待奖励、或者写了金额没到账 → pending（有截止的算还剩几天）；有记录、到账不知道 → unknown；都没有 → none', () => {
   assert.deepEqual(bonusInfo(mkAcc({ status: 'pending', bonus: { amount: 300, req: '90 天内直存 $500', by: '2026-12-31' } }), DAY),
     { state: 'pending', amount: 300, req: '90 天内直存 $500', months: null, days: null, by: '2026-12-31', byKind: 'set', need: '', daysLeft: 28,
       payBy: '', payKind: '', payDays: null, payLeft: null, paid: 'no', got: '', check: false });
   assert.equal(bonusInfo(mkAcc({ status: 'pending' }), DAY).state, 'pending', '等待奖励入账：没写金额也是在等');
   assert.equal(bonusInfo(mkAcc({ bonus: { amount: 200 } }), DAY).state, 'pending');
   assert.equal(bonusInfo(mkAcc({ bonus: { amount: 0 } }), DAY).state, 'pending', '$0 也是写了');
-  assert.equal(bonusInfo(mkAcc({ bonus: { req: '只写了要求' } }), DAY).state, 'none');
+  assert.equal(bonusInfo(mkAcc({ bonus: { req: '只写了要求' } }), DAY).state, 'unknown', '只写了要求：有奖励记录（和关户提醒一样），到账没有不知道 → 待确认，不是「没有」');
   assert.equal(bonusInfo(mkAcc({}), DAY).state, 'none');
   const done = bonusInfo(mkAcc({ status: 'pending', bonus: { amount: 300, done: true, got: '2026-11-30' } }), DAY);
   assert.deepEqual([done.state, done.paid, done.got, done.check], ['done', 'yes', '2026-11-30', false]);
@@ -242,4 +243,69 @@ test('演示数据：三种状态、五种类型都有；等奖励的两个，�
 test('reqBody：去掉开头的「要求：」「Requirements:」（以前导入时存着），别的一个字不改', () => {
   assert.deepEqual(['要求：存入 $500', '要求: 存入 $500', ' 條件：存入 $500 ', 'Requirements: Deposit $500', 'Req. Deposit $500', '存入 $500（要求：有直存）', '', null].map(reqBody),
     ['存入 $500', '存入 $500', '存入 $500', 'Deposit $500', 'Req. Deposit $500', '存入 $500（要求：有直存）', '', '']);
+});
+
+test('「有没有奖励记录」账户页、关户提醒、复核一个口径：没有记录的都不说；待确认的进复核，在那里点「到了 / 没到」就去掉；不凭没写的几栏猜成在等或到了', () => {
+  // 编的几种（Notion 导入的样子：Bonus Received 列没勾 = paid 'no'；没写奖励、没有 met）。[bonusInfo, 关户提醒, 进不进复核]
+  const cases = [
+    ['Notion 只有「没到账」、别的都没写', { status: 'open', bonus: { amount: null, req: '', paid: 'no', got: '' } }, ['none', '', false]],
+    ['Notion「没到账」+ 只写了要求', { status: 'open', bonus: { amount: null, req: '开户后存满 $500', paid: 'no', got: '' } }, ['unknown', 'unknown', true]],
+    ['已关户、只写了要求', { status: 'closed', closeDate: '2026-11-01', bonus: { amount: null, req: '开户后存满 $500', paid: 'no', got: '' } }, ['unknown', 'unknown', true]],
+    ['只写了 Promo Code', { status: 'open', bonus: { amount: null, req: '', promo: 'SPRING', paid: '', got: '' } }, ['unknown', 'unknown', true]],
+    ['写了金额、到账没记', { status: 'open', bonus: { amount: 200, req: '', paid: '', got: '' } }, ['unknown', 'unknown', true]],
+    ['自己选了待确认（met 写过、是空的）', { status: 'open', bonus: { amount: null, req: '', met: '', paid: '', got: '' } }, ['unknown', 'unknown', true]],
+    ['自己选了未达标、没写金额', { status: 'open', bonus: { amount: null, req: '', met: 'no', paid: 'no', got: '' } }, ['pending', 'pending', false]],
+    ['选了待确认、说过没到账', { status: 'open', bonus: { amount: null, req: '', met: '', paid: 'no', got: '' } }, ['pending', 'pending', false]],
+    ['等待奖励入账、什么都没写', { status: 'pending', bonus: { amount: null, req: '', paid: '', got: '' } }, ['pending', 'pending', false]],
+    ['写了金额、没到账', { status: 'open', bonus: { amount: 200, req: '', paid: 'no', got: '' } }, ['pending', 'pending', false]],
+    ['只记了已到账', { status: 'open', bonus: { amount: null, req: '', paid: 'yes', got: '2026-11-01' } }, ['done', '', false]],
+    ['只写了附带的权益', { status: 'open', bonus: { amount: null, req: '', paid: '', got: '', perks: [{ name: '编的：免 ATM 费', months: 12, days: null }] } }, ['none', '', false]],
+  ];
+  const listed = (s, id) => reviewItems(s, DAY).some(r => (r.kind === 'paid' || r.kind === 'paidGuess') && r.id === id);
+  for (const [name, f, [state, close, review]] of cases) {
+    const a = mkAcc({ name, openDate: '2026-06-01', ...f });
+    const b = bonusInfo(a, DAY), ci = closeInfo(a, DAY);
+    assert.deepEqual([b.state, ci.bonus], [state, close], name);
+    assert.equal(hasBonus(a), state !== 'none', `${name}：有没有记录和 bonusInfo 一致`);
+    const s = blankState();
+    s.data.accounts[a.id] = a;
+    assert.equal(listed(s, a.id), review, `${name}：待确认的进「需要复核」`);
+    if (!review) continue;
+    // 复核里三个选择：「还没到账」→ 在等入账（去掉，关户提醒说待到账）；「已到账」→ 去掉、不再说；「不知道」→ 照旧待确认
+    for (const [paid, after, closeAfter, still] of [['no', 'pending', 'pending', false], ['yes', 'done', '', false], ['', 'unknown', 'unknown', true]]) {
+      const s2 = structuredClone(s);
+      assert.ok(resolvePaid(s2, 'accounts', a.id, paid, DAY, now()), `${name}：点 ${paid || '不知道'}`);
+      const a2 = s2.data.accounts[a.id];
+      assert.deepEqual([bonusInfo(a2, DAY).state, closeInfo(a2, DAY).bonus, listed(s2, a2.id)], [after, closeAfter, still], `${name}：点 ${paid || '不知道'} 以后`);
+    }
+  }
+  // 旧版推断的到账（只写了要求）：点「还没到账」以后在等入账，不再进复核（不会又变成一条「到账没有不知道」）
+  const g = mkAcc({ name: '编的旧版推断', openDate: '2026-06-01', check: ['paid'], bonus: { amount: null, req: '开户后存满 $500', paid: 'yes', got: '' } });
+  const sg = blankState();
+  sg.data.accounts[g.id] = g;
+  assert.ok(listed(sg, g.id));
+  resolvePaid(sg, 'accounts', g.id, 'no', DAY, now());
+  assert.deepEqual([bonusInfo(sg.data.accounts[g.id], DAY).state, listed(sg, g.id)], ['pending', false]);
+});
+
+test('编辑页把写过的开户奖励（金额、要求、Promo Code）全清空、进度留在待确认：就是没有奖励了，关户提醒、复核不再挂着；选了别的进度、原来就只有进度的照旧', () => {
+  const s = blankState();
+  const put = a => { s.data.accounts[a.id] = a; return a; };
+  const a = put(mkAcc({ name: '编的清空', openDate: '2026-06-01', bonus: { amount: 200, req: '编的要求', met: 'no', paid: 'no', got: '' } }));
+  const cleared = saveAccount(s, { ...a, bonus: { ...a.bonus, amount: '', req: '', met: '', paid: '' } }, now());
+  assert.ok(cleared && !('met' in cleared.bonus), '没有奖励了：不留 met');
+  assert.deepEqual([hasBonus(cleared), bonusInfo(cleared, DAY).state, closeInfo(cleared, DAY).bonus, reviewItems(s, DAY).some(r => r.id === a.id)], [false, 'none', '', false]);
+  // 清空了金额、要求，可是明确选了未达标：照选的记（在等）
+  const b = put(mkAcc({ name: '编的未达标', openDate: '2026-06-01', bonus: { amount: 200, req: '', met: 'no', paid: 'no', got: '' } }));
+  const kept = saveAccount(s, { ...b, bonus: { ...b.bonus, amount: '' } }, now());
+  assert.deepEqual([kept && kept.bonus.met, bonusInfo(kept, DAY).state], ['no', 'pending']);
+  // 「等待奖励入账」的账户清空奖励、进度留在待确认：照旧待确认（状态本身说明在等，不删 met、不变成在等入账）
+  const p = put(mkAcc({ name: '编的等待入账', openDate: '2026-06-01', status: 'pending', bonus: { amount: 150, req: '', met: '', paid: '', got: '' } }));
+  const pk = saveAccount(s, { ...p, bonus: { ...p.bonus, amount: '' } }, now());
+  assert.deepEqual([pk && 'met' in pk.bonus, bonusInfo(pk, DAY).state, closeInfo(pk, DAY).bonus], [true, 'unknown', 'unknown']);
+  // 原来就只有自己选的待确认（没写金额的「等待奖励入账」标过又改回来）：原样保存不动
+  const c = put(mkAcc({ name: '编的只有进度', openDate: '2026-06-01', bonus: { amount: null, req: '', met: '', paid: '', got: '' } }));
+  const same = saveAccount(s, structuredClone(c), now());
+  assert.equal(same, c, '内容没变：不盖新时间');
+  assert.ok('met' in same.bonus && hasBonus(same));
 });

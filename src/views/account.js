@@ -197,7 +197,7 @@ export function render(main, params, ctx) {
     [t('acct.f.safe'), closeEl(), { cls: 'acct-safe' }],
   ]), { id: 'acct-facts' });
 
-  // ---------- 开户奖励（写了金额、要求，或者在追踪进度——等待奖励入账、选过进度——才有）：和一张卡的开卡奖励同一个样子——金额（大字）、要求、期限、依据、附带的权益、一句状态、按钮 ----------
+  // ---------- 开户奖励（有奖励记录——core/accounts.js 的 hasBonus——或者写了依据、附带的权益才有）：和一张卡的开卡奖励同一个样子——金额（大字）、要求、期限、依据、附带的权益、一句状态、按钮 ----------
   /**
    * 达标截止是怎么来的：按开户日期 + 90 天 / 3 个月估的（照条款的单位说，以银行为准）；起算日不清楚要自己填。写明的截止不用另说（状态那一句写着日子）
    * @param {ReturnType<typeof bonusInfo>} b
@@ -212,6 +212,8 @@ export function render(main, params, ctx) {
     const extra = offerView(acc.bonus, { openDate: str(acc.openDate), today, lang, hold: false });
     // 等待奖励入账、没写金额的也画：不然概览、列表说「等奖励」，这里却没有「标记为已到账」
     if (b.state === 'none' && b.amount == null && !b.req && !str(acc.bonus.promo) && !extra.length) return null;
+    // 只写了依据、附带的权益（没有奖励记录）：照样列出来，但不写状态、不给进度按钮——关户提醒、复核也都不说，没有要确认的，不猜成在等入账
+    const none = b.state === 'none';
     const done = b.state === 'done', qualified = b.state === 'qualified';
     const stage = bonusStage(acc);
     // 没确认达标才看截止；确认以后只等实际到账，旧的预计到账日期不参与。
@@ -225,7 +227,7 @@ export function render(main, params, ctx) {
       : b.daysLeft === 0 ? t('acct.dueToday')
       : b.daysLeft != null && b.daysLeft < 0 ? t('acct.bonusLate', { date: soon(b.by), n: -b.daysLeft })
       : t('acct.bonus.by', { date: soon(b.by), n: b.daysLeft });
-    const win = !done && !qualified ? winText(b) : '';
+    const win = !done && !qualified && !none ? winText(b) : '';
     // ▾ 里是看不见的原生下拉框（盖住那一块）：点了弹出系统的选单，读屏念「修改状态」和现在是哪一步，键盘照样能选
     const progress = h('select.split-menu', { 'aria-label': t('acct.changeProgress'), title: t('acct.changeProgress'), dataset: { fid: 'acct-bonus-progress' },
       onchange: () => changeStage(progress.value) }, BONUS_STAGES.map(v => h('option', { value: v, selected: v === stage }, t('acct.stage.' + v))));
@@ -244,11 +246,11 @@ export function render(main, params, ctx) {
         h('button.btn.small', { type: 'button', dataset: { fid: 'acct-promo-copy' }, onclick: async () => ctx.toast(t(await copyText(acc.bonus.promo) ? 'acct.promoCopied' : 'sync.copyFail')) }, t('acct.copyPromo'))) : null,
       ...extra,
       // 状态那一句带 tabindex：标记到账以后按钮没了，焦点先挪到这里，重画后 app 按 data-fid 放回同一句，读屏接着念「哪天到账」
-      h('p.acct-bonus-state.' + cls, { tabindex: -1, dataset: { fid: 'acct-bonus-state' } },
+      none ? null : h('p.acct-bonus-state.' + cls, { tabindex: -1, dataset: { fid: 'acct-bonus-state' } },
         icon(cls === 'done' ? 'check' : cls === 'late' ? 'alert' : 'clock'), h('span', null, text)),
       // 左边一点就是下一步（按钮上的字跟着现在的状态变）。到账以后没有下一步：样子不变（左边字、右边 ▾），换成绿色写「已到账」，
       // 下拉框盖住整块（点哪里都弹出选单，改回上一步）；读屏念下拉框的「修改状态」和选中的「已到账」，左边的字不重复念
-      h('div.acct-bonus-acts', null, done
+      none ? null : h('div.acct-bonus-acts', null, done
         ? h('div.split.whole', null,
           h('span.btn.small.ok-fill.split-main', { 'aria-hidden': 'true' }, t('acct.stage.received')),
           h('span.btn.small.ok-fill.split-more', null, icon('chevDown', { cls: 'split-chev' })), progress)
