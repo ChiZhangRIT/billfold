@@ -163,7 +163,7 @@ test('state 集成：两页写入、storage 重载、空间满后的无改动重
   a.reload(); b.reload();
   assert.equal(canon(a.getState()), canon(b.getState()));
   assert.equal(Object.keys(a.getState().data.cards).length, 2);
-  assert.deepEqual(Object.keys(a.getState().data), ['cards', 'accounts', 'usage', 'vouchers'], '重载后四个集合都在');
+  assert.deepEqual(Object.keys(a.getState().data), ['cards', 'accounts', 'usage', 'vouchers', 'merchants'], '重载后五个集合都在');
   const write = st.setItem;
   st.setItem = () => { throw new Error('quota'); };
   a.mutate(s => { s.data.cards.a.name = '未保存'; });

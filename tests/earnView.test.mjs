@@ -49,11 +49,21 @@ const text = el => (el ? el.textContent : null);
 function setup({ state = wallet(), query = {}, local = {}, lang = 'zh-Hans' } = {}) {
   const dom = installDom();
   setLang(lang);
-  const env = { ...dom, locals: [], hashes: [], navs: [], backs: [] };
+  const env = { ...dom, locals: [], hashes: [], navs: [], backs: [], muts: [], confirms: [], sheets: [] };
   const ctx = env.ctx = {
     t, lang: () => lang, today: () => '2026-12-03', state, local: { earnCat: 'dining', ...local },
     setLocal: (p) => { env.locals.push(p); Object.assign(ctx.local, p); },
     replaceHash: (p) => env.hashes.push(p), navigate: (p) => env.navs.push(p), back: (p) => env.backs.push(p), backLabel: (f) => f,
+    mutate: (fn, o) => { env.muts.push(o || {}); return fn(state); },
+    confirm: async (o) => { env.confirms.push(o); return env.answer !== false; },
+    sheet(content, opts = {}) {
+      const el = new Element('dialog');
+      const api = { el, opts, open: true, title: opts.title, close() { api.open = false; env.sheets = env.sheets.filter(x => x !== api); } };
+      el.append(content);
+      if (opts.foot) el.append(...opts.foot);
+      env.sheets.push(api);
+      return api;
+    },
   };
   env.main = new Element('section');
   env.handle = earn.render(env.main, { name: 'earn', query }, ctx);
@@ -387,7 +397,8 @@ test('搜类别、回车选第一项、没找到时说目前可查哪几家；�
     assert.deepEqual(pressed(env.main), ['groceries']);
     assert.equal(env.hashes.at(-1), '/earn?c=groceries');
     typeIn(env, 'zzzz');
-    assert.equal(text(byCls(env.main, 'earn-sugg-none')), '没找到「zzzz」。目前可查的商家有 Fake Whole Foods、Fake Costco，其他商家请直接选择下方的类别。', '能查哪几家从商家资料来；没收录的不编，直接选类别');
+    assert.equal(text(byCls(env.main, 'earn-sugg-none').children[0]), '没找到「zzzz」。目前可查的商家有 Fake Whole Foods、Fake Costco，其他商家请直接选择下方的类别。', '能查哪几家从商家资料来；没收录的不编，直接选类别');
+    assert.equal(text(env.main.querySelector('[data-fid="earn-my-add"]')), '记下「zzzz」按哪一类比较', '下面能自己记一家');
     typeIn(env, '万豪');
     allCls(env.main, 'earn-sugg-item')[0].fire('click');
     assert.deepEqual(pressed(env.main), ['marriott']);
@@ -475,5 +486,85 @@ test('搜的字就是某一种买法（「Apple Music」）：建议里写上是
     assert.equal(env.hashes.at(-1), '/earn?m=x-ap&ch=music');
     typeIn(env, 'Apple');
     assert.deepEqual(sugg(env)[0], ['Fake Apple', '商家'], '只搜商家名：不替人选买法');
+  } finally { env.done(); useMerchants(); }
+});
+
+test('自己记的商家：搜不到时「记下…」，填名字、选类别（没选报错；资料库里有的、记过的不重复记）存下；照那一类排，写明是自己记的、以账单为准；类别下面一排、搜得到；能改、能删（先问）', async () => {
+  const env = mSetup();
+  const fidOf = f => env.main.querySelector(`[data-fid="${f}"]`);
+  const inSheet = f => env.sheets.at(-1).el.querySelector(`[data-fid="${f}"]`);
+  const errOf = f => text(inSheet(f).parentNode.querySelector('.f-err'));
+  try {
+    typeIn(env, 'Made-up Mart');
+    fidOf('earn-my-add').fire('click');
+    assert.equal(env.sheets.at(-1).title, '记一家商家');
+    assert.equal(inSheet('earn-my-name').value, 'Made-up Mart', '名字先填好搜的字');
+    inSheet('earn-my-save').fire('click');
+    assert.equal(errOf('earn-my-cat'), '请选择类别');
+    assert.equal(env.muts.length, 0);
+    inSheet('earn-my-name').value = 'fake costco';
+    inSheet('earn-my-cat').value = 'groceries';
+    inSheet('earn-my-save').fire('click');
+    assert.equal(errOf('earn-my-name'), '「Fake Costco」已在资料库里，直接搜索即可');
+    inSheet('earn-my-name').value = 'Made-up Mart';
+    inSheet('earn-my-note').value = '编的备注';
+    inSheet('earn-my-save').fire('click');
+    assert.equal(env.sheets.length, 0, '存了关面板');
+    assert.deepEqual(env.muts.at(-1), { undoLabel: '已记下「Made-up Mart」' });
+    const rec = Object.values(env.ctx.state.data.merchants)[0];
+    assert.deepEqual([rec.name, rec.cat, rec.note, /^m_/.test(rec.id)], ['Made-up Mart', 'groceries', '编的备注', true]);
+    assert.equal(env.hashes.at(-1), '/earn?my=' + rec.id);
+    assert.equal(text(env.main.querySelector('h2')), 'Made-up Mart');
+    assert.equal(text(byCls(env.main, 'earn-my-lead')), '自己记的：按「超市」比较。发卡行可能把这家算成别的类别，以账单为准。');
+    const mine = names(env.main);
+    // 和直接看「超市」一样排
+    chip(env.main, 'groceries').fire('click');
+    assert.deepEqual(names(env.main), mine);
+    // 类别下面一排、搜得到
+    const myChip = fidOf('earn-my-' + rec.id);
+    assert.equal(text(myChip), 'Made-up Mart');
+    typeIn(env, 'made');
+    assert.deepEqual(sugg(env)[0], ['Made-up Mart', '自己记的']);
+    myChip.fire('click');
+    assert.equal(fidOf('earn-my-' + rec.id).attrs['aria-pressed'], 'true');
+    // 改：同名不算重复（是它自己）
+    fidOf('earn-my-edit').fire('click');
+    assert.equal(env.sheets.at(-1).title, '修改商家');
+    inSheet('earn-my-cat').value = 'department';
+    inSheet('earn-my-save').fire('click');
+    assert.equal(env.ctx.state.data.merchants[rec.id].cat, 'department');
+    assert.match(text(byCls(env.main, 'earn-my-lead')), /按「百货商店」比较/);
+    // 再记一家同名的：不重复记
+    typeIn(env, 'zzzz');
+    fidOf('earn-my-add').fire('click');
+    inSheet('earn-my-name').value = 'made-up  MART';
+    inSheet('earn-my-cat').value = 'groceries';
+    inSheet('earn-my-save').fire('click');
+    assert.equal(errOf('earn-my-name'), '已经记过这家商家');
+    env.sheets.at(-1).close();
+    // 删：先问，软删除，回到看类别
+    fidOf('earn-my-remove').fire('click');
+    await new Promise(r => setTimeout(r, 0));
+    assert.deepEqual([env.confirms.at(-1).danger, env.confirms.at(-1).title], [true, '删除「Made-up Mart」？']);
+    assert.equal(env.ctx.state.data.merchants[rec.id].deleted, true);
+    assert.deepEqual(env.muts.at(-1), { undoLabel: '已删除「Made-up Mart」' });
+    assert.equal(fidOf('earn-my-' + rec.id), null, '那一排没了');
+    assert.notEqual(text(env.main.querySelector('h2')), 'Made-up Mart');
+  } finally { env.done(); useMerchants(); }
+});
+
+test('自己记的商家：地址里 ?my= 打开就看它；不在了（删了的）回到看类别', () => {
+  useMerchants(FAKE_MERCHANTS);
+  const state = wallet();
+  state.data.merchants = { m_x: { id: 'm_x', updatedAt: 1, name: '编的店', cat: 'gas', note: '' }, m_gone: { id: 'm_gone', updatedAt: 1, name: '删了的店', cat: 'gas', note: '', deleted: true } };
+  let env = setup({ state, query: { my: 'm_x' } });
+  try {
+    assert.equal(text(env.main.querySelector('h2')), '编的店');
+    assert.match(text(byCls(env.main, 'earn-my-lead')), /按「加油」比较/);
+  } finally { env.done(); }
+  env = setup({ state, query: { my: 'm_gone' } });
+  try {
+    assert.notEqual(text(env.main.querySelector('h2')), '删了的店');
+    assert.ok(!env.main.textContent.includes('删了的店'));
   } finally { env.done(); useMerchants(); }
 });

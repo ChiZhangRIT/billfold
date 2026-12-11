@@ -1,5 +1,6 @@
 // 用哪张卡（#/earn、#/earn?c=<类别>、#/earn?m=<商家>&ch=<买法>；README「用哪张卡」）：推入的页面（ui/dom.js 的 pushFrame，返回回概览）。
 // 最上面一个搜索框：搜商家（src/data/merchants.js 里的几家，中英文别名都认；没收录的不编，直接选类别）或类别（core/merchants.js 的 search），点一项就看它。
+// 资料库里没有的商家可以自己记一家（名字 + 按哪一类比较，state.data.merchants）：搜不到时「记下…」，记过的在类别下面一排，点了照那一类排，写明是自己记的。
 // 下面是类别：常用的几类（src/data/categories.js 的 QUICK_CATS）一排小按钮，其余收在「全部类别」里（选中的在里面就展开）；aria-pressed 是选中的那个。
 // 看类别：在用的卡在这一类按「每美元大概值多少」排（core/earn.js 的 bestCards：倍数 × 每点值几美分 × 加成）：名次、卡面、卡的短名、几倍 / 百分之几和哪种积分、
 // 条件和上限，第一名突出一点；下面几句排名以外的：上限（多少、多久一期、和别的类别合计的写出来）和这一期还剩多少（自己记的）、满足条件 / 激活以后才有的更高倍数、
@@ -14,7 +15,8 @@ import { h, pushFrame, linkTo } from '../ui/dom.js';
 import { t, listJoin, STRINGS } from '../i18n.js';
 import { cardFaceEl } from '../ui/cardTile.js';
 import { bestCards, unrankedCount, capShared, storeCardCount, unitForCard } from '../core/earn.js';
-import { merchantCards, merchantOf, search, allMerchants } from '../core/merchants.js';
+import { merchantCards, merchantOf, search, allMerchants, myMerchants, myMerchantOf, validateMyMerchant, saveMyMerchant, removeMyMerchant } from '../core/merchants.js';
+import { field, showErr, onEnter, discardGuard } from '../ui/form.js';
 import { openCards, cardShort } from '../core/cards.js';
 import { CATEGORIES, product, program, text, catChain, sharedKind } from '../core/catalog.js';
 import { QUICK_CATS } from '../data/catalog.js';
@@ -34,12 +36,13 @@ const CAT_NAMES = Object.fromEntries(CATEGORIES.map(c => [c.key, Object.values(S
 function startMode(params, ctx) {
   const q = params.query || {};
   if (q.m && merchantOf(q.m)) return { kind: 'merchant', key: String(q.m), channel: String(q.ch || '') };
+  if (q.my && myMerchantOf(ctx.state, q.my)) return { kind: 'mine', key: String(q.my), channel: '' };
   return { kind: 'cat', cat: [q.c, ctx.local.earnCat].find(k => KEYS.has(k)) || DEFAULT_CAT, key: '', channel: '' };
 }
 
 export function render(main, params, ctx) {
   const lang = ctx.lang();
-  /** @type {{ kind: 'cat' | 'merchant', cat?: string, key: string, channel: string }} */
+  /** @type {{ kind: 'cat' | 'merchant' | 'mine', cat?: string, key: string, channel: string }} */
   let mode = startMode(params, ctx);
   // 「资料来源与核对详情」点开了没有：换买法、改条件、同步来的重画以后照旧；新打开这一页、换了一家商家是收着的
   let srcOpen = false;
@@ -57,12 +60,13 @@ export function render(main, params, ctx) {
   /** 打了字：列出认得的商家和类别（商家在前）；什么都没有就说现在能查哪几家 */
   function suggest() {
     const q = String(input.value || '').trim();
-    const found = search(q, CAT_NAMES);
+    const found = search(q, CAT_NAMES, myMerchants(ctx.state));
     // 搜的字就是某一种买法（「Apple Music」）：建议里写上是哪一种，点了直接看它
     const chName = (/** @type {any} */ x) => { const c = x.channel ? x.merchant.channels.find((/** @type {any} */ y) => y.key === x.channel) : null; return c ? `${x.merchant.name} · ${text(c.label, lang)}` : x.merchant.name; };
     const items = found.items.map(x => (x.kind === 'merchant' ? sItem('merchant', chName(x), t('earn.sugg.merchant'), () => openMerchant(x.merchant.key, x.channel || ''), 'earn-m-' + x.merchant.key)
+      : x.kind === 'mine' ? sItem('mine', x.mine.name, t('earn.sugg.mine'), () => openMine(x.mine.id), 'earn-sm-' + x.mine.id)
       : sItem('cat', t('cat.' + x.cat), t('earn.sugg.cat'), () => chooseCat(x.cat), 'earn-s-' + x.cat))).slice(0, 8);
-    sugg.replaceChildren(...(q && !items.length ? [h('li.group-row.earn-sugg-none', null, t('earn.noMatch', { q, list: merchantList() }))] : items));
+    sugg.replaceChildren(...(q && !items.length ? [noMatch(q)] : items));
     sugg.hidden = !q;
     input.setAttribute('aria-expanded', String(!!q && !!items.length));
   }
@@ -72,6 +76,13 @@ export function render(main, params, ctx) {
       onclick: () => pick(), onkeydown: (/** @type {any} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } } },
     h('span.rec-title', null, name), h('span.earn-sugg-tag', null, tag));
     li.onpick = pick;
+    return li;
+  }
+  /** 搜不到：现在能查哪几家，下面「记下…」（回车也是它）自己记一家 @param {string} q */
+  function noMatch(q) {
+    const li = h('li.group-row.earn-sugg-none', null, h('p', null, t('earn.noMatch', { q, list: merchantList() })),
+      h('button.btn.small', { type: 'button', dataset: { fid: 'earn-my-add' }, onclick: () => mySheet({ name: q }) }, t('earn.my.add', { q })));
+    li.onpick = () => mySheet({ name: q });
     return li;
   }
   const clearSearch = () => { input.value = ''; sugg.replaceChildren(); sugg.hidden = true; input.setAttribute('aria-expanded', 'false'); };
@@ -91,10 +102,13 @@ export function render(main, params, ctx) {
   const scope = h('p.group-foot.earn-scope');
   // 查商家时最下面的「资料来源与核对详情」（看类别时空着）：放在比较范围、估值那两句后面，和卡片页一样在整页最下面
   const srcSlot = h('div.earn-src-slot');
+  // 自己记的商家：类别下面一排（没有就不画）
+  const mySlot = h('div.earn-my-slot');
   page.append(
     h('div.earn-searchbox', null, input, sugg),
     h('div.chips.earn-cats.earn-quick', { role: 'group', 'aria-label': t('earn.quickCats') }, quickChips),
     more,
+    mySlot,
     status,
     results,
     scope,
@@ -119,9 +133,16 @@ export function render(main, params, ctx) {
     clearSearch();
     announce(paint());
   }
+  /** @param {string} id */
+  function openMine(id) {
+    mode = { kind: 'mine', key: id, channel: '' };
+    srcOpen = false;
+    clearSearch();
+    announce(paint());
+  }
   /** @param {any} rows */
   function announce(rows) {
-    const name = mode.kind === 'cat' ? t('cat.' + cat) : (merchantOf(mode.key) || { name: '' }).name;
+    const name = mode.kind === 'cat' ? t('cat.' + cat) : mode.kind === 'mine' ? (myMerchantOf(ctx.state, mode.key) || { name: '' }).name : (merchantOf(mode.key) || { name: '' }).name;
     status.textContent = rows.length
       ? t('earn.status', { cat: name, name: cardShort(rows[0].card) || t('card.untitled'), c: fmtCents(rows[0].cents) })
       : t('earn.statusNone', { cat: name });
@@ -195,25 +216,102 @@ export function render(main, params, ctx) {
   /** 重画结果，返回排好的几行 */
   function paint() {
     paintChips();
-    return mode.kind === 'merchant' ? paintMerchant() : paintCat();
+    paintMine();
+    return mode.kind === 'merchant' ? paintMerchant() : mode.kind === 'mine' ? paintMineResult() : paintCat();
+  }
+  /** 类别下面那一排自己记的商家；选中的 aria-pressed */
+  function paintMine() {
+    const list = myMerchants(ctx.state);
+    mySlot.replaceChildren(...(list.length ? [h('p.earn-my-h', null, t('earn.my.h')),
+      h('div.chips.earn-my', { role: 'group', 'aria-label': t('earn.my.h') }, list.map(m => h('button.chip', {
+        type: 'button', 'aria-pressed': String(mode.kind === 'mine' && mode.key === m.id), dataset: { fid: 'earn-my-' + m.id, my: m.id }, onclick: () => openMine(m.id) }, m.name)))] : []));
   }
   function paintCat() {
     scope.textContent = t('earn.scope', { list: merchantList() });
     srcSlot.replaceChildren();
-    const rows = bestCards(ctx.state, cat, ctx.today());
+    const b = catBody(cat);
+    results.replaceChildren(h('h2.group-h#earn-results-h', null, t('cat.' + cat)), ...b.nodes);
+    return b.rows;
+  }
+  /**
+   * 自己记的一家：名字、「自己记的：按某一类比较，以账单为准」、备注、修改 / 删除，下面照那一类排（和看类别一样）。
+   * 不在了（删了、别的设备删的）回到看类别；记的类别资料库里不认得了的说一声，能改
+   */
+  function paintMineResult() {
+    const m = myMerchantOf(ctx.state, mode.key);
+    if (!m) { mode = { kind: 'cat', cat, key: '', channel: '' }; ctx.replaceHash('/earn?c=' + cat); paintMine(); return paintCat(); }
+    ctx.replaceHash('/earn?my=' + m.id);
+    scope.textContent = t('earn.scope', { list: merchantList() });
+    srcSlot.replaceChildren();
+    const known = KEYS.has(m.cat);
+    const b = known ? catBody(m.cat) : { rows: [], nodes: [h('p.card.earn-empty', null, t('earn.my.catGone'))] };
+    results.replaceChildren(...[
+      h('h2.group-h#earn-results-h', null, m.name),
+      known ? h('p.group-foot.earn-my-lead', null, t('earn.my.lead', { cat: t('cat.' + m.cat) })) : null,
+      m.note ? h('p.group-foot.earn-my-note', null, m.note) : null,
+      h('div.earn-my-acts', null,
+        h('button.btn.small', { type: 'button', dataset: { fid: 'earn-my-edit' }, onclick: () => mySheet(m) }, t('common.edit')),
+        h('button.btn.small', { type: 'button', dataset: { fid: 'earn-my-remove' }, onclick: () => removeMine(m) }, t('common.delete'))),
+      ...b.nodes].filter(Boolean));
+    return b.rows;
+  }
+  /**
+   * 记一家 / 改一家：名字、按哪一类比较（说明发卡行按商户类别码入账，以账单为准）、备注。改了没存关面板先问
+   * @param {{ id?: string, name?: string, cat?: string, note?: string }} start
+   */
+  function mySheet(start) {
+    const s0 = { id: start.id || '', name: start.name || '', cat: start.cat || '', note: start.note || '' };
+    const nameIn = h('input.f-in', { type: 'text', value: s0.name, autocomplete: 'off', enterkeyhint: 'done', dataset: { fid: 'earn-my-name' } });
+    const catSel = h('select.f-in', { dataset: { fid: 'earn-my-cat' } },
+      h('option', { value: '', selected: !s0.cat }, t('earn.my.catPick')), CATEGORIES.map(c => h('option', { value: c.key, selected: c.key === s0.cat }, t('cat.' + c.key))));
+    const noteIn = h('textarea.f-in', { rows: 2, dataset: { fid: 'earn-my-note' } });
+    noteIn.value = s0.note;
+    const rows = { name: field(t('earn.my.name'), nameIn), cat: field(t('earn.my.cat'), catSel, { help: t('earn.my.catHelp') }), note: field(t('earn.my.note'), noteIn) };
+    /** @type {any} */
+    let sh = null;
+    function save() {
+      const v = { id: s0.id, name: String(nameIn.value || ''), cat: String(catSel.value || ''), note: String(noteIn.value || '') };
+      const err = validateMyMerchant(ctx.state, v);
+      showErr(rows.name, err.name || null, err.catalog ? { name: err.catalog } : undefined);
+      showErr(rows.cat, err.cat || null);
+      if (err.name) { nameIn.focus(); return; }
+      if (err.cat) { catSel.focus(); return; }
+      sh.close();
+      const saved = ctx.mutate((/** @type {any} */ st) => saveMyMerchant(st, v, Date.now()), { undoLabel: t(s0.id ? 'earn.my.changed' : 'earn.my.saved', { name: v.name.trim() }) });
+      if (saved) openMine(saved.id);
+    }
+    nameIn.addEventListener('keydown', onEnter(save));
+    nameIn.addEventListener('input', () => showErr(rows.name, null));
+    catSel.addEventListener('change', () => showErr(rows.cat, null));
+    sh = ctx.sheet(h('div.form.earn-my-form', null, rows.name, rows.cat, rows.note), {
+      title: t(s0.id ? 'earn.my.editTitle' : 'earn.my.addTitle'), cls: 'earn-my-sheet',
+      foot: [h('button.btn', { type: 'button', onclick: () => sh.close() }, t('common.cancel')), h('button.btn.primary', { type: 'button', dataset: { fid: 'earn-my-save' }, onclick: save }, t('common.save'))],
+      beforeClose: discardGuard(ctx, () => nameIn.value !== s0.name || catSel.value !== s0.cat || noteIn.value !== s0.note, () => sh),
+    });
+    nameIn.focus();
+  }
+  /** 删一家：先问，10 秒内能撤销；回到看类别，焦点给搜索框 @param {any} m */
+  async function removeMine(m) {
+    const ok = await ctx.confirm({ title: t('earn.my.removeQ', { name: m.name }), message: t('earn.my.removeMsg'), confirmLabel: t('common.delete'), danger: true });
+    if (!ok) return;
+    mode = { kind: 'cat', cat, key: '', channel: '' };
+    ctx.mutate((/** @type {any} */ st) => removeMyMerchant(st, m.id, Date.now()), { undoLabel: t('earn.my.removed', { name: m.name }) });
+    announce(paint());
+    input.focus();
+  }
+  /** 一个类别的排名和下面几句（看类别、看自己记的商家共用） @param {string} key */
+  function catBody(key) {
+    const rows = bestCards(ctx.state, key, ctx.today());
     const open = openCards(ctx.state);
     // 没有攒点资料的卡（资料库里没有、自己也没写）不列（core/earn.js）：说一声，免得以为漏了
     const unlisted = unrankedCount(ctx.state);
-    const visa = VISA_ONLY.has(cat);
+    const visa = VISA_ONLY.has(key);
     const empty = !open.length ? t('earn.noCards') : visa && open.some(c => product(c.product)) ? t('earn.noVisa') : t('earn.noRules');
     // 商店卡只在自己那一家用：不在类别里比，说一声
     const stores = storeCardCount(ctx.state);
     const notes = [rows.length && visa ? t('earn.visaOnly') : '', rows.length && unlisted ? t('earn.unlisted', { n: unlisted }) : '', stores ? t('earn.storeCards', { n: stores }) : ''].filter(Boolean);
-    results.replaceChildren(
-      h('h2.group-h#earn-results-h', null, t('cat.' + cat)),
-      rows.length ? h('ul.group.earn-list', null, ranked(rows).map(([r, n]) => row(r, n))) : h('p.card.earn-empty', null, empty),
-      ...notes.map(x => h('p.group-foot', null, x)));
-    return rows;
+    return { rows, nodes: [rows.length ? h('ul.group.earn-list', null, ranked(rows).map(([r, n]) => row(r, n))) : h('p.card.earn-empty', null, empty),
+      ...notes.map(x => h('p.group-foot', null, x))] };
   }
   /** 条件（这台设备记着的）：Prime 会员 yes / no / unknown，付款方式 applePay / card / unknown */
   const cond = () => ({ prime: 'unknown', pay: 'unknown', ...(ctx.local.earnCond || {}) });

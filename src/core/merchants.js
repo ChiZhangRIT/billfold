@@ -17,7 +17,7 @@
 import { MERCHANTS } from '../data/merchants.js';
 import { product, CATEGORIES } from './catalog.js';
 import { cardRow, centsForCard, unitForCard, capOf, byValue, programOf } from './earn.js';
-import { live } from './store.js';
+import { live, writeRecord, deletedRecord, newId } from './store.js';
 import { isDay } from './days.js';
 import { toSimplified } from './hanzi.js';
 
@@ -25,6 +25,7 @@ import { toSimplified } from './hanzi.js';
 /** @typedef {import('../data/merchants.js').MerchantRule} MerchantRule */
 /** @typedef {import('./store.js').State} State */
 /** @typedef {import('./store.js').Card} Card */
+/** @typedef {import('./store.js').MyMerchant} MyMerchant */
 /** @typedef {{ prime?: 'yes' | 'no' | 'unknown', pay?: 'applePay' | 'card' | 'unknown' }} Conditions */
 
 /** @type {readonly Merchant[]} */
@@ -45,11 +46,13 @@ export const searchKey = s => toSimplified(String(s || '')).normalize('NFKC').to
  * names：类别的名字（页面给：{ 类别键: [各种语言的名字] }）。空的 → 什么都不列
  * @param {unknown} query @param {Record<string, readonly string[]>} names
  * 搜的字本身就说了是哪种买法（「Apple Music」「Costco.com」，买法的 aliases 对得不比商家差）：商家那一项带上 channel，点了直接看那一种，不用再选一次
- * @returns {{ merchants: Merchant[], cats: string[], items: ({ kind: 'merchant', merchant: Merchant, channel: string } | { kind: 'cat', cat: string })[] }}
+ * mine：自己记的商家（myMerchants）：按名字认，排在资料库的商家后面、类别前面（同样对得上时）
+ * @param {readonly MyMerchant[]} [mine]
+ * @returns {{ merchants: Merchant[], cats: string[], mine: MyMerchant[], items: ({ kind: 'merchant', merchant: Merchant, channel: string } | { kind: 'mine', mine: MyMerchant } | { kind: 'cat', cat: string })[] }}
  */
-export function search(query, names) {
+export function search(query, names, mine = []) {
   const q = searchKey(query);
-  if (!q) return { merchants: [], cats: [], items: [] };
+  if (!q) return { merchants: [], cats: [], mine: [], items: [] };
   const score = (/** @type {string[]} */ words) => {
     const keys = words.map(searchKey).filter(Boolean);
     return keys.some(k => k === q) ? 3 : keys.some(k => k.startsWith(q)) ? 2 : keys.some(k => k.includes(q)) ? 1 : 0;
@@ -62,9 +65,12 @@ export function search(query, names) {
   const ms = merchants.map(m => ({ m, s: score([m.name, m.key, ...m.aliases, ...m.channels.flatMap(ch => ch.aliases || [])]) })).filter(x => x.s).sort((a, b) => b.s - a.s)
     .map(x => ({ ...x, ch: chOf(x.m, x.s) }));
   const cs = CATEGORIES.map(c => ({ k: c.key, s: score([c.key, ...(names[c.key] || [])]) })).filter(x => x.s).sort((a, b) => b.s - a.s);
-  const items = [...ms.map(x => ({ s: x.s, o: 0, it: /** @type {any} */ ({ kind: 'merchant', merchant: x.m, channel: x.ch }) })), ...cs.map(x => ({ s: x.s, o: 1, it: /** @type {any} */ ({ kind: 'cat', cat: x.k }) }))]
+  const my = mine.map(m => ({ m, s: score([m.name]) })).filter(x => x.s).sort((a, b) => b.s - a.s);
+  const items = [...ms.map(x => ({ s: x.s, o: 0, it: /** @type {any} */ ({ kind: 'merchant', merchant: x.m, channel: x.ch }) })),
+    ...my.map(x => ({ s: x.s, o: 1, it: /** @type {any} */ ({ kind: 'mine', mine: x.m }) })),
+    ...cs.map(x => ({ s: x.s, o: 2, it: /** @type {any} */ ({ kind: 'cat', cat: x.k }) }))]
     .sort((a, b) => b.s - a.s || a.o - b.o).map(x => x.it);
-  return { merchants: ms.map(x => x.m), cats: cs.map(x => x.k), items };
+  return { merchants: ms.map(x => x.m), cats: cs.map(x => x.k), mine: my.map(x => x.m), items };
 }
 
 // ---------- 比较 ----------
@@ -214,4 +220,50 @@ function channelCards(state, m, ch, cond, day, siblings) {
   out.rows.sort(byValue);
   out.asks = ['prime', 'pay'].filter(a => asks.has(a));
   return out;
+}
+
+// ---------- 自己记的商家（state.data.merchants）----------
+// 资料库里没有的商家（Target、Michaels……还没查官方资料的）：自己定按哪一类比较，「用哪张卡」照那一类排。
+// 只是自己的判断，不是发卡行的分类：页面上写明是自己记的、以账单为准；资料库里有的那一家不必再记（搜就查得到）
+
+/** 没删的，按名字排 @param {State} state @returns {MyMerchant[]} */
+export const myMerchants = state => /** @type {MyMerchant[]} */ (live(state, 'merchants')).sort((a, b) => a.name.localeCompare(b.name));
+/** 找一条（删了的不算）→ 没有是 null @param {State} state @param {unknown} id @returns {MyMerchant | null} */
+export const myMerchantOf = (state, id) => myMerchants(state).find(m => m.id === id) || null;
+
+/**
+ * 检查要存的：名字要写；类别要是资料库认得的；同一个名字（不管大小写、空格、标点、简繁）不记两遍；资料库里有的那一家不必记。
+ * → { 字段: 文案键 }（catalog 的另带 name：资料库里那一家的名字）；没错是 {}
+ * @param {State} state @param {{ id?: string, name?: unknown, cat?: unknown }} input @returns {{ name?: string, cat?: string, catalog?: string }}
+ */
+export function validateMyMerchant(state, input) {
+  /** @type {{ name?: string, cat?: string, catalog?: string }} */
+  const err = {};
+  const name = String((input && input.name) || '').trim(), key = searchKey(name);
+  if (!key) err.name = 'earn.my.err.name';
+  else {
+    const hit = merchants.find(m => [m.name, m.key, ...m.aliases].some(x => searchKey(x) === key));
+    if (hit) { err.name = 'earn.my.err.catalog'; err.catalog = hit.name; }
+    else if (myMerchants(state).some(m => m.id !== (input && input.id) && searchKey(m.name) === key)) err.name = 'earn.my.err.dup';
+  }
+  if (!CATEGORIES.some(c => c.key === (input && input.cat))) err.cat = 'earn.my.err.cat';
+  return err;
+}
+/**
+ * 存一条：有 id 的改那条（不在了就按这个 id 新建：在别的设备上删了、这边还在改的，存成一条新的），没有 id 的新建（m_）。
+ * 有错 → null，不改；不然返回存好的
+ * @param {State} state @param {{ id?: string, name?: unknown, cat?: unknown, note?: unknown }} input @param {number} [now] @returns {MyMerchant | null}
+ */
+export function saveMyMerchant(state, input, now = Date.now()) {
+  if (Object.keys(validateMyMerchant(state, input)).length) return null;
+  const id = input.id && /^m_/.test(input.id) ? input.id : newId('m_');
+  const prev = myMerchantOf(state, id);
+  const rec = { ...(prev || { createdAt: now }), id, name: String(input.name).trim(), cat: String(input.cat), note: String(input.note || '').trim() };
+  return /** @type {MyMerchant} */ (writeRecord(state, 'merchants', rec, now));
+}
+/** 删一条（软删除，照样同步；10 秒内能撤销）。不在了 → null @param {State} state @param {string} id @param {number} [now] */
+export function removeMyMerchant(state, id, now = Date.now()) {
+  const m = myMerchantOf(state, id);
+  if (!m) return null;
+  return (state.data.merchants[id] = deletedRecord(m, now));
 }

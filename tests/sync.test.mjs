@@ -88,7 +88,7 @@ test('状态：没开 → off；要用户处理的错 → err；暂时的（请�
   assert.equal(syncPhase({ on: true }, now), 'ok');
 });
 
-test('第一次同步：云端没有 billfold.json（404）→ 先再确认一次仓库是私有的，再新建 { app, v, device, savedAt, state }；四个集合都在，没有令牌', async () => {
+test('第一次同步：云端没有 billfold.json（404）→ 先再确认一次仓库是私有的，再新建 { app, v, device, savedAt, state }；五个集合都在，没有令牌', async () => {
   const gh = mockGitHub(), mac = device(gh, 'Mac');
   mac.card('c_1', { name: '测试旅行卡', ending: '0001' });
   mac.account('a_1', { name: '测试支票账户' });
@@ -96,7 +96,7 @@ test('第一次同步：云端没有 billfold.json（404）→ 先再确认一�
   assert.deepEqual(await mac.run(), { ok: true });
   const j = gh.json();
   assert.deepEqual([j.app, j.v, j.device, typeof j.savedAt], ['billfold', 2, 'Mac', 'string']);
-  assert.deepEqual(Object.keys(j.state.data).sort(), ['accounts', 'cards', 'usage', 'vouchers']);
+  assert.deepEqual(Object.keys(j.state.data).sort(), ['accounts', 'cards', 'merchants', 'usage', 'vouchers']);
   assert.deepEqual([j.state.data.cards.c_1.name, j.state.data.accounts.a_1.name, j.state.data.usage.u_1.amount], ['测试旅行卡', '测试支票账户', 25.5]);
   assert.equal(mac.cfg.dirty, false); assert.ok(mac.cfg.sha); assert.ok(mac.cfg.at); assert.equal(mac.cfg.err, null);
   assert.deepEqual(gh.log, [`GET /repos/${REPO}`, `GET ${CONTENTS}`, `GET /repos/${REPO}`, `PUT ${CONTENTS}`], '新建文件之前一定再问一次是不是私有的');

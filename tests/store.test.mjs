@@ -16,11 +16,11 @@ const fnvRef = s => {
 };
 
 // ---------- 整理 ----------
-test('blankState：四个集合 cards / accounts / usage / vouchers（第 4 批加了券；旧版不认识的集合原样留着），app 标识 billfold；取值的列表和默认值', () => {
+test('blankState：五个集合 cards / accounts / usage / vouchers / merchants（第 4 批加了券，2026-12-11 加了自己记的商家；旧版不认识的集合原样留着），app 标识 billfold；取值的列表和默认值', () => {
   const s = blankState();
   assert.deepEqual([s.app, s.v], ['billfold', 2], 'v2：奖励到账换成了三种（到了 / 没到 / 待确认）');
   assert.deepEqual(Object.keys(s.data), COLLECTIONS);
-  assert.deepEqual(COLLECTIONS, ['cards', 'accounts', 'usage', 'vouchers']);
+  assert.deepEqual(COLLECTIONS, ['cards', 'accounts', 'usage', 'vouchers', 'merchants']);
   assert.deepEqual([s.settings, s.settingsAt], [{}, {}]);
   assert.notEqual(blankState().data, blankState().data, '每次是新的一份');
   assert.deepEqual(CARD_STATUS, ['active', 'spending', 'closed']);

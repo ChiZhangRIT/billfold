@@ -104,7 +104,7 @@ import * as review from './views/review.js';
 const VIEWS = { overview, cards, card, cardEdit, accounts, account, accountEdit, benefits, earn, settings, deleted, review };
 const SETTINGS_SUBS = ['sync', 'data', 'values'];
 const THEME_COLOR = { light: '#f7f5f2', dark: '#131216' };          // 和 styles.css 的 --bg 一样：状态栏和页面连成一片
-const ID_PREFIX = { cards: 'c_', accounts: 'a_', usage: 'u_' };
+const ID_PREFIX = { cards: 'c_', accounts: 'a_', usage: 'u_', merchants: 'm_' };
 
 state.load();
 const S = () => state.getState();

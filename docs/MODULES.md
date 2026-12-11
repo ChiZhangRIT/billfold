@@ -221,7 +221,9 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | 函数 | 说明 |
 | --- | --- |
 | `merchantCards(state, key, { channel, cond, day })` | 一家商家、一种买法：`{ merchant, channel, rows, refused, unknownNetwork, stores, asks }`。这种买法的类别每张卡都比，`paths` 写明了的卡另外按那一类比（取高的一条、不相加；行里 `cat` 是实际按的类别、`basis` 是 `named` / `derived` / `null`），没写这张卡的那一类更划算的进 `maybe`（`why: 'cat'`）；`unsure` 的买法只按它的类别算，别的买法更划算的进 `maybe`（`why: 'channel'`）。每一行 `source` 是 `merchant`（商家专属）或 `category`（按 `cat` 这一类；`catRow` 是这张卡在这一类的那一行，页面照它的规则写实际对上的类别或「按基础倍数」）；刷不了的（`accept` 不收）、不知道卡组织的、别家的商店卡不排；`cond.prime` / `cond.pay` 不知道的按保守的算，更划算的写进 `maybe`（`why: 'prime' \| 'applePay'`）；商家规则看 `from` / `until`、`need`、结构化上限；`asks` 是会影响结果的条件 |
-| `search(query, names)` | 搜商家（名字、别名，中英文、简繁、全角半角、大小写不管）和类别（`names`：三种语言的类别名）：`{ merchants, cats, items }`，`items` 两种合在一起排（整个对上 > 开头对上 > 包含；一样时商家在前） |
+| `search(query, names, mine)` | 搜商家（名字、别名，中英文、简繁、全角半角、大小写不管）、自己记的商家（`mine`：`myMerchants(state)`，按名字认）和类别（`names`：三种语言的类别名）：`{ merchants, cats, mine, items }`，`items` 合在一起排（整个对上 > 开头对上 > 包含；一样时资料库的商家在前，再是自己记的，再是类别） |
+| `myMerchants(state)`、`myMerchantOf(state, id)` | 自己记的商家（没删的，按名字排）；找一条，没有 → null |
+| `validateMyMerchant(state, input)`、`saveMyMerchant(state, input, now)`、`removeMyMerchant(state, id, now)` | 检查（名字要写、类别要认得、不重复记、资料库里有的不必记 → `{ name?, cat?, catalog? }`）；存（有错 → null；有 id 改那条，没有新建 `m_`）；软删除 |
 | `merchantOf(key)` / `allMerchants()` / `useMerchants(list?)` / `searchKey(s)` | 取一家、全部；测试换成编的商家（不传 = 换回内置的）；搜索用的归一化 |
 
 ## core/vouchers.js（券）

@@ -97,6 +97,7 @@ import { toSimplified } from './hanzi.js';
  */
 /**
  * @typedef {Base & { card: string, benefit: string, issued: string, expires: string, used: string, spec: string, note: string, from: string }} Voucher
+ * @typedef {Base & { name: string, cat: string, note: string }} MyMerchant  自己记的商家（资料库里没有的：自己定按哪一类比较，core/merchants.js）
  * 一张券（免费房晚、同伴票、休息室通行证）：issued 签发日、expires 券上写的到期日（不按周年日推算）、used 哪天用的（'' = 还没用），
  * 日期没填是 ''、认不出的原样留着（当不知道）；spec 规格和限制（「每晚 15 万点以内」）；from 是从以前按张数记的哪一笔补来的（usage 的 id，不是补的是 ''）
  */
@@ -104,13 +105,14 @@ import { toSimplified } from './hanzi.js';
  * @typedef {object} State
  * @property {'billfold'} app
  * @property {2} v
- * @property {{ cards: Record<string, Card>, accounts: Record<string, Account>, usage: Record<string, Usage>, vouchers: Record<string, Voucher>, [collection: string]: Record<string, any> }} data
+ * @property {{ cards: Record<string, Card>, accounts: Record<string, Account>, usage: Record<string, Usage>, vouchers: Record<string, Voucher>, merchants: Record<string, MyMerchant>, [collection: string]: Record<string, any> }} data
  * @property {Record<string, any>} settings     同步的设置（按键合并）
  * @property {Record<string, number>} settingsAt 各设置键的修改时间
  */
 /** @typedef {(key: string, vars?: Record<string, any>) => string} Translate */
 
-export const COLLECTIONS = ['cards', 'accounts', 'usage', 'vouchers'];
+// merchants（自己记的商家）和 vouchers 一样是后来加的：旧版不认识，读到了原样保留、照样同步，不用升数据版本
+export const COLLECTIONS = ['cards', 'accounts', 'usage', 'vouchers', 'merchants'];
 /**
  * 数据的版本：本机快照、日志、同步文件、备份都写它。读的时候 1 和 2 都认（v1 的记录在下面的整理函数里逐条换成 v2 的样子）；
  * 比它大的（以后的新版写的）旧版一律不读、不改（fileProblem 的 'newer'）。
@@ -139,7 +141,7 @@ const collectionsOf = (...states) => [...new Set([...COLLECTIONS, ...states.flat
 
 /** @returns {State} */
 export function blankState() {
-  return { app: 'billfold', v: DATA_V, data: { cards: {}, accounts: {}, usage: {}, vouchers: {} }, settings: { ...DEFAULT_SETTINGS }, settingsAt: {} };
+  return { app: 'billfold', v: DATA_V, data: { cards: {}, accounts: {}, usage: {}, vouchers: {}, merchants: {} }, settings: { ...DEFAULT_SETTINGS }, settingsAt: {} };
 }
 
 /** 和键的顺序无关的序列化：判断两份数据是否一样，以及打平时决定取哪一份 @param {any} v @returns {string} */
@@ -432,8 +434,18 @@ export function normalizeVoucher(rec, id = rec && rec.id) {
   return /** @type {Voucher} */ (r);
 }
 
+/**
+ * 自己记的商家：名字、按哪一类比较（类别的键；认不认得由 core/merchants.js 看资料库）、备注
+ * @param {Record<string, any>} rec @param {string} [id] @returns {MyMerchant}
+ */
+export function normalizeMyMerchant(rec, id = rec && rec.id) {
+  const r = base(rec, /** @type {string} */ (id));
+  for (const k of ['name', 'cat', 'note']) r[k] = str(r[k]);
+  return /** @type {MyMerchant} */ (r);
+}
+
 /** @type {Record<string, (rec: Record<string, any>, id?: string) => any>} */
-const NORMALIZERS = { cards: normalizeCard, accounts: normalizeAccount, usage: normalizeUsage, vouchers: normalizeVoucher };
+const NORMALIZERS = { cards: normalizeCard, accounts: normalizeAccount, usage: normalizeUsage, vouchers: normalizeVoucher, merchants: normalizeMyMerchant };
 
 /**
  * 按集合整理一条记录。不认识的集合（新版才有的）只修 id 和 updatedAt，别的原样保留

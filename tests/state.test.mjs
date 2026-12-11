@@ -9,10 +9,10 @@ import { fakeStorage } from './helpers/dom.mjs';
 const card = (id, fields = {}) => normalizeRecord('cards', { id, name: id, status: 'active', openDate: '2025-04-21', ...fields });
 const withCard = (s, id, fields) => { s.data.cards[id] = card(id, fields); return s; };
 
-test('load：钱夹没有预置记录，打开就是四个空的集合；没有 localStorage（storage:null）也能用；只是打开看看不写存储', () => {
+test('load：钱夹没有预置记录，打开就是五个空的集合；没有 localStorage（storage:null）也能用；只是打开看看不写存储', () => {
   state.load({ storage: null });
-  assert.deepEqual(Object.keys(state.getState().data), ['cards', 'accounts', 'usage', 'vouchers']);
-  assert.deepEqual(Object.values(state.getState().data).map(c => Object.keys(c).length), [0, 0, 0, 0]);
+  assert.deepEqual(Object.keys(state.getState().data), ['cards', 'accounts', 'usage', 'vouchers', 'merchants']);
+  assert.deepEqual(Object.values(state.getState().data).map(c => Object.keys(c).length), [0, 0, 0, 0, 0]);
   const st = fakeStorage();
   state.load({ storage: st, locks: null });
   assert.equal(st.m.size, 0, '只是打开看看，不写存储');

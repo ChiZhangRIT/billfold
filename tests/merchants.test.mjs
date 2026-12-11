@@ -136,7 +136,7 @@ test('搜索：商家名字和别名（英文、中文、简繁、大小写、�
   assert.deepEqual(search('蘋果', names).merchants.map(m => m.key), ['x-apple'], '繁体也认');
   assert.deepEqual(search('會員店', names).cats, ['wholesale']);
   assert.deepEqual(search('超市', names).cats, ['groceries']);
-  assert.deepEqual(search('', names), { merchants: [], cats: [], items: [] });
+  assert.deepEqual(search('', names), { merchants: [], cats: [], mine: [], items: [] });
   assert.deepEqual(search('超市', names).items.map(x => x.kind === 'cat' ? x.cat : x.merchant.key), ['groceries', 'x-wf'], '整个对上的类别在前，别名里带着的商家在后');
   assert.equal(searchKey('Ｃｏｓｔｃｏ．ｃｏｍ'), 'costcocom', '全角');
 });
