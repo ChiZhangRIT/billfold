@@ -30,9 +30,9 @@ const GE_NAME = L('Global Entry / TSA PreCheck credit', 'Global Entry / TSA PreC
 const GE_NOTE = L('Pay the Global Entry or TSA PreCheck application fee with the card and get it back, once every 4 years.',
   '每 4 年一次：用这张卡付 Global Entry 或 TSA PreCheck 的申请费，返还申请费。',
   '每 4 年一次：用這張卡付 Global Entry 或 TSA PreCheck 的申請費，回饋申請費。');
-const COSTCO_GAS_CAP = L('First $7,000 a year of gas and EV charging combined (Costco and elsewhere), then 1%',
-  '加油和充电（Costco 和别处合计）每年前 $7,000，超过的 1%',
-  '加油和充電（Costco 和其他地方合計）每年前 $7,000，超過的 1%');
+const COSTCO_GAS_CAP = L('First $7,000 of gas and eligible EV charging combined per 12 billing periods starting with the period beginning in January, then 1%',
+  '加油和合格充电共用 $7,000 上限，按 1 月开始的账单期起算共 12 个账单期，超过的 1%',
+  '加油和合格充電共用 $7,000 上限，依 1 月開始的帳單期起算共 12 個帳單期，超過的 1%');
 
 /** @type {readonly import('./catalog.js').Product[]} */
 export const CARDS = Object.freeze([
@@ -308,6 +308,7 @@ export const CARDS = Object.freeze([
   {
     id: 'citi-costco',
     issuer: 'citi',
+    bank: 'Citibank, N.A.',
     name: 'Costco Anywhere Visa Card by Citi',
     short: 'Costco Anywhere Visa',
     nick: L('Costco card', 'Costco 联名卡', '好市多聯名卡'),
@@ -319,14 +320,22 @@ export const CARDS = Object.freeze([
     face: ['#dfe3e8', '#a3acb6'],
     earn: [
       // Costco 的油站和别处的加油、充电共用一个每年 $7,000 的上限，两条写同一个 cap
-      { rate: 5, cats: ['costcoGas'], note: L('Gas and EV charging at Costco', 'Costco 的加油站、充电桩', 'Costco 的加油站、充電站'), cap: COSTCO_GAS_CAP },
-      { rate: 4, cats: ['gas', 'ev'], note: L('Other eligible gas stations and EV charging', '其他加油站、电动车充电', '其他加油站、電動車充電'), cap: COSTCO_GAS_CAP },
-      { rate: 3, cats: ['dining', 'travel'], note: L('Restaurants and eligible travel, including Costco Travel', '餐厅和旅行消费（含 Costco Travel）', '餐廳和旅遊消費（含 Costco Travel）') },
+      { rate: 5, cats: ['costcoGas'], note: L('Gas at Costco worldwide; 5% from January 19, 2025 (previously 4%); EV charging earns 4%', '全球 Costco 加油；2025-01-19 起 5%（此前 4%），充电为 4%', '全球 Costco 加油；2025-01-19 起 5%（此前 4%），充電為 4%'), cap: COSTCO_GAS_CAP },
+      { rate: 4, cats: ['gas', 'ev'], note: L('Other eligible gas and EV charging; gas at excluded superstores, supermarkets and warehouse clubs earns 1%', '其他合格加油和充电；排除名单内的大型综合商店、超市、仓储会员店售油为 1%', '其他合格加油和充電；排除名單內的大型綜合商店、超市、倉儲會員店售油為 1%'), cap: COSTCO_GAS_CAP },
+      { rate: 3, cats: ['dining', 'travel'], note: L('Restaurants and eligible travel, including Costco Travel; excluded bakeries, department-store restaurants, grocery/warehouse clubs, timeshares, campgrounds, B&Bs and train/commuter travel earn 1%', '餐厅和合格旅行（含 Costco Travel）；除外的烘焙店、百货内餐厅、超市或仓储会员店、分时度假、露营地、民宿及铁路或通勤旅行仅 1%', '餐廳和合格旅遊（含 Costco Travel）；除外的烘焙店、百貨內餐廳、超市或倉儲會員店、分時度假、露營地、民宿及鐵路或通勤旅遊僅 1%') },
       { rate: 2, cats: ['costco'], note: L('All other purchases at Costco and Costco.com', '在 Costco 门店和 Costco.com 的其他消费', '在 Costco 賣場和 Costco.com 的其他消費') },
       { rate: 1, cats: ['other'] },
     ],
     benefits: [],
-    perks: [NO_FTF],
+    perks: [
+      NO_FTF,
+      L('Rental car damage/theft coverage up to $50,000 for rentals up to 31 days; pay the entire rental with the card and decline rental-company coverage. Secondary in the U.S., primary abroad; exclusions apply.', '租车损坏或失窃保障最高 $50,000、最长 31 天；须用卡付全额并拒绝租车公司相关保障。美国境内为次要保障，境外为主要保障；有除外条件。', '租車損壞或失竊保障最高 $50,000、最長 31 天；須用卡付全額並拒絕租車公司相關保障。美國境內為次要保障，境外為主要保障；有除外條件。'),
+      L('Roadside dispatch in the U.S., Puerto Rico and U.S. Virgin Islands; dispatch and services are at your expense.', '美国、波多黎各及美属维京群岛道路救援派遣；派遣及服务费用自付。', '美國、波多黎各及美屬維京群島道路救援派遣；派遣及服務費用自付。'),
+      L('Travel and emergency assistance referrals are free; services used are at your expense.', '旅行和紧急援助转介免费；实际服务费用自付。', '旅遊和緊急援助轉介免費；實際服務費用自付。'),
+      L('Common-carrier travel accident coverage up to $250,000 per covered traveler when the full fare is paid with the card; exclusions apply.', '用卡付公共交通全额票款，合格旅客旅行意外保障最高每人 $250,000；有除外条件。', '用卡付公共運輸全額票款，合格旅客旅遊意外保障最高每人 $250,000；有除外條件。'),
+      L('Damage/theft purchase protection: 120 days (90 for New York residents), up to $1,000 per item and $50,000 per calendar year per account, limited to the amount paid with the card or reward certificate; exclusions apply.', '购物损坏或失窃保障：120 天（纽约州居民 90 天），每件最高 $1,000、每账户每自然年最高 $50,000，以卡或返现券支付金额为限；有除外条件。', '購物損壞或失竊保障：120 天（紐約州居民 90 天），每件最高 $1,000、每帳戶每曆年最高 $50,000，以卡或回饋券支付金額為限；有除外條件。'),
+      L('Citi Entertainment ticket presales and special access; availability and event terms apply.', 'Citi Entertainment 门票预售及特别购票渠道；以供应情况和活动条款为准。', 'Citi Entertainment 門票預售及特別購票管道；依供應情況和活動條款辦理。'),
+    ],
     tips: [
       L('Cash back comes once a year: a reward certificate arrives with the February statement. Redeem it at a U.S. Costco warehouse for cash or merchandise by December 31.',
         '返现一年给一次：2 月的账单附带年度返现券，拿到美国的 Costco 门店换现金或者买东西，当年 12 月 31 日前要用掉。',
@@ -338,13 +347,19 @@ export const CARDS = Object.freeze([
         'Costco 在美国的门店只收 Visa 信用卡，刷 Costco 和 Costco 加油站正好用它。',
         'Costco 在美國的賣場只收 Visa 信用卡，刷 Costco 和 Costco 加油站正好用它。'),
     ],
-    sources: ['https://www.citi.com/credit-cards/citi-costco-anywhere-visa-credit-card'],
-    asOf: '2026-06',
+    pending: [
+      { on: 'earn:0', text: L('The precise transition of the annual reward period to January-based billing periods needs confirmation.', '奖励年度改为从 1 月开始的账单期起算，具体过渡安排待确认。', '獎勵年度改為從 1 月開始的帳單期起算，具體過渡安排待確認。') },
+      { on: 'fee', text: L('Whether a lapsed Costco membership can result in conversion rather than closure needs confirmation.', 'Costco 会员失效后能否转成其他卡而非停卡，仍待确认。', 'Costco 會員失效後能否轉成其他卡而非停卡，仍待確認。') },
+    ],
+    changes: [{ date: '2025-01-19', what: L('Costco gas earns 5% instead of 4%; eligible EV charging remains 4%, sharing the $7,000 annual spending cap.', 'Costco 加油由 4% 提高到 5%；合格充电仍为 4%，共用每年 $7,000 消费上限。', 'Costco 加油由 4% 提高到 5%；合格充電仍為 4%，共用每年 $7,000 消費上限。') }],
+    sources: ['https://www.citi.com/credit-cards/citi-costco-anywhere-visa-credit-card', 'https://www.citi.com/content/dam/cfs/mobile/assets/CRD/PDF/faqs.pdf', 'https://www.cardbenefits.citi.com/-/media/CPP/Files/LegalDocs/SOAPI/CostcoCon.PDF', 'https://www.sec.gov/Archives/edgar/data/909832/000090983225000015/costex10210q21625.htm', 'https://www.citi.com/Costco_Exclusions'],
+    asOf: '2026-12',
   },
-  // 在 Macy's 本店按 Star Rewards 等级攒（等级的倍数拿不准，也没有 Macy's 这个类别），只写店外的倍数，other 的 note 说明；asOf 写早一点
+  // 在 Macy's 本店按 Star Rewards 等级攒；没有 Macy's 类别，等级及限制写在 tips。
   {
     id: 'citi-macys-amex',
     issuer: 'citi',
+    bank: 'Citibank, N.A.',
     name: "Macy's American Express Card",
     short: "Macy's Amex",
     nick: L("Macy's Amex", '梅西百货 Amex 卡', '梅西百貨 Amex 卡'),
@@ -355,27 +370,32 @@ export const CARDS = Object.freeze([
     program: 'macys',
     face: ['#d81f35', '#8a0e1d'],
     earn: [
-      { rate: 3, cats: ['dining'], note: L('Restaurants', '餐厅', '餐廳') },
-      { rate: 2, cats: ['gas', 'groceries'], note: L('Gas stations and supermarkets', '加油站、超市', '加油站、超市') },
+      { rate: 3, cats: ['dining'], note: L('U.S. stand-alone restaurants, including delivery; restaurants within other establishments are excluded', '美国独立餐厅，含外送；其他场所内的餐厅不算', '美國獨立餐廳，含外送；其他場所內的餐廳不算') },
+      { rate: 2, cats: ['gas', 'groceries'], note: L('U.S. stand-alone gas stations and supermarkets; superstores and warehouse clubs excluded, as is gas sold by supermarkets or convenience stores', '美国独立加油站、超市；大型综合商店、仓储会员店不算，超市或便利店售油也不算', '美國獨立加油站、超市；大型綜合商店、倉儲會員店不算，超市或便利商店售油也不算') },
       { rate: 1, cats: ['other'], note: L("Everywhere else outside Macy's", "Macy's 以外的其他消费", "Macy's 以外的其他消費") },
     ],
     benefits: [],
     perks: [
       L("Macy's cardmember savings events and Star Rewards perks", "Macy's 持卡人专享的折扣活动和 Star Rewards 会员权益", "Macy's 持卡人專屬的折扣活動和 Star Rewards 會員禮遇"),
+      L('Standard shipping with the card in the contiguous U.S.: Silver requires $25; Gold/Platinum have no minimum. Excludes furniture, mattresses and rugs; surcharges may apply.', '美国本土用卡付标准配送：Silver 满 $25，Gold/Platinum 无最低金额。家具、床垫、地毯除外，部分商品另收附加费。', '美國本土用卡付標準配送：Silver 滿 $25，Gold/Platinum 無最低金額。家具、床墊、地毯除外，部分商品另收附加費。'),
+      L('Birthday surprise requires a Macy’s purchase in the past 12 months and marketing-mail eligibility; value varies and purchase may be required. Star Passes and member offers have individual exclusions.', '生日礼须过去 12 个月有 Macy’s 消费并符合营销邮件条件；价值不固定，可能要求消费。Star Pass 及会员优惠各有除外条件。', '生日禮須過去 12 個月有 Macy’s 消費並符合行銷郵件條件；價值不固定，可能要求消費。Star Pass 及會員優惠各有除外條件。'),
+      L('Amex Offers, entertainment access and participating travel offers; individual offer terms and availability apply.', 'Amex Offers、娱乐活动购票渠道及参与商家的旅行优惠；以各项条款及供应情况为准。', 'Amex Offers、娛樂活動購票管道及參與商家的旅遊優惠；依各項條款及供應情況辦理。'),
+      L('October 1–December 31, 2026: activate the non-transferable offer for 10 total points per $1 (3 base + 7 bonus) at qualifying U.S. stand-alone restaurants outside Macy’s, including delivery/takeout. Purchases must post after activation and within the offer period.', '2026-10-01 至 12-31：激活不可转让的优惠后，Macy’s 以外的美国合格独立餐厅含外送、外带合计每美元 10 点（基础 3 点加 7 点）；须在激活后且活动期内入账。', '2026-10-01 至 12-31：啟用不可轉讓的優惠後，Macy’s 以外的美國合格獨立餐廳含外送、外帶合計每美元 10 點（基礎 3 點加 7 點）；須在啟用後且活動期內入帳。'),
     ],
     tips: [
       L("Earns Macy's Star Rewards points: 1,000 points become $10 in Star Money, which works only at Macy's and expires, so use it soon.",
         "攒的是 Macy's Star Rewards 积分：1,000 点换 $10 Star Money，只能在 Macy's 用，而且会过期，拿到就尽快用。",
         "累積的是 Macy's Star Rewards 點數：1,000 點換 $10 Star Money，只能在 Macy's 使用，而且會過期，拿到就盡快用。"),
-      L("At Macy's itself you earn at your Star Rewards tier's rate, which is more than the 1% shown here (this app has no Macy's category).",
-        "在 Macy's 消费按 Star Rewards 等级攒点，比这里写的 1% 多（App 里没有单独的 Macy's 类别）。",
-        "在 Macy's 消費按 Star Rewards 等級累積點數，比這裡寫的 1% 多（App 裡沒有單獨的 Macy's 類別）。"),
-      L("Issued by Department Stores National Bank, part of Citi. The earning rates are to be confirmed.",
-        "发卡的是 Citi 旗下的 Department Stores National Bank。上面的返现比例待确认。",
-        "發卡的是 Citi 旗下的 Department Stores National Bank。上面的回饋比例待確認。"),
+      L('At Macy’s, pay with the card for 2/3/5 points per $1 at Silver/Gold/Platinum. Calendar-year net qualifying spend of $1–$499.99 / $500–$1,199.99 / $1,200+ determines status; upgrades take 7 days and last through year end, with January reassessment. Gift cards, services, fees, tax and non-Macy’s Pay wallets do not earn card-tier points.', '在 Macy’s 用卡按 Silver/Gold/Platinum 每美元攒 2/3/5 点；每自然年合格净消费 $1–$499.99 / $500–$1,199.99 / $1,200 以上决定等级。升级需 7 天，维持至年底，1 月重新评定。礼品卡、服务、费用、税及非 Macy’s Pay 电子钱包不攒持卡等级积分。', '在 Macy’s 用卡依 Silver/Gold/Platinum 每美元累積 2/3/5 點；每曆年合格淨消費 $1–$499.99 / $500–$1,199.99 / $1,200 以上決定等級。升級需 7 天，維持至年底，1 月重新評定。禮品卡、服務、費用、稅及非 Macy’s Pay 電子錢包不累積持卡等級點數。'),
+      L('Star Money expires 30 calendar days after issue; exclusions include gift cards, services, credit-account payments, self-checkout and non-Macy’s Pay wallets in store. Closure or 12 consecutive months without a qualifying purchase can forfeit points and unused rewards, subject to law.', 'Star Money 发放后 30 个自然日到期；不可用于礼品卡、服务、信用账户还款、自助结账或店内非 Macy’s Pay 电子钱包。停卡或连续 12 个月无合格消费可能丧失积分和未用奖励，以法律规定为准。', 'Star Money 發放後 30 個日曆日到期；不可用於禮品卡、服務、信用帳戶還款、自助結帳或店內非 Macy’s Pay 電子錢包。停卡或連續 12 個月無合格消費可能喪失點數和未用獎勵，依法律規定辦理。'),
+      L('Citibank, N.A. issues the card; Department Stores National Bank merged into it on July 1, 2022.', '现在由 Citibank, N.A. 发卡；Department Stores National Bank 于 2022-07-01 并入该行。', '現在由 Citibank, N.A. 發卡；Department Stores National Bank 於 2022-07-01 併入該銀行。'),
     ],
-    sources: ['https://www.macys.com/p/credit-service/benefits/'],
-    asOf: '2025-06',
+    pending: [
+      { on: 'bank', text: L('The announcement date for the Department Stores National Bank merger into Citibank, N.A. needs confirmation.', 'Department Stores National Bank 并入 Citibank, N.A. 的公告日期待确认。', 'Department Stores National Bank 併入 Citibank, N.A. 的公告日期待確認。') },
+    ],
+    changes: [{ date: '2026-10-01', what: L('Activated qualifying restaurant purchases earn 10 total points per $1 through December 31, 2026, instead of the usual 3.', '激活后合格餐饮由常规每美元 3 点增至合计 10 点，至 2026-12-31。', '啟用後合格餐飲由一般每美元 3 點增至合計 10 點，至 2026-12-31。') }],
+    sources: ['https://www.macys.com/p/credit-service/benefits/', 'https://www.citi.com/credit-cards/citi-macys-credit-card', 'https://www.macys.com/customer-service/articles/macys-star-rewards-terms-conditions?lid=BENEFITS_OTHER-STARREWARDSTERMSCONDITIONS', 'https://www.macys.com/s/promotional-details/accelerator-q4-26/', 'https://www.occ.gov/static/cra/craeval/May25/1461.pdf'],
+    asOf: '2026-12',
   },
   {
     id: 'capone-venture-x',

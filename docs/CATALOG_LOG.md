@@ -3,6 +3,14 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-11（自动批次 20261211-17046-0a526e）
+
+范围 2 张卡、无共用实体：成功 0、部分 1、失败 1；年费均仍为 $0，名称未变。
+
+- **citi-costco（failed）**：将未经核实的 Costco 充电 5% 说明更正为 4%；Costco 加油仍为 5%，[官方 FAQ](https://www.citi.com/content/dam/cfs/mobile/assets/CRD/PDF/faqs.pdf)确认自 2025-01-19 从 4% 提高。[正式备案修订](https://www.sec.gov/Archives/edgar/data/909832/000090983225000015/costex10210q21625.htm)确认 $7,000 共用上限按 1 月开始的账单期起共 12 期；具体过渡日期及会员失效可转卡的原说法仍待确认，保留 pending。按[保障指南](https://www.cardbenefits.citi.com/-/media/CPP/Files/LegalDocs/SOAPI/CostcoCon.PDF)补入原未列的五项保障、确认 Citibank, N.A.，另补购票权益及[售油除外范围](https://www.citi.com/Costco_Exclusions)。
+- **citi-macys-amex（partial）**：基础 3/2/1 倍不变；按[官方权益](https://www.macys.com/p/credit-service/benefits/)补明美国商户限制、等级 2/3/5 倍、配送、生日及其他权益和 Star Money 30 日期限；[活动条款](https://www.macys.com/s/promotional-details/accelerator-q4-26/)确认 2026-10-01 至 12-31 激活后合格餐饮由常规 3 倍增至合计 10 倍。按[奖励条款](https://www.macys.com/customer-service/articles/macys-star-rewards-terms-conditions?lid=BENEFITS_OTHER-STARREWARDSTERMSCONDITIONS)将未经核实的当前银行 DSNB 更正为 Citibank, N.A.；[OCC](https://www.occ.gov/static/cra/craeval/May25/1461.pdf)确认 2022-07-01 合并，但原公告日不明，bank 留缺口，未编 announced 来构造 transitions。
+- 不可读：[Citi 独立条款](https://online.citi.com/US/nga/cards/displayterms?HKOP=0a673c0a93db52f777d8b19db06acb71ff8d1b2cb848c008112376a0c82622a9&app=UNSOL)为空；[Costco 入口](https://www.costco.com/credit-card.html)转 /f/-/credit-card 后只有导航标题，均记 empty，Costco 按打不开规则记 failed。两张 coverage.at 均写 2026-12-11，日期缺口留 unconfirmed；商家无写着这两张卡的专属 rules 需同步，未改共用实体。版本已是今日；catalog-keys 无新增；指定四个测试文件 48 项通过。未改 checks.js、未 apply、未发布、未提交。
+
 ## 2026-12-11（自动批次 20261211-6232-794053）
 
 范围 2 张卡：成功 1、部分 1、失败 0；无共用实体。两张卡的年费均仍为 $0，发卡银行均确认 JPMorgan Chase Bank, N.A.。
