@@ -1375,3 +1375,14 @@ test('开卡奖励的「无开卡奖励」：先问（danger），确认了清�
     assert.equal(secOf(env.main, 'sub'), null, '这一节没了');
   } finally { env.done(); }
 });
+
+test('旧版推断的「已到账？」（check 里有 paid）也有「无开卡奖励」：那不是真的到账了；真的到账了的没有', () => {
+  let env = setup({ seed: seedDemo(s => { Object.assign(s.data.cards.c_demo_hyatt, { check: ['paid'], sub: { ...s.data.cards.c_demo_hyatt.sub, offer: 'No bonus', paid: 'yes', got: '' } }); }) });
+  try {
+    assert.ok(env.mount('c_demo_hyatt').querySelector('[data-fid="cd-no-sub"]'));
+  } finally { env.done(); }
+  env = setup({ seed: seedDemo(s => { Object.assign(s.data.cards.c_demo_hyatt, { check: [], sub: { ...s.data.cards.c_demo_hyatt.sub, paid: 'yes', got: '2026-11-20' } }); }) });
+  try {
+    assert.equal(env.mount('c_demo_hyatt').querySelector('[data-fid="cd-no-sub"]'), null);
+  } finally { env.done(); }
+});

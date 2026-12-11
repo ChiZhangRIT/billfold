@@ -268,7 +268,8 @@ export function render(main, params, ctx, deps = {}) {
         s.qualified ? null : h('button.btn.small', { type: 'button', dataset: { fid: 'cd-spent' }, onclick: () => spentSheet() }, t('card.updateSpent')),
         h('button.btn.small.primary', { type: 'button', dataset: { fid: 'cd-got' }, onclick: () => markGot() }, t('card.markGot'))) : null,
       // 没有开卡奖励（多半是导入时那一栏写了字）：一键清掉，不必去编辑页一格格删
-      !done ? h('div.cd-sub-none', null, h('button.btn.small.ghost', { type: 'button', dataset: { fid: 'cd-no-sub' }, onclick: () => noSub() }, t('card.noSub'))) : null,
+      // 旧版推断的「已到账？」（check）也给：那不是真的到账了，多半正是导入时写了字的那种
+      !done || s.check ? h('div.cd-sub-none', null, h('button.btn.small.ghost', { type: 'button', dataset: { fid: 'cd-no-sub' }, onclick: () => noSub() }, t('card.noSub'))) : null,
       legacy.length ? h('ul.rv-hints', null, legacy.map(r => legacyReqRow(ctx, r, { current: s.req, onDone: () => act('cd-sub-state', () => {}) }))) : null,
       hints.length ? h('ul.rv-hints', { 'aria-label': t('rev.hintsH') }, hints.map(r => hintRow(ctx, r, { lang, today, onDone: () => act('cd-sub-state', () => {}) }))) : null,
     ].filter(Boolean)), { id: 'sub' });

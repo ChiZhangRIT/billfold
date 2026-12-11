@@ -323,3 +323,17 @@ test('clearBonus（「无开户奖励」）：整个开户奖励清空、记 non
   const again = saveAccount(s, { ...kept, bonus: { ...kept.bonus, amount: '200', met: 'no', paid: 'no' } }, now());
   assert.ok(again && !('none' in again.bonus) && again.bonus.amount === 200);
 });
+
+test('说过「无开户奖励」、后来又在追踪（改成等待奖励入账、选了进度）：none 去掉，再导入 Notion 照样能补', () => {
+  const s = blankState();
+  const a = mkAcc({ name: '编的账户 E', status: 'open', openDate: '2025-02-06', bonus: { amount: 300, req: '编的要求', paid: 'no', got: '' } });
+  s.data.accounts[a.id] = a;
+  const cleared = clearBonus(s, a.id, now());
+  const pending = saveAccount(s, { ...cleared, status: 'pending' }, now());
+  assert.ok(pending && !('none' in pending.bonus), '改成等待奖励入账：在等这份奖励');
+  const b = mkAcc({ name: '编的账户 F', status: 'open', openDate: '2025-02-06', bonus: { amount: 300, req: '', paid: 'no', got: '' } });
+  s.data.accounts[b.id] = b;
+  clearBonus(s, b.id, now());
+  const staged = setBonusStage(s, b.id, 'qualified', DAY, now());
+  assert.ok(staged && !('none' in staged.bonus) && staged.bonus.met === 'yes', '选了进度：在追踪');
+});

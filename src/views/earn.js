@@ -56,7 +56,10 @@ export function render(main, params, ctx) {
   const input = h('input.f-in.earn-search', { type: 'search', placeholder: t('earn.searchPh'), 'aria-label': t('earn.searchLabel'), autocomplete: 'off', enterkeyhint: 'search',
     role: 'combobox', 'aria-controls': 'earn-sugg', 'aria-expanded': 'false', dataset: { fid: 'earn-search' },
     oninput: () => suggest(),
-    onkeydown: (/** @type {any} */ e) => { if (e.key === 'Enter') { e.preventDefault(); const first = sugg.children[0]; if (first && first.onpick) first.onpick(); } } });
+    // 输入法选字的回车不算（onEnter 排除）：不然注音、日文选字时一按回车就弹出「记一家商家」
+    onkeydown: onEnter(() => { const first = sugg.children[0]; if (first && first.onpick) first.onpick(); }) });
+  // 搜不到时的那句话放在列表外面（读屏念出来）；列表里只有选项
+  const suggEmpty = h('p.earn-sugg-empty', { role: 'status', hidden: true });
   /** 打了字：列出认得的商家和类别（商家在前）；什么都没有就说现在能查哪几家 */
   function suggest() {
     const q = String(input.value || '').trim();
@@ -66,26 +69,25 @@ export function render(main, params, ctx) {
     const items = found.items.map(x => (x.kind === 'merchant' ? sItem('merchant', chName(x), t('earn.sugg.merchant'), () => openMerchant(x.merchant.key, x.channel || ''), 'earn-m-' + x.merchant.key)
       : x.kind === 'mine' ? sItem('mine', x.mine.name, t('earn.sugg.mine'), () => openMine(x.mine.id), 'earn-sm-' + x.mine.id)
       : sItem('cat', t('cat.' + x.cat), t('earn.sugg.cat'), () => chooseCat(x.cat), 'earn-s-' + x.cat))).slice(0, 8);
-    sugg.replaceChildren(...(q && !items.length ? [noMatch(q)] : items));
-    sugg.hidden = !q;
-    input.setAttribute('aria-expanded', String(!!q && !!items.length));
+    // 没有整个对上的：最后一项「记下…」（只是包含在别的名字里的，比如 AT&T 和 Hyatt，也能记）
+    const all = q && !found.exact ? [...items, addItem(q)] : items;
+    sugg.replaceChildren(...all);
+    suggEmpty.textContent = q && !items.length ? t('earn.noMatch', { q, list: merchantList() }) : '';
+    suggEmpty.hidden = !suggEmpty.textContent;
+    sugg.hidden = !all.length;
+    input.setAttribute('aria-expanded', String(!!all.length));
   }
   /** 一项建议：名字、右边小字是商家还是类别 */
   function sItem(kind, name, tag, pick, fid) {
     const li = h('li.group-row.earn-sugg-item', { role: 'option', tabindex: 0, dataset: { fid, kind },
       onclick: () => pick(), onkeydown: (/** @type {any} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } } },
-    h('span.rec-title', null, name), h('span.earn-sugg-tag', null, tag));
+    h('span.rec-title', null, name), tag ? h('span.earn-sugg-tag', null, tag) : null);
     li.onpick = pick;
     return li;
   }
-  /** 搜不到：现在能查哪几家，下面「记下…」（回车也是它）自己记一家 @param {string} q */
-  function noMatch(q) {
-    const li = h('li.group-row.earn-sugg-none', null, h('p', null, t('earn.noMatch', { q, list: merchantList() })),
-      h('button.btn.small', { type: 'button', dataset: { fid: 'earn-my-add' }, onclick: () => mySheet({ name: q }) }, t('earn.my.add', { q })));
-    li.onpick = () => mySheet({ name: q });
-    return li;
-  }
-  const clearSearch = () => { input.value = ''; sugg.replaceChildren(); sugg.hidden = true; input.setAttribute('aria-expanded', 'false'); };
+  /** 「记下…」：自己记一家（搜不到时它是第一项，回车也是它） @param {string} q */
+  const addItem = q => sItem('add', t('earn.my.add', { q }), '', () => mySheet({ name: q }), 'earn-my-add');
+  const clearSearch = () => { input.value = ''; sugg.replaceChildren(); sugg.hidden = true; suggEmpty.textContent = ''; suggEmpty.hidden = true; input.setAttribute('aria-expanded', 'false'); };
 
   // ---------- 类别：常用的一排，其余收起来 ----------
   const quick = new Set(QUICK_CATS);
@@ -105,7 +107,7 @@ export function render(main, params, ctx) {
   // 自己记的商家：类别下面一排（没有就不画）
   const mySlot = h('div.earn-my-slot');
   page.append(
-    h('div.earn-searchbox', null, input, sugg),
+    h('div.earn-searchbox', null, input, sugg, suggEmpty),
     h('div.chips.earn-cats.earn-quick', { role: 'group', 'aria-label': t('earn.quickCats') }, quickChips),
     more,
     mySlot,
@@ -215,9 +217,16 @@ export function render(main, params, ctx) {
 
   /** 重画结果，返回排好的几行 */
   function paint() {
+    // 看的那一家不在了（撤销了新建、别的设备删的）：先回到看类别，再画按钮（类别按钮照样标出选中的）
+    if (mode.kind === 'mine' && !myMerchantOf(ctx.state, mode.key)) toCat();
     paintChips();
     paintMine();
     return mode.kind === 'merchant' ? paintMerchant() : mode.kind === 'mine' ? paintMineResult() : paintCat();
+  }
+  /** 回到看类别（上次看的那一类），地址栏跟着换 */
+  function toCat() {
+    mode = { kind: 'cat', cat, key: '', channel: '' };
+    ctx.replaceHash('/earn?c=' + cat);
   }
   /** 类别下面那一排自己记的商家；选中的 aria-pressed */
   function paintMine() {
@@ -238,8 +247,7 @@ export function render(main, params, ctx) {
    * 不在了（删了、别的设备删的）回到看类别；记的类别资料库里不认得了的说一声，能改
    */
   function paintMineResult() {
-    const m = myMerchantOf(ctx.state, mode.key);
-    if (!m) { mode = { kind: 'cat', cat, key: '', channel: '' }; ctx.replaceHash('/earn?c=' + cat); paintMine(); return paintCat(); }
+    const m = /** @type {any} */ (myMerchantOf(ctx.state, mode.key));
     ctx.replaceHash('/earn?my=' + m.id);
     scope.textContent = t('earn.scope', { list: merchantList() });
     srcSlot.replaceChildren();
@@ -278,7 +286,10 @@ export function render(main, params, ctx) {
       if (err.cat) { catSel.focus(); return; }
       sh.close();
       const saved = ctx.mutate((/** @type {any} */ st) => saveMyMerchant(st, v, Date.now()), { undoLabel: t(s0.id ? 'earn.my.changed' : 'earn.my.saved', { name: v.name.trim() }) });
-      if (saved) openMine(saved.id);
+      if (!saved) return;
+      openMine(saved.id);
+      // 打开面板的按钮（「记下…」「编辑」）重画以后没了：焦点给这一家的「编辑」（app 的 onChange 重画以后也放回它）
+      focusFid('earn-my-edit');
     }
     nameIn.addEventListener('keydown', onEnter(save));
     nameIn.addEventListener('input', () => showErr(rows.name, null));
@@ -294,10 +305,16 @@ export function render(main, params, ctx) {
   async function removeMine(m) {
     const ok = await ctx.confirm({ title: t('earn.my.removeQ', { name: m.name }), message: t('earn.my.removeMsg'), confirmLabel: t('common.delete'), danger: true });
     if (!ok) return;
-    mode = { kind: 'cat', cat, key: '', channel: '' };
+    toCat();
     ctx.mutate((/** @type {any} */ st) => removeMyMerchant(st, m.id, Date.now()), { undoLabel: t('earn.my.removed', { name: m.name }) });
     announce(paint());
     input.focus();
+  }
+  /** 焦点给带这个 data-fid 的控件（在这一页里）；没有 → false @param {string | null} fid */
+  function focusFid(fid) {
+    const el = fid ? main.querySelector(`[data-fid="${fid}"]`) : null;
+    if (el) el.focus({ preventScroll: true });
+    return !!el;
   }
   /** 一个类别的排名和下面几句（看类别、看自己记的商家共用） @param {string} key */
   function catBody(key) {
@@ -401,5 +418,10 @@ export function render(main, params, ctx) {
   }
 
   paint();
-  return { onChange() { paint(); } };
+  // 数据变了只重画结果：焦点在被重画的控件上的（「编辑」、类别下面那一排），放回新画的同一个
+  return { onChange() {
+    const a = document.activeElement, fid = a && a.dataset && main.contains(a) ? a.dataset.fid : null;
+    paint();
+    if (fid && !main.contains(document.activeElement)) focusFid(fid);
+  } };
 }

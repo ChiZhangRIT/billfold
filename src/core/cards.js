@@ -725,8 +725,8 @@ export function saveCard(state, input, now = Date.now()) {
     paid: clean.sub.paid !== prev.sub.paid || clean.sub.got !== prev.sub.got, fee: clean.fee !== prev.fee, link: clean.product !== prev.product,
   });
   const sub = { ...prev.sub, ...clean.sub };
-  // 说过「无开卡奖励」、现在又写了奖励：照写的算，不再当成没有
-  if (sub.none && subWritten(sub)) delete sub.none;
+  // 说过「无开卡奖励」、现在又写了奖励或者明确选了进度：照现在的算，不再当成没有
+  if (sub.none && (subWritten(sub) || 'met' in sub)) delete sub.none;
   return /** @type {Card} */ (writeRecord(state, 'cards', { ...prev, ...clean, sub, changes, check, hintsOff: reqHintsOff(prev, prev.sub.req, clean.sub.req) }, now));
 }
 /** 开卡奖励里自己写了东西（奖励、要求、消费、截止、依据、附带的权益） @param {any} s */

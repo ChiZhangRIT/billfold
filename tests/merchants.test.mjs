@@ -5,8 +5,8 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { useCatalog, CATEGORIES } from '../src/core/catalog.js';
-import { merchantCards, search, searchKey, useMerchants, merchantOf } from '../src/core/merchants.js';
-import { normalizeState, normalizeRecord } from '../src/core/store.js';
+import { merchantCards, search, searchKey, useMerchants, merchantOf, myMerchants, validateMyMerchant, saveMyMerchant, removeMyMerchant } from '../src/core/merchants.js';
+import { normalizeState, normalizeRecord, blankState, mergeStates } from '../src/core/store.js';
 import { MERCHANTS } from '../src/data/merchants.js';
 import { CARDS, SHARED_CHECKS } from '../src/data/catalog.js';
 import { linkedMerchants } from '../tools/catalog-checks.mjs';
@@ -136,7 +136,7 @@ test('搜索：商家名字和别名（英文、中文、简繁、大小写、�
   assert.deepEqual(search('蘋果', names).merchants.map(m => m.key), ['x-apple'], '繁体也认');
   assert.deepEqual(search('會員店', names).cats, ['wholesale']);
   assert.deepEqual(search('超市', names).cats, ['groceries']);
-  assert.deepEqual(search('', names), { merchants: [], cats: [], mine: [], items: [] });
+  assert.deepEqual(search('', names), { merchants: [], cats: [], mine: [], exact: false, items: [] });
   assert.deepEqual(search('超市', names).items.map(x => x.kind === 'cat' ? x.cat : x.merchant.key), ['groceries', 'x-wf'], '整个对上的类别在前，别名里带着的商家在后');
   assert.equal(searchKey('Ｃｏｓｔｃｏ．ｃｏｍ'), 'costcocom', '全角');
 });
@@ -210,4 +210,34 @@ test('真实的商家资料进定期核对：以商家命名的类别（ownCats�
     assert.ok(['ok', 'partial', 'failed'].includes(ch.result) && (ch.ok === '' || (/^\d{4}-\d{2}-\d{2}$/.test(ch.ok) && ch.ok <= ch.at)), id);
     assert.ok(ch.result === 'ok' ? !ch.open.length : ch.open.length > 0, `${id}：没成功的要写哪几项没确认`);
   }
+});
+
+test('自己记的商家：名字要写、类别要认得、资料库里有的不必记、同名不记两遍；两台设备各记了同名的一条，合并后两条都在，各自照样能改备注和类别（只是改名撞上才报）；软删除；search 带上自己记的', () => {
+  useMerchants();
+  const at = 1_800_000_000_000;
+  const A = blankState(), B = blankState();
+  assert.deepEqual(validateMyMerchant(A, { name: '  ', cat: 'gas' }), { name: 'earn.my.err.name' });
+  assert.deepEqual(validateMyMerchant(A, { name: 'Zzz Mart', cat: 'nope' }), { cat: 'earn.my.err.cat' });
+  const hit = MERCHANTS[0];
+  assert.deepEqual(validateMyMerchant(A, { name: hit.name.toUpperCase(), cat: 'gas' }), { name: 'earn.my.err.catalog', catalog: hit.name }, '资料库里有的那一家');
+  const a = saveMyMerchant(A, { name: 'Zzz Mart', cat: 'gas', note: ' 编的 ' }, at);
+  assert.deepEqual([/^m_/.test(a.id), a.name, a.cat, a.note, a.createdAt], [true, 'Zzz Mart', 'gas', '编的', at]);
+  assert.deepEqual(validateMyMerchant(A, { name: 'zzz  mart', cat: 'gas' }), { name: 'earn.my.err.dup' });
+  const b = saveMyMerchant(B, { name: 'zzz mart', cat: 'groceries' }, at + 1);
+  const M2 = mergeStates(A, B);
+  assert.equal(myMerchants(M2).length, 2, '合并不去重：两条都在');
+  assert.deepEqual(validateMyMerchant(M2, { ...a, note: '新备注' }), {}, '名字没变：照样能改');
+  assert.ok(saveMyMerchant(M2, { ...b, cat: 'department' }, at + 2));
+  assert.deepEqual(validateMyMerchant(M2, { ...a, name: 'ZZZ-Mart' }), {}, '改的写法和原来是同一个名字');
+  assert.deepEqual(validateMyMerchant(M2, { id: a.id, name: 'Other Mart', cat: 'gas' }), {});
+  const r = removeMyMerchant(M2, a.id, at + 3);
+  assert.ok(r && r.deleted && M2.data.merchants[a.id].deleted);
+  assert.deepEqual(myMerchants(M2).map(x => x.id), [b.id]);
+  assert.equal(removeMyMerchant(M2, a.id, at + 4), null, '删过的不再删');
+  const names = Object.fromEntries(CATEGORIES.map(c => [c.key, [c.key]]));
+  const found = search('zzz', names, myMerchants(M2));
+  assert.deepEqual([found.mine.map(x => x.id), found.items[0].kind, found.exact], [[b.id], 'mine', false]);
+  assert.equal(search('zzz mart', names, myMerchants(M2)).exact, true);
+  // 读回来、再整理一遍不变
+  assert.equal(JSON.stringify(normalizeState(JSON.parse(JSON.stringify(M2))).data.merchants), JSON.stringify(M2.data.merchants));
 });

@@ -188,7 +188,9 @@ export function setBonusStage(state, id, stage, day, now = Date.now()) {
   if (!BONUS_STAGES.includes(stage)) return null;
   const a = liveAccount(state, id);
   if (!a) return null;
-  const b = normalizeAccBonus(a.bonus), progress = bonusProgress(stage);
+  // 选了进度就是在追踪这份奖励：以前说的「无开户奖励」不再算数
+  const { none, ...b } = normalizeAccBonus(a.bonus);
+  const progress = bonusProgress(stage);
   const got = progress.paid === 'yes' ? b.got || (isDay(day) ? day : '') : '';
   const status = a.status === 'closed' ? 'closed' : stage === 'received' ? (a.status === 'pending' ? 'open' : a.status)
     : stage === 'unmet' || stage === 'qualified' ? 'pending' : a.status;
@@ -354,8 +356,9 @@ export function saveAccount(state, input, now = Date.now()) {
   // 留着 met 的话 hasBonus 还算有记录，关户提醒、概览、复核会一直挂着一条确认不掉的待确认
   // 「等待奖励入账」的账户不算：状态本身就说明在等，删了 met 反而从自己选的待确认变成在等入账
   if (offerWritten(prev.bonus) && !offerWritten(bonus) && bonus.met === '' && bonus.paid !== 'yes' && clean.status !== 'pending') delete bonus.met;
-  // 说过「无开户奖励」、现在又写了奖励：照写的算，不再当成没有
-  if (bonus.none && (offerWritten(bonus) || str(bonus.by).trim() || str(bonus.ref).trim() || (Array.isArray(bonus.perks) && bonus.perks.length))) delete bonus.none;
+  // 说过「无开户奖励」、现在又写了奖励，或者改成等待奖励入账、选了进度（hasBonus 的几样）：照现在的算，不再当成没有
+  if (bonus.none && (offerWritten(bonus) || str(bonus.by).trim() || str(bonus.ref).trim() || (Array.isArray(bonus.perks) && bonus.perks.length)
+    || clean.status === 'pending' || 'met' in bonus)) delete bonus.none;
   return /** @type {Account} */ (writeRecord(state, 'accounts', { ...prev, ...clean, bonus, check, hintsOff: reqHintsOff(prev, prev.bonus.req, clean.bonus.req) }, now));
 }
 

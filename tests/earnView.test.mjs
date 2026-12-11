@@ -162,7 +162,7 @@ test('换类别：按钮就地换（同一个元素，焦点不丢）、记成�
     assert.equal(text(byCls(env.main, 'earn-results').querySelector('h2')), '酒店');
     // 酒店：Brilliant 的 14x 只算万豪（子类别），这里用 other；Active Cash、Double Cash、Aeroplan 的旅行一样大
     assert.deepEqual(rows(env.main).slice(0, 3).map(r => [r[0], r[1], r[4]]), [['1', 'Active Cash', '约 3¢'], ['1', 'Aeroplan (AU)', '约 3¢'], ['1', 'Double Cash', '3¢']]);
-    const status = find(env.main, el => el.attrs.role === 'status');
+    const status = find(env.main, el => el.attrs.role === 'status' && cls(el, 'sr-only'));
     assert.ok(cls(status, 'sr-only'));
     assert.equal(text(status), '酒店：排第一的是Active Cash，每美元约 3¢', '不说「最划算」：只按类别比');
     chip(env.main, 'marriott').fire('click');
@@ -210,7 +210,7 @@ test('没有在用的卡、在用的卡都不在资料库里：一句话（关�
     assert.equal(allCls(env.main, 'earn-row').length, 0);
     assert.equal(text(byCls(env.main, 'earn-empty')), '还没有在用的信用卡。');
     chip(env.main, 'gas').fire('click');
-    assert.equal(text(find(env.main, el => el.attrs.role === 'status')), '加油：没有能比较的卡');
+    assert.equal(text(find(env.main, el => el.attrs.role === 'status' && cls(el, 'sr-only'))), '加油：没有能比较的卡');
   } finally { env.done(); }
   s.data.cards.c_mine = normalizeRecord('cards', { id: 'c_mine', name: 'Hand-made Card', updatedAt: 2 });
   env = setup({ state: s });
@@ -397,8 +397,12 @@ test('搜类别、回车选第一项、没找到时说目前可查哪几家；�
     assert.deepEqual(pressed(env.main), ['groceries']);
     assert.equal(env.hashes.at(-1), '/earn?c=groceries');
     typeIn(env, 'zzzz');
-    assert.equal(text(byCls(env.main, 'earn-sugg-none').children[0]), '没找到「zzzz」。目前可查的商家有 Fake Whole Foods、Fake Costco，其他商家请直接选择下方的类别。', '能查哪几家从商家资料来；没收录的不编，直接选类别');
-    assert.equal(text(env.main.querySelector('[data-fid="earn-my-add"]')), '记下「zzzz」按哪一类比较', '下面能自己记一家');
+    const empty = byCls(env.main, 'earn-sugg-empty');
+    assert.equal(text(empty), '没找到「zzzz」。目前可查的商家有 Fake Whole Foods、Fake Costco，其他商家请直接选择下方的类别。', '能查哪几家从商家资料来；没收录的不编，直接选类别');
+    assert.ok(empty.attrs.role === 'status' && empty.parentNode !== byCls(env.main, 'earn-sugg'), '提示在列表外面，读屏念出来');
+    const add = env.main.querySelector('[data-fid="earn-my-add"]');
+    assert.deepEqual([text(add), add.attrs.role], ['记下「zzzz」按哪一类比较', 'option'], '列表里只有选项：「记下…」自己记一家');
+    assert.equal(byCls(env.main, 'earn-search').attrs['aria-expanded'], 'true');
     typeIn(env, '万豪');
     allCls(env.main, 'earn-sugg-item')[0].fire('click');
     assert.deepEqual(pressed(env.main), ['marriott']);
@@ -566,5 +570,46 @@ test('自己记的商家：地址里 ?my= 打开就看它；不在了（删了�
   try {
     assert.notEqual(text(env.main.querySelector('h2')), '删了的店');
     assert.ok(!env.main.textContent.includes('删了的店'));
+  } finally { env.done(); useMerchants(); }
+});
+
+test('自己记的商家（复查补的）：撤销新建以后回到看类别、类别按钮照样标出选中的；删了地址栏跟着换；保存后焦点给「编辑」；输入法选字的回车不弹面板；只是包含在类别名里的（AT&T 和 Hyatt）也能记', async () => {
+  const env = mSetup({ query: { c: 'groceries' } });
+  const fidOf = f => env.main.querySelector(`[data-fid="${f}"]`);
+  const inSheet = f => env.sheets.at(-1).el.querySelector(`[data-fid="${f}"]`);
+  try {
+    // 只是包含在类别名里（att ⊂ hyatt）：照样有「记下…」，在最后
+    typeIn(env, 'AT&T');
+    const opts = allCls(env.main, 'earn-sugg-item');
+    assert.deepEqual([opts[0].dataset.kind, opts.at(-1).dataset.kind], ['cat', 'add']);
+    // 整个对上的（类别名）不给「记下…」
+    typeIn(env, '超市');
+    assert.ok(!fidOf('earn-my-add'));
+    // 输入法选字的回车（keyCode 229）不算
+    typeIn(env, 'ㄊㄚˋ');
+    const input = byCls(env.main, 'earn-search');
+    for (const fn of input.events.keydown || []) fn({ key: 'Enter', keyCode: 229, isComposing: false, preventDefault() {} });
+    assert.equal(env.sheets.length, 0, '选字回车不弹出「记一家商家」');
+    for (const fn of input.events.keydown || []) fn({ key: 'Enter', keyCode: 13, isComposing: false, preventDefault() {} });
+    assert.equal(env.sheets.length, 1, '真的回车：搜不到时第一项就是「记下…」');
+    inSheet('earn-my-name').value = 'Zzz Mart';
+    inSheet('earn-my-cat').value = 'gas';
+    inSheet('earn-my-save').fire('click');
+    assert.equal(env.doc.activeElement && env.doc.activeElement.dataset.fid, 'earn-my-edit', '保存后焦点给「编辑」');
+    const id = Object.keys(env.ctx.state.data.merchants)[0];
+    // 撤销新建（app 撤销以后调 onChange）：回到看类别，选中的按钮是那一类
+    delete env.ctx.state.data.merchants[id];
+    env.handle.onChange();
+    assert.deepEqual(pressed(env.main), ['groceries']);
+    assert.equal(env.hashes.at(-1), '/earn?c=groceries');
+    // 再记一家、删掉：地址栏换回类别
+    typeIn(env, 'Yyy Mart');
+    fidOf('earn-my-add').fire('click');
+    inSheet('earn-my-cat').value = 'gas';
+    inSheet('earn-my-save').fire('click');
+    fidOf('earn-my-remove').fire('click');
+    await new Promise(r => setTimeout(r, 0));
+    assert.equal(env.hashes.at(-1), '/earn?c=groceries');
+    assert.deepEqual(pressed(env.main), ['groceries']);
   } finally { env.done(); useMerchants(); }
 });

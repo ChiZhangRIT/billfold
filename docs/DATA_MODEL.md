@@ -100,7 +100,7 @@
 | `hintsOff` | string[] | 笔记里找到的建议点过「忽略」的（`'paid:2026-08-14'`、`'spent:6000'`……，见下面「需要复核」）；`'req'` = 以前的条件原文里的要求复核过了（「不用了」「补进要求」、编辑页改过「要求」） |
 | `opt` | { [key]: boolean } | 只有部分持卡人才有的福利（资料库的 `who` 是 cohort / promo / targeted）自己确认过的：`true` 有（开始追踪）、`false` 没有；没确认的不追踪 |
 
-**Sub（开卡奖励）** `{ offer, req, spend, months, days, basis, by, spent, paid, got, ref, holdMonths, holdDays, holdNote, perks, none? }`。`none: true` 是自己选了「无开卡奖励」（`clearSub`：别的几项清空，以后导入 Notion 不补奖励那几项；编辑里又写了奖励、要求、消费、截止、依据或附带的权益就去掉）；账户的 `bonus.none` 一样（`clearBonus`）。只认 `true`，不升数据版本：旧版读到的是一份空的奖励，照样不显示
+**Sub（开卡奖励）** `{ offer, req, spend, months, days, basis, by, spent, paid, got, ref, holdMonths, holdDays, holdNote, perks, none? }`。`none: true` 是自己选了「无开卡奖励」（`clearSub`：别的几项清空，以后导入 Notion 不补奖励那几项；编辑里又写了奖励、要求、消费、截止、依据或附带的权益，明确选了进度，或者账户改成等待奖励入账，就去掉——又在追踪这份奖励了）；账户的 `bonus.none` 一样（`clearBonus`）。只认 `true`，不升数据版本：旧版读到的是一份空的奖励，照样不显示
 
 申请时那一份 offer 的**个人记录**：每周的资料核对不查、不改它，资料库里也没有开卡奖励（新客 offer 换了不影响这里）。达标进度、到账、提醒照常算，用户随时能改。
 
@@ -182,7 +182,7 @@ APY、利率说明是自己记的：资料库更新不碰它。官方参考 APY 
 | `cat` | 按哪一类比较：资料库类别的键（`src/data/categories.js`）；资料库里不认得了的，页面说一声、能改，不拿去排 |
 | `note` | 备注（可不填） |
 
-同一个名字不记两遍；资料库里已经有的那一家（名字、别名对得上）不必记（`validateMyMerchant`）。删除是软删除，10 秒内能撤销；不进「最近删除」。和券一样是新集合：旧版 App 不认识、原样保留、照样同步，不升数据版本。
+同一个名字不记两遍；资料库里已经有的那一家（名字、别名对得上）不必记（`validateMyMerchant`）。两台设备各记了同名的一条，合并后两条都在（合并按 id，不去重）：各自照样能改，只有改名撞上别的才报。删除是软删除，10 秒内能撤销；不进「最近删除」。和券一样是新集合：旧版 App 不认识、原样保留、照样同步，不升数据版本。
 
 ## vouchers：券（第二版第 4 批加的集合）
 

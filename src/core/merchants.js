@@ -48,11 +48,12 @@ export const searchKey = s => toSimplified(String(s || '')).normalize('NFKC').to
  * 搜的字本身就说了是哪种买法（「Apple Music」「Costco.com」，买法的 aliases 对得不比商家差）：商家那一项带上 channel，点了直接看那一种，不用再选一次
  * mine：自己记的商家（myMerchants）：按名字认，排在资料库的商家后面、类别前面（同样对得上时）
  * @param {readonly MyMerchant[]} [mine]
- * @returns {{ merchants: Merchant[], cats: string[], mine: MyMerchant[], items: ({ kind: 'merchant', merchant: Merchant, channel: string } | { kind: 'mine', mine: MyMerchant } | { kind: 'cat', cat: string })[] }}
+ * exact：有没有整个对上的（商家、自己记的、类别）：没有的话页面在最后给「记下…」（AT&T 只是包含在 Hyatt 里，照样能记）
+ * @returns {{ merchants: Merchant[], cats: string[], mine: MyMerchant[], exact: boolean, items: ({ kind: 'merchant', merchant: Merchant, channel: string } | { kind: 'mine', mine: MyMerchant } | { kind: 'cat', cat: string })[] }}
  */
 export function search(query, names, mine = []) {
   const q = searchKey(query);
-  if (!q) return { merchants: [], cats: [], mine: [], items: [] };
+  if (!q) return { merchants: [], cats: [], mine: [], exact: false, items: [] };
   const score = (/** @type {string[]} */ words) => {
     const keys = words.map(searchKey).filter(Boolean);
     return keys.some(k => k === q) ? 3 : keys.some(k => k.startsWith(q)) ? 2 : keys.some(k => k.includes(q)) ? 1 : 0;
@@ -70,7 +71,8 @@ export function search(query, names, mine = []) {
     ...my.map(x => ({ s: x.s, o: 1, it: /** @type {any} */ ({ kind: 'mine', mine: x.m }) })),
     ...cs.map(x => ({ s: x.s, o: 2, it: /** @type {any} */ ({ kind: 'cat', cat: x.k }) }))]
     .sort((a, b) => b.s - a.s || a.o - b.o).map(x => x.it);
-  return { merchants: ms.map(x => x.m), cats: cs.map(x => x.k), mine: my.map(x => x.m), items };
+  const exact = [...ms, ...my, ...cs].some(x => x.s === 3);
+  return { merchants: ms.map(x => x.m), cats: cs.map(x => x.k), mine: my.map(x => x.m), exact, items };
 }
 
 // ---------- 比较 ----------
@@ -244,7 +246,12 @@ export function validateMyMerchant(state, input) {
   else {
     const hit = merchants.find(m => [m.name, m.key, ...m.aliases].some(x => searchKey(x) === key));
     if (hit) { err.name = 'earn.my.err.catalog'; err.catalog = hit.name; }
-    else if (myMerchants(state).some(m => m.id !== (input && input.id) && searchKey(m.name) === key)) err.name = 'earn.my.err.dup';
+    else {
+      // 改的是已有的一条、名字没变：两台设备各记过同名的一条（合并后两条都在）也照样能改备注、类别，不被对方挡住
+      const cur = input && input.id ? myMerchantOf(state, input.id) : null;
+      const renamed = !cur || searchKey(cur.name) !== key;
+      if (renamed && myMerchants(state).some(m => m.id !== (input && input.id) && searchKey(m.name) === key)) err.name = 'earn.my.err.dup';
+    }
   }
   if (!CATEGORIES.some(c => c.key === (input && input.cat))) err.cat = 'earn.my.err.cat';
   return err;

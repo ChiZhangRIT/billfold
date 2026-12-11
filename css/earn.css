@@ -78,9 +78,9 @@
 /* 查商家最下面的「资料来源与核对详情」：样子照卡片页的 .cd-foot / .cd-src-details（css/cards.css），离上面的说明近一点 */
 .earn-src-foot { margin-top: 18px; }
 .earn-src-pending { margin: 0 0 6px; padding-left: 1.2em; }
-/* 搜不到：说现在能查哪几家，下面「记下…」自己记一家 */
-.earn-sugg-none { display: block; }
-.earn-sugg-none p { margin: 0 0 8px; }
+/* 搜不到：说现在能查哪几家（列表外面，读屏念）；列表里最后一项「记下…」 */
+.earn-sugg-empty { margin: 6px 4px 0; color: var(--muted); font-size: 13px; }
+.earn-sugg-item[data-kind="add"] .rec-title { color: var(--accent-text); }
 /* 自己记的商家：类别下面一排；看其中一家时下面一行「修改 / 删除」 */
 .earn-my-h { margin: 12px 4px 6px; color: var(--muted); font-size: 13px; }
 .earn-my-acts { display: flex; gap: 8px; margin: 0 4px 12px; }
