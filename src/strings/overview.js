@@ -99,11 +99,11 @@ export const STRINGS = {
     'ov.item.subMissed': v => (v.met ? `Spend met, ${v.offer || 'bonus'} not posted (due ${v.date})`
       : join(v.offer || 'Welcome bonus', v.left ? `${v.left} short when it was due ${v.date}` : `was due ${v.date}, not marked as received`)),
     'ov.item.fee': v => `${v.fee} annual fee around ${v.date}`,
-    'ov.item.accBonus': v => join(v.amount ? `${v.amount} account bonus` : 'Account bonus', v.stage === 'qualified' ? 'qualified, awaiting payment'
+    'ov.item.accBonus': v => join(v.amount ? `${v.amount} opening bonus` : 'Opening bonus', v.stage === 'qualified' ? 'qualified, awaiting payment'
       : v.stage === 'unmet' ? (v.need === 'openDate' ? 'not qualified yet; open date missing for the deadline' : 'not qualified yet') : !v.date ? 'waiting to post'
       : v.stage === 'pay' ? `expected by ${v.date}` : v.stage === 'past' ? `was due ${v.date}, not received` : `meet by ${v.date}`),
-    'ov.item.accLate': v => join(v.amount ? `${v.amount} account bonus` : 'Account bonus', `expected by ${v.date}, not posted`),
-    'ov.item.subAsk': v => join(v.offer || 'Welcome bonus', v.need === 'openDate' ? 'open date missing, no deadline yet' : "deadline to enter (the terms don't count from the open date)"),
+    'ov.item.accLate': v => join(v.amount ? `${v.amount} opening bonus` : 'Opening bonus', `expected by ${v.date}, not posted`),
+    'ov.item.subAsk': v => join(v.offer || 'Welcome bonus', v.need === 'openDate' ? 'open date missing, no deadline yet' : "enter the deadline (the terms don't count from the open date)"),
     'ov.item.safe': v => (Number(v.days) > 0 ? (v.which === 'terms' ? `The terms' holding period ends ${v.date}` : v.which === 'both' ? `Your holding period and the terms' holding period end ${v.date}` : `Your holding period ends ${v.date}`)
       : v.terms && !v.gap ? 'All known holding periods have ended' : 'Your holding period has ended') + (v.gap ? "; the terms' holding requirement has no date yet" : '')
       + (v.bonus === 'pending' ? '; opening bonus not received yet' : v.bonus === 'unknown' ? '; opening bonus progress to confirm' : ''),

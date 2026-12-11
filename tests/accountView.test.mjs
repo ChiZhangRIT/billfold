@@ -570,3 +570,30 @@ test('连着 U.S. Bank Smartly Checking（真实资料，两档 APY）：官方�
     assert.equal(st.data.accounts.a_demo_ally_sav.apy, 3.6, '自己记的利率不改');
   } finally { env.done(); useDeposits([]); }
 });
+
+test('等待奖励入账、没写金额和要求（Notion 只有状态的那种）：照样有开户奖励这一节和分体按钮，能一路标到已到账、改成正常持有', async () => {
+  const state = demoState();
+  state.data.accounts.a_t_noamt = { ...state.data.accounts.a_demo_chase_chk, id: 'a_t_noamt', name: '编的账户', reminders: [], status: 'pending',
+    bonus: { amount: null, req: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '', ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] } };
+  const env = setup({ id: 'a_t_noamt', state });
+  try {
+    let main = env.mount();
+    assert.equal(closeLine(main, 'bonus'), '开户奖励待到账');
+    assert.deepEqual(bonusOf(main), { amount: null, req: null, state: ['等待入账', 'wait'], button: '标记为已达标' }, '关户提醒说待到账，这里就要有按钮');
+    fid(main, 'acct-bonus-done').click();
+    main = env.mount();
+    assert.deepEqual(bonusOf(main).state, ['已达标，待到账', 'wait']);
+    assert.equal(bonusOf(main).button, '标记为已到账');
+    fid(main, 'acct-bonus-done').click();
+    const a = env.state.data.accounts.a_t_noamt;
+    assert.deepEqual([a.status, a.bonus.met, a.bonus.paid, a.bonus.got], ['open', 'yes', 'yes', DEMO_DAY]);
+    // 又从下拉框改回「待确认」：自己明确选过进度，这一节还在（不然没写金额的这一节连同刚用的下拉框一起没了）
+    main = env.mount();
+    const menu = fid(main, 'acct-bonus-progress');
+    menu.value = 'unknown';
+    menu.fire('change');
+    main = env.mount();
+    assert.ok(bonusOf(main), '这一节还在');
+    assert.equal(bonusOf(main).state[0], '待确认');
+  } finally { env.done(); }
+});

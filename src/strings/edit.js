@@ -114,13 +114,13 @@ export const STRINGS = {
     'edit.sec.accFee': '月費',
 
     'edit.prod.choose': '選擇資料庫裡的卡…', 'edit.prod.none': '資料庫裡沒有，自己填', 'edit.prod.unknown': '資料庫裡認不出這張卡',
-    'edit.prod.help': '福利、怎麼累積點數都按這張卡的資料；名稱、發卡銀行、年費空著就跟著資料庫。',
+    'edit.prod.help': '福利、怎麼累積點數都按這張卡的資料；名稱、發卡機構、年費空著就跟著資料庫。',
     'edit.prod.noneHelp': '名稱自己寫；福利可以在卡片頁上自己新增。',
 
     'edit.name': '名稱', 'edit.namePh': '卡片名稱', 'edit.follow': '跟著資料：{v}',
-    'edit.issuer': '發卡銀行', 'edit.issuerPh': '例如 Chase、Barclays / JetBlue', 'edit.ending': '末四碼', 'edit.endingPh': '例如 1234',
+    'edit.issuer': '發卡機構', 'edit.issuerPh': '例如 Chase、Barclays / JetBlue', 'edit.ending': '尾號', 'edit.endingPh': '例如 1234',
     'edit.bankMode': '這一格顯示', 'edit.bankFollow': '跟隨資料庫', 'edit.bankCustom': '自訂',
-    'edit.bankFollowHelp': '顯示資料庫的「{v}」（換發卡銀行生效之後跟著變）；上面寫的留著，當作申請時記的。', 'edit.bankCustomHelp': '顯示你寫的；資料庫改了也不變。',
+    'edit.bankFollowHelp': '顯示資料庫的「{v}」（換發卡機構生效之後跟著變）；上面寫的留著，當作申請時記的。', 'edit.bankCustomHelp': '顯示你寫的；資料庫改了也不變。',
     'edit.accBankFollowHelp': '顯示資料庫的「{v}」（換銀行生效之後跟著變）；上面寫的留著，當作開戶時記的。',
     'edit.status': '狀態', 'edit.openDate': '開卡日期', 'edit.closeDate': '停卡日期', 'edit.openHelp': '5/24、年費日期、首刷禮的期限都按它算。',
     'edit.fee': '年費（美元）', 'edit.feePh': '例如 95；免年費寫 0', 'edit.feeCatalogUnknown': '內建資料沒確認年費：知道就自己填', 'edit.feeCatalogUnknownHelp': '內建資料還沒確認這張卡的現行年費；空著就是不知道（不當成免年費），知道的話自己填。',
@@ -168,7 +168,7 @@ export const STRINGS = {
     'edit.rem.help': '快到日子時會出現在總覽裡；完成了打個勾。',
     'edit.rem.today': '今天', 'edit.rem.late': '過了 {n} 天', 'edit.rem.in': '還有 {n} 天', 'edit.rem.doneSr': '（已完成）',
 
-    'edit.pick.title': '選擇資料庫裡的卡', 'edit.pick.search': '搜尋：英文名、中文名稱、發卡銀行', 'edit.pick.empty': '找不到「{q}」',
+    'edit.pick.title': '選擇資料庫裡的卡', 'edit.pick.search': '搜尋：英文名、中文名稱、發卡機構', 'edit.pick.empty': '找不到「{q}」',
     'edit.pick.noneSub': '名稱、年費自己寫，福利可以自己新增', 'edit.pick.current': '目前選的',
 
     'edit.delCard': '刪除這張卡', 'edit.delAccount': '刪除這個帳戶', 'edit.delQ': '刪除「{name}」？',
@@ -208,10 +208,10 @@ export const STRINGS = {
     'edit.saveNew': 'Save as new', 'edit.saveFailed': "Couldn't save. Please try again.",
 
     'edit.sec.product': 'Card in catalog', 'edit.sec.card': 'Card', 'edit.sec.status': 'Status & dates', 'edit.sec.fee': 'Fee & type', 'edit.sec.sub': 'Welcome bonus',
-    'edit.sec.notes': 'Strategy & notes', 'edit.sec.reminders': 'Reminders', 'edit.sec.account': 'Account', 'edit.sec.rate': 'Interest', 'edit.sec.bonus': 'Account bonus',
+    'edit.sec.notes': 'Strategy & notes', 'edit.sec.reminders': 'Reminders', 'edit.sec.account': 'Account', 'edit.sec.rate': 'Interest', 'edit.sec.bonus': 'Opening bonus',
     'edit.sec.accFee': 'Monthly fee',
 
-    'edit.prod.choose': 'Choose from the catalog…', 'edit.prod.none': 'Not in the catalog: fill it in myself', 'edit.prod.unknown': "This catalog doesn't know this card",
+    'edit.prod.choose': 'Choose from the catalog…', 'edit.prod.none': 'Not in the catalog: fill it in myself', 'edit.prod.unknown': "The catalog doesn't recognize this card",
     'edit.prod.help': "Benefits and earning come from this card's catalog entry. Leave name, issuer and fee blank to follow the catalog.",
     'edit.prod.noneHelp': 'Enter the name yourself. You can add benefits on the card page.',
 
@@ -238,7 +238,7 @@ export const STRINGS = {
 
     'edit.accName': 'Account name', 'edit.accNamePh': 'e.g. Total Checking', 'edit.bank': 'Bank', 'edit.bankPh': 'e.g. Chase', 'edit.accKind': 'Type',
     'edit.accOpen': 'Opened', 'edit.accClose': 'Closed',
-    'edit.safeDays': 'Your holding period (days before closing)', 'edit.safeHelp': 'Your own rule, not a promise from the bank. Often 180; record the holding requirement in the terms in the opening bonus section.',
+    'edit.safeDays': 'Your holding period (days before closing)', 'edit.safeHelp': 'Your own rule, not a promise from the bank. Often 180; record the holding requirement from the terms under Opening bonus.',
     'edit.safeOn': 'From the open date: your holding period ends {date}.',
     'edit.apy': 'APY (%)', 'edit.apyPh': 'e.g. 3.5', 'edit.rateNote': 'Rate note', 'edit.rateNotePh': 'e.g. 1% debit cash back',
     'edit.apyHelp': "This account's actual rate (from the account or a statement).", 'edit.apyAt': 'Confirmed on', 'edit.pubApy': 'Advertised rate', 'edit.pubApyAt': 'Seen on',
@@ -253,11 +253,11 @@ export const STRINGS = {
     'edit.offer.ref': 'Source', 'edit.offer.refPh': 'Link to the terms, the date on them, or where you saved them',
     'edit.offer.refHelp': 'Where the offer you applied under came from. It stays in your own data; keep any terms files or screenshots yourself.',
     'edit.offer.hold': 'Holding requirement (terms)', 'edit.offer.holdPh': 'e.g. 6',
-    'edit.offer.holdHelpCard': 'From the terms: closing the card within this long may claw back the bonus.',
-    'edit.offer.holdHelpAcct': 'From the terms: closing the account within this long may claw back the bonus. Kept separate from your holding period under More settings.',
-    'edit.offer.holdOn': 'From the open date: closing before {date} may claw it back.',
+    'edit.offer.holdHelpCard': 'From the terms: if you close the card within this time, the bonus may be clawed back.',
+    'edit.offer.holdHelpAcct': 'From the terms: if you close the account within this time, the bonus may be clawed back. Kept separate from your holding period under More settings.',
+    'edit.offer.holdOn': 'From the open date: if you close before {date}, it may be clawed back.',
     'edit.offer.holdNote': 'Terms wording / clawback', 'edit.offer.holdNotePh': 'e.g. bonus deducted if closed within 6 months', 'edit.offer.holdNotePhCard': 'e.g. bonus may be taken back if closed within 12 months', 'edit.offer.perkOr': 'or until',
-    'edit.offer.perks': 'Perks that come with the offer', 'edit.offer.perksHelp': 'Time-limited perks from the offer (first-year cashback match, extra earning for 6 months). They end by your own open date, or on the last day you enter; catalog updates and new offers never change them.',
+    'edit.offer.perks': 'Perks that come with the offer', 'edit.offer.perksHelp': 'Time-limited perks from the offer (first-year cashback match, extra earning for 6 months). Their end date is counted from your own open date, or is the last day you enter; catalog updates and new offers never change them.',
     'edit.offer.perkNamePh': 'e.g. First-year cashback match', 'edit.offer.perkNameN': 'Perk {n}: what it is', 'edit.offer.perkNN': 'Perk {n}: how long', 'edit.offer.perkUnitN': 'Perk {n}: unit',
     'edit.offer.perkUntilN': 'Perk {n}: last day (used if set)', 'edit.offer.perkDel': 'Delete perk {n}', 'edit.offer.perkAdd': 'Add a perk',
     'edit.err.perkName': 'Give each perk a name', 'edit.err.perkN': 'Use a whole number: 1–120 months or 1–3650 days',

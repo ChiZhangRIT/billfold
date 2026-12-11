@@ -3,6 +3,7 @@
 // 资料库换成编的（tests/fixtures/demo.mjs 的 demoCatalog，再给 Marriott Brilliant 编几项福利）；数据是编的演示数据，「今天」是 2026-12-03
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { blankState, normalizeRecord, deletedRecord } from '../src/core/store.js';
 import { useCatalog } from '../src/core/catalog.js';
 import { L } from '../src/data/l.js';
@@ -429,7 +430,7 @@ test('ov.item.*：按 met、date 空不空、days 正负写不同的句子（var
     assert.equal(t('ov.item.reminder', { name: 'X', text: '打电话 {name}', date: '12月8日', days: 5, n: 5 }), '打电话 {name}', '提醒原样（里面的大括号不当成占位符）');
     assert.equal(t('ov.item.reminder', { name: 'X', text: '', date: '12月8日', days: 5, n: 5 }), '提醒');
     setLang('en');
-    assert.equal(t('ov.item.accBonus', { ...acc, date: 'Dec 31' }), '$300 account bonus · meet by Dec 31');
+    assert.equal(t('ov.item.accBonus', { ...acc, date: 'Dec 31' }), '$300 opening bonus · meet by Dec 31');
     assert.equal(t('ov.item.safe', { name: 'X', which: 'own', terms: false, bonus: '', date: 'Nov 23', days: -10, n: 10 }), 'Your holding period has ended');
     assert.deepEqual([t('ov.reviewN', { n: 1 }), t('ov.reviewN', { n: 2 })], ['1 item to review', '2 items to review']);
     assert.deepEqual([t('ov.inDays', { n: 1 }), t('ov.daysAgo', { n: 1 }), t('ov.s524Months', { n: 0 }), t('ov.s524Months', { n: 1 })], ['in 1 day', '1 day ago', 'Under a month', '1 month left']);
@@ -477,4 +478,17 @@ test('概览的年费：有年费没确认的卡，不说「没有年费」，�
   useCatalog([...demoCatalog, mc]);
   const env2 = setup({ state: only });
   try { assert.deepEqual(stats(env2.main).find(x => x[0] === '#/cards')[3], ['1 张年费待确认']); } finally { env2.done(); useCatalog(demoCatalog.map(p => (p.id === 'amex-marriott-brilliant' ? { ...p, benefits: BRILLIANT_BENEFITS } : p))); }
+});
+
+test('Chase 5/24 的出坑日：窄屏上折成两行，不截掉日期（英文、繁體比简体长；常见手机宽度下年份被截掉过）', () => {
+  const css = fs.readFileSync(new URL('../css/overview.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = sel => { const m = new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}').exec(css); return m ? m[1] : ''; };
+  assert.match(rule('.ov-524-row .rec-sub'), /white-space:\s*normal/);
+  assert.doesNotMatch(rule('.ov-524-row .rec-sub'), /line-clamp|ellipsis/);
+  // 选择器对得上结构：每一行的出坑那句就在 .rec-sub 里
+  const env = setup({ lang: 'en' });
+  try {
+    const rows = allCls(secOf(env.main, 's524'), 'ov-524-row');
+    assert.ok(rows.length && rows.every(a => /^Drops off /.test(text(byCls(a, 'rec-sub')))));
+  } finally { env.done(); }
 });

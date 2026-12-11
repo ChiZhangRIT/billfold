@@ -3,7 +3,7 @@
 // 每一行：银行的小方块、名字、尾号 · 类型 · 开户年月，右边是利率（只写数，和账户页同一个算法：跟随官网的写官网的）和
 // 还要等几天满已知的持有期（自设、条款里晚的那个）。都满了的不写：开了几年的老账户个个都满了，满屏的标签反而把真正要等的那几个淹没了。
 // 分组、排序、关户提醒、奖励的状态都由 core/accounts.js 算，利率由 core/deposits.js 算，这里只管怎么画。
-// 宽屏双栏时在左栏（params.pane === 'list'）：右栏正在看 / 编辑的那个账户（params.selected）高亮。
+// 宽屏双栏时在左栏（params.pane === 'list'）：右栏正在看 / 编辑的那个账户（params.selected）高亮；那个是已关户的就先把「已关户」展开，不然高亮的那一行看不见。
 // 右上角「＋ 添加账户」（#/a/new；⌘N / Ctrl+N 也是，面板开着、正在输入框里打字时不管）；一个账户也没有时中间是「添加第一个账户」和「从 Notion 导入」。
 // 没有输入框，数据变了由 app 整页重画（行、「已关户」带 data-fid，重画后焦点放得回去）；「已关户」只改显示，就地重画，不用 app 重建所有页面。
 import { h, icon, linkTo, topBar } from '../ui/dom.js';
@@ -47,10 +47,16 @@ function rateEl(a) {
 }
 /** 还要等几天满已知的持有期：眼睛看「⏳ 105 天」，读屏念整句（沙漏念出来没意思） @param {number} n */
 const waitPill = n => h('span.pill.pill-warn.acct-wait', null, h('span', { 'aria-hidden': 'true' }, t('acct.rowWait', { n })), h('span.sr-only', null, t('acct.rowWaitSr', { n })));
+/** 为哪个选中的账户自动展开过「已关户」（同 views/cards.js）：数据一变 app 就整页重画，只在换了选中的已关账户时展开一次，用户收起来就不再打开 */
+let autoOpenedFor = null;
 
 export function render(main, params, ctx) {
   const viewOf = () => (ctx.local && ctx.local.accountsView) || {};
   const sel = a => !!params.selected && params.selected === a.id;
+  if (params.pane === 'list' && params.selected && params.selected !== autoOpenedFor && accountSections(ctx.state).closed.some(a => a.id === params.selected)) {
+    autoOpenedFor = params.selected;
+    if (!viewOf().closed) ctx.setLocal({ accountsView: { ...viewOf(), closed: true } });
+  }
 
   /**
    * 一行。kind：'pending'（等待奖励：不按银行分组，写银行；下面一行是达标截止 / 等入账，右边是奖励多少）| 'open'（按银行分组，不再写银行）|

@@ -880,7 +880,8 @@ test('卡不在了：地址错的、打开着时别的设备删掉了 → 回「
     // 打开着的时候被删掉了
     env.navs.length = 0; env.toasts.length = 0;
     env.mount('c_demo_brilliant');
-    state.mutate(s => { s.data.cards.c_demo_brilliant = deletedRecord(s.data.cards.c_demo_brilliant); });
+    // 别的设备一分钟前删的（不是自己刚删、还能撤销的）：提示
+    state.mutate(s => { s.data.cards.c_demo_brilliant = deletedRecord(s.data.cards.c_demo_brilliant, Date.now() - 60_000); });
     await settle();
     assert.deepEqual(env.navs, ['replace:/cards']);
     assert.equal(env.toasts.length, 1);
@@ -904,6 +905,14 @@ test('卡不在了：地址错的、打开着时别的设备删掉了 → 回「
     env.handle.cleanup();
     assert.equal(env.sheets.length, 0);
   } finally { env.done(); }
+  // 刚在编辑页删掉、按后退回到这一页（还在 10 秒的撤销时间里）：悄悄回去，不提示（不然把带「撤销」的提示条顶掉；账户页一样）
+  const env2 = setup({ seed: seedDemo(s => { s.data.cards.c_demo_brilliant = deletedRecord(s.data.cards.c_demo_brilliant, Date.now() - 2000); }) });
+  try {
+    env2.mount('c_demo_brilliant');
+    await settle();
+    assert.deepEqual(env2.navs, ['replace:/cards']);
+    assert.deepEqual(env2.toasts, []);
+  } finally { env2.done(); }
 });
 
 test('返回和编辑：返回走 ctx.back（直接打开的回「信用卡」），编辑在点按里就换页', async () => {

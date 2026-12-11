@@ -197,7 +197,7 @@ export function render(main, params, ctx) {
     [t('acct.f.safe'), closeEl(), { cls: 'acct-safe' }],
   ]), { id: 'acct-facts' });
 
-  // ---------- 开户奖励（写了金额或者要求才有）：和一张卡的开卡奖励同一个样子——金额（大字）、要求、期限、预计到账、依据、附带的权益、一句状态、按钮 ----------
+  // ---------- 开户奖励（写了金额、要求，或者在追踪进度——等待奖励入账、选过进度——才有）：和一张卡的开卡奖励同一个样子——金额（大字）、要求、期限、依据、附带的权益、一句状态、按钮 ----------
   /**
    * 达标截止是怎么来的：按开户日期 + 90 天 / 3 个月估的（照条款的单位说，以银行为准）；起算日不清楚要自己填。写明的截止不用另说（状态那一句写着日子）
    * @param {ReturnType<typeof bonusInfo>} b
@@ -210,7 +210,8 @@ export function render(main, params, ctx) {
   function bonusSec() {
     const b = bonusInfo(acc, today);
     const extra = offerView(acc.bonus, { openDate: str(acc.openDate), today, lang, hold: false });
-    if (b.amount == null && !b.req && !str(acc.bonus.promo) && !extra.length) return null;
+    // 等待奖励入账、没写金额的也画：不然概览、列表说「等奖励」，这里却没有「标记为已到账」
+    if (b.state === 'none' && b.amount == null && !b.req && !str(acc.bonus.promo) && !extra.length) return null;
     const done = b.state === 'done', qualified = b.state === 'qualified';
     const stage = bonusStage(acc);
     // 没确认达标才看截止；确认以后只等实际到账，旧的预计到账日期不参与。

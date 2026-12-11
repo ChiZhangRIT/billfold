@@ -143,8 +143,9 @@ export function bonusInfo(acc, day) {
   const dl = deadlineOf(b, acc && acc.openDate);
   const payBy = isDay(b.payBy) ? b.payBy : dl.by && b.payDays != null ? addDays(dl.by, b.payDays) : '';
   const payKind = isDay(b.payBy) ? 'set' : payBy ? 'est' : '';
+  // 自己明确选过进度（met 这一栏写过：哪怕选的是「待确认」）也算在追踪：没写金额的账户选了「待确认」，开户奖励这一节不能跟着消失
   const explicit = 'met' in b;
-  const has = b.amount != null || b.met === 'no' || (acc && acc.status === 'pending') || (explicit && hasBonus(acc));
+  const has = b.amount != null || b.met === 'no' || (acc && acc.status === 'pending') || explicit;
   /** @type {BonusInfo['state']} */
   let state;
   if (b.paid === 'yes') state = 'done';

@@ -39,7 +39,7 @@ export const STRINGS = {
   },
   en: {
     'set.syncH': 'Sync', 'set.sync': 'Multi-device sync', 'set.syncRepo': 'Repository: {repo}', 'set.syncOffFoot': 'Sync between your iPhone, iPad and Mac through your own private GitHub repository.',
-    'set.valuesH': 'Point values', 'set.valuesFoot': 'Roughly what each kind of point is worth. Which card compares cards with these values.',
+    'set.valuesH': 'Point values', 'set.valuesFoot': 'Roughly what each kind of point is worth. The “Which card” page compares cards using these values.',
     'set.namesH': 'Names', 'set.names': 'Show cards and accounts by', 'set.namesMine': 'Your names', 'set.namesOfficial': 'Official names',
     'set.namesFoot': 'With official names, cards and accounts linked to the catalog show their official names, and your own name appears as an extra line on the detail page; closed cards and accounts keep the names recorded then.',
     'set.valuesChanged': v => `${v.n} ${plural(v.n, 'value', 'values')} changed; the rest use the defaults.`,

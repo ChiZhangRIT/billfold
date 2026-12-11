@@ -138,3 +138,29 @@ test('几个名字连成一串：中文用「、」，英文用逗号', () => {
   setLang('zh-Hans');
   assert.equal(listJoin(['a', 'b']), 'a、b');
 });
+
+test('同一个东西，详情页和编辑页叫法一样（三种语言）；繁體统一叫「首刷禮」「發卡機構」「尾號」，「發卡銀行」只说法律上的发卡银行（现在的银行、核对项 bank）', () => {
+  for (const lang of LANGS) {
+    const s = STRINGS[lang];
+    assert.equal(s['card.h.sub'], s['edit.sec.sub'], `${lang}：开卡奖励`);
+    assert.equal(s['card.f.issuer'], s['edit.issuer'], `${lang}：发卡行`);
+    assert.equal(s['acct.secBonus'], s['edit.sec.bonus'], `${lang}：开户奖励`);
+  }
+  for (const [key, v] of Object.entries(STRINGS['zh-Hant-TW'])) {
+    // 函数文案连源码一起看（v.offer || '首刷禮' 这种备用字示例变量算不出来）
+    const out = render(v, 'zh-Hant-TW') + (typeof v === 'function' ? v.toString() : '');
+    for (const bad of ['開卡獎勵', '末四碼', '發卡行']) assert.ok(!out.includes(bad), `${key}：「${bad}」→ ${out}`);
+    if (out.includes('發卡銀行')) assert.ok(['card.bankNow', 'card.bankAtClose', 'card.chk.bank'].includes(key), `${key}：品牌那一级写「發卡機構」（核对项 bank 说的就是法律上的发卡银行）`);
+  }
+});
+
+test('英文措辞：不把尾号叫 ending、页面名不放在句首当主语、「多久以内关掉可能追回奖励」写成完整的句子', () => {
+  for (const [key, v] of Object.entries(STRINGS.en)) {
+    const out = render(v, 'en');
+    assert.doesNotMatch(out, /\bending\b/i, key);
+    assert.doesNotMatch(out, /(^|\. )Which card [a-z]/, key);
+    assert.ok(!out.includes('within this long') && !out.includes('may claw'), key);
+  }
+  setLang('en');
+  try { assert.equal(t('recovery.stillBroken'), 'Tried reading again, but the problem is still there.'); } finally { setLang('zh-Hans'); }
+});

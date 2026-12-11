@@ -44,7 +44,7 @@ export function valuesPage(main, params, ctx) {
       'aria-label': t('val.inLabel', { name }), 'aria-describedby': id + '-sub', dataset: { fid: id },
       onkeydown: onEnter(() => input.blur()), onchange: () => commit(key), oninput: () => showErr(key, false) });
     const sub = h('span.val-sub#' + id + '-sub');
-    const reset = h('button.link-btn.val-reset', { type: 'button', dataset: { fid: id + '-reset' }, onclick: () => resetOne(key) }, t('val.reset'));
+    const reset = h('button.link-btn.val-reset', { type: 'button', 'aria-label': t('val.resetName', { name }), dataset: { fid: id + '-reset' }, onclick: () => resetOne(key) }, t('val.reset'));
     const err = h('p.f-err.val-err', { role: 'alert', hidden: true });
     const li = h('li.group-row.val-row', null,
       h('div.val-main', null, h('label.val-name', { for: id }, name), h('div.val-meta', null, sub, reset)),

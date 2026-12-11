@@ -221,3 +221,15 @@ test('英文、繁体', () => {
     assert.equal(text(env.row('ur').querySelector('label')), pick(PROGRAMS.ur.name, 'zh-Hant-TW'));
   } finally { env.done(); }
 });
+
+test('「恢复默认」按钮带积分名（读屏、按 Tab 时听到的不是一模一样的「恢复默认」）；三种语言', () => {
+  for (const [lang, want] of [['zh-Hans', n => n + '恢复默认'], ['zh-Hant-TW', n => n + '恢復預設'], ['en', n => 'Reset ' + n]]) {
+    const env = setup({ lang });
+    try {
+      const labels = allCls(env.main, 'val-reset').map(b => b.attrs['aria-label']);
+      assert.ok(labels.length && labels.every(Boolean), lang);
+      assert.equal(new Set(labels).size, labels.length, `${lang}：每个按钮说的不一样`);
+      assert.equal(byCls(env.row('marriott'), 'val-reset').attrs['aria-label'], want(pick(PROGRAMS.marriott.name, lang)));
+    } finally { env.done(); }
+  }
+});

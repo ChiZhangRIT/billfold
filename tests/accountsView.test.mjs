@@ -169,10 +169,16 @@ test('双栏左栏：右栏正在看的那个账户高亮（aria-current）；�
     assert.equal(rowOf(main, 'a_demo_ally_sav').attrs['aria-current'], undefined);
     await rowOf(main, 'a_demo_citi_chk').click();
     assert.deepEqual(env.navs, ['/a/a_demo_citi_chk']);
-    // 已关户的那一行也一样
-    env.local.accountsView = { closed: true };
+    assert.notEqual(env.local.accountsView && env.local.accountsView.closed, true, '选的是在用的账户：「已关户」不跟着展开');
+    // 右栏打开的是已关户的：「已关户」先展开（不然高亮的那一行看不见；照信用卡列表），那一行高亮
     const main2 = env.mount({ pane: 'list', selected: 'a_demo_wf_chk' });
+    assert.equal(env.local.accountsView.closed, true);
+    assert.equal(fid(main2, 'acct-closed').attrs['aria-expanded'], 'true');
     assert.ok(cls(rowOf(main2, 'a_demo_wf_chk'), 'sel'));
+    // 自己收起来以后，同一个账户重画不再自动打开
+    await fid(main2, 'acct-closed').click();
+    const main3 = env.mount({ pane: 'list', selected: 'a_demo_wf_chk' });
+    assert.equal(fid(main3, 'acct-closed').attrs['aria-expanded'], 'false');
   } finally { env.done(); }
 });
 

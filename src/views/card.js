@@ -30,7 +30,7 @@ import { liveCard, cardName, officialName, showsOfficial, bankInfo, cardIssuer, 
 import { reviewFor, resolveFee, resolveLink, acceptHint, dismissHint } from '../core/review.js';
 import { hintRow, paidActs, legacyReqRow } from '../ui/review.js';
 import { offerView } from '../ui/offer.js';
-import { reqBody } from '../core/util.js';
+import { own, reqBody } from '../core/util.js';
 import { vouchersOf, voucherState, voucherPeriod } from '../core/vouchers.js';
 import { cardStatuses, endedStatuses, optStatuses, setOpt, isVoucherDef, benefitDefs, usesOf, setHidden, validateExtra, addExtra, updateExtra, removeExtra } from '../core/benefits.js';
 import { earnRows, cppOf, programOf, setProgram } from '../core/earn.js';
@@ -43,6 +43,8 @@ import { fmtDate, fmtMonth, heldFor, isDay, cmpDay } from '../core/days.js';
 import { fmtUsd, fmtNum, fmtTimes, fmtCents, readMoney } from '../core/money.js';
 
 const STATUS_TONE = { active: 'ok', spending: 'warn', closed: 'muted' };
+/** 删掉以后能撤销的时间（app.js 删除提示条的 10 秒）：这么短之内删的是自己刚删的，不另外提示 */
+const UNDO_MS = 10000;
 
 /** 待确认的一项：「福利「机票额度」（条款不明确）」 @param {any} prod @param {{ what: string, why: string }} o @param {string} lang */
 function openText(prod, o, lang) {
@@ -85,11 +87,14 @@ export function render(main, params, ctx, deps = {}) {
   /** 开着的面板（更新已花、自己加的福利）：卡不在了、离开这一页时一起关掉，不留一个改不了东西的面板盖在别的页面上 */
   let openSheet = null;
   const closeSheet = () => { const s = openSheet; openSheet = null; if (s) s.close(); };
+  // 刚删掉的（还在撤销的 10 秒里：编辑页删完按后退回到这一页）悄悄回列表、不提示：提示条只有一条，会把带「撤销」的那条顶掉（账户页一样）
   function gone() {
     if (leaving) return;
     leaving = true;
     closeSheet();
-    queueMicrotask(() => { ctx.navigate('/cards', { replace: true }); ctx.toast(t('card.gone')); });
+    const rec = own(own(ctx.state.data, 'cards'), id);
+    const fresh = !!(rec && rec.deleted && Date.now() - Number(rec.deletedAt) < UNDO_MS);
+    queueMicrotask(() => { ctx.navigate('/cards', { replace: true }); if (!fresh) ctx.toast(t('card.gone')); });
   }
   if (!card()) { gone(); return undefined; }
 

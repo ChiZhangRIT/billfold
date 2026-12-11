@@ -48,7 +48,7 @@ export const STRINGS = {
     'recovery.keepConfirm': 'Unreadable content will remain only in the original data archive on this device and will not appear in the app. Download the original data first. Continue?',
     'recovery.go': 'Recover and continue', 'recovery.working': 'Working…',
     'recovery.failed': 'Recovery failed. The original data is still preserved. Check available storage, then try again.',
-    'recovery.stillBroken': 'Read again, but the problem is still there.',
+    'recovery.stillBroken': 'Tried reading again, but the problem is still there.',
     'recovery.backup': 'Restore from backup', 'recovery.cloud': 'Restore from the cloud',
     'recovery.confirmText': 'The chosen data is merged record by record with what can still be read on this device (each record keeps the newer version). The current original data is archived first; you can still download it later in Settings → Backup & Restore.',
     'recovery.noCloud': "There's no data in the cloud yet, so it can't be restored from there.",

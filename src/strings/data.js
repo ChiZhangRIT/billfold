@@ -135,7 +135,7 @@ export const STRINGS = {
     'notion.addAccounts': 'Accounts to add', 'notion.addCards': 'Cards to add',
     'notion.skipped': 'Skipped',
     'notion.skipCounts': v => two(v.accounts, v.cards, nEn(v.accounts, 'account', 'accounts'), nEn(v.cards, 'card', 'cards'), ', '),
-    'notion.skipFoot': 'Skipped ones have the same name, ending and open date as one you already have.',
+    'notion.skipFoot': 'Skipped ones have the same name, last digits and open date as one you already have.',
     'notion.linkedH': 'Matched to the catalog ({n})', 'notion.linkedTo': 'Catalog: {name}',
     'notion.looseH': 'Not matched to the catalog ({n})', 'notion.looseFoot': 'You can pick the catalog card later in Edit. Benefits and earning rates only show up for matched cards.',
     'notion.warnH': 'Not recognized', 'notion.warn': '{field} “{value}”', 'notion.warnName': "Has details but no name, so it wasn't imported",
@@ -158,6 +158,6 @@ export const STRINGS = {
     'deleted.block.gone': 'This is no longer in Recently Deleted (it may have been restored on another device).',
 
     'notion.field.bonus': 'Bonus', 'notion.field.apy': 'Rate', 'notion.field.s524': 'Chase 5/24 column', 'notion.field.safe': 'Safe to Close column',
-    'deleted.dupQ': 'Restore “{name}”?', 'deleted.dupMsg': 'There is already an identical “{other}” (same name, ending and date; it may have been imported again after this was deleted). Restoring makes two copies.', 'deleted.dupGo': 'Restore anyway',
+    'deleted.dupQ': 'Restore “{name}”?', 'deleted.dupMsg': 'There is already an identical “{other}” (same name, last digits and open date; it may have been imported again after this was deleted). Restoring makes two copies.', 'deleted.dupGo': 'Restore anyway',
   },
 };

@@ -72,6 +72,8 @@
 .ov-524-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .ov-524-name .rec-title { min-width: 0; }
 .ov-524-name .pill { flex: none; }
+/* 出坑日是 App 写的一句（日期 + 几个字），不会很长：窄屏上折成两行，不截掉日期（英文、繁體比简体长） */
+.ov-524-row .rec-sub { white-space: normal; }
 
 /* 今年回报：进度条在那行字下面，右边「已回本」 */
 .ov-ret .rec-sub { white-space: normal; }      /* 年费和用了多少都要看得到：长了折行，不截断 */
