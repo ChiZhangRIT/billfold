@@ -1,4 +1,4 @@
-// 福利页（views/benefits.js，假 DOM + 真的 state.js，只用内存）：按重置日分组和顺序（组名、随时可用的放最后、在等 4 年的「哪天起又可以用」）、
+// 福利页（views/benefits.js，假 DOM + 真的 state.js，只用内存）：按重置日分组和顺序（组名、随时可用的放最后、在等 4 年的「哪天起可再次使用」）、
 // 每一行（福利名、卡 · 多久重置、还剩多少 / 已用完 / 已用过、进度条和读屏的字）、「没用完 / 全部」（存在本机设置）、上面那句还剩多少、
 // 空的时候（没有在用的卡、卡都没有要追踪的福利、「没用完」里都用完了）、点一行打开记一笔的面板并跟着变、关掉以后焦点回到那一行、同名的卡加尾号、
 // 关掉的 / 删掉的卡和算不出来的福利不列、English / 繁體。资料库换成编的几张卡（useCatalog），卡、日期、金额全是编的；今天固定是 2026-12-03
@@ -119,7 +119,7 @@ const groups = (main) => allCls(main, 'ben-sec').map(sec => [byCls(sec, 'group-h
 const lead = (main) => byCls(main, 'ben-lead')?.textContent ?? null;
 const segOn = (main) => allCls(byCls(main, 'ben-seg'), 'on').map(b => b.textContent);
 
-test('全部：按重置日分组（早的在前），组里按卡名、同一张卡照资料库的顺序（自己加的在后）；在等 4 年的组写「哪天起又可以用」，到期就没有了的写「哪天结束」', () => {
+test('全部：按重置日分组（早的在前），组里按卡名、同一张卡照资料库的顺序（自己加的在后）；在等 4 年的组写「哪天起可再次使用」，到期就没有了的写「哪天结束」', () => {
   const env = setup({ local: { benefitsView: { filter: 'all' } } });
   try {
     const main = env.mount();
@@ -139,7 +139,7 @@ test('全部：按重置日分组（早的在前），组里按卡名、同一�
       // 有截止日的一次性福利：按截止那天排、组名写哪天结束（不是「随时可用」，也不说「重置」）
       ['2027年6月30日结束 · 还有 210 天', [['新户礼', 'Travel · 一次性', '剩 $100']]],
       ['2027年7月14日重置 · 还有 223 天', [['免费房晚', 'Travel · 每个卡年', '剩 1 张']]],
-      [`2030年2月20日起又可以用 · 还有 ${n4y} 天`, [['Global Entry 额度', 'Travel · 每 4 年一次', '已用过']]],
+      [`2030年2月20日起可再次使用 · 还有 ${n4y} 天`, [['Global Entry 额度', 'Travel · 每 4 年一次', '已用过']]],
     ]);
     // 每一行：整行是按钮（带 data-fid），小卡面是装饰，读屏念的已用多少，进度条有名字
     const air = fid(main, 'ben-c_travel-air');
@@ -240,7 +240,7 @@ test('「没用完」里一项也没有：说一句用完的在「全部」里�
     const main = env.mount();
     assert.equal(lead(main), '这一期的福利都用完了');
     assert.deepEqual(groups(main), []);
-    assert.equal(byCls(byCls(main, 'ben-allused'), 'small').textContent, '用完了的在「全部」里。');
+    assert.equal(byCls(byCls(main, 'ben-allused'), 'small').textContent, '已用完的在「全部」里。');
     await fid(main, 'ben-showall').click();
     assert.deepEqual(state.getLocal().benefitsView, { filter: 'all' });
     assert.deepEqual(groups(env.main), [['2027年1月1日重置 · 还有 29 天', [['生日券', 'Maple Store Card · 每年', '已用完']]]]);
@@ -330,7 +330,7 @@ test('English 和繁體：组名、上面那句、「没用完 / 全部」、行
   env = setup({ lang: 'zh-Hant-TW' });
   try {
     const main = env.mount();
-    assert.equal(lead(main), '本期還剩 $371.60，7 項還沒用完');
+    assert.equal(lead(main), '本期還剩 $371.60，7 項沒用完');
     assert.deepEqual(allCls(byCls(main, 'ben-seg'), 'on').map(b => b.textContent), ['還沒用完']);
     assert.deepEqual(groups(main)[0][1][3], ['機票額度', 'Travel · 每季', '剩 $17.60']);
     assert.equal(groups(main)[0][0], '2027年1月1日重置 · 還有 29 天');

@@ -161,7 +161,7 @@ test('打开：上面是卡（全名 + 尾号）、已用 $32.40 / $50、还剩�
     assert.equal(v.all.hidden, false);
     assert.deepEqual(env.sheet().opts.foot.map(b => b.textContent), ['全部用完', '记一笔']);
     assert.equal(env.doc.activeElement, v.add);
-    assert.equal(v.usesH, '这一期记的');
+    assert.equal(v.usesH, '这一期的记录');
     assert.deepEqual(v.uses, [['10月12日', '$32.40', '机票改签费']]);
     assert.equal(fid(v.el, 'us-del-u_air1').attrs['aria-label'], '删除 10月12日 的 $32.40');
     assert.equal(v.act.textContent, '不追踪这一项');
@@ -187,7 +187,7 @@ test('记一笔：金额、日期不对标在那一格下面（不记）；对�
     await v.date.fire('input');
     await v.add.click();
     assert.equal(errOf(v.amount), null);
-    assert.equal(errOf(v.date), '填一个有效的日期');
+    assert.equal(errOf(v.date), '请填写有效的日期');
     assert.equal(uses('c_travel', 'air').length, 2, '写错的没记');
     assert.equal(env.toasts.length, 0);
 
@@ -237,13 +237,13 @@ test('删一笔：✕ 软删除（提示条能撤销），焦点给下一笔 / �
     const first = uses('c_travel', 'air').find(u => u.date === '2026-11-02');
     await fid(v.el, 'us-del-' + first.id).click();
     assert.ok(S().data.usage[first.id].deleted, '软删除');
-    assert.deepEqual(env.toasts, [{ msg: '删了 11月2日 的 $5', undo: true }]);
+    assert.deepEqual(env.toasts, [{ msg: '已删除 11月2日 的 $5', undo: true }]);
     v = view(env);
     assert.deepEqual(v.uses.map(r => r[0]), ['10月12日']);
     assert.equal(env.doc.activeElement, fid(v.el, 'us-del-u_air1'), '焦点给下一笔的 ✕');
     await fid(v.el, 'us-del-u_air1').click();
     v = view(env);
-    assert.deepEqual([v.used, v.uses.length, v.none], ['已用 $0 / $50', 0, '这一期还没记过']);
+    assert.deepEqual([v.used, v.uses.length, v.none], ['已用 $0 / $50', 0, '这一期还没有记录']);
     assert.equal(env.doc.activeElement, v.add, '一笔都没了：焦点给「记一笔」');
     // 撤销（提示条在面板里也按得到）：数据变了，面板自己刷新
     state.undo();
@@ -289,7 +289,7 @@ test('4 年一次的：用过的写上次哪天用的、哪天起又能用，「
     env.open('c_travel', 'ge');
     let v = view(env);
     const n = diffDays(DAY, '2030-02-20');
-    assert.deepEqual(v.when, ['上次是 2月20日用的', `2030年2月20日起又可以用 · 还有 ${n} 天`]);
+    assert.deepEqual(v.when, ['上次使用：2月20日', `2030年2月20日起可再次使用 · 还有 ${n} 天`]);
     assert.deepEqual([v.used, v.left], ['已用 $120 / $120', '已用过']);
     assert.deepEqual([v.amount.value, v.all.hidden], ['', true]);
     assert.deepEqual(v.uses, [['2月20日', '$120', '续了 Global Entry']]);
@@ -300,24 +300,24 @@ test('4 年一次的：用过的写上次哪天用的、哪天起又能用，「
     assert.equal(uses('c_travel', 'ge').length, 2);
     v = view(env);
     assert.equal(v.used, '已用 $135 / $120');
-    assert.equal(v.when[0], '上次是 12月3日用的');
+    assert.equal(v.when[0], '上次使用：12月3日');
     env.sheet().close();
 
     env.open('c_alt', 'ge');
     v = view(env);
     assert.deepEqual(v.when, ['随时可用']);
     assert.deepEqual([v.used, v.left, v.amount.value, v.all.hidden], ['已用 $0 / $120', '剩 $120', '120', false]);
-    assert.equal(v.usesHidden, true, '4 年内没用过：不列「这一期记的」');
+    assert.equal(v.usesHidden, true, '4 年内没用过：不列「这一期的记录」');
   } finally { env.done(); }
 });
 
-test('一次性的：写到哪天有效，记过的全部列在「记过的」；没有以前几期', () => {
+test('一次性的：写到哪天有效，记过的全部列在「记录」；没有以前几期', () => {
   const env = setup();
   try {
     env.open('c_travel', 'promo');
     const v = view(env);
     assert.deepEqual(v.when, ['2027年6月30日以前有效']);
-    assert.deepEqual([v.usesH, v.none], ['记过的', '还没记过']);
+    assert.deepEqual([v.usesH, v.none], ['记录', '还没有记录']);
     assert.equal(v.hist.hidden, true);
     assert.deepEqual(v.aboutText, ['只有一次']);
   } finally { env.done(); }
@@ -379,12 +379,12 @@ test('说明：多久重置、资料库的说明、要先登记的；卡年的�
   const env = setup();
   try {
     env.open('c_travel', 'air');
-    assert.deepEqual(view(env).aboutText, ['每季度重置（1/1、4/1、7/1、10/1）', '直接向航空公司买机票。', '要先在发卡行网站上登记（enroll）']);
+    assert.deepEqual(view(env).aboutText, ['每季度重置（1/1、4/1、7/1、10/1）', '直接向航空公司买机票。', '需先在发卡行网站登记（enroll）']);
     assert.ok(byCls(view(env).el, 'us-enroll'));
     env.sheet().close();
     env.open('c_travel', 'fnr');
     const v = view(env);
-    assert.deepEqual(v.aboutText, ['每年开卡周年日重置', '这张卡的周年日是 7月14日（编辑里能改）']);
+    assert.deepEqual(v.aboutText, ['每年开卡周年日重置', '这张卡的周年日是 7月14日（可在编辑中修改）']);
     assert.deepEqual(v.when, ['这一期：2026年7月14日 – 2027年7月13日', '2027年7月14日重置 · 还有 223 天']);
     assert.deepEqual([v.used, v.left], ['已用 0 / 1 张', '剩 1 张']);
   } finally { env.done(); }
@@ -440,7 +440,7 @@ test('删除这个自定义福利：先问（焦点先给取消的 danger），�
     env.answer = false;
     await v.act.click();
     assert.deepEqual(env.confirms.map(c => [c.title, c.message, c.confirmLabel, c.danger]),
-      [['删除「生日券」？', '这个自定义福利会从卡上去掉；记过的几笔留着，10 秒内可以撤销。', '删除', true]]);
+      [['删除「生日券」？', '这个自定义福利会从卡上移除，已有的记录会保留；10 秒内可以撤销。', '删除', true]]);
     assert.equal(env.sheets.length, 1);
     assert.equal(S().data.cards.c_store.extra.length, 2);
     env.answer = true;
@@ -448,7 +448,7 @@ test('删除这个自定义福利：先问（焦点先给取消的 danger），�
     assert.equal(env.sheets.length, 0);
     assert.deepEqual(S().data.cards.c_store.extra.map(x => x.key), ['x_ship']);
     assert.ok(!S().data.usage.u_bday.deleted, '记过的几笔不删');
-    assert.deepEqual(env.toasts, [{ msg: '删除了「生日券」', undo: true }]);
+    assert.deepEqual(env.toasts, [{ msg: '已删除「生日券」', undo: true }]);
   } finally { env.done(); }
 });
 
@@ -502,16 +502,16 @@ test('卡删掉了、自己加的福利没了：面板关掉，说一声', async
     env.open('c_travel', 'air');
     state.mutate(s => { s.data.cards.c_travel = { ...s.data.cards.c_travel, deleted: true, deletedAt: T0 + 1 }; });
     assert.equal(env.sheets.length, 0);
-    assert.deepEqual(env.toasts.map(x => x.msg), ['这张卡已经删除了']);
+    assert.deepEqual(env.toasts.map(x => x.msg), ['这张卡已删除']);
     env.open('c_store', 'x_ship');
     state.mutate(s => removeExtra(s, 'c_store', 'x_ship', T0 + 9000));
     assert.equal(env.sheets.length, 0);
-    assert.deepEqual(env.toasts.map(x => x.msg).slice(1), ['这项福利已经不在了']);
+    assert.deepEqual(env.toasts.map(x => x.msg).slice(1), ['这项福利已不存在']);
     // 打开时就没有了：说一声，不开面板
     assert.equal(env.open('c_nope', 'air'), null);
     assert.equal(env.open('c_store', 'nope'), null);
     assert.equal(env.sheets.length, 0);
-    assert.deepEqual(env.toasts.map(x => x.msg).slice(2), ['这张卡已经删除了', '这项福利已经不在了']);
+    assert.deepEqual(env.toasts.map(x => x.msg).slice(2), ['这张卡已删除', '这项福利已不存在']);
   } finally { env.done(); }
 });
 
@@ -545,10 +545,10 @@ test('算不出是哪一期的（卡年但没填开卡日期、已经不提供�
   try {
     env.open('c_hotel', 'night');
     let v = view(env);
-    assert.deepEqual(v.when, ['填了开卡日期才能按卡年算']);
+    assert.deepEqual(v.when, ['填写开卡日期后才能按卡年计算']);
     assert.ok(cls(byCls(v.el, 'us-sum'), 'plain'));
     assert.deepEqual([v.used, v.meter, v.amount.value, v.all.hidden], [undefined, null, '1', true]);
-    assert.deepEqual([v.usesH, v.uses], ['记过的', [['5月1日', '1 张', '']]]);
+    assert.deepEqual([v.usesH, v.uses], ['记录', [['5月1日', '1 张', '']]]);
     assert.equal(v.hist.hidden, true);
     assert.deepEqual(v.aboutText, ['每年开卡周年日重置'], '不知道周年日：不写');
     await v.add.click();
@@ -559,7 +559,7 @@ test('算不出是哪一期的（卡年但没填开卡日期、已经不提供�
     state.mutate(s => addUse(s, { card: 'c_travel', benefit: 'gone', date: '2026-03-15', amount: 10 }, T0 + 4000));
     env.open('c_travel', 'gone');
     v = view(env);
-    assert.deepEqual([v.when, v.used, v.all.hidden, v.amount.value, v.date.value], [['这项福利 6月30日已经结束'], undefined, true, '', '2026-06-30'],
+    assert.deepEqual([v.when, v.used, v.all.hidden, v.amount.value, v.date.value], [['这项福利已于 6月30日结束'], undefined, true, '', '2026-06-30'],
       '日期默认是结束那天（补记最后一期），金额自己填');
     assert.deepEqual([v.usesHidden, v.hist.hidden], [true, false]);
     await v.histToggle.click();
@@ -576,7 +576,7 @@ test('算不出是哪一期的（卡年但没填开卡日期、已经不提供�
 
     env.open('c_old', 'air');
     v = view(env);
-    assert.equal(byCls(v.el, 'us-closed').textContent, '这张卡已经关了');
+    assert.equal(byCls(v.el, 'us-closed').textContent, '这张卡已关卡');
     assert.equal(v.card, 'Travel Card …9009');
   } finally { env.done(); }
 });
@@ -645,7 +645,7 @@ test('改一笔：点一行就地展开（金额、日期、备注），焦点�
     await fid(view(env).el, 'us-e-save').click();
     const u = S().data.usage.u_air1;
     assert.deepEqual([u.id, u.createdAt, u.amount, u.date, u.note], ['u_air1', T0, 30, '2026-11-30', '改签']);
-    assert.deepEqual(env.toasts.at(-1), { msg: '改好了 11月30日 的 $30', undo: true });
+    assert.deepEqual(env.toasts.at(-1), { msg: '已修改 11月30日 的 $30', undo: true });
     v = view(env);
     assert.deepEqual([v.used, v.uses], ['已用 $30 / $50', [['11月30日', '$30', '改签']]]);
     assert.equal(env.doc.activeElement, fid(v.el, 'us-row-u_air1'), '焦点回到那一行');
@@ -661,9 +661,9 @@ test('改一笔的日期到上一期：这一期还回去，「以前」展开�
     await fid(view(env).el, 'us-row-u_air1').click();
     await type(fid(view(env).el, 'us-e-date'), '2026-09-30');
     await fid(view(env).el, 'us-e-save').click();
-    assert.equal(env.toasts.at(-1).msg, '改好了：这一笔算在 7月1日 – 9月30日 那一期');
+    assert.equal(env.toasts.at(-1).msg, '已修改：这一笔算在 7月1日 – 9月30日 那一期');
     let v = view(env);
-    assert.deepEqual([v.used, v.left, v.none], ['已用 $0 / $50', '剩 $50', '这一期还没记过']);
+    assert.deepEqual([v.used, v.left, v.none], ['已用 $0 / $50', '剩 $50', '这一期还没有记录']);
     assert.equal(v.histToggle.attrs['aria-expanded'], 'true');
     assert.deepEqual(v.histRows[0], ['7月1日 – 9月30日', '已用 $82.40 / $50']);
     assert.equal(fid(v.el, 'us-p-2026-07-01').attrs['aria-expanded'], 'true');
@@ -721,11 +721,11 @@ test('以前每一期：点一期展开那一期的每一笔（能删，焦点�
     assert.deepEqual(byCls(v.el, 'us-hist-body').children.map(c => c.tag), ['ul'], '没有「显示更早的」时不多一个字「null」');
     assert.equal(env.doc.activeElement, fid(v.el, 'us-p-2024-07-01'));
     await fid(v.el, 'us-p-2026-04-01').click();
-    assert.equal(byCls(view(env).el, 'us-period-none').textContent, '这一期没记过');
+    assert.equal(byCls(view(env).el, 'us-period-none').textContent, '这一期没有记录');
     await fid(view(env).el, 'us-p-2026-07-01').click();
     await fid(view(env).el, 'us-del-u_air0').click();
     assert.ok(S().data.usage.u_air0.deleted);
-    assert.deepEqual(env.toasts.at(-1), { msg: '删了 8月1日 的 $50', undo: true });
+    assert.deepEqual(env.toasts.at(-1), { msg: '已删除 8月1日 的 $50', undo: true });
     v = view(env);
     assert.deepEqual(v.histRows[0], ['7月1日 – 9月30日', '已用 $0 / $50']);
     assert.equal(env.doc.activeElement, fid(v.el, 'us-p-2026-07-01'), '那一期一笔都没了：焦点给那一期');
@@ -745,7 +745,7 @@ test('不在任何一期里的记录：写为什么不算（早于开卡、记�
     assert.equal(box.hidden, false);
     assert.equal(byCls(box, 'group-h').textContent, '不在任何一期里的记录');
     assert.deepEqual(allCls(box, 'us-use').map(r => [byCls(r, 'us-use-date').textContent, byCls(r, 'us-use-why').textContent]),
-      [['2027年5月1日', '日期在这一期以后'], ['2024年1月5日', '早于开卡日期']]);
+      [['2027年5月1日', '日期晚于这一期'], ['2024年1月5日', '早于开卡日期']]);
     await fid(box, 'us-row-u_late').click();
     // 改着这一笔时展开、收起「以前」：这一笔不在以前几期里，收起来不问、不收它
     await type(fid(view(env).el, 'us-e-note'), '记错年了');
@@ -770,10 +770,10 @@ test('按每笔合格预订算的（perUse）：上面写每笔最多多少、�
     env.open('c_hotel', 'stay');
     let v = view(env);
     assert.deepEqual([v.used, v.left, v.meter], [undefined, undefined, null]);
-    assert.deepEqual(v.when, ['按每一笔合格的预订记：每笔最多 $100，不是一年的额度，也不会「用完」。']);
+    assert.deepEqual(v.when, ['按每笔合格预订记录：每笔最多 $100，不是年度额度，不会「用完」。']);
     assert.deepEqual([v.amount.value, v.all.hidden], ['100', true]);
-    assert.deepEqual([v.usesH, v.none], ['记过的', '还没记过']);
-    assert.ok(v.aboutText.includes('每一笔合格的预订各算一次，不是一年的额度'));
+    assert.deepEqual([v.usesH, v.none], ['记录', '还没有记录']);
+    assert.ok(v.aboutText.includes('每笔合格预订单独计算，不是年度额度'));
     await type(v.amount, '85');
     await v.add.click();
     v = view(env);
@@ -784,7 +784,7 @@ test('按每笔合格预订算的（perUse）：上面写每笔最多多少、�
   } finally { env.done(); }
 });
 
-test('早于资料库写的条款的记录（那时也有这项福利，旧条款没核实）：写「早于资料库写的条款」，说照样留着、不用删，不说「日期可能填错了」；那以前补记一笔说旧条款没核实', async () => {
+test('早于资料库写的条款的记录（那时也有这项福利，旧条款没核实）：写「早于资料库收录的条款」，说照样留着、不用删，不说「日期可能有误」；那以前补记一笔说旧条款没核实', async () => {
   const env = setup({ seed: s => {
     world(s);
     s.data.cards.c_prior = normalizeCard({ createdAt: T0, updatedAt: T0, status: 'active', product: 't-prior', openDate: '2023-03-01' }, 'c_prior');
@@ -794,8 +794,8 @@ test('早于资料库写的条款的记录（那时也有这项福利，旧条�
     env.open('c_prior', 'hotel');
     const box = byCls(view(env).el, 'us-strays');
     assert.equal(box.hidden, false);
-    assert.deepEqual(allCls(box, 'us-use').map(r => byCls(r, 'us-use-why').textContent), ['早于资料库写的条款（那时也有这项福利，旧条款没核实）']);
-    assert.deepEqual(allCls(box, 'group-foot').map(p => p.textContent), ['早于资料库写的条款的几笔照样留着、算进当年回报，不用删、不用改日期。']);
+    assert.deepEqual(allCls(box, 'us-use').map(r => byCls(r, 'us-use-why').textContent), ['早于资料库收录的条款（当时已有这项福利，旧条款未核实）']);
+    assert.deepEqual(allCls(box, 'group-foot').map(p => p.textContent), ['早于资料库收录条款的记录照常保留并计入当年回报，无需删除或修改日期。']);
     assert.equal(S().data.usage.u_old.amount, 200, '记录照样在');
   } finally { env.done(); }
 });

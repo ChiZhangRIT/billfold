@@ -74,7 +74,7 @@ test('加一条（key 是 r_ + 随机，焦点给要做的事）、删一条（�
     fid(el, 'rem-del-r_a').click();
     assert.deepEqual(got.at(-1).map(r => r.key), ['r_b']);
     assert.equal(document.activeElement, fid(el, 'rem-del-r_b'), '焦点给顶上来的那一条');
-    assert.deepEqual([toasts[0].msg, toasts[0].ms, toasts[0].action.label], ['删掉了一条提醒', 10000, '撤销']);
+    assert.deepEqual([toasts[0].msg, toasts[0].ms, toasts[0].action.label], ['已删除一条提醒', 10000, '撤销']);
     toasts[0].action.run();
     assert.deepEqual(got.at(-1).map(r => r.key), ['r_a', 'r_b'], '放回原来的位置');
     toasts[0].action.run();

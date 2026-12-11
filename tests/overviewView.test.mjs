@@ -110,7 +110,7 @@ test('需要处理：过了的在前，每行是那张卡 / 那个账户的链�
       ['#/c/c_demo_hyatt', 'World of Hyatt', '前 2 个月餐饮多给 2 倍 12月20日结束', '还有 17 天', ''],
       ['#/c/c_demo_brilliant', 'Marriott Brilliant', '年费扣之前打电话问挽留优惠', '还有 25 天', ''],
       ['#/a/a_demo_chase_chk', 'Total Checking', '开户奖励 $300 · 12月31日前达标', '还有 28 天', ''],
-      ['#/c/c_demo_brilliant', 'Marriott Brilliant', '年费 $550 · 大约 2027年1月9日扣', '还有 37 天', ''],
+      ['#/c/c_demo_brilliant', 'Marriott Brilliant', '年费 $550 · 约 2027年1月9日扣款', '还有 37 天', ''],
       ['#/c/c_demo_hyatt', 'World of Hyatt', '30k Hyatt Points · 还差 $1,150 · 2027年1月20日截止', '还有 48 天', ''],
       ['#/c/c_demo_store', 'Maple & Pine Store Card', '$50 statement credit · 截止日待填（条件不是从开卡日起算）', null, null],
       ['#/a/a_demo_sofi', 'Checking & Savings', '开户奖励 $200 · 等入账', null, null],
@@ -136,7 +136,7 @@ test('需要处理：今天的写「今天」（琥珀）；什么都没有时�
   s.data.cards.c_t1 = normalizeRecord('cards', { id: 'c_t1', name: 'Today Card', fee: 95, openDate: '2025-12-03', updatedAt: 1 });
   let env = setup({ state: s });
   try {
-    assert.deepEqual(items(env.main), [['#/c/c_t1', 'Today Card', '年费 $95 · 大约 12月3日扣', '今天', 'warn']]);
+    assert.deepEqual(items(env.main), [['#/c/c_t1', 'Today Card', '年费 $95 · 约 12月3日扣款', '今天', 'warn']]);
   } finally { env.done(); }
   const quiet = blankState();
   quiet.data.accounts.a_t1 = normalizeRecord('accounts', { id: 'a_t1', name: 'Plain Savings', bank: 'Some Bank', kind: 'savings', openDate: '2020-01-01', updatedAt: 1 });
@@ -209,7 +209,7 @@ test('快到期的福利：最多列 6 项，多的下面说还有几项；一�
   try {
     const sec = secOf(env.main, 'soon');
     assert.equal(allCls(sec, 'ov-ben').length, 6);
-    assert.equal(text(byCls(sec, 'group-foot')), '还有 1 项快到期，在福利页里看。');
+    assert.equal(text(byCls(sec, 'group-foot')), '还有 1 项快到期，详见福利页。');
   } finally { env.done(); }
   const none = demoState();
   for (const u of Object.values(none.data.usage)) u.deleted = true;             // 没记过：餐饮额度这期全剩着、Global Entry 没用过……
@@ -408,7 +408,7 @@ test('ov.item.*：按 met、date 空不空、days 正负写不同的句子（var
     assert.equal(t('ov.item.subMissed', { ...sub, days: -3, n: 3 }), '80k points · 1月20日截止时还差 $3,000');
     assert.equal(t('ov.item.subMissed', { ...sub, left: '', spend: '', days: -3, n: 3 }), '80k points · 1月20日截止，还没标记到账');
     assert.equal(t('ov.item.subMissed', { ...sub, met: true, days: -3, n: 3 }), '已花够，80k points 还没到账（1月20日截止）');
-    assert.equal(t('ov.item.fee', { name: 'X', fee: '$95', date: '1月9日', days: 37, n: 37 }), '年费 $95 · 大约 1月9日扣');
+    assert.equal(t('ov.item.fee', { name: 'X', fee: '$95', date: '1月9日', days: 37, n: 37 }), '年费 $95 · 约 1月9日扣款');
     const acc = { name: 'X', amount: '$300', req: '直存', payBy: '', stage: 'meet', date: '12月31日', days: 28, n: 28 };
     assert.equal(t('ov.item.accBonus', acc), '开户奖励 $300 · 12月31日前达标');
     assert.equal(t('ov.item.accBonus', { ...acc, stage: 'past', days: -2, n: 2 }), '开户奖励 $300 · 12月31日达标截止，还没到账');

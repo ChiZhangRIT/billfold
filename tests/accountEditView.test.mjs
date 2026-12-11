@@ -159,13 +159,13 @@ test('新建账户：焦点给账户名；名字、银行都空着保存 → 标
     fid(main, 'ed-status-pending').click();
     // 新写的奖励：进度一开始什么都没选（不按状态猜），没选就不存
     const first = fid(main, 'ed-bonus-stage').children[0];
-    assert.deepEqual([first.textContent, first.selected, first.disabled], ['选一下现在的进度', true, true]);
+    assert.deepEqual([first.textContent, first.selected, first.disabled], ['选择当前进度', true, true]);
     fid(main, 'ed-save').click();
     await settle();
-    assert.equal(errOf(fid(main, 'ed-bonus-stage')), '新写的奖励要选一下进度：未达标、已达标、已到账或待确认');
+    assert.equal(errOf(fid(main, 'ed-bonus-stage')), '新填的奖励需要选择进度：未达标、已达标、已到账或待确认');
     assert.equal(Object.values(S().data.accounts).find(x => x.name === 'High Yield Savings'), undefined, '没选进度：不存');
     await choose(fid(main, 'ed-bonus-stage'), 'unmet');
-    assert.ok(!fid(main, 'ed-bonus-stage').children.some(o => o.textContent === '选一下现在的进度'), '选过以后「选一下」那一项拿掉');
+    assert.ok(!fid(main, 'ed-bonus-stage').children.some(o => o.textContent === '选择当前进度'), '选过以后「选择当前进度」那一项拿掉');
     fid(main, 'ed-save').click();
     await settle();
     const a = Object.values(S().data.accounts).find(x => x.name === 'High Yield Savings');
@@ -361,8 +361,8 @@ test('利率：这个账户的 APY 和哪天确认的、官网公开利率和哪
     const main = env.mount({ id });
     assert.deepEqual(['ed-apy', 'ed-apyAt', 'ed-pubApy', 'ed-pubApyAt'].map(f => fid(main, f).value), ['3.6', '2026-11-27', '3.5', '2026-12-01']);
     assert.deepEqual(allCls(main, 'ed-pair-help').map(p => p.textContent), [
-      '这个账户现在实际的利率（看账户里、对账单上写的）。',
-      '银行网站上现在写的，可能是新开户、促销或者某个余额档位的利率，不一定是这个账户的。只拿来对照，不会改上面的利率。']);
+      '这个账户当前的实际利率（以账户或对账单上的为准）。',
+      '银行官网当前公布的利率，可能针对新开户、促销或某个余额档位，不一定适用于这个账户。仅供对照，不会改动上面的利率。']);
     await type(fid(main, 'ed-pubApy'), '3.25%');
     await pickDate(fid(main, 'ed-pubApyAt'), '2026-12-03');
     fid(main, 'ed-save').click();
@@ -432,11 +432,11 @@ test('对应的公开产品：自己选（按银行名找到的候选排在前�
     const box = fid(main, 'ed-rateFollow');
     const help = () => byCls(box.parent.parent, 'ed-live').textContent;
     assert.equal(box.disabled, true);
-    assert.equal(help(), '现在跟随不了：没选公开产品。');
+    assert.equal(help(), '目前无法跟随：没选公开产品。');
     await choose(sel, 'x-save');
-    assert.deepEqual([box.disabled, help()], [true, '现在跟随不了：官方利率还没核对。']);
+    assert.deepEqual([box.disabled, help()], [true, '目前无法跟随：官方利率还没核对。']);
     await choose(sel, 'x-flat');
-    assert.deepEqual([box.disabled, help()], [false, '账户页的利率显示官方参考 APY；上面自己记的照样留着，跟随不了时还用它。']);
+    assert.deepEqual([box.disabled, help()], [false, '账户页的利率显示为官方参考 APY；上面自己记的利率仍保留，无法跟随时使用。']);
     assert.deepEqual([!!box.checked, fid(main, 'ed-apy').value], [false, '3.6'], '选了能跟随的产品：不自动勾跟随，也不改自己记的利率');
     box.checked = true; await box.fire('change');
     fid(main, 'ed-save').click();
@@ -499,11 +499,11 @@ test('开户奖励的进度：已有账户新写金额要选进度；只写要�
     const id = 'a_demo_fidelity';
     const before = S().data.accounts[id].updatedAt;
     let main = env.mount({ id });
-    assert.equal(fid(main, 'ed-bonus-stage').children[0].textContent, '选一下现在的进度');
+    assert.equal(fid(main, 'ed-bonus-stage').children[0].textContent, '选择当前进度');
     await type(fid(main, 'ed-bonus-amount'), '$150');
     fid(main, 'ed-save').click();
     await settle();
-    assert.equal(errOf(fid(main, 'ed-bonus-stage')), '新写的奖励要选一下进度：未达标、已达标、已到账或待确认');
+    assert.equal(errOf(fid(main, 'ed-bonus-stage')), '新填的奖励需要选择进度：未达标、已达标、已到账或待确认');
     assert.equal(S().data.accounts[id].updatedAt, before, '没存');
     // 选「已到账」：到账日期那一格露出来，空着（不默认今天），空着也能存
     await choose(fid(main, 'ed-bonus-stage'), 'received');
@@ -518,7 +518,7 @@ test('开户奖励的进度：已有账户新写金额要选进度；只写要�
     const id = 'a_demo_fidelity';
     state.mutate(s => { s.data.accounts[id].bonus = { ...s.data.accounts[id].bonus, req: '编的 50,000 points', paid: 'no' }; });
     const main = env2.mount({ id });
-    assert.equal(fid(main, 'ed-bonus-stage').children.find(o => o.selected).textContent, '待确认', '只记了还没到账、没记达标没有：待确认，不是「选一下」');
+    assert.equal(fid(main, 'ed-bonus-stage').children.find(o => o.selected).textContent, '待确认', '只记了还没到账、没记达标没有：待确认，不是「选择当前进度」');
     await type(fid(main, 'ed-bonus-amount'), '$150');
     fid(main, 'ed-save').click();
     await settle();

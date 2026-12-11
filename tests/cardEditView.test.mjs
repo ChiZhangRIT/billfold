@@ -102,18 +102,18 @@ test('新建：没有草稿时一打开就弹选卡面板；选了资料库的�
     await type(fid(main, 'ed-sub-offer'), '100k Marriott Bonvoy Points');
     await type(fid(main, 'ed-sub-spend'), '$6,000');
     await type(fid(main, 'ed-sub-n'), '6');
-    assert.equal(byCls(fid(main, 'ed-sub-by').parent, 'f-help').textContent, '空着按开卡日期 + 6 个月算：2027年5月20日', '截止日期空着：写出算出来的那天');
+    assert.equal(byCls(fid(main, 'ed-sub-by').parent, 'f-help').textContent, '留空则按开卡日期 + 6 个月计算：2027年5月20日', '截止日期空着：写出算出来的那天');
     // 期限的单位换成天：90 天就是 90 天（不是 3 个月）
     const unit = fid(main, 'ed-sub-unit');
     unit.value = 'days'; await unit.fire('change');
     await type(fid(main, 'ed-sub-n'), '90');
-    assert.equal(byCls(fid(main, 'ed-sub-by').parent, 'f-help').textContent, '空着按开卡日期 + 90 天估：2027年2月18日');
+    assert.equal(byCls(fid(main, 'ed-sub-by').parent, 'f-help').textContent, '留空则按开卡日期 + 90 天估算：2027年2月18日');
     unit.value = 'months'; await unit.fire('change');
     await type(fid(main, 'ed-sub-n'), '6');
     // 新写的开卡奖励：进度一开始什么都没选（不按「刚开卡消费中」猜），没选不存
     fid(main, 'ed-save').click();
     await settle();
-    assert.equal(errOf(fid(main, 'ed-sub-stage')), '新写的奖励要选一下进度：未达标、已达标、已到账或待确认');
+    assert.equal(errOf(fid(main, 'ed-sub-stage')), '新填的奖励需要选择进度：未达标、已达标、已到账或待确认');
     assert.equal(Object.values(S().data.cards).filter(c => !c.id.startsWith('c_demo_')).length, 0);
     await choose(fid(main, 'ed-sub-stage'), 'unmet');
     fid(main, 'ed-save').click();
@@ -257,7 +257,7 @@ test('改卡：没有资料库的卡显示「资料库里没有，自己填」�
     await type(fid(main, 'ed-sub-offer'), '');
     assert.equal(rowHidden(fid(main, 'ed-sub-spend')), false, '清空奖励时别的格子不跳走');
     assert.equal(rowHidden(fid(main, 'ed-sub-got')), true, '没到账：不显示到账日期');
-    assert.equal(fid(main, 'ed-sub-stage').children.find(o => o.selected).textContent, '选一下现在的进度', '原来没有奖励：进度什么都没选');
+    assert.equal(fid(main, 'ed-sub-stage').children.find(o => o.selected).textContent, '选择当前进度', '原来没有奖励：进度什么都没选');
     await choose(fid(main, 'ed-sub-stage'), 'received');
     await settle();
     assert.equal(rowHidden(fid(main, 'ed-sub-got')), false, '选了已到账：显示到账日期');
@@ -304,7 +304,7 @@ test('检查：日期、关卡早于开卡、年费、月数、周年日、金�
     assert.equal(errOf(fid(main, 'ed-anniv')), '写成「月-日」，比如 01-09');
     assert.equal(errOf(fid(main, 'ed-sub-n')), '写 1 到 120 之间的整数');
     assert.equal(errOf(fid(main, 'ed-sub-spent')), '金额写数字，比如 6000');
-    assert.equal(byCls(find(main, el => cls(el, 'rem-field')).parent, 'f-err').textContent, '写了字的提醒要选日期');
+    assert.equal(byCls(find(main, el => cls(el, 'rem-field')).parent, 'f-err').textContent, '有内容的提醒要选日期');
     assert.equal(fid(main, 'rem-date-' + remKey).attrs['aria-invalid'], 'true', '那一条的日期框标红');
     assert.equal(document.activeElement, fid(main, 'ed-closeDate'), '焦点给第一个错的（关卡日期在年费上面）');
     assert.equal(JSON.stringify(liveCard(S(), id)), before, '有错什么也没存');
@@ -535,7 +535,7 @@ test('别的设备删了这张卡：没改过就回「信用卡」并说一声�
     env.answer = false;
     fid(env.main, 'ed-save').click();
     await settle();
-    assert.equal(env.confirms.at(-1).message, '这张卡在别的设备上删掉了。把改的存成一张新卡？');
+    assert.equal(env.confirms.at(-1).message, '这张卡已在别的设备上删除。把修改存成一张新卡？');
     assert.equal(env.confirms.at(-1).confirmLabel, '存成新的');
     env.answer = true;
     fid(env.main, 'ed-save').click();
@@ -687,7 +687,7 @@ test('开卡奖励的依据、条款的持有要求（下面写按开卡日期�
     await type(fid(main, 'ed-sub-ref'), 'https://example.com/hyatt-terms');
     await type(fid(main, 'ed-sub-holdN'), '12');
     const holdRow = fid(main, 'ed-sub-holdN').parent.parent;
-    assert.equal(byCls(holdRow, 'ed-live').textContent, '按开卡 / 开户日期算：2027年10月20日以前关掉可能被追回。');
+    assert.equal(byCls(holdRow, 'ed-live').textContent, '按开卡 / 开户日期计算：2027年10月20日前关闭，奖励可能被追回。');
     await type(fid(main, 'ed-sub-holdNote'), '编的：一年内关卡会收回奖励');
     await fid(main, 'ed-sub-perk-add').click();
     const added = rows().at(-1);
@@ -695,7 +695,7 @@ test('开卡奖励的依据、条款的持有要求（下面写按开卡日期�
     await type(fid(added, 'perk-n-' + added.dataset.key), '90');
     fid(main, 'ed-save').click();
     await settle();
-    assert.equal(byCls(byCls(main, 'perk-box'), 'f-err').textContent, '附带的权益要写是什么');
+    assert.equal(byCls(byCls(main, 'perk-box'), 'f-err').textContent, '请填写附带的权益名称');
     assert.equal(liveCard(S(), id).sub.ref, '', '有错不存');
     await type(fid(added, 'perk-name-' + added.dataset.key), '编的限期权益');
     const unit = fid(added, 'perk-unit-' + added.dataset.key);
@@ -738,11 +738,11 @@ test('发卡行那一格：连着资料库的卡可以选「跟随资料库 / �
     const segBtn = (/** @type {string} */ v) => fid(main, 'ed-bankMode-' + v);
     const help = () => byCls(segBtn('catalog').parent.parent, 'ed-live').textContent;
     assert.deepEqual([segBtn('catalog').attrs['aria-pressed'], segBtn('custom').attrs['aria-pressed']], ['false', 'true'], '写的是别家：当成自定义');
-    assert.equal(help(), '显示你写的；资料库改了也不变。');
+    assert.equal(help(), '显示你填写的，不随资料库变化。');
     segBtn('catalog').click();
     await settle();
     assert.equal(segBtn('catalog').attrs['aria-pressed'], 'true');
-    assert.equal(help(), '显示资料库的「American Express」（换发卡行生效以后跟着变）；上面写的留着，当作申请时记的。');
+    assert.equal(help(), '显示资料库的「American Express」，换发卡行生效后自动更新；上面填写的保留为申请时的记录。');
     fid(main, 'ed-save').click();
     await settle();
     const c = S().data.cards.c_demo_brilliant;
@@ -758,7 +758,7 @@ test('以前的卡（只记了「还没到账」、没有 met）打开就保存�
     assert.ok(!('met' in before.sub));
     let main = env.mount({ id });
     assert.equal(fid(main, 'ed-sub-stage').children.find(o => o.selected).textContent, '待确认');
-    assert.match(helps(fid(main, 'ed-sub-stage')).join(' '), /以前只记了「还没到账」，没记达标没有/);
+    assert.match(helps(fid(main, 'ed-sub-stage')).join(' '), /以前只记了「还没到账」，没有记是否达标/);
     fid(main, 'ed-save').click();
     await settle();
     assert.equal(S().data.cards[id].updatedAt, before.updatedAt, '内容没变：不盖新时间');
@@ -873,7 +873,7 @@ test('接着草稿改：草稿里改过「更多设置」里的格子就展开�
   } finally { env.done(); }
 });
 
-test('选了年费没确认的产品：年费的占位字不写「跟着资料：免年费」，说资料库没确认、知道就自己写；没有「固定为」的按钮', async () => {
+test('选了年费没确认的产品：年费的占位字不写「跟着资料：免年费」，说资料库未确认、如已知请填写；没有「固定为」的按钮', async () => {
   const { CARDS } = await import('../src/data/catalog.js');
   const mc = CARDS.find(c => c.id === 'micro-center-insider');
   const env = setup();
@@ -881,8 +881,8 @@ test('选了年费没确认的产品：年费的占位字不写「跟着资料�
     useCatalog([...demoCatalog, mc]);
     const main = env.mount({ sub: 'new', query: { product: 'micro-center-insider' } });
     await settle();
-    assert.equal(fid(main, 'ed-fee').placeholder, '资料库没确认年费：知道就自己写');
-    assert.ok(helps(fid(main, 'ed-fee')).some(x => /空着就是不知道（不当成免年费）/.test(x)), helps(fid(main, 'ed-fee')).join(' / '));
+    assert.equal(fid(main, 'ed-fee').placeholder, '资料库未确认年费，如已知请填写');
+    assert.ok(helps(fid(main, 'ed-fee')).some(x => /留空表示未知，不当作免年费/.test(x)), helps(fid(main, 'ed-fee')).join(' / '));
     assert.equal(fid(main, 'ed-fee-fix'), null);
   } finally { env.done(); }
 });

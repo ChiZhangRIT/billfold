@@ -118,7 +118,7 @@ test('排名：每美元值多少从大到小；一样划算的名次一样（1�
     assert.equal(text(byCls(first, 'earn-per')), '每美元');
     assert.equal(byCls(first, 'cface').attrs['aria-hidden'], 'true', '小卡面是装饰');
     // 资料库里没有的商店卡没有攒点资料：不列，下面说一声
-    assert.deepEqual(allCls(byCls(env.main, 'earn-results'), 'group-foot').map(text), ['1 张卡没有攒点的资料，没参与比较（资料库里没有的卡可以在卡片页自己写怎么攒点）。']);
+    assert.deepEqual(allCls(byCls(env.main, 'earn-results'), 'group-foot').map(text), ['1 张卡没有攒点资料，没参与比较（资料库里没有的卡，可以在卡片页自己添加攒点规则）。']);
   } finally { env.done(); }
 });
 
@@ -181,7 +181,7 @@ test('Costco、Costco 加油只列 Visa 卡，下面说为什么；一张 Visa �
     assert.deepEqual(names(env.main), ['Freedom Flex', 'Double Cash', 'World of Hyatt', 'Aeroplan (AU)', 'Ink Business Preferred', 'Active Cash']);
     assert.ok(!names(env.main).includes('Marriott Brilliant') && !names(env.main).includes('Quicksilver'), 'Amex、Mastercard 不列');
     assert.deepEqual(allCls(byCls(env.main, 'earn-results'), 'group-foot').map(text),
-      ['美国 Costco 的门店和加油站只收 Visa 信用卡，这里只列 Visa 卡；Costco.com 另外收 Mastercard，在上面搜「Costco」选网站。', '1 张卡没有攒点的资料，没参与比较（资料库里没有的卡可以在卡片页自己写怎么攒点）。']);
+      ['美国 Costco 的门店和加油站只收 Visa 信用卡，因此只列出 Visa 卡；Costco.com 也收 Mastercard，可在上方搜索「Costco」并选择网站。', '1 张卡没有攒点资料，没参与比较（资料库里没有的卡，可以在卡片页自己添加攒点规则）。']);
   } finally { env.done(); }
   const amexOnly = blankState();
   amexOnly.data.cards.c_a = normalizeRecord('cards', { id: 'c_a', product: 'amex-marriott-brilliant', updatedAt: 1 });
@@ -205,7 +205,7 @@ test('没有在用的卡、在用的卡都不在资料库里：一句话（关�
   s.data.cards.c_mine = normalizeRecord('cards', { id: 'c_mine', name: 'Hand-made Card', updatedAt: 2 });
   env = setup({ state: s });
   try {
-    assert.equal(text(byCls(env.main, 'earn-empty')), '你在用的卡都没有攒点的资料可比（资料库里没有的卡可以在卡片页自己写怎么攒点）。');
+    assert.equal(text(byCls(env.main, 'earn-empty')), '你在用的卡都没有可比较的攒点资料（资料库里没有的卡，可以在卡片页自己添加攒点规则）。');
     assert.equal(allCls(byCls(env.main, 'earn-results'), 'group-foot').length, 0, '没有结果就不再说「没列出来」');
   } finally { env.done(); }
 });
@@ -243,7 +243,7 @@ test('英文、繁体：类别、每美元、返现的写法', () => {
   } finally { env.done(); }
 });
 
-test('排名以外的几句（复查补的）：上限写多少、哪种期（账单年度不简写）、几类合计；起止待确认 / 没记花费时说按没超过算；记了这一期的起止和花费写还剩多少；资料库那句上限的原话不在排名里重复', () => {
+test('排名以外的几句（复查补的）：上限写多少、哪种期（账单年度不简写）、几类合计；起止待确认 / 没记花费时说按未超上限计算；记了这一期的起止和花费写还剩多少；资料库那句上限的原话不在排名里重复', () => {
   useCatalog(demoCatalog.map(p => (EARN[p.id] ? { ...p, earn: p.id === 'chase-hyatt'
     ? [{ rate: 6, cats: ['marriott'] }, { key: 'everyday3', rate: 3, cats: ['groceries', 'gas', 'dining'], limit: { usd: 6000, per: 'statementYear' }, cap: L('Up to $6,000, then 2x; the first statement year runs from…', '合计前 $6,000，超过的 2x；首年从……', '合計前 $6,000，超過的 2x；首年從……') }, { rate: 2, cats: ['other'] }]
     : p.id === 'amex-blue-cash-everyday' ? [{ key: 'groc3', rate: 3, cats: ['groceries'], limit: { usd: 6000, per: 'year' }, cap: L('Up to $6,000 a year, then 1%', '每年 $6,000 以内，超过的 1%', '每年 $6,000 以內，超過的 1%') }, { rate: 1, cats: ['other'] }]
@@ -253,12 +253,12 @@ test('排名以外的几句（复查补的）：上限写多少、哪种期（�
     let env = setup({ state: s, query: { c: 'groceries' } });
     const boundless = () => allCls(env.main, 'earn-row').find(li => text(byCls(li, 'rec-title')) === 'World of Hyatt');
     try {
-      assert.deepEqual(allCls(boundless(), 'earn-more').map(text), ['上限 $6,000（每个账单年度，和别的类别合计），超过后 2x：这一期起止待确认，按没超过算'], '超过以后按下一条（2x）：从结构化的规则算出来的');
-      assert.equal(text(byCls(boundless(), 'earn-note')), '上限 $6,000（每个账单年度，和别的类别合计），超过后 2x：这一期起止待确认，按没超过算', '原话不重复：只有结构化的那一行');
+      assert.deepEqual(allCls(boundless(), 'earn-more').map(text), ['上限 $6,000（每个账单年度，和别的类别合计），超过后 2x：这一期起止日期待确认，按未超上限计算'], '超过以后按下一条（2x）：从结构化的规则算出来的');
+      assert.equal(text(byCls(boundless(), 'earn-note')), '上限 $6,000（每个账单年度，和别的类别合计），超过后 2x：这一期起止日期待确认，按未超上限计算', '原话不重复：只有结构化的那一行');
       const bce = allCls(env.main, 'earn-row').find(li => text(byCls(li, 'rec-title')) === 'Blue Cash Everyday');
-      assert.deepEqual(allCls(bce, 'earn-more').map(text), ['上限 $6,000（每个自然年），超过后 1%：这一期花了多少没记，按没超过算'], '只有一类：不说合计');
+      assert.deepEqual(allCls(bce, 'earn-more').map(text), ['上限 $6,000（每个自然年），超过后 1%：这一期消费未记录，按未超上限计算'], '只有一类：不说合计');
     } finally { env.done(); }
-    for (const [lang, want] of [['zh-Hant-TW', '上限 $6,000（每個帳單年度，和其他類別合計），超過後 2x：本期起訖待確認，按沒超過計算'],
+    for (const [lang, want] of [['zh-Hant-TW', '上限 $6,000（每個帳單年度，和其他類別合計），超過後 2x：本期起訖日期待確認，按未超過上限計算'],
       ['en', 'Cap $6,000 (per statement year, shared with other categories), then 2x: this period’s dates aren’t confirmed; ranked as if under the cap']]) {
       env = setup({ state: s, query: { c: 'groceries' }, lang });
       try { assert.deepEqual(allCls(boundless(), 'earn-more').map(text), [want], lang); } finally { env.done(); }
@@ -271,9 +271,9 @@ test('排名以外的几句（复查补的）：上限写多少、哪种期（�
   } finally { useCatalog(demoCatalog.map(p => (EARN[p.id] ? { ...p, earn: EARN[p.id] } : p))); }
 });
 
-test('最下面说比较范围：按类别比，商家专属的要搜商家（能查哪几家从商家资料来，不写死），别的商家的专属倍数、限时活动没算进来，排第一不保证最划算（不写具体商家的倍数）；三种语言', () => {
-  for (const [lang, want] of [['zh-Hans', '按类别比较：商家算哪一类以发卡行认定为准；商家专属的倍数要在上面搜商家（现在能查 Fake Whole Foods、Fake Costco），别的商家的专属倍数、限时活动没算进来，排第一不代表一定最划算。'],
-    ['zh-Hant-TW', '依類別比較：商家算哪一類以發卡機構認定為準；商家專屬的倍數要在上面搜尋商家（目前能查 Fake Whole Foods、Fake Costco），其他商家的專屬倍數、限時活動沒算進來，排第一不代表一定最划算。'],
+test('最下面说比较范围：按类别比，商家专属的要搜商家（能查哪几家从商家资料来，不写死），其他商家的专属倍数和限时活动未计入，排第一不保证最划算（不写具体商家的倍数）；三种语言', () => {
+  for (const [lang, want] of [['zh-Hans', '按类别比较：商家所属类别以发卡行认定为准。商家专属倍数请在上方搜索商家（目前可查 Fake Whole Foods、Fake Costco）；其他商家的专属倍数和限时活动未计入，排第一不一定最划算。'],
+    ['zh-Hant-TW', '依類別比較：商家所屬類別以發卡機構認定為準。商家專屬倍數請在上方搜尋商家（目前可查 Fake Whole Foods、Fake Costco）；其他商家的專屬倍數和限時活動未計入，排第一不一定最划算。'],
     ['en', 'Compared by category: the issuer decides which category a merchant counts as. For merchant-specific rates, search the store above (Fake Whole Foods, Fake Costco so far); other stores’ special rates and limited-time offers aren’t included, so the top card isn’t guaranteed to be the best.']]) {
     useMerchants(FAKE_MERCHANTS);
     const env = setup({ lang });
@@ -300,7 +300,7 @@ test('上限以后几倍算不出（后面没有别的规则）：不写数，�
     const env = setup({ query: { c: 'groceries' } });
     try {
       const qs = allCls(env.main, 'earn-row').find(li => text(byCls(li, 'rec-title')) === 'Quicksilver');
-      assert.deepEqual(allCls(qs, 'earn-more').map(text), ['上限 $50,000（每个自然年，和别的类别合计）：这一期花了多少没记，按没超过算']);
+      assert.deepEqual(allCls(qs, 'earn-more').map(text), ['上限 $50,000（每个自然年，和别的类别合计）：这一期消费未记录，按未超上限计算']);
       assert.ok(!/超过后/.test(text(qs)), '不从说明文字里拆数');
     } finally { env.done(); }
   } finally { useCatalog(demoCatalog.map(p => (EARN[p.id] ? { ...p, earn: EARN[p.id] } : p))); }
@@ -361,23 +361,23 @@ test('搜商家：中文别名也认，建议里写是商家还是类别；点�
   } finally { env.done(); useMerchants(); }
 });
 
-test('Costco（编的）：门店只收 Visa，Amex、Mastercard 的卡不排，下面说几张刷不了、Apple Pay 也不改变卡组织；网站留着 Mastercard；地址带 ?m= 直接打开', () => {
+test('Costco（编的）：门店只收 Visa，Amex、Mastercard 的卡不排，下面说几张无法使用、Apple Pay 也不改变卡组织；网站留着 Mastercard；地址带 ?m= 直接打开', () => {
   let env = mSetup({ query: { m: 'x-costco', ch: 'warehouse' } });
   try {
     assert.equal(text(byCls(env.main, 'earn-results').querySelector('h2')), 'Fake Costco');
     const names = allCls(env.main, 'earn-row').map(li => text(byCls(li, 'rec-title')));
     assert.ok(!names.includes('Marriott Brilliant') && !names.includes('Blue Cash Everyday') && !names.includes('Quicksilver'), names.join(','));
-    assert.ok(allCls(byCls(env.main, 'earn-results'), 'group-foot').map(text).includes('3 张卡在这里刷不了（只收 Visa 信用卡；Apple Pay 也不改变卡组织），没参与比较。'));
+    assert.ok(allCls(byCls(env.main, 'earn-results'), 'group-foot').map(text).includes('3 张卡在这里无法使用（只收 Visa 信用卡；Apple Pay 也不改变卡组织），没参与比较。'));
   } finally { env.done(); useMerchants(); }
   env = mSetup({ query: { m: 'x-costco', ch: 'online' } });
   try {
     const names = allCls(env.main, 'earn-row').map(li => text(byCls(li, 'rec-title')));
     assert.ok(names.includes('Quicksilver'), '网站收 Mastercard');
-    assert.ok(allCls(byCls(env.main, 'earn-results'), 'group-foot').map(text).includes('2 张卡在这里刷不了（只收 Visa、Mastercard 信用卡；Apple Pay 也不改变卡组织），没参与比较。'));
+    assert.ok(allCls(byCls(env.main, 'earn-results'), 'group-foot').map(text).includes('2 张卡在这里无法使用（只收 Visa、Mastercard 信用卡；Apple Pay 也不改变卡组织），没参与比较。'));
   } finally { env.done(); useMerchants(); }
 });
 
-test('搜类别、回车选第一项、没找到时说现在能查哪几家；选了收起来的类别，「全部类别」展开', () => {
+test('搜类别、回车选第一项、没找到时说目前可查哪几家；选了收起来的类别，「全部类别」展开', () => {
   const env = mSetup();
   try {
     typeIn(env, '超市');
@@ -387,7 +387,7 @@ test('搜类别、回车选第一项、没找到时说现在能查哪几家；�
     assert.deepEqual(pressed(env.main), ['groceries']);
     assert.equal(env.hashes.at(-1), '/earn?c=groceries');
     typeIn(env, 'zzzz');
-    assert.equal(text(byCls(env.main, 'earn-sugg-none')), '没找到「zzzz」：现在能查的商家有 Fake Whole Foods、Fake Costco，别的直接选下面的类别。', '能查哪几家从商家资料来；没收录的不编，直接选类别');
+    assert.equal(text(byCls(env.main, 'earn-sugg-none')), '没找到「zzzz」。目前可查的商家有 Fake Whole Foods、Fake Costco，其他商家请直接选择下方的类别。', '能查哪几家从商家资料来；没收录的不编，直接选类别');
     typeIn(env, '万豪');
     allCls(env.main, 'earn-sugg-item')[0].fire('click');
     assert.deepEqual(pressed(env.main), ['marriott']);
@@ -411,7 +411,7 @@ test('查商家：核对过程（哪一页没打开、待联网确认的、查�
       ['earn-results', 'earn-scope', 'earn-foot', 'earn-src']);
     assert.equal(text(det.querySelector('summary')), '资料来源与核对详情·部分已联网核对');
     const body = text(det);
-    assert.match(body, /2026年12月10日联网核对过一部分，待确认：「美国门店」这种买法（打不开）、「World of Hyatt 6x」这条规则（几处说法不一样）；以官网和条款为准。/, '规则写成哪张卡、几倍（页面上没有编号）');
+    assert.match(body, /2026年12月10日已联网核对部分内容，待确认：购买方式「美国门店」（无法打开）、规则「World of Hyatt 6x」（说法不一致）；以官网和条款为准。/, '规则写成哪张卡、几倍（页面上没有编号）');
     assert.match(body, /待联网确认「美国门店」：超市类别页没打开/);
     assert.match(body, /2026年12月10日查阅的官方资料。/);
     assert.deepEqual(det.querySelectorAll('a').map(a => [a.attrs.href, a.attrs.target, a.attrs.rel]),
@@ -433,13 +433,13 @@ test('查商家：核对过程（哪一页没打开、待联网确认的、查�
     chip(env.main, 'dining').fire('click');
     assert.equal(byCls(env.main, 'earn-src'), undefined);
   } finally { env.done(); useMerchants(); useSharedChecks(); }
-  // 没有核对记录的商家：写还没联网核对
+  // 没有核对记录的商家：写尚未联网核对
   useMerchants(FAKE_MERCHANTS);
   const e2 = setup({ query: { m: 'x-costco', ch: 'online' } });
   try {
     const det = byCls(e2.main, 'earn-src');
     assert.equal(text(det.querySelector('summary')), '资料来源与核对详情·未联网核对，以官网为准');
-    assert.match(text(det), /还没联网核对；以官网和条款为准。/);
+    assert.match(text(det), /尚未联网核对；以官网和条款为准。/);
     assert.ok(!text(e2.main).includes('null'));
   } finally { e2.done(); useMerchants(); }
 });

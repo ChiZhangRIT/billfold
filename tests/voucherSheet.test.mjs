@@ -91,13 +91,13 @@ test('券的福利点开是券的面板：可用几张、这一期预计发几�
     assert.ok(openUsage(env.ctx, 'c_h', 'fnr'));
     assert.equal(env.sheet().title, '免费房晚');
     const v = view(env);
-    assert.equal(v.big, '没有能用的券');
-    assert.deepEqual(v.when, ['这一期（2026年7月14日 – 2027年7月13日）预计发 1 张，记了收到 0 张', '还有 1 张没记收到：收到了就在下面记一张']);
+    assert.equal(v.big, '没有可用的券');
+    assert.deepEqual(v.when, ['这一期（2026年7月14日 – 2027年7月13日）预计发放 1 张，已记录收到 0 张', '还有 1 张未记录收到：收到后请在下方记下']);
     assert.deepEqual([v.issued.value, v.issued.attrs.type, v.expires.value, v.spec.value], [DAY, 'date', '', '']);
-    assert.equal(byCls(v.expires.parent, 'f-help').textContent, '不按周年日推算。不知道就空着（不会提醒）');
+    assert.equal(byCls(v.expires.parent, 'f-help').textContent, '不按周年日推算。不确定可以留空（不会提醒）');
     assert.deepEqual(env.sheet().opts.foot.map(b => b.textContent), ['记下这张券']);
     assert.equal(env.doc.activeElement, v.add);
-    assert.equal(v.none, '还没有能用的券');
+    assert.equal(v.none, '还没有可用的券');
     assert.equal(v.past.hidden, true);
     assert.equal(byCls(v.legacy, 'group-h').textContent, '以前按张数记的（1）');
     // 开卡那一年（续卡后才发）：写第一张什么时候才发
@@ -119,10 +119,10 @@ test('收到一张：日期不对标在那一格下面（不记）；记了以�
     await type(view(env).expires, '2027-07-19');
     await type(view(env).spec, '  每晚 15 万点以内 ');
     await view(env).add.click();
-    assert.deepEqual(env.toasts, ['记下了一张免费房晚']);
+    assert.deepEqual(env.toasts, ['已记下一张免费房晚']);
     v = view(env);
     assert.deepEqual([v.big, v.issued.value, v.expires.value, v.spec.value], ['可用 1 张', DAY, '', '']);
-    assert.equal(v.when[0], '这一期（2026年7月14日 – 2027年7月13日）预计发 1 张，记了收到 1 张');
+    assert.equal(v.when[0], '这一期（2026年7月14日 – 2027年7月13日）预计发放 1 张，已记录收到 1 张');
     assert.equal(env.doc.activeElement, v.add);
     await type(v.issued, '2025-07-20');
     await type(v.expires, '2027-01-15');
@@ -135,7 +135,7 @@ test('收到一张：日期不对标在那一格下面（不记）；记了以�
   } finally { env.done(); }
 });
 
-test('用掉了：记今天用的，挪到收着的「用过的、过期的」里；过期的也在那里；改一张（就地展开）、删一张，都能撤销', async () => {
+test('用掉了：记今天用的，挪到收着的「已使用、已过期」里；过期的也在那里；改一张（就地展开）、删一张，都能撤销', async () => {
   const env = setup({ seed: s => {
     world(s);
     s.data.vouchers = {
@@ -147,14 +147,14 @@ test('用掉了：记今天用的，挪到收着的「用过的、过期的」�
     openUsage(env.ctx, 'c_h', 'fnr');
     let v = view(env);
     assert.equal(fid(v.el, 'vu-v_a').attrs['aria-label'], '2027年7月19日到期 免费房晚用掉了');
-    assert.deepEqual([v.past.hidden, fid(v.el, 'vc-past').textContent], [false, '用过的、过期的（1）']);
+    assert.deepEqual([v.past.hidden, fid(v.el, 'vc-past').textContent], [false, '已使用、已过期（1）']);
     await fid(v.el, 'vu-v_a').click();
     assert.equal(S().data.vouchers.v_a.used, DAY);
-    assert.equal(env.toasts.at(-1), '记下了：12月3日用了一张免费房晚');
+    assert.equal(env.toasts.at(-1), '已记下：12月3日使用了一张免费房晚');
     v = view(env);
-    assert.deepEqual([v.big, v.open.length, fid(v.el, 'vc-past').textContent], ['没有能用的券', 0, '用过的、过期的（2）']);
+    assert.deepEqual([v.big, v.open.length, fid(v.el, 'vc-past').textContent], ['没有可用的券', 0, '已使用、已过期（2）']);
     await fid(v.el, 'vc-past').click();
-    assert.deepEqual(view(env).pastRows.map(r => r[0]), ['12月3日用的', '7月19日过期了']);
+    assert.deepEqual(view(env).pastRows.map(r => r[0]), ['12月3日使用', '7月19日已过期']);
     state.undo();
     assert.equal(S().data.vouchers.v_a.used, '');
     // 就地改：到期日改成券上真正写的
@@ -165,11 +165,11 @@ test('用掉了：记今天用的，挪到收着的「用过的、过期的」�
     await type(exp, '2027-08-31');
     await fid(view(env).el, 've-save').click();
     assert.deepEqual([S().data.vouchers.v_a.id, S().data.vouchers.v_a.expires], ['v_a', '2027-08-31']);
-    assert.equal(env.toasts.at(-1), '改好了这张券');
+    assert.equal(env.toasts.at(-1), '已修改这张券');
     assert.equal(env.doc.activeElement, fid(view(env).el, 'vr-v_a'));
     await fid(view(env).el, 'vd-v_a').click();
     assert.ok(S().data.vouchers.v_a.deleted);
-    assert.equal(env.toasts.at(-1), '删了一张免费房晚');
+    assert.equal(env.toasts.at(-1), '已删除一张免费房晚');
   } finally { env.done(); }
 });
 
@@ -185,13 +185,13 @@ test('以前按张数记的：「补成券」就地展开（用的日期默认�
     assert.deepEqual(['ve-issued', 've-expires', 've-used', 've-note'].map(f => fid(v.el, f).value), ['', '', '2025-09-20', '纽约那次']);
     await type(fid(v.el, 've-issued'), '2025-07-20');
     await fid(v.el, 've-save').click();
-    assert.equal(env.toasts.at(-1), '补成了 1 张券');
+    assert.equal(env.toasts.at(-1), '已补成 1 张券');
     assert.ok(S().data.usage.u_old.deleted);
     const [x] = vouchers();
     assert.deepEqual([x.issued, x.expires, x.used, x.note, x.from], ['2025-07-20', '', '2025-09-20', '纽约那次', 'u_old']);
     v = view(env);
     assert.equal(v.legacy.hidden, true);
-    assert.equal(fid(v.el, 'vc-past').textContent, '用过的、过期的（1）');
+    assert.equal(fid(v.el, 'vc-past').textContent, '已使用、已过期（1）');
     state.undo();
     assert.equal(view(env).legacy.hidden, false);
     await fid(view(env).el, 'vx-u_old').click();
@@ -237,10 +237,10 @@ test('福利页：券在最上面一组，一张一行（卡 · 哪天到期，�
     const rows = allCls(secs[0], 'vc-ben').map(r => [r.dataset.fid, byCls(r, 'rec-title').textContent, byCls(r, 'rec-sub').textContent, byCls(r, 'rec-val')?.textContent ?? null]);
     assert.deepEqual(rows, [
       ['vch-v_a', '免费房晚', 'Hotel …1008 · 12月20日到期', '还有 18 天'],
-      ['vchm-c_h-fnr', '免费房晚', 'Hotel …1008 · 这一期预计还有 1 张没记收到', null],
+      ['vchm-c_h-fnr', '免费房晚', 'Hotel …1008 · 这一期预计还有 1 张未记录收到', null],
     ]);
     assert.ok(cls(byCls(allCls(secs[0], 'vc-ben')[0], 'rec-val'), 'vc-soon'), '31 天内到期：琥珀色');
-    assert.ok(byCls(main, 'ben-lead').textContent.endsWith('，还有 1 张券能用'));
+    assert.ok(byCls(main, 'ben-lead').textContent.endsWith('，另有 1 张券可用'));
     assert.ok(!allCls(main, 'ben-row').some(r => !cls(r, 'vc-ben') && r.dataset.key === 'fnr'), '券不在按重置日的组里');
   } finally { env.done(); }
 });

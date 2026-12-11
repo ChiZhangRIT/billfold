@@ -21,7 +21,7 @@ export const STRINGS = {
       : join(v.offer || '开卡奖励', v.met ? '已花够' : v.left && `还差 ${v.left}`, v.date && `${v.date}截止`)),
     'ov.item.subMissed': v => (v.met ? `已花够，${v.offer ? v.offer + (/[\x00-\x7f]$/.test(v.offer) ? ' ' : '') : '开卡奖励'}还没到账（${v.date}截止）`
       : join(v.offer || '开卡奖励', v.left ? `${v.date}截止时还差 ${v.left}` : `${v.date}截止，还没标记到账`)),
-    'ov.item.fee': v => `年费 ${v.fee} · 大约 ${v.date}扣`,
+    'ov.item.fee': v => `年费 ${v.fee} · 约 ${v.date}扣款`,
     'ov.item.accBonus': v => join(v.amount ? `开户奖励 ${v.amount}` : '开户奖励', v.stage === 'qualified' ? '已达标，待到账'
       : v.stage === 'unmet' ? (v.need === 'openDate' ? '未达标，缺开户日期算不出截止' : '未达标') : !v.date ? '等入账'
       : v.stage === 'pay' ? `预计 ${v.date}前到账` : v.stage === 'past' ? `${v.date}达标截止，还没到账` : `${v.date}前达标`),
@@ -35,7 +35,7 @@ export const STRINGS = {
     'ov.item.review': '到账待确认、旧版推断的、笔记里的建议……', 'ov.reviewN': '{n} 项要复核',
     'ov.item.reminder': v => v.text || '提醒',
     // 快到期的福利
-    'ov.benH': '快到期的福利', 'ov.benAll': '全部福利', 'ov.benNone': '31 天内没有要重置、还没用完的福利。', 'ov.benMore': '还有 {n} 项快到期，在福利页里看。',
+    'ov.benH': '快到期的福利', 'ov.benAll': '全部福利', 'ov.benNone': '31 天内没有要重置、还没用完的福利。', 'ov.benMore': '还有 {n} 项快到期，详见福利页。',
     // Chase 5/24
     'ov.s524H': 'Chase 5/24', 'ov.s524Now': '现在 {n}/24', 'ov.s524NowAU': '现在 {n}/24（算上 AU 是 {au}/24）',
     'ov.s524Drop': '{date}出坑', 'ov.s524Months': v => (Number(v.n) > 0 ? `还剩 ${v.n} 个月` : '不到 1 个月'), 'ov.s524AU': 'AU',
@@ -63,7 +63,7 @@ export const STRINGS = {
       : join(v.offer || '首刷禮', v.met ? '已達消費門檻' : v.left && `還差 ${v.left}`, v.date && `${v.date}截止`)),
     'ov.item.subMissed': v => (v.met ? `已達消費門檻，${v.offer ? v.offer + (/[\x00-\x7f]$/.test(v.offer) ? ' ' : '') : '首刷禮'}還沒入帳（${v.date}截止）`
       : join(v.offer || '首刷禮', v.left ? `${v.date}截止時還差 ${v.left}` : `${v.date}截止，還沒標記入帳`)),
-    'ov.item.fee': v => `年費 ${v.fee} · 大約 ${v.date}扣款`,
+    'ov.item.fee': v => `年費 ${v.fee} · 約 ${v.date}扣款`,
     'ov.item.accBonus': v => join(v.amount ? `開戶獎勵 ${v.amount}` : '開戶獎勵', v.stage === 'qualified' ? '已達標，待入帳'
       : v.stage === 'unmet' ? (v.need === 'openDate' ? '未達標，缺開戶日期算不出截止' : '未達標') : !v.date ? '等入帳'
       : v.stage === 'pay' ? `預計 ${v.date}前入帳` : v.stage === 'past' ? `${v.date}達標截止，還沒入帳` : `${v.date}前達標`),
@@ -75,7 +75,7 @@ export const STRINGS = {
     'ov.item.perk': v => `${v.perk || '開卡／開戶附帶的權益'} ${v.date}結束`,
     'ov.item.review': '入帳待確認、舊版推斷的、筆記裡的建議……', 'ov.reviewN': '{n} 項要複核',
     'ov.item.reminder': v => v.text || '提醒',
-    'ov.benH': '快到期的福利', 'ov.benAll': '全部福利', 'ov.benNone': '31 天內沒有要重置、還沒用完的福利。', 'ov.benMore': '還有 {n} 項快到期，在福利頁裡看。',
+    'ov.benH': '快到期的福利', 'ov.benAll': '全部福利', 'ov.benNone': '31 天內沒有要重置、還沒用完的福利。', 'ov.benMore': '還有 {n} 項快到期，詳見福利頁。',
     'ov.s524H': 'Chase 5/24', 'ov.s524Now': '目前 {n}/24', 'ov.s524NowAU': '目前 {n}/24（算上附卡是 {au}/24）',
     'ov.s524Drop': '{date}後不再計入', 'ov.s524Months': v => (Number(v.n) > 0 ? `還有 ${v.n} 個月` : '不到 1 個月'), 'ov.s524AU': '附卡',
     'ov.s524Under5': '{date}起降到 4 張', 'ov.s524Under5Known': '只按開卡日期已知的卡算：{date}起降到 4 張', 'ov.s524Unknown': '另有 {n} 張缺開卡日期，沒算進上面的數字',
@@ -119,7 +119,7 @@ export const STRINGS = {
     'ov.s524UnknownAU': v => `${v.n} more ${plural(v.n, 'card is', 'cards are')} missing an open date (${v.m} AU) and not counted above`,
     'ov.retH': 'Value this year', 'ov.retLine': '{fee} fee · {used} in benefits used this year', 'ov.retMeter': '{name}: {used} in benefits used this year, {fee} annual fee', 'ov.retPaid': 'Paid off',
     'ov.welcomeH': 'Welcome to Billfold',
-    'ov.welcome': 'Keep your credit cards and bank accounts here: annual fees, Chase\u00a05/24, welcome bonuses, when each benefit resets and when an account reaches your holding period, all on one page.',
+    'ov.welcome': 'Keep your credit cards and bank accounts here: annual fees, Chase\u00a05/24, welcome bonuses, when each benefit resets and when each account’s holding period ends, all on one page.',
     'ov.addCard': 'Add a card', 'ov.addAccount': 'Add an account', 'ov.importNotion': 'Import from Notion', 'ov.haveData': 'Already have data?',
     'ov.tabNote': "This Billfold is open in the browser. It doesn't share data with the one on your Home Screen, and the browser may clear it after a while. To keep using it: Share → Add to Home Screen.",
     'ov.tabNoteMac': "This Billfold is open in a Safari tab. It doesn't share data with the one in your Dock, and Safari may clear it after a while. To keep using it: File → Add to Dock.",

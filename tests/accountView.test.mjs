@@ -448,8 +448,8 @@ test('对应的公开产品和官方参考 APY：没选的列出按银行名找�
     Object.assign(acc, saved);
     // 核对过、但官网的数没确认下来：写「待确认」，不说「还没核对」；页底照实写部分核对
     useSharedChecks({ 'deposit:x-flat': { ok: '2026-11-16', at: '2026-11-16', result: 'ok', open: [] }, 'deposit:x-save': { ok: '', at: '2026-12-01', result: 'partial', open: [{ what: 'apy', why: 'unclear' }] } });
-    assert.equal(mount({ product: 'x-save' })['官方参考 APY'], '待确认（核对时没确认下来）');
-    assert.match(mount({ product: 'x-save', rateFollow: true }).账户利率, /跟随不了官方利率：官方利率核对时没确认下来；显示的是你记的$/);
+    assert.equal(mount({ product: 'x-save' })['官方参考 APY'], '待确认');
+    assert.match(mount({ product: 'x-save', rateFollow: true }).账户利率, /跟随不了官方利率：官方利率待确认；显示的是你记的$/);
     // 自己没起名字、又没选显示官方名称：最上面是「未命名账户」，公开产品照样在资料里写一行
     assert.equal(mount({ product: 'x-flat', name: '' }).公开产品, 'Flat Savings');
     Object.assign(acc, saved);

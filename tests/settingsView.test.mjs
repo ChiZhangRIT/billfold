@@ -76,11 +76,11 @@ test('积分估值下面一句：没改过说是什么；改过几种写几种�
   try {
     const { main, handle } = env;
     const foot = secOf(main, 'values').querySelector('.group-foot');
-    assert.equal(text(foot), '每种积分大概值多少，「用哪张卡」按它比较。');
+    assert.equal(text(foot), '每种积分约值多少，「用哪张卡」按此比较。');
     // 和默认一样（0.5）、返现（不能改）、不认识的积分、0：都不算改过
     Object.assign(state.settings, { 'cpp.hilton': 0.5, 'cpp.cash': 2, 'cpp.nosuch': 3, 'cpp.ur': 0, 'cpp.mr': null });
     handle.onChange({ source: 'remote' });
-    assert.equal(text(foot), '每种积分大概值多少，「用哪张卡」按它比较。');
+    assert.equal(text(foot), '每种积分约值多少，「用哪张卡」按此比较。');
     state.settings['cpp.hilton'] = 0.45;
     state.settings['cpp.ur'] = 2;
     handle.onChange({ source: 'remote' });

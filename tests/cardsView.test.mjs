@@ -90,7 +90,7 @@ test('按发卡行分组：组名写着几张，发卡行按名字排，组里�
     const main = env.mount();
     assert.equal(main.children[0].attrs.class, 'top-bar', '吸顶的栏是第一个');
     assert.equal(text(main.querySelector('h1')), '信用卡');
-    assert.equal(text(byCls(main, 'cl-sum')), '在用 10 张 · 年费合计 $645 · 5/24：5 张（算上 AU 6 张）');
+    assert.equal(text(byCls(main, 'cl-sum')), '在用 10 张 · 年费合计 $645 · 5/24：5 张（含 AU 共 6 张）');
     assert.equal(allCls(main, 'cl-sum-part').length, 3, '三段各自不折行');
     assert.deepEqual(groups(main), [
       ['American Express · 2 张', ['Blue Cash Everyday', 'Marriott Brilliant']],
@@ -331,7 +331,7 @@ test('English、繁體：那一句、组名、每一行都跟着语言写（没�
   env = setup({ lang: 'zh-Hant-TW' });
   try {
     const main = env.mount();
-    assert.equal(text(byCls(main, 'cl-sum')), '使用中 10 張 · 年費合計 $645 · 5/24：5 張（含附卡 6 張）');
+    assert.equal(text(byCls(main, 'cl-sum')), '使用中 10 張 · 年費合計 $645 · 5/24：5 張（含附卡共 6 張）');
     assert.equal(text(byCls(rowOf(main, 'c_demo_aeroplan_au'), 'pill')), '附卡');
     assert.equal(text(byCls(rowOf(main, 'c_demo_ink'), 'pill')), '商務卡');
     assert.equal(text(fid(main, 'cards-closed')), '已停卡（3）');
@@ -363,6 +363,6 @@ test('商店卡、年费没确认：列表那一行写「年费待确认」和�
     const row = rowOf(main, 'c_mc');
     assert.equal(text(byCls(row, 'rec-val')), '年费待确认');
     assert.ok(allCls(row, 'pill').map(text).includes('商店卡'));
-    assert.equal(text(byCls(main, 'cl-sum')), '在用 11 张 · 年费合计 $645 · 另有 1 张年费待确认 · 5/24：5 张（算上 AU 6 张）');
+    assert.equal(text(byCls(main, 'cl-sum')), '在用 11 张 · 年费合计 $645 · 另有 1 张年费待确认 · 5/24：5 张（含 AU 共 6 张）');
   } finally { env.done(); useCatalog(demoCatalog); }
 });
