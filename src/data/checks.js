@@ -73,14 +73,14 @@ export const CHECKS = Object.freeze({
   'usbank-cash-plus': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'usbank-smartly': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'wf-active-cash': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
-  'wf-autograph': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
+  'wf-autograph': { ok: '', at: '2026-12-11', result: 'partial', open: [{ what: 'earn', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
   'wf-autograph-journey': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
 });
 
 /** 共用的实体（每一轮只核对一次）：积分计划 'program:<键>'、发卡行 'issuer:<键>'、存款产品 'deposit:<id>'、商家 'merchant:<key>'；没有的 = 还没核对过 @type {Readonly<Record<string, Check>>} */
 export const SHARED_CHECKS = Object.freeze({
   'deposit:ally-savings': { ok: '2026-12-06', at: '2026-12-06', result: 'ok', open: [] },
-  'deposit:amex-rewards-checking': { ok: '2026-12-06', at: '2026-12-06', result: 'ok', open: [] },
+  'deposit:amex-rewards-checking': { ok: '2026-12-11', at: '2026-12-11', result: 'ok', open: [] },
   'deposit:amex-savings': { ok: '', at: '2026-12-06', result: 'partial', open: [{ what: 'apy', why: 'unclear' }] },
   'deposit:apple-savings': { ok: '2026-12-06', at: '2026-12-06', result: 'ok', open: [] },
   'deposit:capone-360-savings': { ok: '', at: '2026-12-06', result: 'partial', open: [{ what: 'apy', why: 'unclear' }, { what: 'bank', why: 'partial' }] },

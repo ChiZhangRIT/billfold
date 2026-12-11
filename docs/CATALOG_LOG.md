@@ -3,6 +3,14 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-11（自动批次 20261211-26546-63c9f7）
+
+范围 1 张卡、1 个共用存款产品，共 2 项：成功 1、部分 1、失败 0。
+
+- **wf-autograph（partial）**：名称未变，年费 $0 → $0，攒点 3/1 倍未变。按[产品页](https://creditcards.wellsfargo.com/autograph-visa-credit-card/)及[奖励条款](https://www.wellsfargo.com/credit-cards/documents/autograph-visa-terms/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF)补明不限额、充电站及商户分类／第三方代收等限制；按[权益指南](https://www.wellsfargo.com/credit-cards/documents/autograph-visa-benefits/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF)补列原未收录的租车险（最高 $50,000）、援助、礼宾及酒店待遇（含 $25 餐饮额度）等，补充原手机险 $600／次之外每 12 个月最多 2 次、合计 $1,200 的限制；[持卡人协议](https://www.wellsfargo.com/credit-cards/documents/autograph-visa-agreement/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF)确认 Wells Fargo Bank, N.A.。这些是当前权益的遗漏补录，没有证据表明本轮发生调额，未编历史 from / until。[流媒体页](https://www.wellsfargo.com/credit-cards/autograph-visa/streaming/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF)有分类正文但未显示条款所指的具体服务名单，保留 earn 待确认及 coverage 未完成。简报无须联动的商家专属规则。
+- **deposit:amex-rewards-checking（ok）**：按[产品页](https://www.americanexpress.com/en-us/banking/checking-account/)和[账户附表](https://www.americanexpress.com/content/dam/amex/en-us/banking/online-checking/Checking-Schedule.pdf?extlink=US-Web-null-checkingschedule)双向核对名称、银行及 APY 条件；APY 1.00% → 1.00%，seen 更新为 2026-12-11，补明新老账户浮动利率、每日复利／每月入账及交易费用影响；网页的 as-of 日期未当作历史生效日。
+- 两项 coverage.at 均为 2026-12-11。无打不开的网页；流媒体具体名单未呈现，未将其当成完整名单。CATALOG_VERSION 已为今日；catalog-keys 无新增；指定四个测试文件 48 项通过。结果文件另存，未改 checks.js、未 apply、未发布、未提交。
+
 ## 2026-12-11（自动批次 20261211-17046-0a526e）
 
 范围 2 张卡、无共用实体：成功 0、部分 1、失败 1；年费均仍为 $0，名称未变。

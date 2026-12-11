@@ -21,6 +21,39 @@ const COMMUNITY = L("Classified as experience, not issuer terms. No official con
 /** @type {Readonly<Record<string, Coverage>>} */
 // 2026-12-07，运行 20261207-70232-2d8e3f：指定卡及两个共用实体；未读到的细项保留为待确认。
 export const COVERAGE = Object.freeze({
+  'card:wf-autograph': { at: '2026-12-11', items: [
+    { name: "Wells Fargo Autograph Card", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "name", status: "mapped" },
+    { name: "Wells Fargo Bank, N.A.", src: "https://www.wellsfargo.com/credit-cards/documents/autograph-visa-agreement/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "bank", status: "mapped" },
+    { name: "No annual fee", src: "https://www.wellsfargo.com/credit-cards/documents/autograph-visa-terms/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "fee", status: "mapped" },
+    { name: "Unlimited 3X: Restaurants", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "earn:0", status: "mapped" },
+    { name: "Unlimited 3X: Travel", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "earn:0", status: "mapped" },
+    { name: "Unlimited 3X: Gas stations and electric vehicle charging stations", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "earn:0", status: "mapped" },
+    { name: "Unlimited 3X: Transit", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "earn:0", status: "mapped" },
+    { name: "Unlimited 3X: Popular Streaming Services", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "earn:0", status: "mapped" },
+    { name: "Unlimited 3X: Phone Plans", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "earn:0", status: "mapped" },
+    { name: "1X points on other purchases", src: "https://www.wellsfargo.com/credit-cards/documents/autograph-visa-terms/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "earn:1", status: "mapped" },
+    { name: "Cellular Telephone Protection", src: "https://www.wellsfargo.com/credit-cards/documents/autograph-visa-benefits/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "perk:0", status: "info" },
+    { name: "Cellular Telephone Protection limits and eligibility", src: "https://www.wellsfargo.com/credit-cards/documents/autograph-visa-benefits/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "perk:2", status: "info" },
+    { name: "No Foreign Transaction Fee", src: "https://www.wellsfargo.com/credit-cards/documents/autograph-visa-terms/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "perk:1", status: "info" },
+    { name: "Auto Rental Collision Damage Waiver", src: "https://www.wellsfargo.com/credit-cards/documents/autograph-visa-benefits/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "perk:3", status: "info" },
+    { name: "Travel and Emergency Assistance Services", src: "https://www.wellsfargo.com/credit-cards/documents/autograph-visa-benefits/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "perk:4", status: "info" },
+    { name: "Roadside Dispatch", src: "https://www.wellsfargo.com/credit-cards/documents/autograph-visa-benefits/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "perk:5", status: "info" },
+    { name: "Emergency Cash Disbursement and Card Replacement", src: "https://www.wellsfargo.com/credit-cards/documents/autograph-visa-benefits/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "perk:6", status: "info" },
+    { name: "Visa Signature Concierge Services", src: "https://www.wellsfargo.com/credit-cards/documents/autograph-visa-benefits/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "perk:7", status: "info" },
+    { name: "Visa Signature Luxury Hotel Collection", src: "https://www.wellsfargo.com/credit-cards/documents/autograph-visa-benefits/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "perk:8", status: "info" },
+    { name: "My Wells Fargo Deals", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "perk:9", status: "info" },
+    { name: "Autograph Card Exclusives", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "perk:10", status: "info" },
+    { name: "Zero Liability Protection", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "perk:11", status: "info" },
+    { name: "Pay with Rewards", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "perk:12", status: "info" },
+    { name: "Redeem for Purchases", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "perk:12", status: "info" },
+    { name: "Gift Cards", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "perk:12", status: "info" },
+    { name: "Book Travel", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "perk:12", status: "info" },
+    { name: "Rewards Points Transfer", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "perk:12", status: "info" },
+    { name: "Cash redemption", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "perk:12", status: "info" },
+    { name: "Rewards Points do not expire while the Credit Card Account is open", src: "https://www.wellsfargo.com/credit-cards/documents/autograph-visa-terms/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "perk:12", status: "info" },
+    { name: "Credit Close-Up", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "", status: "untracked", note: L("Credit monitoring account service; not a periodic allowance.", "信用监测账户服务，不是定期额度。", "信用監測帳戶服務，不是定期額度。") },
+    { name: "Current eligible streaming service list", src: "https://www.wellsfargo.com/credit-cards/autograph-visa/streaming/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "earn:0", status: "unconfirmed", note: L("Only category definitions are visible; individual eligible services remain unconfirmed.", "页面仅显示类别定义，具体适用服务仍待确认。", "頁面僅顯示類別定義，具體適用服務仍待確認。") },
+  ] },
   'card:citi-costco': { at: '2026-12-11', items: [
     { name: "Costco Anywhere Visa Card by Citi", src: "https://www.citi.com/credit-cards/citi-costco-anywhere-visa-credit-card", kind: "info", local: "name", status: "mapped" },
     { name: "Citibank, N.A., the issuer", src: "https://www.cardbenefits.citi.com/-/media/CPP/Files/LegalDocs/SOAPI/CostcoCon.PDF", kind: "info", local: "bank", status: "mapped" },
@@ -554,9 +587,9 @@ export const COVERAGE = Object.freeze({
       { name: "Deposit bank", src: "https://www.ally.com/bank/online-savings-account/", kind: 'info', local: 'bank', status: 'mapped' },
       { name: "Public variable APY and conditions", src: "https://www.ally.com/bank/online-savings-account/", kind: 'info', local: 'apy', status: 'mapped' },
   ] },
-  'deposit:amex-rewards-checking': { at: '2026-12-06', items: [
+  'deposit:amex-rewards-checking': { at: '2026-12-11', items: [
       { name: "American Express Rewards Checking", src: "https://www.americanexpress.com/en-us/banking/checking-account/", kind: 'info', local: 'name', status: 'mapped' },
-      { name: "Deposit bank", src: "https://www.americanexpress.com/en-us/banking/checking-account/", kind: 'info', local: 'bank', status: 'mapped' },
+      { name: "Deposit bank", src: "https://www.americanexpress.com/content/dam/amex/en-us/banking/online-checking/Checking-Schedule.pdf?extlink=US-Web-null-checkingschedule", kind: 'info', local: 'bank', status: 'mapped' },
       { name: "Public variable APY and conditions", src: "https://www.americanexpress.com/en-us/banking/checking-account/", kind: 'info', local: 'apy', status: 'mapped' },
   ] },
   'deposit:amex-savings': { at: '2026-12-06', items: [

@@ -38,9 +38,9 @@ export const DEPOSITS = Object.freeze([
   {
     id: 'amex-rewards-checking', name: 'American Express Rewards Checking', brand: 'American Express', bank: 'American Express National Bank', kind: 'checking',
     match: ['American Express', 'Amex'], aka: ['Amex Rewards Checking'],
-    apy: { value: 1, seen: '2026-12-06', uniform: true, src: 'https://www.americanexpress.com/en-us/banking/checking-account/',
-      cond: L('Variable APY; no minimum balance to earn interest; eligibility requirements apply to open an account.', '浮动 APY；计息无最低余额要求，开户须符合资格。', '浮動 APY；計息無最低餘額要求，開戶須符合資格。') },
-    sources: ['https://www.americanexpress.com/en-us/banking/checking-account/'], asOf: '2026-12',
+    apy: { value: 1, seen: '2026-12-11', uniform: true, src: 'https://www.americanexpress.com/en-us/banking/checking-account/',
+      cond: L('Variable APY for new and existing accounts; no minimum balance to earn interest. Compounded daily, credited monthly; transaction fees may reduce APY. Account-opening eligibility applies.', '新老账户均为浮动 APY；计息无最低余额要求。每日复利、每月入账；交易费用可能降低 APY。开户须符合资格。', '新舊帳戶均為浮動 APY；計息無最低餘額要求。每日複利、每月入帳；交易費用可能降低 APY。開戶須符合資格。') },
+    sources: ['https://www.americanexpress.com/en-us/banking/checking-account/', 'https://www.americanexpress.com/content/dam/amex/en-us/banking/online-checking/Checking-Schedule.pdf?extlink=US-Web-null-checkingschedule'], asOf: '2026-12',
   },
   {
     id: 'amex-savings', name: 'High Yield Savings Account', brand: 'American Express', bank: 'American Express National Bank', kind: 'savings',
