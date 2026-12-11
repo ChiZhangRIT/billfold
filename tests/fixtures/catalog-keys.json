@@ -134,7 +134,9 @@
     "chase-hyatt:fnr",
     "chase-ihg-premier:fnr",
     "chase-ihg-premier:ge",
+    "chase-ihg-traveler:instacart",
     "chase-ink-cash:instacart",
+    "chase-ink-unlimited:instacart",
     "chase-marriott-boundless:airline",
     "chase-marriott-boundless:fnr",
     "chase-ritz-carlton:airline",
@@ -330,7 +332,8 @@
       "IHG One Rewards Premier Credit Card"
     ],
     "card:chase-ihg-traveler": [
-      "IHG One Rewards Traveler Credit Card"
+      "IHG One Rewards Traveler Credit Card",
+      "IHG One Rewards Credit Card"
     ],
     "card:chase-ink-cash": [
       "Ink Business Cash Credit Card"

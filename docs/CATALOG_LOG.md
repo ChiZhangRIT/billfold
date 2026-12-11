@@ -3,6 +3,14 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-11（自动批次 20261211-6232-794053）
+
+范围 2 张卡：成功 1、部分 1、失败 0；无共用实体。两张卡的年费均仍为 $0，发卡银行均确认 JPMorgan Chase Bank, N.A.。
+
+- **chase-ihg-traveler（partial）**：正式名称由 IHG One Rewards Traveler Credit Card 改为 IHG One Rewards Credit Card，旧名留在 formerly；超市由基础 2 倍补为 3 倍（2026-10-01 起），账单类 3 倍至 2026-12-31、之后 2 倍；2027 年第四晚免费由无消费门槛改为每自然年 $5,000，达标后覆盖当年余下时间及下一年。补录原未列的 Instacart 每月 $10、会员、DashPass / DoorDash 条件及其他权益。出处：[奖励协议](https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0306_Web.pdf)、[产品条款](https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards)、[持卡人权益](https://www.chase.com/personal/credit-cards/ihg/onerewards)、[Instacart 官方条款](https://www.instacart.com/p/chase-cobrands)。官网 10,000 奖励积分门槛为每自然年 $15,000，旧目录为每卡年 $10,000 加一笔消费；[10 月 1 日公告](https://media.chase.com/news/ihg-premier-select-card-portfolio-updates)将老持卡人生效日交由另行通知，公开资料未明确积分过渡日、首次年度 5 个定级房晚是哪一年，保留原消费说明并逐项 pending；清单保留 2 项 unconfirmed。现有 earn 格式不支持 from / until，账单类已确认的截止日写在 note，未扩展结构。
+- **chase-ink-unlimited（ok）**：基础 1.5% 不变；补录原未列的 Instacart 每月 $20（2025-05-01 至 2027-12-31，需激活并维持会员）、3 个月会员、Lyft 合格消费共 5%（2025-04-01 至 2027-09-30，写在权益说明）和旅行保障。出处：[产品及条款](https://creditcards.chase.com/business-credit-cards/ink/unlimited)、[奖励协议](https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0516_Web.pdf)、[Lyft 正式公告](https://www.lyft.com/blog/posts/lyft-deepens-its-partnership-with-chase)、[保障指南](https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11375_v2.pdf)及[现有持卡人页面](https://creditcards.chase.com/ink-business-credit-cards/customers)。完整清单逐项对照写入 coverage，at 为 2026-12-11。
+- 本批未遇到打不开的网页；IHG Traveler 旧网址转到同地区新名称产品页并读到正文。CATALOG_VERSION 已是 2026-12-11，未重复改动；新增 2 个福利 key 后已运行 catalog-keys，指定四个测试文件共 48 项通过。不改 checks.js，不执行 apply、发布或提交。
+
 ## 2026-12-11（手动整理：存款产品的说明改得简练，不联网、不改事实）
 
 **范围**：只改 `src/data/deposits.js` 六个产品 `apy.cond`、`note` 的写法（三种语言），利率、分档、日期、出处、核对结果都不动。
