@@ -49,7 +49,7 @@ test('奖励进度是一个分体按钮：左边紫色的做下一步，右边�
     const sel = fid(right, 'acct-bonus-progress');
     assert.deepEqual([sel.tag, sel.attrs['aria-label'], cls(sel, 'split-menu')], ['select', '修改状态', true]);
     assert.deepEqual(sel.children.map(o => [o.attrs.value ?? o.value, o.textContent, !!o.selected]),
-      [['unknown', '待确认', true], ['unmet', '未达标', false], ['qualified', '已达标，待到账', false], ['received', '已到账', false]], '选单里四个状态，现在的那个选中');
+      [['unknown', '待确认', true], ['unmet', '未达标', false], ['qualified', '已达标，待到账', false], ['received', '已到账', false], ['none', '无开户奖励', false]], '选单里四个状态和「无开户奖励」，现在的那个选中');
     assert.equal(byCls(main, 'acct-progress-label'), undefined, '没有另外一个「修改状态」下拉框');
     sel.value = 'qualified'; await sel.fire('change');
     assert.deepEqual(env.muts.at(-1), { undoLabel: '已修改奖励进度：Total Checking' });
@@ -112,6 +112,7 @@ function setup({ id, state = demoState(), lang = 'zh-Hans' } = {}) {
     navigate: (p, o) => { env.navs.push(o && o.replace ? 'replace:' + p : p); return true; },
     back: (p) => env.navs.push('back:' + p), backLabel: (f) => f,
     toast: (msg, o = {}) => env.toasts.push({ msg, ...o }),
+    confirm: async (o) => { (env.confirms ||= []).push(o); return env.answer !== false; },
   };
   // 数据变了 app 整页重画（这一页不返回 onChange）：测试里重新挂一遍
   env.mount = () => {
@@ -634,5 +635,33 @@ test('只写了附带的权益（没有奖励记录）：开户奖励这一节�
     assert.ok(!byCls(sec, 'acct-bonus-acts'), '没有进度按钮');
     assert.ok(!sec.textContent.includes('等待入账'));
     assert.equal(closeLine(main, 'bonus'), null);
+  } finally { env.done(); }
+});
+
+test('选单里的「无开户奖励」：先问（danger），确认了清空这份开户奖励、这一节和关户提醒那一句都没了，等待奖励入账的改成正常持有，带撤销；不清就放回原来那一步', async () => {
+  const state = demoState();
+  const base = { ...state.data.accounts.a_demo_chase_chk, reminders: [] };
+  state.data.accounts.a_t_nb = { ...base, id: 'a_t_nb', name: '编的账户 D', status: 'pending', bonus: { amount: null, req: '编的：只是导入时那一栏写了字', months: null, days: null, by: '', payBy: '', payDays: null, paid: 'no', got: '', promo: 'MADEUP' } };
+  const env = setup({ id: 'a_t_nb', state });
+  try {
+    let main = env.mount();
+    const sel = fid(secOf(main, 'acct-bonus'), 'acct-bonus-progress');
+    env.answer = false;
+    sel.value = 'none';
+    await sel.fire('change');
+    assert.equal(env.confirms.length, 1);
+    assert.deepEqual([env.confirms[0].danger, env.confirms[0].title], [true, '确认这个账户没有开户奖励？']);
+    assert.match(env.confirms[0].message, /状态「等待奖励入账」将改为「正常持有」/);
+    assert.equal(sel.value, 'unknown', '不清：选单放回原来那一步');
+    assert.equal(env.muts.length, 0);
+    env.answer = true;
+    sel.value = 'none';
+    await sel.fire('change');
+    assert.deepEqual(env.muts.at(-1), { undoLabel: '已标记为无开户奖励' });
+    const a = env.state.data.accounts.a_t_nb;
+    assert.deepEqual([a.status, a.bonus.none, a.bonus.req, a.bonus.promo, a.bonus.paid], ['open', true, '', undefined, '']);
+    main = env.mount();
+    assert.equal(secOf(main, 'acct-bonus'), null, '这一节没了');
+    assert.equal(closeLine(main, 'bonus'), null, '关户提醒不再说奖励');
   } finally { env.done(); }
 });

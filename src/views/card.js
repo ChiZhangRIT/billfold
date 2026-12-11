@@ -26,7 +26,7 @@ import { pill, meter, facts, sec, fold } from '../ui/parts.js';
 import { field, showErr, onEnter, discardGuard } from '../ui/form.js';
 import { cardFaceEl } from '../ui/cardTile.js';
 import { openUsage, benefitName, leftText, hasLeft, usageMeter, dayText, amountText, rangeText } from '../ui/usageSheet.js';
-import { liveCard, cardName, officialName, showsOfficial, bankInfo, cardIssuer, cardFee, feeSource, isBusiness, issuerKeyOf, endingText, status524, nextFee, feeDateGap, subInfo, setSpent, setSubPaid } from '../core/cards.js';
+import { liveCard, cardName, officialName, showsOfficial, bankInfo, cardIssuer, cardFee, feeSource, isBusiness, issuerKeyOf, endingText, status524, nextFee, feeDateGap, subInfo, clearSub, setSpent, setSubPaid } from '../core/cards.js';
 import { reviewFor, resolveFee, resolveLink, acceptHint, dismissHint } from '../core/review.js';
 import { hintRow, paidActs, legacyReqRow } from '../ui/review.js';
 import { offerView } from '../ui/offer.js';
@@ -267,6 +267,8 @@ export function render(main, params, ctx, deps = {}) {
         // 已达标的只剩「标记为已到账」
         s.qualified ? null : h('button.btn.small', { type: 'button', dataset: { fid: 'cd-spent' }, onclick: () => spentSheet() }, t('card.updateSpent')),
         h('button.btn.small.primary', { type: 'button', dataset: { fid: 'cd-got' }, onclick: () => markGot() }, t('card.markGot'))) : null,
+      // 没有开卡奖励（多半是导入时那一栏写了字）：一键清掉，不必去编辑页一格格删
+      !done ? h('div.cd-sub-none', null, h('button.btn.small.ghost', { type: 'button', dataset: { fid: 'cd-no-sub' }, onclick: () => noSub() }, t('card.noSub'))) : null,
       legacy.length ? h('ul.rv-hints', null, legacy.map(r => legacyReqRow(ctx, r, { current: s.req, onDone: () => act('cd-sub-state', () => {}) }))) : null,
       hints.length ? h('ul.rv-hints', { 'aria-label': t('rev.hintsH') }, hints.map(r => hintRow(ctx, r, { lang, today, onDone: () => act('cd-sub-state', () => {}) }))) : null,
     ].filter(Boolean)), { id: 'sub' });
@@ -300,6 +302,15 @@ export function render(main, params, ctx, deps = {}) {
     openSheet = sh;
     input.focus();
     if (typeof input.select === 'function') input.select();
+  }
+  /** 「无开卡奖励」：先问（会清掉自己写的奖励），10 秒内能撤销；这一节没了，焦点给「编辑」 */
+  async function noSub() {
+    const c = card();
+    if (!c) return;
+    const status = c.status === 'spending' ? t('card.noSubStatus', { from: t('card.status.spending'), to: t('card.status.active') }) : '';
+    const ok = await ctx.confirm({ title: t('card.noSubQ'), message: [t('card.noSubMsg'), status].filter(Boolean).join(' '), confirmLabel: t('card.noSubOk'), danger: true });
+    if (!ok || leaving) return;
+    act('cd-edit', () => ctx.mutate(st => clearSub(st, id, Date.now()), { undoLabel: t('card.noSubDone') }));
   }
   function markGot() {
     // 两个按钮马上就没了：焦点先挪到状态那一句（重画后放回同一句，读屏念「今天到账」）

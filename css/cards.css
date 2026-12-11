@@ -224,3 +224,6 @@
 .cd-prog-sel { flex: 1; min-width: 0; }
 /* 面板里的类别（多选的小按钮）：选满了的别的淡一点 */
 .ee-cats .chip[disabled] { opacity: .45; }
+/* 开卡奖励最下面的「无开卡奖励」：不抢「标记为已到账」的位置 */
+.cd-sub-none { margin-top: 6px; }
+.cd-sub-none .btn { padding-left: 0; padding-right: 0; }

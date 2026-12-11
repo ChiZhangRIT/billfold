@@ -94,6 +94,9 @@ export function parseCsv(text) {
 // ---------- 一个格子里的字 ----------
 /** 没填的写法：空的、「—」「-」、N/A、无…… @param {string} s */
 const isNone = s => !s || /^[\s\-—–−_/\\]+$/.test(s) || /^(n\/?a|none|null|无|無|没有|沒有)$/i.test(s.trim());
+/** 奖励那一栏写着「没有奖励」（No bonus、No SUB、无开卡奖励……）：当成没写，不记成一份奖励 @param {string} s */
+const noBonus = s => isNone(s) || /^(?:no|none|n\/?a)(?:\s+(?:welcome|sign[- ]?up|opening))?\s*(?:bonus|sub|offer)?\.?$/i.test(s.trim())
+  || /^(?:无|無|没有|沒有)(?:开卡|開卡|开户|開戶)?(?:奖励|獎勵|首刷禮)$/.test(s.trim());
 
 const MONTHS = /** @type {Record<string, number>} */ ({
   jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7,
@@ -316,7 +319,7 @@ function readReq(body) {
 function readSub(text, notes) {
   const s = text.trim();
   const blank = { offer: '', req: '', spend: null, months: null, days: null, basis: /** @type {'' | 'unclear'} */ (''), by: '' };
-  if (isNone(s)) return blank;
+  if (noBonus(s)) return blank;
   const g = lastReq(s);
   if (!g) {
     // 没有「(要求: …)」这种括号：分不出哪些是奖励、哪些是条件，整段当奖励（预览里提醒一声）
@@ -343,7 +346,7 @@ const unwrapReq = s => s.replace(REQ_GROUP, (_, label, body) => body).replace(/\
 function readAccBonus(text, notes) {
   const s = text.trim();
   const blank = { amount: null, req: '', months: null, days: null, basis: /** @type {'' | 'unclear'} */ (''), by: '' };
-  if (isNone(s)) return blank;
+  if (noBonus(s)) return blank;
   const m = /^(?:us)?\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k)?(?![a-z\d])/i.exec(s);
   const amount = m ? Math.round(Number(m[1].replace(/,/g, '')) * (m[2] ? 1000 : 1) * 100) / 100 : null;
   const rest = m ? s.slice(m[0].length) : s;
@@ -575,25 +578,27 @@ function fillsOf(kind, have, rec) {
   const blank = (/** @type {any} */ v) => v == null || (typeof v === 'string' && !v.trim());
   const hb = kind === 'cards' ? have.sub : have.bonus, rb = kind === 'cards' ? rec.sub : rec.bonus;
   const pre = kind === 'cards' ? 'sub.' : 'bonus.';
-  if (blank(hb.req) && !blank(rb.req)) add(pre + 'req', hb.req, rb.req);
+  // 钱夹里说过「无开卡 / 开户奖励」：奖励那几项一样也不补
+  const keepNone = !!(hb && hb.none === true);
+  if (!keepNone && blank(hb.req) && !blank(rb.req)) add(pre + 'req', hb.req, rb.req);
   // v1 的导入把「90 days」换算成了 3 个月：天数是条款里的原话，换回来
-  if (rb.days != null && hb.days == null && (hb.months == null || hb.months === Math.max(1, Math.round(rb.days / 30)))) {
+  if (keepNone) { /* 说过没有奖励：期限、截止也不补 */ } else if (rb.days != null && hb.days == null && (hb.months == null || hb.months === Math.max(1, Math.round(rb.days / 30)))) {
     add(pre + 'days', hb.days, rb.days);
     if (hb.months != null) add(pre + 'months', hb.months, null);
   } else if (rb.months != null && hb.months == null && hb.days == null) add(pre + 'months', hb.months, rb.months);
-  if (blank(hb.by) && !blank(rb.by)) add(pre + 'by', hb.by, rb.by);
-  if (hb.basis !== 'unclear' && rb.basis === 'unclear' && blank(hb.by)) add(pre + 'basis', hb.basis, rb.basis);
+  if (!keepNone && blank(hb.by) && !blank(rb.by)) add(pre + 'by', hb.by, rb.by);
+  if (!keepNone && hb.basis !== 'unclear' && rb.basis === 'unclear' && blank(hb.by)) add(pre + 'basis', hb.basis, rb.basis);
   if (kind === 'cards') {
-    if (hb.spend == null && rb.spend != null) add('sub.spend', hb.spend, rb.spend);
-    if (blank(hb.offer) && !blank(rb.offer)) add('sub.offer', hb.offer, rb.offer);
+    if (!keepNone && hb.spend == null && rb.spend != null) add('sub.spend', hb.spend, rb.spend);
+    if (!keepNone && blank(hb.offer) && !blank(rb.offer)) add('sub.offer', hb.offer, rb.offer);
     if (blank(have.auNote) && !blank(rec.auNote)) add('auNote', have.auNote, rec.auNote);
     if (have.fee == null && rec.fee != null) add('fee', have.fee, rec.fee);
-  } else if (hb.amount == null && rb.amount != null) add('bonus.amount', hb.amount, rb.amount);
+  } else if (!keepNone && hb.amount == null && rb.amount != null) add('bonus.amount', hb.amount, rb.amount);
   // 到账：Notion 里写明了（自己加的到账那一列）、钱夹里还是待确认或者推断出来的。推断的和 Notion 写的一样也算（from 写 'guess'）：这就是复核过了
   const guessed = (have.check || []).includes('paid');
   // 钱夹里明确选过进度的（有 met 这个键）不补：Notion 的到账可能只是按状态推断的，不能拿它改掉自己选的
-  if (rb.paid && !('met' in hb) && (!hb.paid || guessed) && (hb.paid !== rb.paid || guessed)) out.push({ field: pre + 'paid', from: guessed ? 'guess' : hb.paid, to: rb.paid });
-  if (rb.got && blank(hb.got)) add(pre + 'got', hb.got, rb.got);
+  if (!keepNone && rb.paid && !('met' in hb) && (!hb.paid || guessed) && (hb.paid !== rb.paid || guessed)) out.push({ field: pre + 'paid', from: guessed ? 'guess' : hb.paid, to: rb.paid });
+  if (!keepNone && rb.got && blank(hb.got)) add(pre + 'got', hb.got, rb.got);
   if (blank(have.notes) && !blank(rec.notes)) add('notes', have.notes, rec.notes);
   return out;
 }

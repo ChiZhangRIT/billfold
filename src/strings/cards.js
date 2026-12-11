@@ -7,7 +7,7 @@ export const STRINGS = {
   'zh-Hans': {
     'card.pick': '在左边选一张卡。', 'card.untitled': '未命名信用卡',
     'card.benAU': 'AU 副卡：这些额度属于主卡账户，福利页和概览不计入。也可以记在这张卡上。',
-    'card.status.active': '正常持卡', 'card.status.spending': '刚开卡消费中', 'card.status.closed': '已关卡',
+    'card.status.active': '正常持卡', 'card.status.spending': '刚开卡消费中', 'card.status.closed': '已关卡', 'card.noSub': '无开卡奖励', 'card.noSubQ': '确认这张卡没有开卡奖励？', 'card.noSubMsg': '这张卡记的开卡奖励（奖励、要求、消费、截止、附带的权益）将清空，这一节不再显示；以后导入 Notion 也不会补回。', 'card.noSubStatus': '状态「{from}」将改为「{to}」。', 'card.noSubOk': '清空', 'card.noSubDone': '已标记为无开卡奖励',
     'card.kind.personal': '个人卡', 'card.kind.business': '商业卡', 'card.kind.au': 'AU 副卡',
     'card.feeNone': '免年费', 'card.feeUnknown': '年费未知', 'card.fee': '年费 {fee}',
 
@@ -103,7 +103,7 @@ export const STRINGS = {
   'zh-Hant-TW': {
     'card.pick': '在左邊選一張卡。', 'card.untitled': '未命名信用卡',
     'card.benAU': '附卡（AU）：這些額度屬於正卡帳戶，福利頁和總覽不計入。也可以記在這張卡上。',
-    'card.status.active': '正常持卡', 'card.status.spending': '剛開卡、衝消費中', 'card.status.closed': '已停卡',
+    'card.status.active': '正常持卡', 'card.status.spending': '剛開卡、衝消費中', 'card.status.closed': '已停卡', 'card.noSub': '無首刷禮', 'card.noSubQ': '確認這張卡沒有首刷禮？', 'card.noSubMsg': '這張卡記的首刷禮（獎勵、要求、消費、截止日、附帶的權益）將清空，這一節不再顯示；之後匯入 Notion 也不會補回。', 'card.noSubStatus': '狀態「{from}」將改為「{to}」。', 'card.noSubOk': '清空', 'card.noSubDone': '已標記為無首刷禮',
     'card.kind.personal': '個人卡', 'card.kind.business': '商務卡', 'card.kind.au': '附卡（AU）',
     'card.feeNone': '免年費', 'card.feeUnknown': '年費未知', 'card.fee': '年費 {fee}',
 
@@ -193,7 +193,7 @@ export const STRINGS = {
   en: {
     'card.pick': 'Choose a card on the left.', 'card.untitled': 'Untitled card',
     'card.benAU': "Authorized user card: these credits belong to the primary cardholder's account, so the Benefits page and Overview leave them out. You can still log them here.",
-    'card.status.active': 'Active', 'card.status.spending': 'Working on bonus', 'card.status.closed': 'Closed',
+    'card.status.active': 'Active', 'card.status.spending': 'Working on bonus', 'card.status.closed': 'Closed', 'card.noSub': 'No welcome bonus', 'card.noSubQ': 'Mark this card as having no welcome bonus?', 'card.noSubMsg': 'The welcome bonus recorded for this card (offer, requirements, spending, deadline, perks) will be cleared and this section hidden. Importing from Notion again will not restore it.', 'card.noSubStatus': 'The status will change from “{from}” to “{to}”.', 'card.noSubOk': 'Clear', 'card.noSubDone': 'Marked as no welcome bonus',
     'card.kind.personal': 'Personal', 'card.kind.business': 'Business', 'card.kind.au': 'Authorized user',
     'card.feeNone': 'No annual fee', 'card.feeUnknown': 'Annual fee unknown', 'card.fee': '{fee} annual fee',
 

@@ -1354,3 +1354,24 @@ test('商店卡、年费和怎么攒点没确认：年费写「待确认」和�
     assert.doesNotMatch(text(main), /VISA|Mastercard/i, '卡组织没确认：卡面、资料里都不写');
   } finally { env.done(); useCatalog(catalog); }
 });
+
+test('开卡奖励的「无开卡奖励」：先问（danger），确认了清空这份开卡奖励、这一节没了，刚开卡消费中的改成正常持卡，带撤销；取消什么也不改', async () => {
+  const env = setup({ seed: seedDemo(s => { s.data.cards.c_demo_hyatt.status = 'spending'; }) });
+  try {
+    const main = env.mount('c_demo_hyatt');
+    const btn = main.querySelector('[data-fid="cd-no-sub"]');
+    assert.ok(btn && btn.textContent === '无开卡奖励');
+    env.answer = false;
+    await btn.fire('click');
+    assert.deepEqual([env.confirms.length, env.confirms[0].danger, env.confirms[0].title], [1, true, '确认这张卡没有开卡奖励？']);
+    assert.match(env.confirms[0].message, /状态「刚开卡消费中」将改为「正常持卡」/);
+    assert.ok(env.ctx.state.data.cards.c_demo_hyatt.sub.offer, '取消：什么也不改');
+    env.answer = true;
+    await btn.fire('click');
+    await new Promise(r => setTimeout(r, 0));
+    const c = env.ctx.state.data.cards.c_demo_hyatt;
+    assert.deepEqual([c.status, c.sub.none, c.sub.offer, c.sub.spend, c.sub.perks.length], ['active', true, '', null, 0]);
+    assert.equal(env.main.querySelector('[data-fid="cd-no-sub"]'), null);
+    assert.equal(secOf(env.main, 'sub'), null, '这一节没了');
+  } finally { env.done(); }
+});

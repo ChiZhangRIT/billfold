@@ -354,6 +354,8 @@ export function saveAccount(state, input, now = Date.now()) {
   // 留着 met 的话 hasBonus 还算有记录，关户提醒、概览、复核会一直挂着一条确认不掉的待确认
   // 「等待奖励入账」的账户不算：状态本身就说明在等，删了 met 反而从自己选的待确认变成在等入账
   if (offerWritten(prev.bonus) && !offerWritten(bonus) && bonus.met === '' && bonus.paid !== 'yes' && clean.status !== 'pending') delete bonus.met;
+  // 说过「无开户奖励」、现在又写了奖励：照写的算，不再当成没有
+  if (bonus.none && (offerWritten(bonus) || str(bonus.by).trim() || str(bonus.ref).trim() || (Array.isArray(bonus.perks) && bonus.perks.length))) delete bonus.none;
   return /** @type {Account} */ (writeRecord(state, 'accounts', { ...prev, ...clean, bonus, check, hintsOff: reqHintsOff(prev, prev.bonus.req, clean.bonus.req) }, now));
 }
 
@@ -372,6 +374,17 @@ export function setBonusPaid(state, id, paid, day, now = Date.now()) {
   // 复核里点了也去不掉。没选过进度的补一个 met: ''（达标没说，照旧待确认），就算自己确认过、在等入账
   const met = paid === 'yes' ? { met: 'yes' } : paid === 'no' && !('met' in b) ? { met: '' } : {};
   return /** @type {Account} */ (writeRecord(state, 'accounts', { ...a, status, bonus: { ...b, paid, got, ...met }, check: (a.check || []).filter(k => k !== 'paid') }, now));
+}
+/**
+ * 「无开户奖励」：这个账户记的开户奖励整个清空（金额、要求、Promo Code、截止、到账、依据、持有要求、附带的权益，连以前导入的条件原文），记一个 none: true——
+ * 自己明确说了没有：以后导入 Notion 不再补上，编辑里又写了奖励就去掉。等待奖励入账的改成正常持有；复核项 'paid' 一起去掉。账户不在了 → null
+ * @param {State} state @param {string} id @param {number} [now] @returns {Account | null}
+ */
+export function clearBonus(state, id, now = Date.now()) {
+  const a = liveAccount(state, id);
+  if (!a) return null;
+  const status = a.status === 'pending' ? 'open' : a.status;
+  return /** @type {Account} */ (writeRecord(state, 'accounts', { ...a, status, bonus: normalizeAccBonus({ none: true, req: '', paid: '' }), check: (a.check || []).filter(k => k !== 'paid') }, now));
 }
 /** 「标记为已到账」（今天）：setBonusPaid 的 'yes' @param {State} state @param {string} id @param {string} day @param {number} [now] */
 export const markBonusDone = (state, id, day, now = Date.now()) => setBonusPaid(state, id, 'yes', day, now);

@@ -19,7 +19,7 @@
 // 状态那一句（也带 data-fid），重画后停在「12月3日到账」上，不掉回页首。开户奖励的样子和一张卡的开卡奖励一样（css/cards.css 的 .cd-bonus）。
 import { h, icon, backText, copyText } from '../ui/dom.js';
 import { t, listJoin } from '../i18n.js';
-import { liveAccount, accountName, accountOfficialName, accountBank, accountBankInfo, closeInfo, bonusInfo, rateText, bonusStage, setBonusStage, BONUS_STAGES } from '../core/accounts.js';
+import { liveAccount, accountName, accountOfficialName, accountBank, accountBankInfo, closeInfo, bonusInfo, rateText, bonusStage, setBonusStage, clearBonus, BONUS_STAGES } from '../core/accounts.js';
 import { depositOf, depositCandidates, rateCompare } from '../core/deposits.js';
 import { text, sharedCheck, checkKind } from '../core/catalog.js';
 import { reviewFor } from '../core/review.js';
@@ -241,7 +241,7 @@ export function render(main, params, ctx) {
     const win = !done && !qualified && !none ? winText(b) : '';
     // ▾ 里是看不见的原生下拉框（盖住那一块）：点了弹出系统的选单，读屏念「修改状态」和现在是哪一步，键盘照样能选
     const progress = h('select.split-menu', { 'aria-label': t('acct.changeProgress'), title: t('acct.changeProgress'), dataset: { fid: 'acct-bonus-progress' },
-      onchange: () => changeStage(progress.value) }, BONUS_STAGES.map(v => h('option', { value: v, selected: v === stage }, t('acct.stage.' + v))));
+      onchange: () => changeStage(progress.value) }, [...BONUS_STAGES, 'none'].map(v => h('option', { value: v, selected: v === stage }, t('acct.stage.' + v))));
     const items = reviewFor(ctx.state, today, id);
     const hints = items.filter(r => r.kind === 'hint' && r.hint);
     const legacy = items.filter(r => r.kind === 'req');
@@ -279,8 +279,20 @@ export function render(main, params, ctx) {
     if (st && main.contains(document.activeElement)) st.focus({ preventScroll: true });
   }
   function changeStage(stage) {
+    if (stage === 'none') { noBonus(); return; }
     focusState();
     ctx.mutate(s2 => setBonusStage(s2, id, stage, ctx.today(), Date.now()), { undoLabel: t('acct.progressChanged', { name }) });
+  }
+  /** 选单里的「无开户奖励」：先问（会清掉自己写的奖励），10 秒内能撤销；不清的话选单放回原来那一步 */
+  async function noBonus() {
+    const sel = main.querySelector('[data-fid="acct-bonus-progress"]');
+    const status = acc.status === 'pending' ? t('acct.noBonusStatus', { from: t('acct.status.pending'), to: t('acct.status.open') }) : '';
+    const ok = await ctx.confirm({ title: t('acct.noBonusQ'), message: [t('acct.noBonusMsg'), status].filter(Boolean).join(' '), confirmLabel: t('acct.noBonusOk'), danger: true });
+    if (!ok) { if (sel) sel.value = bonusStage(acc); return; }
+    // 这一节没了：焦点给「编辑」
+    const edit = main.querySelector('[data-fid="acct-edit"]');
+    if (edit && main.contains(document.activeElement)) edit.focus({ preventScroll: true });
+    ctx.mutate(s2 => clearBonus(s2, id, Date.now()), { undoLabel: t('acct.noBonusDone') });
   }
 
   // ---------- 提醒：没做完的按日子在前，做完的划掉、排在后面 ----------

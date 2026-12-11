@@ -724,7 +724,24 @@ export function saveCard(state, input, now = Date.now()) {
   const check = checksAfter(input.check, prev.check || [], {
     paid: clean.sub.paid !== prev.sub.paid || clean.sub.got !== prev.sub.got, fee: clean.fee !== prev.fee, link: clean.product !== prev.product,
   });
-  return /** @type {Card} */ (writeRecord(state, 'cards', { ...prev, ...clean, sub: { ...prev.sub, ...clean.sub }, changes, check, hintsOff: reqHintsOff(prev, prev.sub.req, clean.sub.req) }, now));
+  const sub = { ...prev.sub, ...clean.sub };
+  // 说过「无开卡奖励」、现在又写了奖励：照写的算，不再当成没有
+  if (sub.none && subWritten(sub)) delete sub.none;
+  return /** @type {Card} */ (writeRecord(state, 'cards', { ...prev, ...clean, sub, changes, check, hintsOff: reqHintsOff(prev, prev.sub.req, clean.sub.req) }, now));
+}
+/** 开卡奖励里自己写了东西（奖励、要求、消费、截止、依据、附带的权益） @param {any} s */
+const subWritten = s => !!(str(s.offer).trim() || str(s.req).trim() || s.spend != null || str(s.by).trim() || str(s.ref).trim() || (Array.isArray(s.perks) && s.perks.length));
+/**
+ * 「无开卡奖励」：这张卡记的开卡奖励整个清空（奖励、要求、消费、截止、到账、依据、持有要求、附带的权益，连以前导入的条件原文），记一个 none: true——
+ * 自己明确说了没有：以后导入 Notion 不再补上（core/notion.js 的 fillsOf），编辑里又写了奖励就去掉。
+ * 刚开卡消费中的改成正常持卡（没有奖励就谈不上在消费）；复核项 'paid' 一起去掉。卡不在了 → null
+ * @param {State} state @param {string} id @param {number} [now] @returns {Card | null}
+ */
+export function clearSub(state, id, now = Date.now()) {
+  const c = liveCard(state, id);
+  if (!c) return null;
+  const status = c.status === 'spending' ? 'active' : c.status;
+  return /** @type {Card} */ (writeRecord(state, 'cards', { ...c, status, sub: normalizeSub({ none: true, req: '', paid: '' }), check: (c.check || []).filter(k => k !== 'paid') }, now));
 }
 /**
  * 编辑页里改了「要求」：以前的条件原文里的要求就算复核过了（core/review.js 的 'req' 不再提）；没改的照旧

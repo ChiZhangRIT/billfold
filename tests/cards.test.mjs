@@ -7,7 +7,7 @@ import { useCatalog, issuer } from '../src/core/catalog.js';
 import {
   CARD_STATUS, liveCards, openCards, liveCard, isOpen, cardName, cardShort, cardIssuer, issuerKeyOf, cardFee, isBusiness, counts524,
   cardFace, faceInk, endingText, status524, summary524, nextFee, subInfo, cardSections, cardTotals,
-  blankCard, validateCard, saveCard, setSpent, markSubDone, setSubPaid, feeSource, deadlineOf, moneyIn, numIn, remindersError, cleanReminders,
+  blankCard, validateCard, saveCard, setSpent, markSubDone, setSubPaid, clearSub, feeSource, deadlineOf, moneyIn, numIn, remindersError, cleanReminders,
 } from '../src/core/cards.js';
 import { demoCatalog, demoState, DEMO_DAY } from './fixtures/demo.mjs';
 
@@ -525,4 +525,23 @@ test('deadlineOf：写明的 → set；开卡 + 天数 / 月数 → est（月底
   assert.deepEqual(deadlineOf({}, '2026-10-23'), { by: '', kind: '', late: '', need: '' });
   // 闰日：2024-02-29 开的卡 + 12 个月是 2025-02-28，+ 365 天是 2025-02-28
   assert.deepEqual([deadlineOf({ months: 12 }, '2024-02-29').by, deadlineOf({ days: 365 }, '2024-02-29').by, deadlineOf({ days: 366 }, '2024-02-29').by], ['2025-02-28', '2025-02-28', '2025-03-01']);
+});
+
+test('clearSub（「无开卡奖励」）：整个开卡奖励清空、记 none，没有奖励记录（不进待办、复核）；刚开卡消费中的改成正常持卡；编辑里又写了奖励就去掉 none', () => {
+  const s = blankState();
+  const c = normalizeRecord('cards', { id: 'c_x', updatedAt: 1, name: '编的卡', status: 'spending', openDate: '2026-10-01', check: ['paid'],
+    sub: { offer: 'No bonus（导入时那一栏写的字）', spend: 0, req: '编的要求', paid: 'yes', terms: '编的原文 (要求: Spend $1)', perks: [{ name: '编的权益', months: 3 }] } });
+  s.data.cards.c_x = c;
+  const out = clearSub(s, 'c_x', now());
+  assert.ok(out);
+  assert.deepEqual([out.status, out.sub.none, out.sub.offer, out.sub.req, out.sub.spend, out.sub.paid, out.sub.perks, out.sub.terms, out.check], ['active', true, '', '', null, '', [], undefined, []]);
+  assert.equal(subInfo(out, DAY).state, 'none');
+  assert.equal(clearSub(s, 'c_gone', now()), null);
+  // 规整：none 只认 true
+  assert.equal(normalizeRecord('cards', { id: 'c_y', sub: { none: 'yes' } }).sub.none, undefined);
+  // 编辑里没写奖励、改别的：none 留着；写了奖励：去掉
+  const kept = saveCard(s, { ...out, name: '编的卡（改名）' }, now());
+  assert.equal(kept.sub.none, true);
+  const again = saveCard(s, { ...kept, sub: { ...kept.sub, offer: '60k points', met: '' } }, now());
+  assert.ok(again && !('none' in again.sub) && again.sub.offer === '60k points');
 });

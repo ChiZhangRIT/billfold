@@ -182,6 +182,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `accountName(acc)` | `name` → `''`（页面写「未命名账户」）；设置选了官方名称时连着公开产品、没关户的写产品的官方名称 |
 | `safeInfo(acc, day)` | `{ kind: 'closed' \| 'safe' \| 'wait' \| 'unknown', date, days }` |
 | `bonusInfo(acc, day)` | `{ state: 'none' \| 'pending' \| 'qualified' \| 'done' \| 'unknown', amount, req, months, days, by, byKind, daysLeft, payBy, payKind, payDays, payLeft, paid, got, check }`（pay* 为旧版兼容保留，不再决定界面、状态或提醒） |
+| `clearSub(state, id, now)`（core/cards.js）、`clearBonus(state, id, now)` | 「无开卡 / 开户奖励」：奖励整个清空、记 `none: true`，刚开卡消费中 / 等待奖励入账的改成正常，复核项 `paid` 去掉；不在了 → null |
 | `bonusStage(acc)`、`bonusProgress(stage)`、`setBonusStage(state, id, stage, day, now)` | 奖励阶段 unknown / unmet / qualified / received；对应达标、到账值；详情页一步推进或直接更正，清掉后一步的日期，支持撤销 |
 | `rateText(acc)` | `3.50% APY`；没有 APY 用 `rateNote`；都没有 → `''`（账户利率；官网公开的 `pubApy` 另写） |
 | `closeInfo(acc, day)` | 关户提醒：`{ kind: 'closed' \| 'unknown' \| 'wait' \| 'met', own: { days, date, left }, terms: holdInfo 的结果 \| null, until, last, bonus: 'pending' \| 'unknown' \| '' }`（自设、条款分开；`until` 是还没到的已知日子里晚的那个，只用来提醒先别关）；`hasBonus(acc)` 有没有开户奖励的记录（金额、要求、Promo Code、`met` 这个键、已到账、等待奖励入账有一样就算；只有 `paid: 'no'` 不算），账户页、关户提醒、概览、编辑页一个口径 |

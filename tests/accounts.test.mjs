@@ -7,7 +7,7 @@ import { addDays } from '../src/core/days.js';
 import { reqBody } from '../src/core/util.js';
 import {
   ACCOUNT_STATUS, ACCOUNT_KINDS, liveAccounts, liveAccount, accountName, safeInfo, bonusInfo, rateText, accountSections, accountTotals,
-  blankAccount, validateAccount, saveAccount, markBonusDone, bonusStage, setBonusStage, closeInfo, hasBonus,
+  blankAccount, validateAccount, saveAccount, markBonusDone, bonusStage, setBonusStage, closeInfo, hasBonus, clearBonus,
 } from '../src/core/accounts.js';
 import { reviewItems, resolvePaid } from '../src/core/review.js';
 import { demoState, DEMO_DAY } from './fixtures/demo.mjs';
@@ -308,4 +308,18 @@ test('编辑页把写过的开户奖励（金额、要求、Promo Code）全清�
   const same = saveAccount(s, structuredClone(c), now());
   assert.equal(same, c, '内容没变：不盖新时间');
   assert.ok('met' in same.bonus && hasBonus(same));
+});
+
+test('clearBonus（「无开户奖励」）：整个开户奖励清空、记 none，关户提醒、复核都不再说；等待奖励入账的改成正常持有；编辑里又写了奖励就去掉 none', () => {
+  const s = blankState();
+  const a = mkAcc({ name: '编的账户', status: 'pending', openDate: '2026-06-01', check: ['paid'], bonus: { amount: null, req: '编的要求', promo: 'MADEUP', met: '', paid: 'no', got: '' } });
+  s.data.accounts[a.id] = a;
+  const out = clearBonus(s, a.id, now());
+  assert.deepEqual([out.status, out.bonus.none, out.bonus.req, out.bonus.promo, 'met' in out.bonus, out.bonus.paid, out.check], ['open', true, '', undefined, false, '', []]);
+  assert.deepEqual([hasBonus(out), bonusInfo(out, DAY).state, closeInfo(out, DAY).bonus, reviewItems(s, DAY).some(r => r.id === a.id)], [false, 'none', '', false]);
+  assert.equal(clearBonus(s, 'a_gone', now()), null);
+  const kept = saveAccount(s, { ...out, name: '编的账户（改名）' }, now());
+  assert.equal(kept.bonus.none, true);
+  const again = saveAccount(s, { ...kept, bonus: { ...kept.bonus, amount: '200', met: 'no', paid: 'no' } }, now());
+  assert.ok(again && !('none' in again.bonus) && again.bonus.amount === 200);
 });

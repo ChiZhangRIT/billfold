@@ -98,7 +98,7 @@
 | `hintsOff` | string[] | 笔记里找到的建议点过「忽略」的（`'paid:2026-08-14'`、`'spent:6000'`……，见下面「需要复核」）；`'req'` = 以前的条件原文里的要求复核过了（「不用了」「补进要求」、编辑页改过「要求」） |
 | `opt` | { [key]: boolean } | 只有部分持卡人才有的福利（资料库的 `who` 是 cohort / promo / targeted）自己确认过的：`true` 有（开始追踪）、`false` 没有；没确认的不追踪 |
 
-**Sub（开卡奖励）** `{ offer, req, spend, months, days, basis, by, spent, paid, got, ref, holdMonths, holdDays, holdNote, perks }`
+**Sub（开卡奖励）** `{ offer, req, spend, months, days, basis, by, spent, paid, got, ref, holdMonths, holdDays, holdNote, perks, none? }`。`none: true` 是自己选了「无开卡奖励」（`clearSub`：别的几项清空，以后导入 Notion 不补奖励那几项；编辑里又写了奖励、要求、消费、截止、依据或附带的权益就去掉）；账户的 `bonus.none` 一样（`clearBonus`）。只认 `true`，不升数据版本：旧版读到的是一份空的奖励，照样不显示
 
 申请时那一份 offer 的**个人记录**：每周的资料核对不查、不改它，资料库里也没有开卡奖励（新客 offer 换了不影响这里）。达标进度、到账、提醒照常算，用户随时能改。
 

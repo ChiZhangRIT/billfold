@@ -488,3 +488,32 @@ test('回归：选的文件里重复的行，尾号、日期都没写的能选�
   const plan = planImport(blankState(), readNotion([{ name: 'c.csv', text: csv }]));
   assert.deepEqual(plan.rows.map(r => [r.status, r.actions]), [['new', ['add', 'skip']], ['dup', ['skip', 'add']], ['new', ['add', 'skip']], ['dup', []]]);
 });
+
+test('奖励那一栏写着「没有奖励」（No bonus、No SUB、无开卡奖励……）当成没写；钱夹里说过「无开卡 / 开户奖励」的，再导入也不补奖励那几项', () => {
+  const sub = v => readNotion([{ name: 'c.csv', text: `Card Name,Bonus & Requirements\nX (...1),${v}\n` }]).cards[0].rec.sub;
+  const bonus = v => readNotion([{ name: 'a.csv', text: `Account Name,Bonus & Requirements\nX (...1),${v}\n` }]).accounts[0].rec.bonus;
+  for (const v of ['No bonus', 'no SUB', 'No welcome bonus', 'None', 'N/A', '无开卡奖励', '沒有首刷禮', '无奖励']) {
+    const x = sub(v);
+    assert.deepEqual([x.offer, x.spend, x.req], ['', null, ''], v);
+  }
+  for (const v of ['No opening bonus', '无开户奖励', '沒有開戶獎勵', 'no bonus.']) {
+    const x = bonus(v);
+    assert.deepEqual([x.amount, x.req], [null, ''], v);
+  }
+  assert.equal(sub('60k points').offer, '60k points', '真的写了奖励的照旧');
+  assert.equal(sub('"No annual fee, 60k points"').offer, 'No annual fee, 60k points', '只是开头像，不当成没有');
+  // 钱夹里同一张卡、同一个账户说过没有奖励：Notion 写着奖励也不补
+  const have = normalizeState({ app: 'billfold', v: 2, data: {
+    cards: { c_none: { id: 'c_none', updatedAt: 1, name: 'Plain Made-up Card', ending: '4321', openDate: '2025-01-05', status: 'active', sub: { none: true, req: '', paid: '' } } },
+    accounts: { a_none: { id: 'a_none', updatedAt: 1, name: 'Plain Made-up Savings', ending: '8765', openDate: '2025-02-06', status: 'open', bonus: { none: true, req: '', paid: '' } } },
+  } });
+  const plan = planImport(have, readNotion([
+    { name: 'c.csv', text: 'Card Name,Open Date,Bonus & Requirements,Bonus Received\nPlain Made-up Card (...4321),2025-01-05,"60k points (要求: Spend $4,000 in 3 months)",No\n' },
+    { name: 'a.csv', text: 'Account Name,Open Date,Bonus & Requirements,Bonus Received\nPlain Made-up Savings (...8765),2025-02-06,"$300 (要求: 90天内存入$5,000)",No\n' },
+  ], DAY));
+  for (const kind of ['cards', 'accounts']) {
+    const row = plan.rows.find(r => r.kind === kind);
+    assert.equal(row.status, 'same', kind);
+    assert.deepEqual(row.fills.filter(f => /^(sub|bonus)\./.test(f.field)), [], `${kind}：奖励那几项一样也不补`);
+  }
+});

@@ -266,6 +266,8 @@ export function normalizeSub(v) {
   const out = { ...s, offer, req, spend, months, days, basis: s.basis === 'unclear' ? 'unclear' : '', by: str(s.by), spent: usdOrNull(s.spent), paid, got: str(s.got), ...offerExtra(s) };
   // 和开户奖励一样：没有这个键的旧记录不补，读的时候也不猜达标没有
   if ('met' in s) out.met = paidOf(s.met);
+  // 自己说了「无开卡奖励」（core/cards.js 的 clearSub）：只认 true
+  if (s.none === true) out.none = true; else delete out.none;
   delete out.done;
   return /** @type {Sub} */ (out);
 }
@@ -281,6 +283,8 @@ export function normalizeAccBonus(v) {
   // 旧记录只知道到账没有，不能据此猜成「未达标」。新字段仍可由旧 v2 原样保留、同步。
   if ('met' in b) out.met = paidOf(b.met);
   if ('promo' in b) out.promo = str(b.promo);
+  // 自己说了「无开户奖励」（core/accounts.js 的 clearBonus）：只认 true
+  if (b.none === true) out.none = true; else delete out.none;
   delete out.done;
   return /** @type {AccBonus} */ (out);
 }
