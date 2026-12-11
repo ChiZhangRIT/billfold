@@ -73,6 +73,7 @@
 - `note`：条件（「美国境内餐厅」「要用 Apple Pay」「通过 Chase Travel 订」）；`cap`：上限（「每年合计 $6,000 以内，超过的 1x」）
 - `cond: true`：有条件的倍数（Custom Cash 每期花得最多的一类 5x、Citi Nights 周五周六晚上 6x、Business Gold 每期前两类 4x）：「用哪张卡」不拿它排名，写「满足条件可得」，卡片页照样列
 - `portal: true`：只在发卡行自己的旅行网站上订、或者指定的渠道买才有。发卡行旅行网站的写 `cats: ['portal']`（「用哪张卡」只在「发卡行旅行网站」这一类排它）；别的指定渠道（aa.com 订酒店租车、Capital One Entertainment 买票）照常写类别、加 `portal: true`（那几个类别下面只写一句「在指定渠道订可得」，不排名）
+- `portalFor`：发卡行旅行网站上只对某几种旅行的倍数（`cats: ['portal']`、`portal: true` 再写 `portalFor: ['hotels']`；Amex Gold 预付酒店 5x、预付租车 2x 各一条）。「发卡行旅行网站」这一类不知道订的是什么，只写「满足条件可得」、不排名；那几类（酒店、希尔顿……）下面写「在指定渠道订可得」，同一张卡写着「其他旅行」的泛的那条在这几类下面不另写。不要为了一种旅行把整个旅行网站写成同一个倍数
 - `key`：用户的数据记着它的规则要写（有 `pick`、`limit` 的）：一张卡里不重复，**永远不改**（`tests/fixtures/catalog-keys.json` 的 `earn` 查，跑 `node tools/catalog-keys.mjs` 加进去）
 - `limit: { usd, per, key? }`：结构化的上限（`per` 是 `month` / `quarter` / `year` / `cardYear` / `statementYear`：**照条款写**，奖励协议按账单周期算「一年」的是 `statementYear`，起止由用户照账单填，不要拿卡年、自然年代替；规则写 `src` 指向奖励协议）；`cap` 照样写给人看的那句。几条共用一个上限（Customized Cash 的 3% 和 2% 合计每季度 $2,500）写同一个 `limit.key`。用户自己记这一期花了多少，用完了「用哪张卡」按下一条
 - `pick: { kind, per, n?, from?, also?, activate?, keep? }`：每期的类别由用户填的（`cats: []`）。`kind` 是 `rotating`（发卡行每期轮换：Freedom Flex、Discover it）或 `choice`（自己选：Customized Cash、Cash+）；`per` 多久一期；`n` 最多几类；`from` 能选哪些——**条款里列的每一类都要能选**，`CATEGORIES` 里没有的就加一个类别（键只能加），不要写「选不了」；`also` 发卡行一个选项含好几类的（`{ gas: ['ev'] }`：「加油和电动车充电」）；`activate: true` 每期要激活；`keep: true` 选了一直算到改（不写 = 每期重新选，上一期的不沿用）
@@ -96,6 +97,7 @@
 - `from` / `until`：生效 / 结束的日期（包含那一天）
 - `enroll: true`：要先在发卡行网站上登记（enroll）才有
 - `afterAnniv: true`：续卡以后才发的（周年房券、同伴票、周年里程），只给 `period: 'cardYear'` 的：开卡的那一个卡年里没有
+- `prior: true`：只写在同一个 key 最早的那一条上（要有 `from`）：这天以前也有这项福利，只是旧条款没核实、资料库没写（个人 Platinum 2025-09-18 以前的酒店、数字娱乐额度）。那以前记的用量不分期、不套现在的额度，但照样留着、算进当年回报，页面写「早于资料库写的条款」，不说日期填错了。以后查到旧条款、补了更早的一条，就把 `prior` 挪到新的最早那一条（还有更早的没核实）或者删掉。以前真的没有的新福利不写
 - `voucher: true`：按张数的福利是一张张的券（免费房晚、同伴票、休息室单次通行证）：每张有自己的签发日、到期日（券上写的，不一定是周年日），App 一张张记、按每张的到期日提醒；`count` 是每期**预计**发几张。周年里程这种直接进账户的不是券
 - 改版新加的福利写 `from`（改版那天），不然「以前几期」会按现在的额度列出根本没有的期
 - `worth`：按张数的福利大概值多少美元（「今年回报」用；拿不准就不写）

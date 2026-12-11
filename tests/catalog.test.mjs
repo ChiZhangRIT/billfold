@@ -23,8 +23,8 @@ const LANGS = ['en', 'zh-Hans', 'zh-Hant-TW'];
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 /** 认得的字段：多出来的多半是拼错了（benefit / verifed），App 读不到也不报错 */
 const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'store', 'face', 'earn', 'benefits', 'perks', 'tips', 'timed', 'bank', 'transitions', 'pending', 'sources', 'verified', 'asOf'];
-const EARN_FIELDS = ['rate', 'cats', 'note', 'cap', 'portal', 'cond', 'key', 'limit', 'pick', 'pay', 'src'];
-const BENEFIT_FIELDS = ['key', 'name', 'value', 'count', 'values', 'period', 'from', 'until', 'note', 'enroll', 'worth', 'afterAnniv', 'voucher', 'who', 'cond', 'opened', 'src'];
+const EARN_FIELDS = ['rate', 'cats', 'note', 'cap', 'portal', 'portalFor', 'cond', 'key', 'limit', 'pick', 'pay', 'src'];
+const BENEFIT_FIELDS = ['key', 'name', 'value', 'count', 'values', 'period', 'from', 'until', 'prior', 'note', 'enroll', 'worth', 'afterAnniv', 'voucher', 'who', 'cond', 'opened', 'src'];
 /** values 的键是一期开始的月份：每季度只有 1、4、7、10 月开始，半年只有 1、7 月 */
 const START_MONTHS = { month: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], quarter: [1, 4, 7, 10], half: [1, 7], year: [1] };
 const positive = v => typeof v === 'number' && Number.isFinite(v) && v > 0;
@@ -165,6 +165,11 @@ test('攒点规则：至少一条（怎么攒点没确认的商店卡可以没�
       for (const k of r.cats) assert.ok(CAT_KEYS.has(k), `${at}：类别「${k}」不在 CATEGORIES 里`);
       assert.equal(new Set(r.cats).size, r.cats.length, `${at}：cats 重复`);
       if (r.portal !== undefined) assert.equal(typeof r.portal, 'boolean', `${at}：portal`);
+      // 发卡行旅行网站上只对某几种旅行的：要写在发卡行旅行网站那一条上，写的是认得的类别
+      if (r.portalFor !== undefined) {
+        assert.ok(r.portal === true && r.cats.includes('portal'), `${at}：portalFor 只写在 portal 的发卡行旅行网站规则上`);
+        assert.ok(Array.isArray(r.portalFor) && r.portalFor.length && r.portalFor.every(k => CAT_KEYS.has(k) && k !== 'portal' && k !== 'other'), `${at}：portalFor`);
+      }
       if (r.cond !== undefined) assert.equal(r.cond, true, `${at}：cond`);
       if (r.pay !== undefined) assert.equal(r.pay, 'applePay', `${at}：pay 只认 applePay`);
       if (r.key !== undefined) assert.match(r.key, /^[a-z][A-Za-z0-9]*$/, `${at}：key`);
@@ -222,6 +227,8 @@ test('福利：认得的字段；key 的写法；period 合法；value / count �
       if (b.voucher !== undefined) assert.ok(b.voucher === true && typeof b.count === 'number' && b.value === undefined, `${at}：voucher 只给按张数的福利（一张张的券）`);
       for (const k of ['from', 'until']) if (b[k] !== undefined) assert.ok(isDay(b[k]), `${at}：${k}「${b[k]}」`);
       if (b.from && b.until) assert.ok(cmpDay(b.from, b.until) <= 0, `${at}：from 晚于 until`);
+      // prior（以前也有、旧条款没核实）只写在同一个 key 最早的那一条上，那一条要有 from
+      if (b.prior !== undefined) assert.ok(b.prior === true && isDay(b.from) && !c.benefits.some(x => x.key === b.key && x !== b && (!x.from || cmpDay(x.from, b.from) < 0)), `${at}：prior`);
     });
   }
 });
@@ -576,6 +583,8 @@ test('tools/catalog-keys.mjs 的名字：发布过的官方名称只往里加；
 
 test('卡片页上给人看的字：「待确认」写在对应的项目旁边（pending 对得上这张卡、这个积分计划真有的项目），不写开发上的解释（先没放进追踪、本轮、按已知的写、不生成历史额度……）', () => {
   const DEV = /先没放进|暂时没放进|没放进追踪|先不追踪|本轮|按已知的|不生成历史|先作说明|待联网核对|待連網核對|旧资料|舊資料|核对日志|核对记录|核對紀錄|非政策生效日|官方复核|官方複核|已核实|已核實|not tracked (yet|here)|isn[’']t tracked|this review|to be verified online|audit log|prior catalog|Official review|not verified/;
+  // 「待确认」那一句只写政策缺什么，不写这一次核对的过程（这次没打开、没写进来）；正文里「这次没用完的额度」「isn’t included in」是正常说法，只查 pending
+  const PENDING_DEV = /这次没(?:打开|核实|核对|找到|写)|這次沒(?:打開|核實|核對|找到|寫)|没写进来|沒寫進來|(?:wasn|weren)[’']t confirmed this time|isn[’']t included(?: here| yet)?[.;,]/;
   const texts = [];
   for (const c of CARDS) {
     for (const x of [...(c.perks || []), ...(c.tips || []), ...(c.timed || []).map(y => y.text)]) texts.push([c.id, x]);
@@ -587,6 +596,10 @@ test('卡片页上给人看的字：「待确认」写在对应的项目旁边�
     for (const [i, p] of (c.pending || []).entries()) {
       assert.ok(refs.includes(p.on), `${c.id}.pending[${i}]：没有「${p.on}」这一项`);
       checkText(`${c.id}.pending[${i}].text`, p.text, { allowString: false });
+      for (const lang of ['en', 'zh-Hans', 'zh-Hant-TW']) {
+        assert.doesNotMatch(String(p.text[lang]), DEV, `${c.id}.pending[${i}]（${lang}）`);
+        assert.doesNotMatch(String(p.text[lang]), PENDING_DEV, `${c.id}.pending[${i}]（${lang}）`);
+      }
     }
   }
   for (const [k, p] of Object.entries(PROGRAMS)) {
@@ -595,6 +608,7 @@ test('卡片页上给人看的字：「待确认」写在对应的项目旁边�
     for (const [i, x] of (p.pending || []).entries()) {
       assert.ok(refs.includes(x.on), `PROGRAMS.${k}.pending[${i}]：没有「${x.on}」这一项`);
       checkText(`PROGRAMS.${k}.pending[${i}].text`, x.text, { allowString: false });
+      for (const lang of ['en', 'zh-Hans', 'zh-Hant-TW']) assert.doesNotMatch(String(x.text[lang]), PENDING_DEV, `PROGRAMS.${k}.pending[${i}]（${lang}）`);
     }
   }
   for (const [k, iss] of Object.entries(ISSUERS)) for (const r of iss.rules) texts.push(['issuer:' + k, r.text]);

@@ -330,6 +330,8 @@ function evaluate(card, rules, cat, day) {
   const channels = [];
   /** @type {{ rule: EarnRule, rate: number, why: 'capFull' | 'notActive' }[]} */
   const skipped = [];
+  // 发卡行旅行网站上只对某几种旅行的（portalFor：Amex Gold 预付酒店 5x、预付租车 2x）：这几类下面说它，不说写着「其他旅行」的那条
+  const narrowed = new Set(rules.filter(r => r && r.portal && Array.isArray(r.portalFor)).flatMap(r => /** @type {string[]} */ (r.portalFor)));
   for (const rule of rules) {
     if (!rule || !positive(rule.rate) || !Array.isArray(rule.cats)) continue;
     if (rule.pick) {
@@ -343,8 +345,17 @@ function evaluate(card, rules, cat, day) {
       else cands.push({ rule, rate: rule.rate, at });
       continue;
     }
+    if (rule.portal && Array.isArray(rule.portalFor)) {
+      // 只对某几种旅行的：「发卡行旅行网站」这一类不知道订的是什么，写「满足条件可得」、不排名（不把整个网站都算成 5x）；
+      // 别的类别只在是那几种旅行（酒店、希尔顿……）时写一句「在指定渠道订可得」
+      if (cat === 'portal') maybe.push({ rule, rate: rule.rate, why: 'cond' });
+      else if (want.some(k => rule.portalFor.includes(k))) channels.push({ rule, rate: rule.rate });
+      continue;
+    }
     if (rule.portal && cat !== 'portal') {
-      // 指定渠道的：和这个类别有关（写着这个类别；或者写的是「发卡行旅行网站」、这一类是旅行）才写一句，不排名
+      // 指定渠道的：和这个类别有关（写着这个类别；或者写的是「发卡行旅行网站」、这一类是旅行）才写一句，不排名；
+      // 这一类另有只对它的那条（portalFor）就不写这条泛的（酒店下面不写「其他旅行 2x」）
+      if (rule.cats.includes('portal') && want.some(k => narrowed.has(k))) continue;
       if (want.some(k => k !== 'other' && rule.cats.includes(k)) || (travel && rule.cats.includes('portal'))) channels.push({ rule, rate: rule.rate });
       continue;
     }

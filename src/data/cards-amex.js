@@ -63,6 +63,11 @@ const TXT = {
   travelInsurance: L('Cell phone protection; trip delay, cancellation and interruption insurance', '手机保险；行程延误、取消、中断保险', '手機保險；班機延誤、行程取消和中斷保險'),
 };
 
+// 出处（docs/research/benefit-baseline-evidence-2026-12-10.md）：个人 Platinum 2025-09-18 改版公告（改版福利当天起提供）、现行产品页；Gold 现行产品页
+const PLAT_PAGE = 'https://www.americanexpress.com/us/credit-cards/card/platinum/';
+const PLAT_2025 = 'https://ir.americanexpress.com/news/investor-relations-news/investor-relations-news-details/2025/Theres-Nothing-Like-Platinum-American-Express-Unveils-Updated-U-S--Consumer-and-Business-Platinum-Cards-Each-with-Over-3500-in-Annual-Value/default.aspx';
+const GOLD_PAGE = 'https://www.americanexpress.com/us/credit-cards/card/gold-card/';
+
 /** @type {readonly import('./catalog.js').Product[]} */
 export const CARDS = Object.freeze([
   // ---------- 个人卡：Membership Rewards ----------
@@ -92,34 +97,50 @@ export const CARDS = Object.freeze([
           '每月 $15 Uber Cash（12 月 $35），美國境內叫車、Uber Eats 用。把這張卡加進 Uber 帳戶、付款選 Amex 的卡；當月沒用完月底作廢。'),
       },
       {
-        key: 'uberOne', name: L('Uber One credit', 'Uber One 会员额度', 'Uber One 會員額度'), value: 120, period: 'year',
+        key: 'uberOne', name: L('Uber One credit', 'Uber One 会员额度', 'Uber One 會員額度'), value: 120, period: 'year', from: '2025-09-18', src: [PLAT_2025],
         note: L('Up to $120 per calendar year back on an auto-renewing Uber One membership paid with this card.',
           '用这张卡付自动续费的 Uber One 会员费，每个自然年最多返 $120。',
           '用這張卡付自動續訂的 Uber One 會員費，每個日曆年最多回饋 $120。'),
       },
       { key: 'airline', name: L('Airline fee credit', '航空杂费额度', '航空雜費額度'), value: 200, period: 'year', enroll: true, note: TXT.airline },
-      { key: 'hotel', name: L('Hotel credit (FHR / THC)', '酒店额度（FHR / THC）', '飯店額度（FHR / THC）'), value: 300, period: 'half', note: TXT.fhr },
-      { key: 'resy', name: L('Resy credit', 'Resy 餐厅额度', 'Resy 餐廳額度'), value: 100, period: 'quarter', enroll: true, note: TXT.resyQuarterly },
+      // 每半年 $300 是 2025-09-18 改版起的（以前也有酒店额度：prior，旧条款没核实，不倒填）；2027-01-01 起 FHR 也要至少住两晚才算这个额度：同一个 key 另起一条。
+      // 这条限制只说额度的资格；FHR 的其他住宿待遇变不变没核实，不据此推断
       {
-        key: 'lululemon', name: L('lululemon credit', 'lululemon 额度', 'lululemon 額度'), value: 75, period: 'quarter', enroll: true,
+        key: 'hotel', name: L('Hotel credit (FHR / THC)', '酒店额度（FHR / THC）', '飯店額度（FHR / THC）'), value: 300, period: 'half', from: '2025-09-18', until: '2026-12-31', prior: true, src: [PLAT_2025, PLAT_PAGE],
+        note: L('Up to $300 Jan–Jun and again Jul–Dec on prepaid Fine Hotels + Resorts or The Hotel Collection bookings through American Express Travel (The Hotel Collection needs 2+ nights). From January 1, 2027, Fine Hotels + Resorts bookings also need 2+ nights to count toward the credit.',
+          '1–6 月、7–12 月各最多 $300：通过 Amex Travel 预付订 Fine Hotels + Resorts 或 The Hotel Collection（THC 至少住两晚）。2027 年 1 月 1 日起，FHR 也要至少住两晚才算这个额度。',
+          '1–6 月、7–12 月各最多 $300：透過 Amex Travel 預付訂 Fine Hotels + Resorts 或 The Hotel Collection（THC 至少住兩晚）。2027 年 1 月 1 日起，FHR 也要至少住兩晚才算這個額度。'),
+      },
+      {
+        key: 'hotel', name: L('Hotel credit (FHR / THC)', '酒店额度（FHR / THC）', '飯店額度（FHR / THC）'), value: 300, period: 'half', from: '2027-01-01', src: [PLAT_PAGE],
+        note: L('Up to $300 Jan–Jun and again Jul–Dec on prepaid Fine Hotels + Resorts or The Hotel Collection bookings of 2+ nights through American Express Travel.',
+          '1–6 月、7–12 月各最多 $300：通过 Amex Travel 预付订 Fine Hotels + Resorts 或 The Hotel Collection，都要至少住两晚。',
+          '1–6 月、7–12 月各最多 $300：透過 Amex Travel 預付訂 Fine Hotels + Resorts 或 The Hotel Collection，都要至少住兩晚。'),
+      },
+      { key: 'resy', name: L('Resy credit', 'Resy 餐厅额度', 'Resy 餐廳額度'), value: 100, period: 'quarter', enroll: true, from: '2025-09-18', src: [PLAT_2025], note: TXT.resyQuarterly },
+      {
+        key: 'lululemon', name: L('lululemon credit', 'lululemon 额度', 'lululemon 額度'), value: 75, period: 'quarter', enroll: true, from: '2025-09-18', src: [PLAT_2025],
         note: L('Up to $75 each quarter at U.S. lululemon stores (not outlets) and lululemon.com.',
           '每季度最多 $75：美国的 lululemon 门店（奥特莱斯店不算）和 lululemon.com。',
           '每季最多 $75：美國的 lululemon 門市（Outlet 不算）和 lululemon.com。'),
       },
       {
-        key: 'digital', name: L('Digital entertainment credit', '数字娱乐额度', '數位娛樂額度'), value: 25, period: 'month', enroll: true,
+        key: 'digital', name: L('Digital entertainment credit', '数字娱乐额度', '數位娛樂額度'), value: 25, period: 'month', enroll: true, from: '2025-09-18', prior: true, src: [PLAT_2025],
         note: L('Up to $25 each month on Disney+, Hulu, ESPN streaming, Peacock, Paramount+, YouTube Premium, YouTube TV, The New York Times or The Wall Street Journal.',
           '每月最多 $25：Disney+、Hulu、ESPN、Peacock、Paramount+、YouTube Premium、YouTube TV、纽约时报、华尔街日报的订阅。',
           '每月最多 $25：Disney+、Hulu、ESPN、Peacock、Paramount+、YouTube Premium、YouTube TV、紐約時報、華爾街日報的訂閱。'),
       },
       {
-        key: 'oura', name: L('Oura Ring credit', 'Oura 戒指额度', 'Oura 戒指額度'), value: 200, period: 'year', enroll: true,
+        key: 'oura', name: L('Oura Ring credit', 'Oura 戒指额度', 'Oura 戒指額度'), value: 200, period: 'year', enroll: true, from: '2025-09-18', src: [PLAT_2025],
         note: L('Up to $200 per calendar year on Oura Ring purchases at ouraring.com (the ring itself, not the membership).',
           '每个自然年最多 $200：在 ouraring.com 买 Oura 戒指（只算戒指，不算会员订阅）。',
           '每個日曆年最多 $200：在 ouraring.com 買 Oura 戒指（只算戒指，不算會員訂閱）。'),
       },
       { key: 'walmart', name: L('Walmart+ credit', 'Walmart+ 会员额度', 'Walmart+ 會員額度'), value: 12.95, period: 'month', note: TXT.walmart },
-      { key: 'clear', name: L('CLEAR Plus credit', 'CLEAR Plus 额度', 'CLEAR Plus 額度'), value: 209, period: 'year', note: TXT.clear },
+      {
+        key: 'clear', name: L('CLEAR Plus credit', 'CLEAR Plus 额度', 'CLEAR Plus 額度'), value: 219, period: 'year', src: [PLAT_PAGE],
+        note: L('Up to $219 per calendar year toward a CLEAR+ membership, excluding taxes and fees.', '每个自然年最多 $219，用来付 CLEAR+ 会员费，不含税费。', '每個日曆年最多 $219，用來付 CLEAR+ 會員費，不含稅費。'),
+      },
       { key: 'ge', name: L('Global Entry / TSA PreCheck credit', 'Global Entry / TSA PreCheck 额度', 'Global Entry / TSA PreCheck 額度'), value: 120, period: '4y', note: TXT.ge },
       // Saks 的「每半年 $50」好几年没变过，改版时也保留了，所以追踪；以后变了照规矩写 until
       {
@@ -148,7 +169,17 @@ export const CARDS = Object.freeze([
         "可能还有 Equinox 额度（每年最多 $300，要登记），Saks 额度以后也可能调整，都待确认。",
         "可能還有 Equinox 額度（每年最多 $300，要登錄），Saks 額度之後也可能調整，都待確認。"),
     ],
-    sources: ['https://www.americanexpress.com/us/credit-cards/card/platinum/'],
+    pending: [
+      { on: 'benefit:clear', text: L("$219 is the current amount on the product page (checked 2026-12-10); when it changed from $209 hasn't been found, so earlier years show $219 too.",
+        '$219 是现行产品页的额度（2026-12-10 查阅）；从 $209 改成 $219 是哪天生效的没找到，以前的年份也按 $219 显示。',
+        '$219 是現行產品頁的額度（2026-12-10 查閱）；從 $209 改成 $219 是哪天生效的沒找到，以前的年份也按 $219 顯示。') },
+      { on: 'benefit:hotel', text: L("For the 2+ night requirement from 2027, whether the booking, payment or stay date decides which year applies is to be confirmed. The older hotel credit before September 18, 2025 (amount, period, dates) is to be confirmed.",
+        '2027 年起的两晚要求：跨年的订单按预订、付款还是入住的日子算，待确认。2025-09-18 以前的旧版酒店额度（金额、周期、起止）待确认。',
+        '2027 年起的兩晚要求：跨年的訂單依預訂、付款還是入住的日子算，待確認。2025-09-18 以前的舊版飯店額度（金額、週期、起訖）待確認。') },
+      { on: 'benefit:digital', text: L("The older digital entertainment credit before September 18, 2025 (amount, period, dates) is to be confirmed.",
+        '2025-09-18 以前的旧版数字娱乐额度（金额、周期、起止）待确认。', '2025-09-18 以前的舊版數位娛樂額度（金額、週期、起訖）待確認。') },
+    ],
+    sources: [PLAT_PAGE, PLAT_2025],
     asOf: '2026-01',
   },
   // 2024 年 7 月改版后的样子（年费 $325，加了 Resy、Dunkin'）
@@ -168,7 +199,12 @@ export const CARDS = Object.freeze([
       { rate: 4, cats: ['dining'], note: TXT.dining4, key: 'dining4', limit: { usd: 50000, per: 'year' }, cap: L('Up to $50,000 per calendar year, then 1x', '每个自然年 $50,000 以内，超过的 1x', '每個日曆年 $50,000 以內，超過的 1x') },
       { rate: 4, cats: ['groceries'], note: TXT.supermarkets, key: 'groceries4', limit: { usd: 25000, per: 'year' }, cap: L('Up to $25,000 per calendar year, then 1x', '每个自然年 $25,000 以内，超过的 1x', '每個日曆年 $25,000 以內，超過的 1x') },
       { rate: 3, cats: ['flights'], note: L('Booked directly with airlines or through American Express Travel', '直接向航空公司或通过 Amex Travel 订的机票', '直接向航空公司或透過 Amex Travel 訂的機票') },
-      { rate: 2, cats: ['portal'], portal: true, note: L('Prepaid hotels and other travel booked through American Express Travel', '在 Amex Travel 订的预付酒店和其他旅行', '在 Amex Travel 訂的預付飯店和其他旅遊') },
+      // Amex Travel 上各种旅行不一样：预付酒店 5x、预付租车 2x（只对那几类，portalFor）；别的旅行照原来的 2x（这一轮没有证据，记在 pending）
+      { key: 'travelHotels5', rate: 5, cats: ['portal'], portal: true, portalFor: ['hotels'], src: [GOLD_PAGE],
+        note: L('Prepaid hotels booked on AmexTravel.com or the Amex Travel app', '在 AmexTravel.com、Amex Travel App 预付订的酒店', '在 AmexTravel.com、Amex Travel App 預付訂的飯店') },
+      { key: 'travelCars2', rate: 2, cats: ['portal'], portal: true, portalFor: ['carRental'], src: [GOLD_PAGE],
+        note: L('Prepaid car rentals booked through American Express Travel', '在 Amex Travel 预付订的租车', '在 Amex Travel 預付訂的租車') },
+      { key: 'travelOther2', rate: 2, cats: ['portal'], portal: true, note: L('Other travel booked through American Express Travel', '在 Amex Travel 订的其他旅行', '在 Amex Travel 訂的其他旅遊') },
       { rate: 1, cats: ['other'] },
     ],
     benefits: [
@@ -180,9 +216,9 @@ export const CARDS = Object.freeze([
       },
       {
         key: 'dining', name: L('Dining credit', '餐饮额度', '餐飲額度'), value: 10, period: 'month', enroll: true,
-        note: L('Up to $10 each month at Grubhub, The Cheesecake Factory, Goldbelly, Wine.com and Five Guys.',
-          '每月最多 $10：Grubhub、The Cheesecake Factory、Goldbelly、Wine.com、Five Guys。',
-          '每月最多 $10：Grubhub、The Cheesecake Factory、Goldbelly、Wine.com、Five Guys。'),
+        note: L('Up to $10 each month at Grubhub (including Seamless), Buffalo Wild Wings, Five Guys, The Cheesecake Factory and Wonder.',
+          '每月最多 $10：Grubhub（含 Seamless）、Buffalo Wild Wings、Five Guys、The Cheesecake Factory、Wonder。',
+          '每月最多 $10：Grubhub（含 Seamless）、Buffalo Wild Wings、Five Guys、The Cheesecake Factory、Wonder。'),
       },
       {
         key: 'resy', name: L('Resy credit', 'Resy 餐厅额度', 'Resy 餐廳額度'), value: 50, period: 'half', enroll: true,
@@ -198,6 +234,7 @@ export const CARDS = Object.freeze([
     perks: [
       TXT.thc,
       L('Baggage insurance and car rental loss and damage coverage', '行李险、租车车损险', '行李保險、租車車損險'),
+      L('Hertz Five Star status (enroll)', 'Hertz Five Star 会籍（要登记）', 'Hertz Five Star 會籍（要登錄）'),
       TXT.noFtf,
     ],
     tips: [
@@ -208,7 +245,13 @@ export const CARDS = Object.freeze([
         "2024 年 7 月改版：年费从 $250 涨到 $325，新加了 Resy、Dunkin' 额度。",
         "2024 年 7 月改版：年費從 $250 漲到 $325，新增 Resy、Dunkin' 額度。"),
     ],
-    sources: ['https://www.americanexpress.com/us/credit-cards/card/gold-card/'],
+    pending: [
+      { on: 'earn:travelOther2', text: L("The rate for other travel booked through American Express Travel (not hotels, car rentals or flights) is to be confirmed.",
+        'Amex Travel 上订的其他旅行（不是酒店、租车、机票）几倍，待确认。', 'Amex Travel 上訂的其他旅遊（不是飯店、租車、機票）幾倍，待確認。') },
+      { on: 'benefit:dining', text: L("The merchant list follows the current product page (2026-12-10); when each merchant joined or left, and which payment methods are excluded, weren't confirmed.",
+        '商家名单照现行产品页（2026-12-10）；各商家哪天加入、退出，哪些付款方式不算，没核实。', '商家名單照現行產品頁（2026-12-10）；各商家哪天加入、退出，哪些付款方式不算，沒核實。') },
+    ],
+    sources: [GOLD_PAGE],
     asOf: '2026-06',
   },
   {

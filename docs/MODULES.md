@@ -130,7 +130,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `leftTotal(rows)` | `{ usd, items }`：还剩多少美元、几项没用完（按张数的算项数不算钱） |
 | `historyPage(state, card, def, day, n = 8)` | 以前的每一期：`{ rows: [{ win, version, cap, used, unit, uses }], more }`（近的在前，每一期按当时生效的那一条；最早到开卡那一期，没填开卡日期的到记过的最早一笔；`more` = 更早的还有） |
 | `history(state, card, def, day, n = 8)` | `historyPage` 的 `rows`，只要 `{ win, cap, used, unit }` |
-| `strayUses(state, card, def, day)` | 落在哪一期都不算的记录：`[{ use, why }]`，`why` 是 `'date'`（日期认不出）/ `'early'`（早于开卡）/ `'off'`（那天没有这个福利）/ `'later'`（这一期以后）/ `'first'`（续卡后才发的、记在开卡那一年）/ `'anchor'`（卡年、没填开卡日期） |
+| `strayUses(state, card, def, day)` | 落在哪一期都不算的记录：`[{ use, why }]`，`why` 是 `'date'`（日期认不出）/ `'early'`（早于开卡）/ `'off'`（那天没有这个福利）/ `'prior'`（早于资料库写的最早一条、那一条写着 `prior`：那时也有，旧条款没核实——页面不说日期填错了；`priorOn(def, day)` 判断）/ `'later'`（这一期以后）/ `'first'`（续卡后才发的、记在开卡那一年）/ `'anchor'`（卡年、没填开卡日期） |
 | `usableOn(card, def, day)` | 那天能不能记这一项：有生效的规则、不早于开卡日期 |
 | `usedInYear(state, card, year)` | 那一年用掉的：美元的加起来，按张数的 × `worth` |
 | `yearReturns(state, day)` | 有年费的在用的卡：`[{ card, fee, used }]`（今年用掉的福利，按年费从大到小；概览「今年回报」） |
@@ -205,7 +205,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `ruleFor(product, cat)` | 这张卡在这个类别（含上级，最后 `other`）倍数最大的那条规则 |
 | `rulesOf(card)` / `programOf(card)` | 这张卡的攒点规则（资料库的；没连的是自己写的）、攒的积分 |
 | `cardRow(state, card, cat, day, { keep })` / `centsForCard` / `unitForCard` / `byValue` | 一张卡在一个类别的那一行（bestCards 和查商家共用；`keep` 只用这些规则：按付款方式去掉要 Apple Pay 的那条）；`storeCardCount` 在用的商店卡几张 |
-| `bestCards(state, cat, day)` | `[{ card, rule, rate, unit: 'x' \| 'pct', program, cpp, cents, cap, after, maybe, channels, skipped }]`（`after`：上限用完以后这一类按几倍 `{ rate, cents }`，从结构化规则算，算不出是 `null`），按 `cents`（每美元值几美分，含 `boost`）从大到小；Costco、Costco 加油只排 Visa 卡；`portal: true` 的只在「发卡行旅行网站」这一类排（别的类别进 `channels`）；`cond` 的、待激活的进 `maybe`；上限用完了、没激活的进 `skipped`；`cap` 是排名那条的上限（`{ key, usd, per, win, spent, full, left }`） |
+| `bestCards(state, cat, day)` | `[{ card, rule, rate, unit: 'x' \| 'pct', program, cpp, cents, cap, after, maybe, channels, skipped }]`（`after`：上限用完以后这一类按几倍 `{ rate, cents }`，从结构化规则算，算不出是 `null`），按 `cents`（每美元值几美分，含 `boost`）从大到小；Costco、Costco 加油只排 Visa 卡；`portal: true` 的只在「发卡行旅行网站」这一类排（别的类别进 `channels`；只对某几种旅行的 `portalFor` 在这一类进 `maybe`、只在那几类进 `channels`）；`cond` 的、待激活的进 `maybe`；上限用完了、没激活的进 `skipped`；`cap` 是排名那条的上限（`{ key, usd, per, win, spent, full, left }`） |
 | `unrankedCount(state)` | 在用的卡里没有攒点资料（不参与比较）的有几张 |
 | `earnRows(state, card, day)` | 卡片页「怎么攒点」：`[{ rule, rate, unit, cents, pick, cap }]`（每期自己填的在最前，按倍数从大到小，`other` 最后；`pick` 是 `{ win, pick }` 这一期填了什么） |
 | `pickCovers(rule, cats)` | 填的这几类实际算哪些类别（加上 `pick.also`） |

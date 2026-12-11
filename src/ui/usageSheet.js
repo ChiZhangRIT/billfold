@@ -20,7 +20,7 @@ import { meter } from './parts.js';
 import { cardFaceEl } from './cardTile.js';
 import { openVouchers } from './voucherSheet.js';
 import { liveCard, cardName, cardShort, endingText } from '../core/cards.js';
-import { benefitDefs, benefitStatus, isVoucherDef, historyPage, strayUses, usableOn, usesOf, validateUse, addUse, updateUse, removeUse, setHidden, removeExtra } from '../core/benefits.js';
+import { benefitDefs, benefitStatus, isVoucherDef, historyPage, strayUses, usableOn, priorOn, usesOf, validateUse, addUse, updateUse, removeUse, setHidden, removeExtra } from '../core/benefits.js';
 import { own, str } from '../core/util.js';
 import { anchorOf } from '../core/periods.js';
 import { text } from '../core/catalog.js';
@@ -192,7 +192,7 @@ export function openUsage(ctx, cardId, key, { onClose = null } = {}) {
     showErr(ed.rows.date, null);
     let err = validateUse({ amount, date });
     // 日期改了的才查那天有没有这个福利：只改金额、备注的，原来就记错了日子的那一笔也能存
-    if (!err && date !== u.date && !usableOn(cur.card, cur.def, date)) err = 'ben.err.range';
+    if (!err && date !== u.date && !usableOn(cur.card, cur.def, date)) err = priorOn(cur.def, date) ? 'ben.err.prior' : 'ben.err.range';
     if (err) {
       const row = err === 'ben.err.amount' ? ed.rows.amount : ed.rows.date;
       showErr(row, err === 'ben.err.amount' && isCount ? 'ben.err.amountCount' : err);
@@ -359,9 +359,12 @@ export function openUsage(ctx, cardId, key, { onClose = null } = {}) {
     strayBox.hidden = !list.length;
     if (!list.length) { strayBox.replaceChildren(); return; }
     const title = t('ben.strayH');
-    strayBox.replaceChildren(h('h3.group-h', null, title),
+    // 早于资料库写的条款的（prior）不是日期填错了：不叫人改、删，另说一句照样留着
+    const prior = list.some(x => x.why === 'prior'), wrong = list.some(x => x.why !== 'prior');
+    strayBox.replaceChildren(...[h('h3.group-h', null, title),
       h('ul.group.us-list', { 'aria-label': title }, list.map((x, i) => useRow(x.use, (list[i + 1] || list[i - 1] || { use: null }).use, 'us-add', x.why))),
-      h('p.group-foot', null, t('ben.strayHelp')));
+      prior ? h('p.group-foot', null, t('ben.strayHelpPrior')) : null,
+      wrong ? h('p.group-foot', null, t('ben.strayHelp')) : null].filter(Boolean));
   }
   function drawLists() {
     // 正在改的那一笔没了（删了、同步来的删了）：收起来
@@ -443,7 +446,7 @@ export function openUsage(ctx, cardId, key, { onClose = null } = {}) {
     showErr(rows.date, null);
     let err = validateUse({ amount, date });
     // 那天没有这个福利（还没开始、已经结束、早于开卡）：不记，免得记成一笔哪一期都不算的
-    if (!err && !usableOn(cur.card, cur.def, date)) err = 'ben.err.range';
+    if (!err && !usableOn(cur.card, cur.def, date)) err = priorOn(cur.def, date) ? 'ben.err.prior' : 'ben.err.range';
     if (err) {
       const row = err === 'ben.err.amount' ? rows.amount : rows.date;
       // 金额和张数共用 core 的 ben.err.amount：按张数的换成说张数的那句

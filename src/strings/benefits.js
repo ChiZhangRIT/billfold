@@ -48,7 +48,7 @@ export const STRINGS = {
     'ben.err.range': '那天这项福利不在生效期间，或者早于开卡日期',
     'ben.periodUses': '{range} 记的', 'ben.periodNone': '这一期没记过', 'ben.more': '显示更早的',
     'ben.strayH': '不在任何一期里的记录', 'ben.strayHelp': '日期可能填错了：改个日期就会算进那一期，用不着的可以删掉。',
-    'ben.stray.date': '日期认不出', 'ben.stray.early': '早于开卡日期', 'ben.stray.off': '那天这项福利不在生效期间', 'ben.stray.later': '日期在这一期以后',
+    'ben.stray.date': '日期认不出', 'ben.stray.early': '早于开卡日期', 'ben.stray.off': '那天这项福利不在生效期间', 'ben.stray.prior': '早于资料库写的条款（那时也有这项福利，旧条款没核实）', 'ben.strayHelpPrior': '早于资料库写的条款的几笔照样留着、算进当年回报，不用删、不用改日期。', 'ben.err.prior': '资料库只写了更晚的条款，这一天以前的旧条款没核实，记不进哪一期', 'ben.stray.later': '日期在这一期以后',
     'ben.stray.first': '开卡第一年还没有这项福利', 'ben.stray.anchor': '填了开卡日期才能算进卡年',
     // 券（一张张记：免费房晚、同伴票、休息室通行证）
     'vch.left': '可用 {n} 张', 'vch.leftNone': '没有能用的券', 'vch.one': '1 张',
@@ -108,7 +108,7 @@ export const STRINGS = {
     'ben.err.range': '那天這項福利不在有效期間，或早於開卡日期',
     'ben.periodUses': '{range} 的紀錄', 'ben.periodNone': '這一期沒有紀錄', 'ben.more': '顯示更早的',
     'ben.strayH': '不在任何一期裡的紀錄', 'ben.strayHelp': '日期可能填錯了：改個日期就會算進那一期，用不到的可以刪除。',
-    'ben.stray.date': '日期無法辨識', 'ben.stray.early': '早於開卡日期', 'ben.stray.off': '那天這項福利不在有效期間', 'ben.stray.later': '日期在本期之後',
+    'ben.stray.date': '日期無法辨識', 'ben.stray.early': '早於開卡日期', 'ben.stray.off': '那天這項福利不在有效期間', 'ben.stray.prior': '早於資料庫寫的條款（那時也有這項福利，舊條款沒核實）', 'ben.strayHelpPrior': '早於資料庫寫的條款的幾筆照樣留著、算進當年回報，不用刪除、不用改日期。', 'ben.err.prior': '資料庫只寫了較晚的條款，這一天以前的舊條款沒核實，記不進哪一期', 'ben.stray.later': '日期在本期之後',
     'ben.stray.first': '開卡第一年還沒有這項福利', 'ben.stray.anchor': '填了開卡日期才能算進卡片年度',
     // 券（一張張記：免費住宿券、同伴機票、貴賓室通行證）
     'vch.left': '可用 {n} 張', 'vch.leftNone': '沒有能用的券', 'vch.one': '1 張',
@@ -168,7 +168,7 @@ export const STRINGS = {
     'ben.err.range': 'This benefit wasn’t offered on that date, or it’s before the card was opened',
     'ben.periodUses': 'Logged in {range}', 'ben.periodNone': 'Nothing logged in this period', 'ben.more': 'Show earlier',
     'ben.strayH': 'Not in any period', 'ben.strayHelp': 'The date may be wrong: change it and the entry moves into that period, or delete it.',
-    'ben.stray.date': 'Unreadable date', 'ben.stray.early': 'Before the card was opened', 'ben.stray.off': 'The benefit wasn’t offered that day', 'ben.stray.later': 'Dated after the current period',
+    'ben.stray.date': 'Unreadable date', 'ben.stray.early': 'Before the card was opened', 'ben.stray.off': 'The benefit wasn’t offered that day', 'ben.stray.prior': 'Before the terms in the catalog (the benefit existed then; its older terms weren’t confirmed)', 'ben.strayHelpPrior': 'Entries from before the catalog’s terms stay as they are and still count toward that year’s value; no need to delete them or change the date.', 'ben.err.prior': 'The catalog only has later terms; older terms before this date weren’t confirmed, so it can’t go into a period', 'ben.stray.later': 'Dated after the current period',
     'ben.stray.first': 'Not offered in the first card year', 'ben.stray.anchor': 'Add the open date to place it in a card year',
     'vch.left': v => `${v.n} available`, 'vch.leftNone': 'None available', 'vch.one': '1 voucher',
     'vch.period': v => `This period (${v.range}): ${v.n} expected, ${v.got} logged as received`, 'vch.periodMissing': v => `${v.n} not logged yet: add ${plural(v.n, 'it', 'them')} below when ${plural(v.n, 'it arrives', 'they arrive')}`,

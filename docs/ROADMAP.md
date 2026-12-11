@@ -14,7 +14,10 @@
 
 - [ ] 持有范围里的每一项照七天排班逐步联网核对：核对过的卡和共用实体大多还是部分成功（官方完整清单没对照完、历史日期有缺口），完整成功的只有 Apple Savings、Ally Savings、Amex Rewards Checking 三个存款产品；全库以后再扩
 - [ ] 每张卡照官网写核对清单（`src/data/coverage.js`）：写了的是 9 张卡（Aspire、Hilton Honors、Apple Card、CSP、Boundless、Freedom Unlimited、Ink Cash、BoA 的 Travel Rewards 和 Business Unlimited Cash）、4 个共用实体（Chase、Amex、UR、Hilton Honors）和 5 个存款产品（2026-12-10，以文件为准），其余没写，不凭记忆填通过
-- [ ] 改版日期（`from` / `until`）：Platinum、CSR、Gold、Delta、Business Gold 2024–2025 年改版新加的福利，没确认生效日的不写（「以前几期」会列出那时还没有的期）
+- [x] 个人 Platinum、Gold 的福利基线第一批（2026-12-10，依据 docs/research/benefit-baseline-evidence-2026-12-10.md）：Platinum 的 Resy、lululemon、Uber One、Oura 和现在的酒店、数字娱乐额度从 2025-09-18 起（以前的不倒填，旧记录照样在、列在「不在任何一期里」）；CLEAR 现在 $219（调额日没找到，写着待确认）；2027-01-01 起 FHR 也要至少两晚才算酒店额度（2026 年写「2027 年起」，同一个 key 另起一条）。Gold 的 Amex Travel 预付酒店 5x、预付租车 2x 分开（`portalFor`，不把整个旅行网站和其他旅行升成 5x）、现行餐饮商家名单、Hertz Five Star（要登记）。两张都记部分核对
+- [ ] 改版日期（`from` / `until`）：CSR、Delta、Business Gold 2024–2025 年改版新加的福利，Gold 2024-07、2026-04 两次公告的生效日（这次打不开），Platinum 2025-09-18 以前的旧版本（2021 年 7 月改版只知道月份），没确认生效日的不写（「以前几期」会列出那时还没有的期）
+- [ ] Gold：Amex Travel 上其他旅行（不是酒店、租车、机票）的倍数；餐饮额度各商家加入、退出的日子和付款排除项
+- [ ] 个人 Platinum：CLEAR $219 是哪天生效的（以前的年份现在也按 $219 显示）；2027 年起 FHR 两晚的要求，跨年的订单按预订、付款还是入住的日子算；FHR 其他住宿待遇变不变
 - [ ] 照官网核对各卡现在的发卡银行、各存款产品的银行和 APY、条件：存款产品已核实 Apple Savings、Ally Savings、Amex Rewards Checking，Amex Savings、Capital One、U.S. Bank Smartly Checking 部分核对；Hilton Honors、Travel Rewards、Boundless 等几张卡的发卡银行在 12-08、12-10 的核对里补过；其余待办（Apple Card 的换行公告不套给 Savings）
 - [ ] Aspire：CLEAR 的历史调额日、完整保险保单、租车公司完整名单（保持部分核对，见 CATALOG_LOG）
 - [ ] 资料库正文（`src/data/*.js`）里繁体的叫法也混着（首刷禮 / 開卡獎勵、發卡機構 / 發卡銀行 / 發卡行）：界面文案已经统一，正文跟着资料核对改

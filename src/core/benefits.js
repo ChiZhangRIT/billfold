@@ -26,7 +26,9 @@ import { windowOf, anchorOf, CATALOG_PERIODS } from './periods.js';
 /** @typedef {import('./periods.js').Win} Win */
 /**
  * @typedef {{ key: string, name: any, period: Period, value?: number | null, count?: number | null, values?: Readonly<Record<string, number>>,
- *   from?: string, until?: string, note?: any, enroll?: boolean, worth?: number, who?: string, cond?: any, src?: readonly string[], afterAnniv?: boolean }} Version
+ *   from?: string, until?: string, prior?: boolean, stub?: boolean, note?: any, enroll?: boolean, worth?: number, who?: string, cond?: any, src?: readonly string[], afterAnniv?: boolean }} Version
+ * stub：资料库写着「以前也有」（prior）的那一段——这张卡是这个产品、又早于最早那一条的日子。旧条款没核实：哪一天都不算生效（不倒填现在的额度、不分期），
+ * 只用来认出那几天记的用量是「早于资料库写的条款」、算进那一年的回报、名字照写（产品变更以前就换走了的卡，这一项也还在「已结束的福利」里）
  * 一项福利的一条：资料库的 BenefitDef，或者自己加的福利变成的同样形状（name、note 是用户写的字，原样）
  */
 /** @typedef {'ok' | 'needAnchor' | 'ended' | 'notYet' | 'available' | 'cooldown' | 'firstYear' | 'optIn' | 'optOut' | 'perUse'} BenefitState */
@@ -110,6 +112,18 @@ function productSpans(card) {
   out.push({ product: str(card.product), from, until: LAST });
   return out;
 }
+/**
+ * 资料库写着「以前也有」的那一条（prior）在一段时间里（这张卡是这个产品的日子）早于它的那一段 → stub；没有这一段（产品变更以后才换成它）→ null
+ * @param {Version} v @param {string} from @param {string} until @returns {Version | null}
+ */
+function priorStub(v, from, until) {
+  if (!v.prior || !isDay(v.from)) return null;
+  const u = minDay(until, addDays(v.from, -1));
+  if (cmpDay(from, u) > 0) return null;
+  const { prior, from: f0, ...rest } = v;
+  void prior; void f0;
+  return { ...rest, ...(from === FIRST ? {} : { from }), until: u, stub: true };
+}
 /** 一条规则限在一段时间里（产品变更前后）：和原来的生效区间取交集；没有交集 → null @param {Version} v @param {string} from @param {string} until @returns {Version | null} */
 function clampTo(v, from, until) {
   if (from === FIRST && until === LAST) return v;
@@ -131,7 +145,7 @@ function allDefs(card) {
   const byKey = new Map();
   for (const span of productSpans(card).reverse()) {
     for (const d of productBenefitDefs(product(span.product))) {
-      const vs = d.versions.map(v => clampTo(v, span.from, span.until)).filter(Boolean);
+      const vs = d.versions.flatMap(v => [clampTo(v, span.from, span.until), priorStub(v, span.from, span.until)]).filter(Boolean);
       if (!vs.length) continue;
       const cur = byKey.get(d.key);
       if (cur) cur.versions.push(...vs); else byKey.set(d.key, { key: d.key, source: 'catalog', versions: vs });
@@ -166,7 +180,7 @@ export function versionOn(def, day) {
   let best = null;
   if (!isDay(day)) return null;
   // 到 endOf 为止：后面开始的那条把这一条截断了，那条结束以后这一条也不会再算（中间停了）
-  for (const v of versionsOf(def)) if (fromOf(v) <= day && day <= endOf(def, v) && (!best || fromOf(v) >= fromOf(best))) best = v;
+  for (const v of versionsOf(def)) if (!v.stub && fromOf(v) <= day && day <= endOf(def, v) && (!best || fromOf(v) >= fromOf(best))) best = v;
   return best;
 }
 /**
@@ -179,7 +193,7 @@ export function versionIn(def, win) {
   /** @type {Version | null} */
   let best = null;
   for (const v of versionsOf(def)) {
-    if (fromOf(v) > win.end || untilOf(v) < win.start) continue;
+    if (v.stub || fromOf(v) > win.end || untilOf(v) < win.start) continue;
     if (!best || fromOf(v) >= fromOf(best)) best = v;
   }
   return best;
@@ -532,7 +546,7 @@ export function history(state, card, def, day, n = 8) {
   return historyPage(state, card, def, day, n).rows.map(p => ({ win: p.win, cap: p.cap, used: p.used, unit: p.unit }));
 }
 
-/** @typedef {'date' | 'early' | 'off' | 'later' | 'first' | 'anchor'} StrayWhy */
+/** prior：早于资料库写的最早那一条、那一条写着以前也有（旧条款没核实）——不是日期填错了 @typedef {'date' | 'early' | 'off' | 'prior' | 'later' | 'first' | 'anchor'} StrayWhy */
 /**
  * 落在哪一期都不算的记录（日期填错了）：记一笔的面板最下面「不在任何一期里的记录」，能找到、改日期或者删掉。新的在前。
  * why：date 日期认不出；early 早于开卡日期；off 那天这个福利不在生效期间（还没开始、已经结束、产品变更以前 / 以后那张卡没有）；
@@ -553,11 +567,18 @@ export function strayUses(state, card, def, day) {
     if (!isDay(u.date)) return 'date';
     if (open && u.date < open) return 'early';
     const v = versionOn(def, u.date);
-    if (!v) return 'off';
+    if (!v) return priorOn(def, u.date) ? 'prior' : 'off';
     if (u.date > day) return 'later';
     return periodOf(v) === 'cardYear' && !anchorOf(card) ? 'anchor' : 'first';
   };
   return usesFor(state, card.id, def.key).filter(u => !placed.has(u.id)).sort(newestFirst).map(use => ({ use, why: why(use) }));
+}
+/**
+ * 这一天早于资料库写的最早那一条、而那一条写着以前也有（prior）：资料库没有那时的条款，记不进哪一期，但这项福利那时是有的
+ * @param {Def} def @param {string} day
+ */
+export function priorOn(def, day) {
+  return isDay(day) && versionsOf(def).some(v => v.stub === true && fromOf(v) <= day && day <= untilOf(v));
 }
 /**
  * 这一天能不能记这一项（记一笔、改一笔之前查）：那天有生效的规则、不早于开卡日期（没填开卡日期的不管）

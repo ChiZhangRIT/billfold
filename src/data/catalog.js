@@ -19,8 +19,10 @@ export const CATALOG_VERSION = '2026-12-10';
 
 /** @typedef {import('./l.js').Text} Text */
 /**
+ * prior：写在最早那一条（有 from）上——在这以前也有这项福利，只是旧条款没核实、资料库没写（个人 Platinum 2025-09-18 以前的酒店、数字娱乐额度）。
+ * 这天以前记的用量不算进哪一期（不倒填现在的额度），但页面不说「日期填错了、可以删掉」：照样留着、算进当年回报
  * @typedef {{ key: string, name: Text | string, value?: number, count?: number, values?: Readonly<Record<string, number>>,
- *   period: import('../core/store.js').Period, from?: string, until?: string, note?: Text | string, enroll?: boolean, worth?: number, afterAnniv?: boolean, voucher?: boolean,
+ *   period: import('../core/store.js').Period, from?: string, until?: string, prior?: boolean, note?: Text | string, enroll?: boolean, worth?: number, afterAnniv?: boolean, voucher?: boolean,
  *   who?: 'all' | 'cohort' | 'promo' | 'targeted', cond?: Text | string, opened?: { from?: string, until?: string }, src?: readonly string[] }} BenefitDef
  * who：谁有这个福利（默认 all：所有符合条件的持卡人都有）；cohort 某一批开户 / 升级的才有；promo 限时活动；targeted 个人定向 offer。
  * 不是 all 的要用户在卡片页确认「我的卡有」才追踪（core/benefits.js）。cond 资格条件（给人看的一句）；opened 那一批的开户日期范围（只用来提示）；
@@ -46,7 +48,9 @@ export const CATALOG_VERSION = '2026-12-10';
  * activate 每期要激活（已激活才算）；keep 选了一直算到改（不写 = 每期要重新选，不沿用上一期）
  */
 /**
- * @typedef {{ rate: number, cats: readonly string[], note?: Text | string, cap?: Text | string, portal?: boolean, cond?: boolean,
+ * portalFor：发卡行旅行网站上只对这几种旅行的倍数（cats 写 portal、portal: true；Amex Gold 预付酒店 5x 写 ['hotels']、预付租车 2x 写 ['carRental']），
+ * 「发卡行旅行网站」这一类里只写「满足条件可得」、不排名，那几类下面写「在指定渠道订可得」——不把整个旅行网站都算成同一个倍数
+ * @typedef {{ rate: number, cats: readonly string[], note?: Text | string, cap?: Text | string, portal?: boolean, portalFor?: readonly string[], cond?: boolean,
  *   key?: string, limit?: EarnLimit, pick?: EarnPick, pay?: 'applePay', src?: readonly string[] }} EarnRule
  * portal：只在指定渠道（发卡行旅行网站、aa.com 订酒店……）才有；cond：有条件的倍数（每期花得最多的一类、某几个晚上），「用哪张卡」写「满足条件可得」不拿去排名；
  * key：用户的数据记着它的（pick、limit 的规则要写，一张卡里不重复，永远不改）；limit 结构化的上限（cap 是给人看的那句）；pick 每期自己填的类别；

@@ -3,6 +3,14 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-10（手动整理：福利基线第一批，依据 docs/research/benefit-baseline-evidence-2026-12-10.md）
+
+**范围**：个人 Platinum、Gold 的限定字段，**不是整卡核对成功**：两张记部分核对（`tools/catalog-checks.mjs apply`），最近成功的日子不动。不改个人开卡 offer、福利 key、已记的用量和收到的券；Aspire 这次只再确认了现行内容，资料不改。
+
+- **个人 Platinum（amex-platinum）：partial**，open：benefit:clear、benefit:hotel、benefit:digital（unclear）、coverage(partial)。[官方改版资料页](https://www.americanexpress.com/en-us/company/press-kits/platinum-refresh/)只取得搜索内容、没打开正文，不作为依据。[2025-09-18 官方公告](https://ir.americanexpress.com/news/investor-relations-news/investor-relations-news-details/2025/Theres-Nothing-Like-Platinum-American-Express-Unveils-Updated-U-S--Consumer-and-Business-Platinum-Cards-Each-with-Over-3500-in-Annual-Value/default.aspx)：改版福利当天起提供——Resy（每季度 $100）、lululemon（每季度 $75）、Uber One（每年 $120）、Oura（每年 $200）加 `from: 2025-09-18`；酒店（每半年 $300）、数字娱乐（每月 $25）现在的版本也从这一天起，以前的不倒填（2022 Investor Day 演示只证明 2021 年 7 月改版有 $200 酒店、$240 数字娱乐，没有具体日子、完整旧条款，没写成历史版本）；这两项写 `prior`：那天以前记的用量照样留着、算进当年回报，记一笔面板写「早于资料库写的条款」，不说日期填错了。年费的续卡日另算，不用它推福利日期。[现行产品页](https://www.americanexpress.com/us/credit-cards/card/platinum/)：CLEAR+ **$209 → $219**（每个自然年、不含税费），调额日没找到，不拿查阅日当生效日；共用的 CLEAR 说明还给 Green、Business Platinum 用，没改。2027-01-01 起 FHR 也要至少两晚才算 $600 酒店额度：现在的那一条写到 2026-12-31（说明里写「2027 年起」），2027-01-01 起另一条；这条只说额度的资格，FHR 其他住宿待遇变不变没核实、不据此推断；跨年订单按哪天认定没写清楚，记待确认
+- **Gold（amex-gold）：partial**，open：earn、benefit:dining（unclear）、benefit:resy、benefit:dunkin（blocked：2024 年改版公告打不开，起日待确认）、coverage(partial)。[现行产品页](https://www.americanexpress.com/us/credit-cards/card/gold-card/)：AmexTravel.com / Amex Travel App 预付酒店 **2x → 5x**、预付租车 2x 分开写（`portalFor`）；机票直接订或经 Amex Travel 3x 照旧；其他旅行没有证据，照原来的 2x、记待确认。餐饮额度（每月最多 $10，要登记）商家名单改成 Grubhub（含 Seamless）、Buffalo Wild Wings、Five Guys、The Cheesecake Factory、Wonder（原来的 Goldbelly、Wine.com 去掉），各商家加入、退出的日子没核实。补 Hertz Five Star（要登记；不替用户认定已登记）。2024-07-25 改版公告、2026-04-30 60 周年公告打不开，不把搜索内容当正文，精确的历史生效日照旧待确认
+- CATALOG_VERSION 原已是 2026-12-10，不变；固定键工具新增 Gold 的 3 个攒点规则 key
+
 ## 2026-12-10（手动整理：商家渠道细分，依据 docs/research/merchant-channels-evidence-2026-12-10.md）
 
 **范围**：只核实限定的分类、渠道和受理条件，**不是哪张卡、哪一家的完整核对成功**；不改个人开卡奖励。三家商家（merchant:apple、merchant:costco、merchant:home-depot）记**部分**核对（`tools/catalog-checks.mjs apply`），最近成功的日子留空。

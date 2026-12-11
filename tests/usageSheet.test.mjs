@@ -33,6 +33,8 @@ useCatalog([
   ]),
   P('t-hotel', 'Hotel', 95, [{ key: 'night', name: nm('Free night', '免费房晚', '免費住宿券'), count: 1, period: 'cardYear' },
     { key: 'stay', name: nm('Stay credit', '住宿消费额度', '住宿消費額度'), value: 100, period: 'perUse', note: nm('Each qualifying stay.', '每一笔合格的住宿。', '每一筆合格的住宿。') }]),
+  // 资料库只写了 2025-09-18 起的版本、以前也有（prior：旧条款没核实）
+  P('t-prior', 'Prior', 895, [{ key: 'hotel', name: nm('Hotel credit', '酒店额度', '飯店額度'), value: 300, period: 'half', from: '2025-09-18', prior: true }]),
 ]);
 after(() => useCatalog());
 
@@ -779,5 +781,21 @@ test('按每笔合格预订算的（perUse）：上面写每笔最多多少、�
     assert.equal(v.amount.value, '100', '记完回到每笔最多的那个数（不是「还剩」）');
     await v.add.click();
     assert.equal(view(env).uses.length, 2, '同一天两笔（两次住宿）照样能记，不会「用完」');
+  } finally { env.done(); }
+});
+
+test('早于资料库写的条款的记录（那时也有这项福利，旧条款没核实）：写「早于资料库写的条款」，说照样留着、不用删，不说「日期可能填错了」；那以前补记一笔说旧条款没核实', async () => {
+  const env = setup({ seed: s => {
+    world(s);
+    s.data.cards.c_prior = normalizeCard({ createdAt: T0, updatedAt: T0, status: 'active', product: 't-prior', openDate: '2023-03-01' }, 'c_prior');
+    s.data.usage.u_old = normalizeUsage({ id: 'u_old', createdAt: T0, updatedAt: T0, card: 'c_prior', benefit: 'hotel', date: '2025-03-10', amount: 200 }, 'u_old');
+  } });
+  try {
+    env.open('c_prior', 'hotel');
+    const box = byCls(view(env).el, 'us-strays');
+    assert.equal(box.hidden, false);
+    assert.deepEqual(allCls(box, 'us-use').map(r => byCls(r, 'us-use-why').textContent), ['早于资料库写的条款（那时也有这项福利，旧条款没核实）']);
+    assert.deepEqual(allCls(box, 'group-foot').map(p => p.textContent), ['早于资料库写的条款的几笔照样留着、算进当年回报，不用删、不用改日期。']);
+    assert.equal(S().data.usage.u_old.amount, 200, '记录照样在');
   } finally { env.done(); }
 });
