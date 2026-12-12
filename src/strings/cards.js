@@ -65,7 +65,6 @@ export const STRINGS = {
     'card.xPeriod': '多久重置', 'card.xNote': '备注', 'card.xNotePh': '可以不写', 'card.xAdd': '添加',
     'card.cppAt': '按每点 {cpp} 算', 'card.cashLead': '返现按现金计：1% 等于每美元 1¢', 'card.boostLine': '已计入 +{n}% 的加成', 'card.perDollar': '每美元约 {c}', 'card.portal': '只在指定渠道',
     'card.noCatalog': '资料库中没有这张卡：可在编辑页选择对应的卡，或自行添加福利。',
-    'card.remDone': '（已完成）', 'card.remDue': '已到期',
     'card.verified': '资料核对于 {date}', 'card.asOf': '资料截至 {month}，尚未联网核对', 'card.sources': '出处：',
     'card.notFull': '尚未完整核对成功', 'card.asOfTried': '资料截至 {month}，尚未核对成功',
 
@@ -157,7 +156,6 @@ export const STRINGS = {
     'card.xPeriod': '多久重置', 'card.xNote': '備註', 'card.xNotePh': '可以不填', 'card.xAdd': '新增',
     'card.cppAt': '以每點 {cpp} 計算', 'card.cashLead': '現金回饋按現金計：1% 等於每美元 1¢', 'card.boostLine': '已計入 +{n}% 的加碼', 'card.perDollar': '每美元約 {c}', 'card.portal': '限指定通路',
     'card.noCatalog': '資料庫中沒有這張卡：可在編輯頁選擇對應的卡，或自行新增福利。',
-    'card.remDone': '（已完成）', 'card.remDue': '已到期',
     'card.verified': '資料核對於 {date}', 'card.asOf': '資料截至 {month}，尚未連網核對', 'card.sources': '出處：',
     'card.notFull': '尚未完整核對成功', 'card.asOfTried': '資料截至 {month}，尚未核對成功',
 
@@ -223,8 +221,8 @@ export const STRINGS = {
     'offer.perkEnded': 'Ended {date}', 'offer.perkNoDate': 'No end date yet: add the open date or the last day', 'offer.perkUntitled': 'Unnamed perk',
     'card.altMine': 'Your name: {name}', 'card.altOfficial': 'Official name: {name}',
     'card.bankNow': 'Issuing bank: {bank}', 'card.bankAtClose': 'Issuing bank when closed: {bank}',
-    'card.bankPending': 'Announced {date}: moving to {to} (expected: {eta}); not in effect yet, official notices are what count',
-    'card.bankPendingNoEta': 'Announced {date}: moving to {to}; not in effect yet, official notices are what count', 'card.bankDone': 'Issued by {to} since {date} (announced {announced})',
+    'card.bankPending': 'Announced {date}: moving to {to} (expected: {eta}). Not yet in effect; the official notice governs.',
+    'card.bankPendingNoEta': 'Announced {date}: moving to {to}. Not yet in effect; the official notice governs.', 'card.bankDone': 'Issued by {to} since {date} (announced {announced})',
     'card.src.tips': 'Mostly card-use experience and community data points, not promises from the issuer',
     'card.src.s.ok': 'Checked online', 'card.src.s.okThen': 'Checked online; the latest check left items to confirm', 'card.src.s.okThenFailed': 'Checked online; the latest check did not succeed', 'card.src.s.partial': 'Partly checked online',
     'card.src.s.failed': 'Online check did not succeed; the official site is what counts', 'card.src.s.never': 'Not checked online; the official site is what counts',
@@ -254,7 +252,6 @@ export const STRINGS = {
     'card.xPeriod': 'Resets', 'card.xNote': 'Note', 'card.xNotePh': 'Optional', 'card.xAdd': 'Add',
     'card.cppAt': 'Valued at {cpp} a point', 'card.cashLead': 'Cash back is cash: 1% is 1¢ per dollar', 'card.boostLine': 'Includes your +{n}% boost', 'card.perDollar': '≈ {c} per $1', 'card.portal': 'Designated site only',
     'card.noCatalog': "This card isn't in the built-in catalog: pick one in Edit, or add your own benefits.",
-    'card.remDone': ' (done)', 'card.remDue': 'Due',
     'card.verified': 'Details checked {date}', 'card.asOf': 'Details as of {month}, not yet checked online', 'card.sources': 'Sources: ',
     'card.notFull': 'Not yet fully checked', 'card.asOfTried': 'Details as of {month}, never checked successfully',
 

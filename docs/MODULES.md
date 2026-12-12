@@ -284,7 +284,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `earnEdit.js` | 卡片页「怎么攒点」的面板：`openPickSheet`（这一期的类别、激活了没有）、`openCapSheet`（上限这一期花了多少）、`openRuleSheet`（没连资料库的卡自己写的攒点规则） |
 | `productPicker.js` | `pickProduct(ctx, { current })` → `Promise<string \| null>`（选了 → id，「自己填」→ `''`，关掉 → `null`） |
 | `editPage.js` | 一整页编辑的外壳：`editPage(main, ctx, { title, draftKey, isNew, id, backTo, current, fix, build, validate, beforeSave, save, saved, gone, goneQ, remove, start })`（`beforeSave(input)` → `Promise<input | null>`：检查通过以后、存之前再问一句，编辑信用卡换了资料库的卡时问是改正还是产品变更；一行可以接好几个错误键，取有错的那个） → `{ onChange, flush, cleanup }`（顶栏「取消 · 标题 · 保存」、草稿、离开前问、保存时只把这一页改过的字段放到最新的记录上；见文件开头）；`build(form)` 里 `form.more(label, kids, open, keys)` 是收起来的「更多设置」（`details`：收起只是不显示，值照样在、照样存；保存时有错的格子在里面就展开、焦点按页面上的先后给第一个错的；回车跳格跳过收着的；`keys` 是里面几格的字段键或者返回它的函数，接着草稿改、草稿里改过其中哪一格时一打开就展开）；`focusAsked(form, focus, fids)`：地址带 `?focus=` 时焦点给那一格 |
-| `reminders.js` | 提醒的编辑（编辑页里用）和显示（详情页里用） |
+| `reminders.js` | 提醒的编辑（`remindersField`，两个编辑页）和只读显示（`remindersView`，卡片页、账户页共用同一个样子） |
 | `review.js` | `hintRow(ctx, item, opts)`（笔记里的一条建议：采用 / 编辑笔记 / 忽略）、`legacyReqRow(ctx, item, opts)`（以前的条件原文里的要求：补进要求 / 去编辑 / 不用了）、`paidActs(ctx, opts)`（到账的三个选择）、`editPath(item, focus)`（编辑页的地址，`?focus=notes` / `req`） |
 | `sources.js` | 「资料来源与核对详情」里共用的几样（卡片页、查商家）：`srcLinks(list)`（出处链接，同一个网站好几页的编号）、`sharedCheckLine(entity, lang, channel?)`（积分计划、发卡行、商家自己的核对记录那一句）、`sharedOpenText(o, channel?)`、`sourceOf(url)` |
 | `offer.js` | 开卡 / 开户 offer 里自己记的几项：`offerWorking` / `offerInput` / `offerSpecial`（记录 ↔ 编辑页工作副本）、`offerRows(form, pre, { kind, lang })`（编辑页里的依据、持有要求、原话、附带的权益）、`offerView(b, { openDate, today, lang, hold })`（详情页）、`holdText`、`legacyNote(form, key, input, req)`、`fixPerks` |

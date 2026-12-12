@@ -504,3 +504,15 @@ body .recovery-screen .page { padding: 0 max(16px, env(safe-area-inset-right)) m
 .rec-val { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rec-row.dim .rec-title { color: var(--ink-2); }
 .rec-row .meter { margin-top: 6px; }
+
+/* 提醒的只读列表（卡片页、账户页共用，ui/reminders.js 的 remindersView）：没做完的在前；做完的划掉；今天和过了日子还没做的琥珀色（字里也写着「今天」「过了 N 天」） */
+.rem-view .rem-item { gap: 12px; min-height: 52px; }
+.rem-ic { width: 20px; height: 20px; color: var(--muted); }
+.rem-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rem-txt { font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.rem-when { font-size: 13px; color: var(--muted); }
+.rem-rel { flex: none; align-self: center; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.rem-item.due .rem-ic, .rem-item.due .rem-when, .rem-item.due .rem-rel { color: var(--warn); }
+.rem-item.due .rem-rel { font-weight: 600; }
+.rem-item.done .rem-txt { color: var(--muted); text-decoration: line-through; }
+.rem-item.done .rem-ic { color: var(--ok); }

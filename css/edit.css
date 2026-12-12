@@ -79,17 +79,6 @@
 .rem-add { display: flex; width: 100%; border-style: dashed; color: var(--accent-text); }
 .rem-add .ic { width: 20px; height: 20px; }
 
-/* 只读（详情页用）：没做完的在前；做完的划掉；过了日子还没做的琥珀色（字里也写着「过了 N 天」） */
-.rem-view .rem-item { gap: 12px; min-height: 52px; }
-.rem-ic { width: 20px; height: 20px; color: var(--muted); }
-.rem-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.rem-txt { font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
-.rem-when { font-size: 13px; color: var(--muted); }
-.rem-rel { flex: none; align-self: center; font-size: 13px; color: var(--muted); white-space: nowrap; }
-.rem-item.late .rem-ic, .rem-item.late .rem-when, .rem-item.late .rem-rel { color: var(--warn); }
-.rem-item.late .rem-rel { font-weight: 600; }
-.rem-item.done .rem-txt { color: var(--muted); text-decoration: line-through; }
-.rem-item.done .rem-ic { color: var(--ok); }
 
 /* ================= 选卡面板（ui/productPicker.js） ================= */
 /* 面板是浅灰底、组是白底（iOS 的分组）；高度固定：边打字边筛时面板不跟着一伸一缩 */

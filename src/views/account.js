@@ -25,9 +25,10 @@ import { text, sharedCheck, checkKind } from '../core/catalog.js';
 import { reviewFor } from '../core/review.js';
 import { hintRow, legacyReqRow } from '../ui/review.js';
 import { offerView } from '../ui/offer.js';
+import { remindersView } from '../ui/reminders.js';
 import { own, reqBody } from '../core/util.js';
 import { endingText } from '../core/cards.js';
-import { isDay, fmtDate, heldFor, diffDays, cmpDay } from '../core/days.js';
+import { isDay, fmtDate, heldFor } from '../core/days.js';
 import { fmtUsd, fmtRate } from '../core/money.js';
 import { pill, facts, sec } from '../ui/parts.js';
 import { bankTileEl } from '../ui/cardTile.js';
@@ -43,8 +44,6 @@ const UNDO_MS = 10000;
  * @type {WeakMap<object, { id: string, open: boolean }>}
  */
 const DET_OPEN = new WeakMap();
-/** 提醒的日子：还有几天 / 今天 / 过了几天 @param {number} d 那天 − 今天 */
-const relDays = d => (d > 0 ? t('acct.daysLeft', { n: d }) : d === 0 ? t('acct.today') : t('acct.daysAgo', { n: -d }));
 
 export function render(main, params, ctx) {
   const id = params.id;
@@ -295,23 +294,10 @@ export function render(main, params, ctx) {
     ctx.mutate(s2 => clearBonus(s2, id, Date.now()), { undoLabel: t('acct.noBonusDone') });
   }
 
-  // ---------- 提醒：没做完的按日子在前，做完的划掉、排在后面 ----------
+  // ---------- 提醒：和卡片页同一个样子（ui/reminders.js 的 remindersView） ----------
   function remindersSec() {
-    const list = (Array.isArray(acc.reminders) ? acc.reminders : []).filter(r => r && (str(r.text) || isDay(r.date)))
-      .sort((a, b) => (a.done === b.done ? 0 : a.done ? 1 : -1) || cmpDay(a.date, b.date));
-    if (!list.length) return null;
-    return sec(t('acct.secReminders'), h('ul.group.acct-rems', null, list.map(r => {
-      const text = str(r.text), d = isDay(r.date) ? diffDays(today, r.date) : null;
-      const rel = r.done || d == null ? '' : relDays(d);
-      const date = isDay(r.date) ? fmtDate(r.date, lang) : '';
-      // 字是空的提醒：日子当标题
-      const when = text ? [date, rel].filter(Boolean).join(' · ') : rel;
-      return h('li.group-row.acct-rem' + (r.done ? '.done' : d != null && d <= 0 ? '.due' : ''), null,
-        icon(r.done ? 'check' : 'bell', { cls: 'acct-rem-ic' }),
-        h('span.acct-rem-main', null,
-          h('span.acct-rem-text', null, text || date, r.done ? h('span.sr-only', null, t('acct.remDone')) : null),
-          when ? h('span.acct-rem-when.num', null, when) : null));
-    })), { id: 'acct-reminders' });
+    const view = remindersView(acc.reminders, { lang, today, label: t('acct.secReminders') });
+    return view ? sec(t('acct.secReminders'), view, { id: 'acct-reminders' }) : null;
   }
 
   // ---------- 最下面：资料来源与核对详情（收起来的；标题旁一句官网利率的核对状态） ----------

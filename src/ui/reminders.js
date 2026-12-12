@@ -1,5 +1,5 @@
 // 提醒（卡、账户都有）：编辑页里的一组（remindersField：每一条要做的事、日期、做完了、删掉；下面「添加提醒」），
-// 详情页里只读的一列（remindersView：没做完的按日子排在前，做完的划掉，过了日子的琥珀色）。
+// 详情页里只读的一列（remindersView：卡片页、账户页共用——没做完的按日子排在前，做完的划掉，今天和过了日子的琥珀色）。
 // 存的样子是 [{ key, date, text, done }]（docs/DATA_MODEL.md「Reminder」）：新加的 key 是 r_ + 随机（store.js 的 newId），整理和检查在 core/cards.js
 // （cleanReminders、remindersError：写了字没写日期的保存时报错，全空的一行保存时扔掉），这里只管画和改。
 // 每一行的顺序（读屏、Tab 的顺序和看到的一样）：要做的事 → 日期 → 做完了 → 删除；窄屏时要做的事一整行，日期、做完了、删除在下面一行。
@@ -110,22 +110,23 @@ export function remindersField(list, onChange, { toast = null, labelledBy = '' }
 }
 
 /**
- * 详情页里只读的提醒（ul.group.rem-view）：没做完的按日子排在前面，做完的排在后面、划掉；过了日子还没做的琥珀色、写「过了 N 天」，
- * 今天的写「今天」，以后的写「还有 N 天」（颜色只是辅助，字本身说清楚）。今年的日期不写年。全是空的 → null（调用的地方 filter(Boolean)）
- * @param {unknown} list @param {{ lang?: string, today?: string }} [opts]
+ * 详情页里只读的提醒（ul.group.rem-view；卡片页、账户页都用它）：没做完的按日子排在前面，做完的排在后面、划掉；
+ * 今天的写「今天」、过了日子还没做的写「过了 N 天」，两种都琥珀色（due；过了的另有 late），以后的写「还有 N 天」（颜色只是辅助，字本身说清楚）。
+ * 今年的日期不写年；字是空的用日期当标题。全是空的 → null（调用的地方 filter(Boolean)）。label：列表的 aria-label（这一节的名字）
+ * @param {unknown} list @param {{ lang?: string, today?: string, label?: string }} [opts]
  */
-export function remindersView(list, { lang = 'zh-Hans', today = '' } = {}) {
+export function remindersView(list, { lang = 'zh-Hans', today = '', label = '' } = {}) {
   const items = fixReminders(list).filter(r => r.text.trim() || r.date.trim())
     .sort((a, b) => Number(a.done) - Number(b.done) || cmpDay(a.date, b.date));
   if (!items.length) return null;
   const year = String(today).slice(0, 4);
-  return h('ul.group.rem-view', null, items.map(r => {
+  return h('ul.group.rem-view', { 'aria-label': label || null }, items.map(r => {
     const day = r.date.trim();
     const days = isDay(day) && isDay(today) ? diffDays(today, day) : null;
-    const late = !r.done && days != null && days < 0;
+    const late = !r.done && days != null && days < 0, due = !r.done && days != null && days <= 0;
     const when = isDay(day) ? fmtDate(day, lang, { year: day.slice(0, 4) !== year }) : day;
     const rel = r.done || days == null ? '' : late ? t('edit.rem.late', { n: -days }) : days === 0 ? t('edit.rem.today') : t('edit.rem.in', { n: days });
-    return h('li.group-row.rem-item' + (r.done ? '.done' : '') + (late ? '.late' : ''), null,
+    return h('li.group-row.rem-item' + (r.done ? '.done' : '') + (due ? '.due' : '') + (late ? '.late' : ''), null,
       icon(r.done ? 'check' : 'bell', { cls: 'rem-ic' }),
       h('span.rem-main', null,
         h('span.rem-txt', null, r.text.trim() || when),

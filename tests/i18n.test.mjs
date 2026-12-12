@@ -162,5 +162,14 @@ test('英文措辞：不把尾号叫 ending、页面名不放在句首当主语�
     assert.ok(!out.includes('within this long') && !out.includes('may claw'), key);
   }
   setLang('en');
-  try { assert.equal(t('recovery.stillBroken'), 'Tried reading again, but the problem is still there.'); } finally { setLang('zh-Hans'); }
+  try {
+    assert.equal(t('recovery.stillBroken'), 'Tried reading again, but the problem is still there.');
+    // 自设持有期能填 1 天：单复数照写，不出「1 days」
+    for (const key of ['acct.close.ownLeft', 'acct.close.ownToday', 'acct.close.ownMet', 'acct.close.ownNoDate']) {
+      assert.match(t(key, { days: 1, date: 'Dec 7', n: 3 }), /\(1 day\)/, key);
+      assert.match(t(key, { days: 180, date: 'Dec 7', n: 3 }), /\(180 days\)/, key);
+    }
+    // 两个完整的句子不用逗号连在一起
+    for (const key of ['card.bankPending', 'card.bankPendingNoEta']) assert.doesNotMatch(t(key, { date: 'Jan 7, 2026', to: 'Chase', eta: 'about 24 months' }), /yet, /, key);
+  } finally { setLang('zh-Hans'); }
 });

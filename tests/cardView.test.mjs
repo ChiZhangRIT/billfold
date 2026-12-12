@@ -670,9 +670,9 @@ test('资料库里有的卡：权益、怎么攒点（倍数、类别、条件�
     assert.equal(text(byCls(rules, 'cd-rule-text')), ltext(issuer('amex').rules[0].text, 'zh-Hans'));
     // 笔记原样、提醒（今年的日期不写年份）
     assert.equal(text(byCls(secOf(main, 'notes'), 'cd-notes')), '每个月的餐饮额度记得用；周年房券别忘了在一年内用掉。');
-    const rem = byCls(secOf(main, 'rem'), 'cd-rem');
-    assert.deepEqual([text(byCls(rem, 'cd-rem-date')), text(byCls(rem, 'cd-rem-text'))], ['12月28日', '年费扣之前打电话问挽留优惠']);
-    assert.equal(byCls(rem, 'pill'), undefined, '还没到');
+    const rem = byCls(secOf(main, 'rem'), 'rem-item');
+    assert.deepEqual([text(byCls(rem, 'rem-txt')), text(byCls(rem, 'rem-when')), text(byCls(rem, 'rem-rel'))], ['年费扣之前打电话问挽留优惠', '12月28日', '还有 25 天']);
+    assert.ok(!cls(rem, 'due'), '还没到');
     // 最下面「资料来源与核对详情」（收起来的）：这张卡、积分计划、发卡行各写各的；出处只认 http / https，显示域名，新标签页打开
     const foot = byCls(main, 'cd-foot');
     assert.equal(text(foot.querySelector('summary')), '资料来源与核对详情·部分已联网核对');
@@ -847,7 +847,7 @@ test('关掉的卡（Delta Platinum）：灰卡面、已关卡、关卡日期、
   } finally { env.done(); }
 });
 
-test('提醒：没做完的在前（到了的写「已到期」），做完的划掉放后面（读屏念「已完成」）；没有笔记、提醒就不画那两节', () => {
+test('提醒：和账户页同一个样子——没做完的在前（到了的琥珀色写「今天」「过了 N 天」），做完的划掉放后面（读屏念「已完成」）；没有笔记、提醒就不画那两节', () => {
   const env = setup({ seed: seedDemo(s => {
     s.data.cards.c_demo_flex = { ...s.data.cards.c_demo_flex, reminders: [
       { key: 'r_a', date: '2027-03-01', text: '降级成 Freedom Flex', done: false },
@@ -857,12 +857,14 @@ test('提醒：没做完的在前（到了的写「已到期」），做完的�
   }) });
   try {
     const main = env.mount('c_demo_flex');
-    const rows = allCls(secOf(main, 'rem'), 'cd-rem');
-    assert.deepEqual(rows.map(r => [text(byCls(r, 'cd-rem-date')), text(byCls(r, 'cd-rem-text')), text(byCls(r, 'pill')), cls(r, 'done')]), [
-      ['12月1日', '换绑 Apple Pay', '已到期', false],
-      ['2027年3月1日', '降级成 Freedom Flex', null, false],
-      ['11月1日', '问挽留（已完成）', null, true],
+    const rows = allCls(secOf(main, 'rem'), 'rem-item');
+    assert.deepEqual(rows.map(r => [text(byCls(r, 'rem-when')), text(byCls(r, 'rem-txt')), byCls(r, 'rem-rel') ? text(byCls(r, 'rem-rel')) : null, cls(r, 'due'), cls(r, 'done')]), [
+      ['12月1日', '换绑 Apple Pay', '过了 2 天', true, false],
+      ['2027年3月1日', '降级成 Freedom Flex', '还有 88 天', false, false],
+      ['11月1日', '问挽留', null, false, true],
     ]);
+    assert.equal(text(byCls(rows[2], 'sr-only')), '（已完成）', '做完了：读屏念');
+    assert.equal(secOf(main, 'rem').querySelector('ul').attrs['aria-label'], '提醒');
     assert.equal(secOf(main, 'notes'), null);
     assert.equal(secOf(env.mount('c_demo_double'), 'rem'), null);
   } finally { env.done(); }

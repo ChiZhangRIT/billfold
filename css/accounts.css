@@ -88,17 +88,6 @@
 /* 月费、策略与笔记：原样（保留换行），长的网址、尾号能断开 */
 .acct-prose { font-size: 15px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* 提醒：铃 + 字 + 日子；过了 / 今天的日子琥珀色；做完的划掉、淡一点 */
-.acct-rems > .group-row { align-items: flex-start; }
-.acct-rems > .group-row + .group-row::before { left: 50px; }
-.acct-rem-ic { margin-top: 1px; color: var(--accent-text); }
-.acct-rem-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.acct-rem-text { font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
-.acct-rem-when { color: var(--muted); font-size: 13px; line-height: 1.4; }
-.acct-rem.due .acct-rem-when { color: var(--warn); }
-.acct-rem.done .acct-rem-ic { color: var(--faint); }
-.acct-rem.done .acct-rem-text { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
-
 .acct-promo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; color: var(--ink-2); font-size: 14px; }
 .acct-promo code { min-width: 0; overflow-wrap: anywhere; user-select: text; }
 /* 官方参考 APY 的分档：每一档整段不拆（窄屏上不在「$0–」后面折行） */

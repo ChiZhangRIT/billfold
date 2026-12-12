@@ -68,7 +68,7 @@ export const STRINGS = {
     'edit.rem.add': '添加提醒', 'edit.rem.text': '要做的事', 'edit.rem.textN': '第 {n} 条提醒：要做的事', 'edit.rem.dateN': '第 {n} 条提醒：日期',
     'edit.rem.done': '做完了', 'edit.rem.doneN': '第 {n} 条提醒做完了', 'edit.rem.del': '删除第 {n} 条提醒', 'edit.rem.removed': '已删除一条提醒',
     'edit.rem.help': '临近日期时会显示在概览中；完成后勾选。',
-    'edit.rem.today': '今天', 'edit.rem.late': '过了 {n} 天', 'edit.rem.in': '还有 {n} 天', 'edit.rem.doneSr': '（做完了）',
+    'edit.rem.today': '今天', 'edit.rem.late': '过了 {n} 天', 'edit.rem.in': '还有 {n} 天', 'edit.rem.doneSr': '（已完成）',
 
     'edit.pick.title': '选择资料库里的卡', 'edit.pick.search': '搜索：英文名、中文叫法、发卡行', 'edit.pick.empty': '没找到「{q}」',
     'edit.pick.noneSub': '名字、年费自己写，福利可以自己加', 'edit.pick.current': '现在选的',
@@ -269,7 +269,7 @@ export const STRINGS = {
     'edit.rem.done': 'Done', 'edit.rem.doneN': 'Reminder {n} done', 'edit.rem.del': 'Delete reminder {n}', 'edit.rem.removed': 'Reminder deleted',
     'edit.rem.help': 'Reminders show up on the Overview as the day gets close. Check them off when done.',
     'edit.rem.today': 'Today', 'edit.rem.late': v => `${v.n} ${plural(v.n, 'day', 'days')} ago`, 'edit.rem.in': v => `In ${v.n} ${plural(v.n, 'day', 'days')}`,
-    'edit.rem.doneSr': '(done)',
+    'edit.rem.doneSr': ' (done)',
 
     'edit.pick.title': 'Choose a card', 'edit.pick.search': 'Search by name, nickname or issuer', 'edit.pick.empty': 'No cards match “{q}”',
     'edit.pick.noneSub': 'Enter the name and fee yourself; add benefits later', 'edit.pick.current': 'Current',

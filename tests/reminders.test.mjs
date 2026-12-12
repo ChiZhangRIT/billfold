@@ -119,7 +119,7 @@ test('fixReminders：不是对象的扔掉，key 坏了、重了的给新的 r_ 
   } finally { env.done(); }
 });
 
-test('只读的一列：没做完的按日子排在前、做完的在后（划掉、读屏念「做完了」）；过了日子的琥珀色写「过了 N 天」，今天的写「今天」；今年的日期不写年', () => {
+test('只读的一列：没做完的按日子排在前、做完的在后（划掉、读屏念「已完成」）；今天的写「今天」、过了日子的写「过了 N 天」，两种都琥珀色（due，过了的另有 late）；今年的日期不写年', () => {
   const env = setup();
   try {
     const view = remindersView([
@@ -133,10 +133,11 @@ test('只读的一列：没做完的按日子排在前、做完的在后（划�
     assert.deepEqual(items.map(i => byCls(i, 'rem-txt').textContent), ['看一下利率', '今天要做的', 'CD 到期', '改转账日子'], '全空的不列');
     assert.deepEqual(items.map(i => byCls(i, 'rem-when').textContent), ['11月28日', '12月3日', '2027年2月14日', '6月1日']);
     assert.deepEqual(items.map(i => (byCls(i, 'rem-rel') || { textContent: '' }).textContent), ['过了 5 天', '今天', '还有 73 天', '']);
-    assert.ok(cls(items[0], 'late'));
-    assert.ok(!cls(items[1], 'late'));
-    assert.ok(cls(items[3], 'done'));
-    assert.equal(byCls(items[3], 'sr-only').textContent, '（做完了）');
+    assert.ok(cls(items[0], 'late') && cls(items[0], 'due'));
+    assert.ok(!cls(items[1], 'late') && cls(items[1], 'due'), '今天的：不算过期，照样琥珀色');
+    assert.ok(!cls(items[2], 'due'));
+    assert.ok(cls(items[3], 'done') && !cls(items[3], 'due'));
+    assert.equal(byCls(items[3], 'sr-only').textContent, '（已完成）');
     assert.equal(remindersView([], { today: '2026-12-03' }), null, '没有提醒：null');
     setLang('en');
     const en = remindersView([{ key: 'r_1', date: '2026-12-02', text: 'Call', done: false }], { lang: 'en', today: '2026-12-03' });

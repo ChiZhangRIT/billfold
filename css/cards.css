@@ -180,13 +180,8 @@
 .cd-nocat-edit { position: relative; font-weight: 550; white-space: nowrap; }
 .cd-nocat-edit::after { content: ""; position: absolute; inset: -12px -8px; }   /* 点按区域 44px */
 
-/* 笔记原样（换行照留）；提醒：日期、字，做完的划掉 */
+/* 笔记原样（换行照留）；提醒用 styles.css 的 .rem-view（和账户页一样） */
 .cd-notes { color: var(--ink); font-size: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
-.cd-rem { align-items: baseline; gap: 12px; }
-.cd-rem-date { flex: none; min-width: 5.5em; color: var(--ink-2); font-size: 14px; }
-.cd-rem-text { flex: 1; min-width: 0; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
-.cd-rem.done .cd-rem-text, .cd-rem.done .cd-rem-date { color: var(--muted); text-decoration: line-through; }
-.cd-rem .pill { flex: none; }
 
 /* 最下面：资料什么时候核对的、出处（脚注：比正文小、灰字；账户页的同一节 .acct-foot 用同一套） */
 .cd-foot, .acct-foot { margin: 30px 4px 0; color: var(--muted); font-size: 12.5px; line-height: 1.7; }

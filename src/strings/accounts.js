@@ -44,8 +44,8 @@ export const STRINGS = {
     'acct.f.opened': '开户日期', 'acct.f.closed': '关户日期', 'acct.f.rate': '账户利率', 'acct.f.safe': '关户提醒',
     'acct.held': v => { const [y, m] = heldParts(v); return !y && !m ? '持有不到 1 个月' : '持有 ' + [y ? `${y} 年` : '', m ? `${m} 个月` : ''].filter(Boolean).join(' '); },
     'acct.secBonus': '开户奖励', 'acct.bonus.reqH': '要求', 'acct.bonusLate': '{date}截止，已过 {n} 天', 'acct.markBonus': '标记为已到账', 
-    'acct.daysLeft': '还有 {n} 天', 'acct.daysAgo': '过了 {n} 天', 'acct.dueToday': '今天截止', 'acct.today': '今天',
-    'acct.secFee': '月费', 'acct.secNotes': '策略与笔记', 'acct.secReminders': '提醒', 'acct.remDone': '（已完成）',
+    'acct.dueToday': '今天截止',
+    'acct.secFee': '月费', 'acct.secNotes': '策略与笔记', 'acct.secReminders': '提醒',
 
     // 开户奖励的期限、预计到账、待确认；利率
     'acct.rateAt': '{date}确认', 'acct.rateSame': '和官网一样（{date}见于官网）', 'acct.rateMine': '你记的是 {rate}（{date}确认）', 'acct.rateMineNoDate': '你记的是 {rate}', 'acct.f.pubRate': '官网公开利率', 'acct.pubRateAt': '{date}见于官网',
@@ -98,8 +98,8 @@ export const STRINGS = {
     'acct.f.opened': '開戶日期', 'acct.f.closed': '銷戶日期', 'acct.f.rate': '帳戶利率', 'acct.f.safe': '銷戶提醒',
     'acct.held': v => { const [y, m] = heldParts(v); return !y && !m ? '持有不到 1 個月' : '持有 ' + [y ? `${y} 年` : '', m ? `${m} 個月` : ''].filter(Boolean).join(' '); },
     'acct.secBonus': '開戶獎勵', 'acct.bonus.reqH': '條件', 'acct.bonusLate': '{date}截止，已過 {n} 天', 'acct.markBonus': '標記為已入帳', 
-    'acct.daysLeft': '還有 {n} 天', 'acct.daysAgo': '過了 {n} 天', 'acct.dueToday': '今天截止', 'acct.today': '今天',
-    'acct.secFee': '月費', 'acct.secNotes': '策略與筆記', 'acct.secReminders': '提醒', 'acct.remDone': '（已完成）',
+    'acct.dueToday': '今天截止',
+    'acct.secFee': '月費', 'acct.secNotes': '策略與筆記', 'acct.secReminders': '提醒',
 
     'acct.rateAt': '{date}確認', 'acct.rateSame': '和官網一樣（{date}見於官網）', 'acct.rateMine': '你記的是 {rate}（{date}確認）', 'acct.rateMineNoDate': '你記的是 {rate}', 'acct.f.pubRate': '官網公告利率', 'acct.pubRateAt': '{date}見於官網',
     'acct.f.product': '公開產品', 'acct.productNone': '還沒選',
@@ -130,8 +130,11 @@ export const STRINGS = {
     'acct.kind.checking': 'Checking', 'acct.kind.savings': 'Savings', 'acct.kind.cd': 'CD', 'acct.kind.mm': 'Money market', 'acct.kind.brokerage': 'Brokerage', 'acct.kind.other': 'Other',
     'acct.close.wait': 'Safe to close from {date}', 'acct.close.metAll': 'All known holding periods have ended', 'acct.close.metOwn': 'Your holding period has ended',
     'acct.close.unknown': 'Open date missing', 'acct.close.closed': 'Closed',
-    'acct.close.ownLeft': v => `Your holding period (${v.days} days): ends ${v.date} (${v.n} ${plural(v.n, 'day', 'days')} left)`, 'acct.close.ownToday': 'Your holding period ({days} days): ends today',
-    'acct.close.ownMet': 'Your holding period ({days} days): ended {date}', 'acct.close.ownNoDate': 'Your holding period ({days} days): needs the open date',
+    // 自设持有期的天数可以填 1：天数照单复数写（不写「1 days」）
+    'acct.close.ownLeft': v => `Your holding period (${v.days} ${plural(v.days, 'day', 'days')}): ends ${v.date} (${v.n} ${plural(v.n, 'day', 'days')} left)`,
+    'acct.close.ownToday': v => `Your holding period (${v.days} ${plural(v.days, 'day', 'days')}): ends today`,
+    'acct.close.ownMet': v => `Your holding period (${v.days} ${plural(v.days, 'day', 'days')}): ended ${v.date}`,
+    'acct.close.ownNoDate': v => `Your holding period (${v.days} ${plural(v.days, 'day', 'days')}): needs the open date`,
     'acct.close.termsLeft': v => `The terms' holding period ends ${v.date} (${v.n} ${plural(v.n, 'day', 'days')} left)`, 'acct.close.termsToday': "The terms' holding period ends today",
     'acct.close.gapNoLength': "The terms' holding requirement has no length recorded, so no date",
     'acct.close.termsMet': "The terms' holding period ended {date}",
@@ -156,8 +159,8 @@ export const STRINGS = {
       return !y && !m ? 'Held less than a month' : 'Held ' + [y ? `${y} ${plural(y, 'year', 'years')}` : '', m ? `${m} ${plural(m, 'month', 'months')}` : ''].filter(Boolean).join(', ');
     },
     'acct.secBonus': 'Opening bonus', 'acct.bonus.reqH': 'Requirements', 'acct.bonusLate': v => `Was due ${v.date} (${v.n} ${plural(v.n, 'day', 'days')} ago)`, 'acct.markBonus': 'Mark as received', 
-    'acct.daysLeft': v => `${v.n} ${plural(v.n, 'day', 'days')} left`, 'acct.daysAgo': v => `${v.n} ${plural(v.n, 'day', 'days')} ago`, 'acct.dueToday': 'Due today', 'acct.today': 'Today',
-    'acct.secFee': 'Monthly fee', 'acct.secNotes': 'Strategy & notes', 'acct.secReminders': 'Reminders', 'acct.remDone': ' (done)',
+    'acct.dueToday': 'Due today',
+    'acct.secFee': 'Monthly fee', 'acct.secNotes': 'Strategy & notes', 'acct.secReminders': 'Reminders',
 
     'acct.rateAt': 'confirmed {date}', 'acct.rateSame': 'same as the official site (seen {date})', 'acct.rateMine': 'you recorded {rate} (confirmed {date})', 'acct.rateMineNoDate': 'you recorded {rate}', 'acct.f.pubRate': 'Advertised rate', 'acct.pubRateAt': 'seen on the official site {date}',
     'acct.f.product': 'Public product', 'acct.productNone': 'Not chosen',

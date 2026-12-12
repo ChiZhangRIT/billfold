@@ -30,6 +30,7 @@ import { liveCard, cardName, officialName, showsOfficial, bankInfo, cardIssuer, 
 import { reviewFor, resolveFee, resolveLink, acceptHint, dismissHint } from '../core/review.js';
 import { hintRow, paidActs, legacyReqRow } from '../ui/review.js';
 import { offerView, subStateText } from '../ui/offer.js';
+import { remindersView } from '../ui/reminders.js';
 import { own, reqBody } from '../core/util.js';
 import { vouchersOf, voucherState, voucherPeriod } from '../core/vouchers.js';
 import { cardStatuses, endedStatuses, optStatuses, setOpt, isVoucherDef, benefitDefs, usesOf, setHidden, validateExtra, addExtra, updateExtra, removeExtra } from '../core/benefits.js';
@@ -776,19 +777,10 @@ export function render(main, params, ctx, deps = {}) {
     const notes = String(c.notes || '');
     return notes.trim() ? sec(t('card.h.notes'), h('div.card.cd-notes', null, notes), { id: 'notes' }) : null;
   }
-  /** 提醒：日期 + 字；没做完的在前（按日期），做完的划掉放后面；到了还没做的写「到了」（概览里也会列） */
+  /** 提醒：和账户页同一个样子（ui/reminders.js 的 remindersView；到了的概览里也会列） */
   function remSec(c) {
-    const now = today();
-    const list = (Array.isArray(c.reminders) ? c.reminders : []).filter(r => r && (String(r.text || '').trim() || r.date))
-      .slice().sort((a, b) => (a.done === b.done ? 0 : a.done ? 1 : -1) || cmpDay(a.date, b.date));
-    if (!list.length) return null;
-    return sec(t('card.h.rem'), h('ul.group.cd-list.cd-rems', { 'aria-label': t('card.h.rem') }, list.map(r => {
-      const due = !r.done && isDay(r.date) && r.date <= now;
-      return h('li', null, h('div.group-row.cd-rem' + (r.done ? '.done' : ''), null,
-        h('span.cd-rem-date.num', null, isDay(r.date) ? soon(r.date) : String(r.date || '')),
-        h('span.cd-rem-text', null, String(r.text || ''), r.done ? h('span.sr-only', null, t('card.remDone')) : null),
-        due ? pill(t('card.remDue'), 'warn') : null));
-    })), { id: 'rem' });
+    const view = remindersView(c.reminders, { lang, today: today(), label: t('card.h.rem') });
+    return view ? sec(t('card.h.rem'), view, { id: 'rem' }) : null;
   }
 
   // ---------- 可能有的福利：只有部分持卡人才有的（某一批开户 / 升级的、限时活动、个人定向），确认了才追踪 ----------

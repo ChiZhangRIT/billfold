@@ -283,21 +283,22 @@ test('开户奖励：截止就是今天写「今天截止」，没写截止写�
   } finally { env.done(); }
 });
 
-test('提醒：日期 + 字，没做完的在前（过了的写过了几天、琥珀色），做完的划掉、读屏念「已完成」；字是空的用日期当标题', () => {
+test('提醒：和卡片页同一个样子（ui/reminders.js 的 remindersView）——没做完的在前（今天、过了的琥珀色写「今天」「过了几天」），做完的划掉、读屏念「已完成」；字是空的用日期当标题', () => {
   const state = demoState();
   state.data.accounts.a_demo_ally_sav.reminders.push({ key: 'r_t_soon', date: '2026-12-20', text: '', done: false }, { key: 'r_t_today', date: DEMO_DAY, text: '转一笔钱进去', done: false });
   const env = setup({ id: 'a_demo_ally_sav', state });
   try {
     const main = env.mount();
-    const rems = allCls(secOf(main, 'acct-reminders'), 'acct-rem');
-    const look = r => [byCls(r, 'acct-rem-text').textContent, byCls(r, 'acct-rem-when') ? byCls(r, 'acct-rem-when').textContent : null,
-      cls(r, 'done') ? 'done' : cls(r, 'due') ? 'due' : ''];
+    const rems = allCls(secOf(main, 'acct-reminders'), 'rem-item');
+    const look = r => [byCls(r, 'rem-txt').textContent, byCls(r, 'rem-when') ? byCls(r, 'rem-when').textContent : null,
+      byCls(r, 'rem-rel') ? byCls(r, 'rem-rel').textContent : null, cls(r, 'done') ? 'done' : cls(r, 'late') ? 'late' : cls(r, 'due') ? 'due' : ''];
     assert.deepEqual(rems.map(look), [
-      ['看一下利率有没有降', '2026年11月27日 · 过了 6 天', 'due'],
-      ['转一笔钱进去', '2026年12月3日 · 今天', 'due'],
-      ['2026年12月20日', '还有 17 天', ''],
-      ['改自动转账的日子（已完成）', '2026年6月1日', 'done'],
+      ['看一下利率有没有降', '11月27日', '过了 6 天', 'late'],
+      ['转一笔钱进去', '12月3日', '今天', 'due'],
+      ['12月20日', null, '还有 17 天', ''],
+      ['改自动转账的日子', '6月1日', null, 'done'],
     ]);
+    assert.ok(cls(rems[0], 'due'), '过了的也琥珀色');
     assert.ok(cls(find(rems[3], el => el.textContent === '（已完成）' && el.tag === 'span'), 'sr-only'), '「已完成」只给读屏');
     assert.equal(byCls(secOf(main, 'acct-reminders'), 'group-h').textContent, '提醒');
   } finally { env.done(); }
@@ -372,7 +373,7 @@ test('English / 繁體：标签、持有期限、奖励的说法跟着界面语�
     assert.deepEqual(pillIn(main, '銷戶提醒'), ['自訂持有期已滿', 'muted']);
     assert.equal(closeLine(main, 'own'), '自訂持有期 180 天：2023年10月9日已滿');
     assert.equal(f.帳戶利率, '3.60% APY2026年11月27日確認');
-    assert.equal(byCls(main, 'acct-rem-when').textContent, '2026年11月27日 · 過了 6 天');
+    assert.deepEqual([byCls(main, 'rem-when').textContent, byCls(main, 'rem-rel').textContent], ['11月27日', '過了 6 天']);
   } finally { env.done(); }
 });
 
