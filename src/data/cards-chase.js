@@ -41,6 +41,40 @@ const SW_EARN_TIP = L('Before the 2025 changes it also earned 2x on Rapid Reward
 const FOURTH_NIGHT = L('Fourth night free on reward stays of 4 nights or more', '用积分订 4 晚以上，第 4 晚免费', '用點數訂 4 晚以上，第 4 晚免費');
 const MAR_SILVER = L('Marriott Bonvoy Silver Elite status', '万豪银卡会籍', '萬豪銀卡會籍');
 const FNR_EXPIRES = L('Free night certificates expire one year after they are issued.', '免费房晚券发出后一年内要用掉。', '免費住宿券發出後一年內要用掉。');
+const COBRAND_INSTACART = 'https://www.instacart.com/p/chase-cobrands';
+const COBRAND_DOORDASH = 'https://help.doordash.com/en-us/consumers/article/chase-partnership';
+// 官网逐一列名的本地产品；不把联名优惠套给没有列名的 Ritz-Carlton 或 United。
+const COBRAND_CARDS = new Set(['chase-marriott-boundless', 'chase-marriott-bold', 'chase-ihg-premier', 'chase-ihg-traveler', 'chase-hyatt', 'chase-southwest-plus', 'chase-southwest-priority', 'chase-aeroplan']);
+// DoorDash 的适用范围比 Instacart 这项更广；官方排除 Amazon、Instacart、DoorDash 联名卡。
+const DOORDASH_COBRAND_CARDS = new Set([...COBRAND_CARDS, 'chase-united-explorer', 'chase-united-quest', 'chase-ritz-carlton']);
+/** @returns {BenefitDef} */
+const coBrandInstacart = () => ({
+  key: 'instacart', name: L('Instacart monthly credit', 'Instacart 每月额度', 'Instacart 每月額度'), value: 10, period: 'month',
+  from: '2025-05-01', until: '2027-12-31', enroll: true, holder: 'primary',
+  note: L('Activate with the eligible card and keep Instacart+. One retailer, one order of $10 or more each month; unused value expires. Excludes taxes, fees, tips and Uber Eats restaurant orders. Primary-card benefit, one offer per household; product changes forfeit it.',
+    '用合格卡激活并保持 Instacart+；每月限向一家零售商的一笔至少 $10 订单，用不完作废。不含税费、小费及 Uber Eats 餐厅订单。主卡权益，每户限一份，转卡后失效。',
+    '以合格卡片啟用並維持 Instacart+；每月限向一家零售商的一筆至少 $10 訂單，未用完作廢。不含稅費、小費及 Uber Eats 餐廳訂單。正卡權益，每戶限一份，轉卡後失效。'),
+  src: [COBRAND_INSTACART],
+});
+/** @param {boolean} monthly @returns {BenefitDef} */
+const coBrandDoorDash = monthly => ({
+  key: monthly ? 'doordashMonthly' : 'doordash',
+  name: monthly ? L('DoorDash monthly non-restaurant promo', 'DoorDash 每月非餐厅优惠', 'DoorDash 每月非餐廳優惠')
+    : L('DoorDash quarterly non-restaurant promo', 'DoorDash 每季非餐厅优惠', 'DoorDash 每季非餐廳優惠'),
+  // 资格窗口不是优惠生效日；先从官方明确标注的 2026-10-01 版本起收录，不反造早期额度。
+  value: 10, period: monthly ? 'month' : 'quarter', from: '2026-10-01', until: '2027-12-31', prior: true,
+  who: 'cohort', enroll: true, holder: 'account', optGroup: 'doordashActivation',
+  cond: monthly ? L('First activated the eligible DashPass benefit September 1, 2026–December 31, 2027; keep DashPass and pay with the enrolled card.',
+    '首次激活合格 DashPass 福利的日期为 2026-09-01 至 2027-12-31，保持会员并用登记的卡付款。',
+    '首次啟用合格 DashPass 福利的日期為 2026-09-01 至 2027-12-31，維持會員並以登錄的卡片付款。')
+    : L('First activated the eligible DashPass benefit February 1, 2025–August 31, 2026; keep DashPass and pay with the enrolled card.',
+      '首次激活合格 DashPass 福利的日期为 2025-02-01 至 2026-08-31，保持会员并用登记的卡付款。',
+      '首次啟用合格 DashPass 福利的日期為 2025-02-01 至 2026-08-31，維持會員並以登錄的卡片付款。'),
+  note: L('One eligible U.S. non-restaurant order per period; apply the promo at checkout. Subtotal only, excluding gift cards, taxes, fees and tips; unused value is forfeited, with no rollover or refund. Monthly and quarterly eligibility cannot both apply.',
+    '每期限一笔合格的美国非餐厅订单，须结账时选用优惠。只抵小计，不含礼品卡、税费及小费；用不完作废，不结转、不退回。月度和季度资格不能同时适用。',
+    '每期限一筆合格的美國非餐廳訂單，須結帳時選用優惠。只抵小計，不含禮品卡、稅費及小費；未用完作廢，不遞延、不退還。月度和季度資格不能同時適用。'),
+  src: [COBRAND_DOORDASH],
+});
 
 /**
  * Global Entry / TSA PreCheck / NEXUS 的申请费：用过一次 4 年后才能再用（period '4y'），每张卡只是额度不一样
@@ -766,13 +800,35 @@ export const CARDS = Object.freeze([
       },
       {
         key: 'airline', name: L('Airline statement credit', '航空消费返还', '航空消費回饋'), value: 50, period: 'half',
-        who: 'cohort', opened: { until: '2026-01-07' }, from: '2026-01-01', until: '2026-12-31', enroll: true,
+        who: 'cohort', opened: { until: '2026-01-07' }, from: '2026-01-01', until: '2026-12-31', enroll: true, holder: 'account', optGroup: 'boundlessAirline',
         cond: L('Eligible existing cardmembers by January 7, 2026 only. Activate once online or by phone; spend $250 directly with airlines in each calendar half of 2026. Account must be open and not in default; product changes are ineligible.',
           '仅限截至 2026-01-07 已持卡且符合资格者；须网上或电话一次性登记，2026 年每个自然半年向航空公司直接消费满 $250。账户须开立且无违约，转卡不适用。',
           '僅限截至 2026-01-07 已持卡且符合資格者；須於網路或電話一次登錄，2026 年每個自然半年向航空公司直接消費滿 $250。帳戶須開立且無違約，轉卡不適用。'),
         note: L('Up to $100 total in 2026; allow 6–8 weeks. Transaction date must fall in the qualifying half. Refunds, cancellations, modifications or closing within 90 days of a credit can reverse it.',
           '2026 年合计最多 $100，最多等 6–8 周；交易日期须在对应半年内。退款、取消、修改交易，或收到返还后 90 天内关卡，可能追回返还。',
           '2026 年合計最多 $100，最多等 6–8 週；交易日期須在對應半年內。退款、取消、修改交易，或收到回饋後 90 天內停卡，可能追回回饋。'),
+        src: ['https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/boundless'],
+      },
+      {
+        key: 'airlineNew', name: L('Airline credit for eligible 2026 applications', '2026 年指定申请批次航空返还', '2026 年指定申請批次航空回饋'), value: 50, period: 'once',
+        who: 'cohort', opened: { from: '2026-06-04', until: '2026-12-31' }, from: '2026-06-04', until: '2026-12-31', holder: 'account', optGroup: 'boundlessAirline',
+        cond: L('Applied June 4–December 31, 2026 with this published offer and activated the card; registration is automatic. Other personal application offers may differ.',
+          '仅限 2026-06-04 至 2026-12-31 按此公开 offer 申请并激活的账户，自动登记；个人申请时的其他 offer 可能不同。',
+          '僅限 2026-06-04 至 2026-12-31 依此公開 offer 申請並啟用的帳戶，自動登錄；個人申請時的其他 offer 可能不同。'),
+        note: L('Spend $250 directly with airlines during June 4–December 31, 2026 for a $50 statement credit. This entire window has one $50 allowance, not separate June and July–December allowances.',
+          '2026-06-04 至 2026-12-31 向航空公司直接消费满 $250，返还 $50；整个期间只有一份 $50，不在 7 月另重置一次。',
+          '2026-06-04 至 2026-12-31 向航空公司直接消費滿 $250，回饋 $50；整個期間只有一份 $50，不於 7 月另重置一次。'),
+        src: ['https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/boundless'],
+      },
+      {
+        key: 'airlineNew', name: L('Airline credit for eligible 2026 applications', '2026 年指定申请批次航空返还', '2026 年指定申請批次航空回饋'), value: 50, period: 'half',
+        who: 'cohort', opened: { from: '2026-06-04', until: '2026-12-31' }, from: '2027-01-01', until: '2027-06-30', holder: 'account', optGroup: 'boundlessAirline',
+        cond: L('The second window of the offer for eligible June 4–December 31, 2026 applications; not an ongoing credit for every Boundless account.',
+          '仅为 2026-06-04 至 2026-12-31 指定申请 offer 的第二个期间，不是所有 Boundless 账户长期都有的额度。',
+          '僅為 2026-06-04 至 2026-12-31 指定申請 offer 的第二個期間，不是所有 Boundless 帳戶長期都有的額度。'),
+        note: L('Spend another $250 directly with airlines January 1–June 30, 2027 for a second $50 statement credit. The two windows together are capped at $100.',
+          '2027-01-01 至 2027-06-30 再向航空公司直接消费满 $250，另返还 $50；两个期间合计最多 $100。',
+          '2027-01-01 至 2027-06-30 再向航空公司直接消費滿 $250，另回饋 $50；兩個期間合計最多 $100。'),
         src: ['https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/boundless'],
       },
     ],
@@ -971,4 +1027,11 @@ export const CARDS = Object.freeze([
     sources: ['https://creditcards.chase.com/travel-credit-cards/aeroplan-credit-card'],
     asOf: '2026-06',
   },
-]);
+].map(card => {
+  if (!DOORDASH_COBRAND_CARDS.has(card.id)) return card;
+  const instacart = COBRAND_CARDS.has(card.id);
+  const benefits = card.benefits.map(b => instacart && b.key === 'instacart' ? { ...b, holder: /** @type {const} */ ('primary'), src: [...new Set([...(b.src || []), COBRAND_INSTACART])] } : b);
+  if (instacart && !benefits.some(b => b.key === 'instacart')) benefits.push(coBrandInstacart());
+  if (!benefits.some(b => b.key === 'doordash')) benefits.push(coBrandDoorDash(false), coBrandDoorDash(true));
+  return { ...card, benefits, sources: [...new Set([...card.sources, ...(instacart ? [COBRAND_INSTACART] : []), COBRAND_DOORDASH])] };
+}));

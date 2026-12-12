@@ -148,7 +148,7 @@ const NETWORKS = new Set(['visa', 'mastercard', 'amex', 'discover']);
 test('真实的商家资料：写法对、规则指向资料库里有的卡和这一家的买法；key 只能多不能少；Whole Foods 不归到「亚马逊」；分 Prime 会员的两档都写着；Apple 自营和别的商家卖 Apple 产品分开；收哪几种卡组织只写认得的', () => {
   useMerchants();
   try {
-    for (const key of ['whole-foods', 'costco', 'apple', 'home-depot']) assert.ok(MERCHANTS.some(m => m.key === key), key);
+    for (const key of ['whole-foods', 'costco', 'apple', 'home-depot', 'target', 'michaels']) assert.ok(MERCHANTS.some(m => m.key === key), key);
     const cats = new Set(CATEGORIES.map(c => c.key));
     for (const m of MERCHANTS) {
       assert.ok(m.aliases.length && m.sources.every(u => /^https:\/\//.test(u)) && /^\d{4}-\d{2}-\d{2}$/.test(m.seen), m.key);
@@ -162,7 +162,8 @@ test('真实的商家资料：写法对、规则指向资料库里有的卡和�
     }
     // 买法的 key 和商家的 key 一样只能多不能少（地址 ?ch=、核对记录的 channel:<买法> 记着它：Apple 旧的 direct 也还认），一家里不重复
     for (const [key, chs] of [['whole-foods', ['store', 'thirdParty']], ['costco', ['warehouse', 'online', 'gas']],
-      ['apple', ['direct', 'store', 'online', 'music', 'services', 'reseller']], ['home-depot', ['store', 'online', 'special']]]) {
+      ['apple', ['direct', 'store', 'online', 'music', 'services', 'reseller']], ['home-depot', ['store', 'online', 'special']],
+      ['target', ['store', 'online', 'special']], ['michaels', ['store', 'online', 'special']]]) {
       for (const k of chs) assert.ok(merchantOf(key).channels.some(ch => ch.key === k), `${key}.${k}`);
     }
     for (const m of MERCHANTS) assert.equal(new Set(m.channels.map(ch => ch.key)).size, m.channels.length, `${m.key}：买法的 key 不重复`);
@@ -210,6 +211,27 @@ test('真实的商家资料进定期核对：以商家命名的类别（ownCats�
     assert.ok(['ok', 'partial', 'failed'].includes(ch.result) && (ch.ok === '' || (/^\d{4}-\d{2}-\d{2}$/.test(ch.ok) && ch.ok <= ch.at)), id);
     assert.ok(ch.result === 'ok' ? !ch.open.length : ch.open.length > 0, `${id}：没成功的要写哪几项没确认`);
   }
+});
+
+test('资料库后来收录同名商家：之前自己记下的记录仍可改备注、类别，不删除或改名；新建或改名碰到资料库里的商家仍拦住', () => {
+  useMerchants();
+  try {
+    const s = blankState(), at = 1_800_000_000_000;
+    const hit = MERCHANTS[0];
+    // 模拟旧版还没收录时保存、后来同步或升级读进来的记录。
+    s.data.merchants = { m_old: { id: 'm_old', name: hit.name, cat: 'gas', note: '旧备注', createdAt: at, updatedAt: at } };
+    const edit = { id: 'm_old', name: hit.name.toUpperCase(), cat: 'other', note: '新备注' };
+    assert.deepEqual(validateMyMerchant(s, edit), {});
+    const saved = saveMyMerchant(s, edit, at + 1);
+    assert.equal(saved.id, 'm_old');
+    assert.equal(saved.createdAt, at);
+    assert.equal(saved.note, '新备注');
+    assert.equal(saved.cat, 'other');
+    assert.ok(!saved.deleted);
+    assert.equal(validateMyMerchant(s, { name: hit.name, cat: 'other' }).name, 'earn.my.err.catalog');
+    const other = saveMyMerchant(s, { name: 'Example Unlisted Store', cat: 'gas' }, at + 2);
+    assert.equal(validateMyMerchant(s, { ...other, name: hit.name }).name, 'earn.my.err.catalog');
+  } finally { useMerchants(FAKE_M); }
 });
 
 test('自己记的商家：名字要写、类别要认得、资料库里有的不必记、同名不记两遍；两台设备各记了同名的一条，合并后两条都在，各自照样能改备注和类别（只是改名撞上才报）；软删除；search 带上自己记的', () => {

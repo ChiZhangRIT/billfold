@@ -6,34 +6,39 @@
 
 ### 后台核对
 
-- [ ] 七天排班版本的第一次后台运行（launchd 每天 9:23 唤醒）：看 `node tools/benefits-install.mjs status` 的今天计划、调用次数、逾期和核对结果。2026-12-10 9:23 那一次跑的还是旧的每周代码（3 批、每批 2 张卡，都是部分成功：d945aae、0281053、8f7ef64），七天排班（a08309a）以后还没在后台跑过
+- [ ] 七天排班的后台验收：2026-12-11 12:24 洛杉矶时间补跑，3 批、6 项（2 成功、3 部分、1 失败），12:39 结束；11 项计划还剩 5 项，因脚本默认每天最多 3 次调用而停，并非套餐额度用尽。手动补查与待提交状态见 `docs/CATALOG_HANDOFF.md`；提交后观察下一次正常计划如何采纳。launchd 每天 9:23 排程，睡眠时不会主动唤醒电脑，错过的日历任务在唤醒时合并执行
 - [ ] 在真实 CLI 上验证：`codex exec --json` 的事件格式（分项用量、探测的回答）；助手按提示词报告 `fetched` 的情况（打不开的网址 7 天内不再打开、和卡共用的出处复用都靠它）；排班第一周的实际每日用量
 - [ ] 网页正文变化缓存：要有可靠的正文摘要（403、登录页、空正文不能当成没变化），没变化也不能代替两个方向的对照；实现并验证前不声称只核对变动的内容
 
 ### 资料
 
-- [ ] 持有范围里的每一项照七天排班逐步联网核对：核对过的卡和共用实体大多还是部分成功（官方完整清单没对照完、历史日期有缺口），完整成功的只有 Apple Savings、Ally Savings、Amex Rewards Checking 三个存款产品；全库以后再扩
-- [ ] 每张卡照官网写核对清单（`src/data/coverage.js`）：写了的是 9 张卡（Aspire、Hilton Honors、Apple Card、CSP、Boundless、Freedom Unlimited、Ink Cash、BoA 的 Travel Rewards 和 Business Unlimited Cash）、4 个共用实体（Chase、Amex、UR、Hilton Honors）和 5 个存款产品（2026-12-10，以文件为准），其余没写，不凭记忆填通过
+- [ ] 持有范围里的每一项照七天排班逐步联网核对：核对过的卡和共用实体仍有部分成功（官方完整清单没对照完、历史日期有缺口）。2026-12-11 另手动补查 37 个不同实体（9 成功、28 部分），尚待本机审阅、测试、提交；最新逐项结果以 `checks.js`、`coverage.js` 和 CATALOG_LOG 为准，不用旧成功数判断全库完成；全库以后再扩
+- [ ] 每张卡及共用实体照官网逐项写核对清单（`src/data/coverage.js`）：本轮已追加联名福利、37 项 Marriott 航空伙伴和多项兑换、商家依据；未复核及证据不足项逐项保留，不把清单存在当作全库完整成功
 - [x] 个人 Platinum、Gold 的福利基线第一批（2026-12-10，依据 docs/research/benefit-baseline-evidence-2026-12-10.md）：Platinum 的 Resy、lululemon、Uber One、Oura 和现在的酒店、数字娱乐额度从 2025-09-18 起（以前的不倒填，旧记录照样在、列在「不在任何一期里」）；CLEAR 现在 $219（调额日没找到，写着待确认）；2027-01-01 起 FHR 也要至少两晚才算酒店额度（2026 年写「2027 年起」，同一个 key 另起一条）。Gold 的 Amex Travel 预付酒店 5x、预付租车 2x 分开（`portalFor`，不把整个旅行网站和其他旅行升成 5x）、现行餐饮商家名单、Hertz Five Star（要登记）。两张都记部分核对
-- [ ] 改版日期（`from` / `until`）：CSR、Delta、Business Gold 2024–2025 年改版新加的福利，Gold 2024-07、2026-04 两次公告的生效日（这次打不开），Platinum 2025-09-18 以前的旧版本（2021 年 7 月改版只知道月份），没确认生效日的不写（「以前几期」会列出那时还没有的期）
+- [ ] 改版日期（`from` / `until`）：CSR、Delta、Business Gold 2024–2025 年改版新加的福利，Platinum 2025-09-18 以前的旧版本（2021 年 7 月改版只知道月份）；Gold 的 Resy／Dunkin’ 2024-07-25 起日已补，Five Guys 及 2026-04-30 新项目的起日已补说明（见补查证据），旧餐饮商家退出日仍待确认。没确认生效日的不写（「以前几期」会列出那时还没有的期）
 - [ ] Gold：Amex Travel 上其他旅行（不是酒店、租车、机票）的倍数；餐饮额度各商家加入、退出的日子和付款排除项
 - [ ] 个人 Platinum：CLEAR $219 是哪天生效的（以前的年份现在也按 $219 显示）；2027 年起 FHR 两晚的要求，跨年的订单按预订、付款还是入住的日子算；FHR 其他住宿待遇变不变
-- [ ] 照官网核对各卡现在的发卡银行、各存款产品的银行和 APY、条件：存款产品已核实 Apple Savings、Ally Savings、Amex Rewards Checking，Amex Savings、Capital One、U.S. Bank Smartly Checking 部分核对；Hilton Honors、Travel Rewards、Boundless 等几张卡的发卡银行在 12-08、12-10 的核对里补过；其余待办（Apple Card 的换行公告不套给 Savings）
+- [ ] 照官网核对各卡发卡银行、存款银行及 APY：本轮已修正多项；Apple Savings 不同页面利率冲突、BoA Advantage 子产品及地区信息仍缺，其余按最新 checks／coverage，不用旧成功记录代替本次结果
 - [ ] Aspire：CLEAR 的历史调额日、完整保险保单、租车公司完整名单（保持部分核对，见 CATALOG_LOG）
 
 ### 用哪张卡、商家
 
 - [ ] 待联网确认（不凭记忆补规则；也写在商家资料的 `pending` 和核对记录里）：
-  - Whole Foods、The Home Depot：除了点名的卡，各家发卡行算不算超市、家装建材（Amex 的类别页没打开）
+  - Whole Foods、The Home Depot：Amex 类别正文已读，Whole Foods 点名及 BCE 网站普通商品路径已补；其余发卡行的超市、家装建材分类仍待确认
   - Costco.com、apple.com、homedepot.com：除了 Customized Cash（按 BoA 的通用定义推导），各家发卡行算不算网购；Cash+ 的电子产品店没点名 apple.com
   - Apple：除了 Cash+ 点名的，别的发卡行把 Apple Store 算不算电子产品店、Apple Music 算不算流媒体；App Store、iCloud 等服务在各家发卡行算哪一类（Amex Blue Cash Everyday 的协议 2025-10-08 版网购不含服务）
   - The Home Depot 收哪些卡、能不能用 Apple Pay（客服 FAQ 没读到正文）
   - 各家收不收 Apple Pay（Costco.com 的付款页没写；「用 Apple Pay 付可得…」那一句写着「这里要能用 Apple Pay」）
   - Citi Costco 卡加油合用上限的「每年」怎么算（卡的资料）
 - [ ] 别的商家、商家的完整类别清单、Amex / Chase Offers 等官方资料确认后再加
-- [ ] Target、Michaels 加进资料库（用户 2026-12-11 要求；要查官方资料：各发卡行算哪一类、收哪些卡），等用户定怎么联网查（自己读官方页面，还是写提纲交给 Codex）；以后想起来的商家再加
+- [x] Target、Michaels 首批加入资料库（2026-12-11）：可搜索，按门店、网站普通商品、第三方及特殊交易分开；BCE／个人版 Customized Cash 的网购按各自条款推导，Target 不套用在线超市或百货等高倍。Michaels.com 付款卡组织按官网公开结账文案，门店受理未知先不排名。自记过的同名记录仍可编辑。证据见 `docs/research/target-michaels-evidence-2026-12-11.md` 和 `official-gaps-followup-2026-12-11.md`
+- [ ] Target／Michaels 后续核对：Michaels 美国门店收卡及普通卡 Apple Pay、其他发卡行分类；Cash+ Target 冲突已由正式规则裁定 1%；两家仍为部分核对，不等同完整成功。官网研究及资料纠错继续由 Codex 负责
 
 ### 界面
+
+- [x] 福利页完整目录：在用卡含 AU、主卡／AU 标签、缺日期／首年／待确认资格／按次条目、个人开卡奖励和其他权益入口；顶部不重复累计 AU 共享额度，月季资格互斥（2026-12-11，未发布）
+- [x] Boundless 及相关联名卡补 Instacart／DoorDash 可追踪项目；航空返还按公开批次分窗，首窗口跨 7 月不重置；BofA Rewards 增加 +10% 编辑档
+- [ ] 本轮福利页 390px 视觉验收、本机 launcher 书签权限复测、全过后本地提交；当前 Git 写入被拒，尚未提交、未 push
 
 - [ ] 卡片页、账户页的提醒各写一套，没用 `ui/reminders.js` 的 `remindersView`（代码重复，界面上看不出问题）
 - [ ] 同步、备份、恢复的说明（和 PickNest 的文案一样）也改得简练正式：要几个 App 一起改，这里只读别的仓库，没动（2026-12-11 用词整理时留下）
@@ -248,3 +253,8 @@
 - [x] 全 App 三种语言的界面文案过一遍（简练、正式；意思、数字、占位符不变）：9 个文案文件 443 处（「年费不知道」→「年费未知」、「联网核对过一部分」→「已联网核对部分内容」、「下次大概」→「下次约」……）；同步、备份、恢复的说明和 PickNest 一字不差，没动（挪到「现在 → 界面」）；README 引用的界面文字跟着改
 - [x] 没有开卡 / 开户奖励的（用户说 Apple Card 那一节要选状态，没法选）：卡片页开卡奖励最下面「无开卡奖励」、账户页状态选单里「无开户奖励」，先问一声，确认了清空这份奖励、记 `none`，这一节不再显示，刚开卡消费中 / 等待奖励入账的改成正常，能撤销；以后导入 Notion 不补回；Notion 的「No bonus」「无开卡奖励」这类当成没写
 - [x] 自己记的商家（资料库里没有的，比如 Target）：「用哪张卡」搜不到时「记下…」，名字 + 按哪一类比较 + 备注（新集合 `merchants`，同步、进备份，不升数据版本）；照那一类排，写明是自己记的、以账单为准；类别下面一排、搜得到，能改、能删；资料库里有的、记过的不重复记
+
+### 审阅 Codex 2026-12-11 这批（2026-12-12）
+
+- [x] 本机复跑：发布准备、完整测试，launcher 两项（真编译启动器、签发安全作用域书签）在本机通过；390 宽福利页窄屏验收（编的数据：Boundless 主卡 / AU、缺开卡日期、首年房券、DoorDash 两档确认、按次福利、自己的开卡奖励、同名卡尾号区分、焦点回落；Target 网站、Michaels 门店待确认）
+- [x] 审阅发现的修正：Boundless 新批次航空返还第一个窗口照常提醒到期；福利页开卡奖励和卡片页同一套状态说法；AU 上只属于主卡的额度只作说明（两页一致）；「没用完」下点「没有」焦点不丢；上面那句按实际列出的说、不拼出「。，」；只在 AU 行写身份；福利都隐藏了的说「已隐藏」；各卡其他权益重画后照旧展开；卡片页 AU 说明、BoA 卡提示跟上；真实商家测试只查规矩（后台核对能照常提交）、Target / Michaels 的 key 加进只增不删的检查；公开文件不写用户持有哪张卡、哪类账户

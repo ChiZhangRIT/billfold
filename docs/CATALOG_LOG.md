@@ -3,6 +3,74 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-12（Claude 审阅 Codex 2026-12-11 这批时的手动整理，不联网、不改事实）
+
+- BoA 卡自己的提示还写旧 Preferred Rewards 三档（Gold / Platinum / Platinum Honors 和余额门槛），和同一批改过的积分计划提示（BofA Rewards 四档 10%／25%／50%／75%）对不上：照这批研究改成四档、不写没核实的门槛；Premium Rewards 的 75% 示例改称 Premier。商业卡的 Preferred Rewards for Business 研究没涉及，不动
+- Boundless 新批次航空返还第一个窗口（2026-06-04 至 12-31）没写截止，福利页放进「随时可用」：改的是期的规则（一次性后面接着新规则的，新规则那天起另算一份），资料不变
+- 研究文件、交接说明、本记录里提到用户持有哪张卡、哪类账户的几句改成不涉及持有情况的写法
+
+## 2026-12-11（福利页完整展示与手动补查 20261211-benefits-followup）
+
+本轮对 11 张联名卡、4 个积分计划及 Target 共 16 项补查，均保留 partial；其中 11 张卡为本次手动范围新增，累计 **37 个不同实体：9 完整成功、28 部分、0 失败**。未追加真实模型 CLI 调用、未调整预算，未读取私人账户或令牌。证据、剩余阻碍、产品范围和日期见 [完整研究记录](research/benefits-completion-2026-12-11.md)。
+
+- **福利页**：改为所有在用卡的完整目录，含 AU、缺日期、首年未发券、资格待确认及按次项目，标明主卡／AU；顶部不重复计入共享额度。个人开卡奖励来自自己的条款。「全部」可展开其他权益，每张卡保留详情入口。核对状态不是显示门槛。
+- **Boundless 与联名卡**：8 款 Instacart、11 款 DoorDash 对应项目补齐，新增 30 个稳定 key；DoorDash 月／季按首次激活分档、互斥确认。航空新批次首个窗口 2026-06-04 至 12-31 不在 7 月重置，次窗至 2027-06-30；原 key 及个人历史 offer 保留。个人 offer 的金额不写成通用额度，个人的日期、消费及奖励不入库。
+- **官网纠错**：Cash+ 正式规则裁定 Target 仅基础 1%，解决示例冲突；Marriott 航空伙伴 15→37，United 3:1／60,000 点加赠 10,000，补 AA／Avianca／Delta 与 Koru 例外、Cash + Points、有效期等；IHG 第四晚按卡资格、AA／Delta 兑换；Wells Fargo Choice／Virgin 官方依据；BoA Travel Rewards 现金 0.6¢、旅行餐饮抵扣 1¢，BofA Rewards 现行四档及编辑页新增 +10%。
+- **真实缺口**：Apple Savings 两处利率冲突未能由存款协议裁定；BoA 利率缺子产品及州／ZIP；Michaels 美国门店普通卡及 Apple Pay 缺官方受理表；其他类别、经验、跨产品比例、历史日期／完整保单依 coverage 保留。不能称全部已核实。
+- **验证**：福利／资料专项 64 项通过，券及假执行器回归 18 项通过；最新整套 **885 项中 883 通过、2 项失败**，仅 launcher 临时目录书签授权。独立使用空白测试目录复现：编译退出 0，签发书签退出 1，系统 `sandbox_extension_issue_file ... Operation not permitted`。未删测或跳过；新增出处后的测试仍验证完整所需域名集合，首年房券测试改为验证保留说明且不重复周期额度。BofA +10% 由编辑保存测试覆盖。
+- **交付状态**：prepare-release 为 billfold-v104、102 个程序文件；窄屏视觉尚未验收。最后只读 status 确认后台未运行。Git 索引写入先前被自动审批拒绝，当前未提交、未 push，手机／线上尚未更新。Claude 本机复测、视觉验收及本地提交说明已更新至 `docs/CLAUDE_NEXT_STEPS.md`。
+
+
+## 2026-12-11（手动补核 20261211-manual-merchant-gaps，已修改代码）
+
+8 项均部分核对，0 项完整成功、0 项失败；不追加 CLI 调用、不调整预算。加前批共手动处理 26 项（9 成功、17 部分）。[完整证据、读取方法及缺口](research/official-gaps-followup-2026-12-11.md)。
+
+- **新增 Target、Michaels**：已写入商家库，可搜索，分门店、网站普通商品、第三方及特殊交易。Target 门店／网站四大卡组织及 Apple Pay 按[付款方式正文](https://www.target.com/help/articles/payment-options/accepted-payment-options)；Michaels 网站卡组织按[美国公开结账页](https://www.michaels.com/checkout)的填卡帮助文字，门店受理未知先不排名，不把省略 accept 当成全部可刷。Michaels 普通卡 Apple Pay 仍须在结账时确认。Cash+ 的 Target 超市排除语句与示例列表冲突，保留 partial；不套用超市、百货、家具、电子产品高倍。
+- **Whole Foods、Apple、Home Depot、BCE**：[Amex 现行类别页](https://www.americanexpress.com/us/rewards-info/retail.htm)原始 HTML 已读到，替代之前打不开的记录。Whole Foods 为已有超市奖励 Amex 卡补 named 依据；Apple／Home Depot／Target／Michaels 在线普通商品为 BCE 补 derived 网购路径，只给该卡、不推广到其他发行方，不含门店付款、数字服务、第三方分期；BCE 的倍数及上限不变。Home Depot 客服页仍返回错误，受理缺口不伪装完成。
+- **Gold**：读到 2024 公告的同站公开页面内容 JSON 及 2026 公告 HTML，补 Resy、Dunkin’ `from: 2024-07-25`；补 Five Guys 加入日、2026-04-30 预付酒店 5x、Hertz、Buffalo Wild Wings／Wonder 的起日说明。不构造旧商家退出日，不把已过期周年活动当当前持续福利。整卡仍 partial。
+- **Citi Costco**：产品正文可读，当前奖励不变；未确认的「会员失效可转卡」明确写待确认；记录从 failed 改 partial，历史过渡及转卡问题仍在。
+- **兼容修复**：商家后来进入内置库后，用户此前自记的同名记录仍能编辑备注、类别，不自动删除、合并、改名；新建和改名的重名检查保留。新增比较边界和兼容回归测试，只使用编造的账户。
+- **验证**：本轮相关 71 项全通过；整套 879 项中 877 通过，仍有两项 launcher 书签测试失败，未跳过或篡改测试。prepare-release 已生成 billfold-v102；未提交、未 push。
+
+
+## 2026-12-11（手动补核 20261211-manual-shared）
+
+5 个共用实体：成功 1、部分 4、失败 0。没有读取私人记录、没有核对或记录开户奖励金额。
+
+- **Wells Fargo 发卡机构（ok）**：当前 [Autograph 官方条款](https://creditcards.wellsfargo.com/autograph-visa-credit-card/)明确新增个人卡的资格限制为 4 个月，纠正既有经验说法的 6 个月；同款产品的优惠资格为 48 个月，纠正原先跨产品概括的 15 个月。写明适用 Autograph 条款，不把单产品限制扩大为所有卡的保证。
+- **Citi 发卡机构（partial）**：按 [Double Cash 官方页](https://www.citi.com/credit-cards/citi-double-cash-credit-card)把 48 个月规则限定到具体产品，补明转卡前取得奖励的限制。8/65、95 天、硬查数量等经验缺乏本轮官方证据，保留经验标签与清单未确认项，不冒充银行条款。
+- **Bank of America 发卡机构（partial）**：当前[产品页](https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/)可读，但不能据此确认既有跨产品的申卡频率／24 个月资格说法；原记录不因页上没提就删除，清单逐项保留未确认。
+- **通用 Cash back（partial）**：读 [Capital One 返现概览](https://www.capitalone.com/credit-cards/cash-back/)与 BoA 产品页；通用计划混合不同发卡机构的兑换方式及门槛，一家银行的页面不能证明所有原有说法。补来源和未确认清单，未填统一的未经证实比例。
+- **Bank of America points（partial）**：当前 [Travel Rewards 产品页](https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/)确认旅行／餐饮抵扣及账户开放期间积分不过期，但未读到完整兑换条款来核实全部比例、Travel Center 和现金兑换差异，保留 partial。未使用新客奖励金额反推兑换比例。
+
+至此本次手动结果共 18 项：成功 9、部分 9，失败 0。这里的处理范围是公开产品核对，不表示全库已核实；各项真实缺口仍留在 checks.js／coverage.js。
+
+## 2026-12-11（手动补核 20261211-manual-programs、20261211-manual-extra）
+
+6 个积分／返现计划与 2 个其他公开实体：成功 5、部分 3、失败 0。直接读官方正文，未调用 CLI；以下改动是当前规则的纠错／遗漏补录，不凭本次查阅日期生成历史生效日。
+
+- **Apple Daily Cash（ok）**：按 [Daily Cash](https://learn.applecard.apple/unlimited-daily-cash)、[权益页](https://learn.applecard.apple/benefits)、[转账说明](https://support.apple.com/en-us/120401)双向核对三种使用方式、不过期及现金转账费（1.7%，最低 $0.25、最高 $25）；现有比例未变。
+- **Costco Reward Certificate（ok）**：按 [Citi 2026 FAQ](https://www.citi.com/CRD/PDF/faqs.pdf)补明门店可用支票或电子转账支付；会员失效后已签发的券仍能到会员服务台兑换现金，纠正原来一律须有效会员的说法。2 月签发、当年 12 月 31 日到期未变。
+- **Macy's Star Money（ok）**：按[正式条款](https://www.macys.com/customer-service/articles/macys-star-rewards-terms-conditions)把「大约一个月」改为签发后 30 个自然日、东部时间到期日午夜，部分兑换不延长。补明非现金兑换、礼品卡／服务／还卡款等排除项、门店电子钱包限制、关卡及连续 12 个月无合格消费的失效规则。1,000 点换 $10 未变。
+- **IHG One Rewards（partial）**：按[会员条款](https://www.ihg.com/content/us/en/customer-care/member-tc)修正过期规则：任意 Elite 会籍（包括 Silver、Gold）维持期间不过期，普通 Club 会员须 12 个月内有合格赚取或兑换，年度房券使用不延长期限；补明 Points & Cash 取消时退回购入积分、不退现金。航空兑换页面未读到正文，原兑换细项仍保留待确认。
+- **Marriott Bonvoy（partial）**：按[房券说明](https://www.marriott.com/loyalty/redeem/free-night-award-redemption.mi)将计划里遗漏更新的补点上限 15,000 → 25,000；按[会员条款](https://www.marriott.com/loyalty/terms/default.mi)明确同一预订积分住五免最低积分的一晚，非固定第五晚，房券／Cash + Points／高级房不适用。历史变更日及其他兑换、转点细节未全部核实，未标完整成功；United 官方总表、合作首页和旧 FAQ 关于额外 10% 的说法不一致，既有比例不擅自改成已确认。
+- **Wells Fargo Rewards（partial）**：补入此前遗漏的 [JetBlue 1:1](https://newsroom.wf.com/news-releases/news-details/2025/Wells-Fargo-Welcomes-JetBlue-as-Newest-Rewards-Points-Transfer-Partner/default.aspx)、[Wyndham 1:2](https://newsroom.wf.com/news-releases/news-details/2026/Wells-Fargo-Welcomes-Wyndham-to-Rewards-Points-Transfer-Program/default.aspx)、[Cathay Pacific 1:1](https://newsroom.wf.com/news-releases/news-details/2026/Wells-Fargo-Adds-Cathay-Pacific-as-New-Rewards-Points-Transfer-Partner/default.aspx)；纠正只有两款 Autograph 可转点的绝对说法。公开 Rewards 页可读，完整奖励条款站点只返回空内容，旧有伙伴比例、现金／旅行兑换等不能凭产品摘要全部算核实，清单逐项保留未确认。
+- **Apple 发卡机构（ok）**：按[申请说明](https://support.apple.com/en-us/104952)、[2026-01-07 公告](https://www.apple.com/newsroom/2026/01/chase-to-become-new-issuer-of-apple-card/)、[过渡说明](https://learn.applecard.apple/transition)核对现有两条规则，补齐来源及清单；未把 Chase 的未来接手写成已经生效。
+- **U.S. Bank Smartly Checking（ok）**：读[产品页](https://www.usbank.com/bank-accounts/checking-accounts/bank-smartly-checking.html)第 17 条脚注及提供银行说明，现行两档 0.001%／0.005% 未变，seen 更新到本次查阅日。分档产品仍不允许按统一 APY 跟随。
+
+所有上述实体均有本次核对清单；未读完的项目明确为 unconfirmed，不把部分核对升级为成功。未读取私人账户记录或令牌。
+
+## 2026-12-11（手动补核 20261211-manual-deposits）
+
+5 个公开存款产品：成功 3、部分 2、失败 0。由当前会话直接读取官方正文，未调用 CLI、未调整长期预算，不含任何私人账户资料。
+
+- Chase Total Checking、Wells Fargo Everyday Checking：分别按[Chase 附表](https://www.chase.com/content/dam/chase-ux/documents/personal/checking/how-your-transaction-will-work.pdf)第 3 页及[Wells Fargo 附表](https://www.wellsfargo.com/fetch-pdf?formNumber=CNS2013&subProductCode=ANY)第 4 页确认不计息，公开 APY 从未知补为 0%，名称及提供银行未变；未把文件版本日期当作历史利率生效日。
+- SoFi Checking and Savings：按[利率表](https://www.sofi.com/legal/banking-rate-sheet/)补入储蓄 3.30%（每 31 天合格直接存款或 $5,000 合格入金）、不满足资格 0.80%，支票 0.50%；Plus 付费会员依个人／联名组合及余额部分适用 4.70%。这是不同资格的利率，uniform=false，不用余额档位模型冒充资格或分段计息，不能跟随为所有账户统一利率。利率表版本为 2026-10-20，未把看到日当历史生效日。
+- Bank of America Advantage Banking：按[官方附表](https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/)核实这是产品系列，SafeBalance／Plus 不计息，Relationship 计浮动利息。保留原 id 与关联；地区利率页未给出无需地区信息即可核实的具体 APY，保留 null、记 partial；不把整个系列写成 0%。
+- Apple Savings：名称及银行仍为 Savings、Goldman Sachs Bank USA, Salt Lake City Branch；[权益页](https://learn.applecard.apple/benefits)仍列 3.50%，[储蓄首页](https://learn.applecard.apple/savings)列 3.75% 但脚注日期为 2026-12-16，晚于本次核对日。保留原 3.50% 并明确记 apy/conflict，不能把未来日期当作今天已生效或继续允许跟随。[过渡公告](https://learn.applecard.apple/transition)未宣布 Savings 已换银行。
+
+五项均写本次双向清单；成功项无遗漏，BoA 的具体利率与 Apple 的日期冲突保留待确认。未核对或记录任何开户奖励。范围验证及指定 48 项资料测试通过；发布及完整测试结果以提交前检查为准。
+
 ## 2026-12-11（自动批次 20261211-26546-63c9f7）
 
 范围 1 张卡、1 个共用存款产品，共 2 项：成功 1、部分 1、失败 0。

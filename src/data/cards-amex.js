@@ -67,6 +67,8 @@ const TXT = {
 const PLAT_PAGE = 'https://www.americanexpress.com/us/credit-cards/card/platinum/';
 const PLAT_2025 = 'https://ir.americanexpress.com/news/investor-relations-news/investor-relations-news-details/2025/Theres-Nothing-Like-Platinum-American-Express-Unveils-Updated-U-S--Consumer-and-Business-Platinum-Cards-Each-with-Over-3500-in-Annual-Value/default.aspx';
 const GOLD_PAGE = 'https://www.americanexpress.com/us/credit-cards/card/gold-card/';
+const GOLD_2024 = 'https://www.americanexpress.com/en-us/newsroom/articles/products-and-services/american-express--updates-u-s--consumer-gold-card-with-new-benef.html';
+const GOLD_2026 = 'https://www.americanexpress.com/en-us/newsroom/products-services/us-consumer-american-express-gold-card-introduces-new-and-enh/';
 
 /** @type {readonly import('./catalog.js').Product[]} */
 export const CARDS = Object.freeze([
@@ -200,8 +202,8 @@ export const CARDS = Object.freeze([
       { rate: 4, cats: ['groceries'], note: TXT.supermarkets, key: 'groceries4', limit: { usd: 25000, per: 'year' }, cap: L('Up to $25,000 per calendar year, then 1x', '每个自然年 $25,000 以内，超过的 1x', '每個日曆年 $25,000 以內，超過的 1x') },
       { rate: 3, cats: ['flights'], note: L('Booked directly with airlines or through American Express Travel', '直接向航空公司或通过 Amex Travel 订的机票', '直接向航空公司或透過 Amex Travel 訂的機票') },
       // Amex Travel 上各种旅行不一样：预付酒店 5x、预付租车 2x（只对那几类，portalFor）；别的旅行照原来的 2x（这一轮没有证据，记在 pending）
-      { key: 'travelHotels5', rate: 5, cats: ['portal'], portal: true, portalFor: ['hotels'], src: [GOLD_PAGE],
-        note: L('Prepaid hotels booked on AmexTravel.com or the Amex Travel app', '在 AmexTravel.com、Amex Travel App 预付订的酒店', '在 AmexTravel.com、Amex Travel App 預付訂的飯店') },
+      { key: 'travelHotels5', rate: 5, cats: ['portal'], portal: true, portalFor: ['hotels'], src: [GOLD_PAGE, GOLD_2026],
+        note: L('Since April 30, 2026: prepaid hotels booked on AmexTravel.com or the Amex Travel app', '自 2026-04-30 起：在 AmexTravel.com、Amex Travel App 预付订的酒店', '自 2026-04-30 起：在 AmexTravel.com、Amex Travel App 預付訂的飯店') },
       { key: 'travelCars2', rate: 2, cats: ['portal'], portal: true, portalFor: ['carRental'], src: [GOLD_PAGE],
         note: L('Prepaid car rentals booked through American Express Travel', '在 Amex Travel 预付订的租车', '在 Amex Travel 預付訂的租車') },
       { key: 'travelOther2', rate: 2, cats: ['portal'], portal: true, note: L('Other travel booked through American Express Travel', '在 Amex Travel 订的其他旅行', '在 Amex Travel 訂的其他旅遊') },
@@ -216,25 +218,26 @@ export const CARDS = Object.freeze([
       },
       {
         key: 'dining', name: L('Dining credit', '餐饮额度', '餐飲額度'), value: 10, period: 'month', enroll: true,
-        note: L('Up to $10 each month at Grubhub (including Seamless), Buffalo Wild Wings, Five Guys, The Cheesecake Factory and Wonder.',
-          '每月最多 $10：Grubhub（含 Seamless）、Buffalo Wild Wings、Five Guys、The Cheesecake Factory、Wonder。',
-          '每月最多 $10：Grubhub（含 Seamless）、Buffalo Wild Wings、Five Guys、The Cheesecake Factory、Wonder。'),
+        src: [GOLD_PAGE, GOLD_2024, GOLD_2026],
+        note: L('Up to $10 each month at Grubhub (including Seamless), Buffalo Wild Wings, Five Guys, The Cheesecake Factory and Wonder. Five Guys joined July 25, 2024; Buffalo Wild Wings and Wonder joined April 30, 2026.',
+          '每月最多 $10：Grubhub（含 Seamless）、Buffalo Wild Wings、Five Guys、The Cheesecake Factory、Wonder。Five Guys 自 2024-07-25 加入；Buffalo Wild Wings、Wonder 自 2026-04-30 加入。',
+          '每月最多 $10：Grubhub（含 Seamless）、Buffalo Wild Wings、Five Guys、The Cheesecake Factory、Wonder。Five Guys 自 2024-07-25 加入；Buffalo Wild Wings、Wonder 自 2026-04-30 加入。'),
       },
       {
-        key: 'resy', name: L('Resy credit', 'Resy 餐厅额度', 'Resy 餐廳額度'), value: 50, period: 'half', enroll: true,
+        key: 'resy', name: L('Resy credit', 'Resy 餐厅额度', 'Resy 餐廳額度'), value: 50, period: 'half', enroll: true, from: '2024-07-25', src: [GOLD_2024],
         note: L('Up to $50 Jan–Jun and again Jul–Dec at U.S. restaurants on Resy; paying the bill with this card counts.',
           '1–6 月、7–12 月各最多 $50：在 Resy 上有的美国餐厅用这张卡结账就算。',
           '1–6 月、7–12 月各最多 $50：在 Resy 上有的美國餐廳用這張卡結帳就算。'),
       },
       {
-        key: 'dunkin', name: L("Dunkin' credit", "Dunkin' 额度", "Dunkin' 額度"), value: 7, period: 'month', enroll: true,
+        key: 'dunkin', name: L("Dunkin' credit", "Dunkin' 额度", "Dunkin' 額度"), value: 7, period: 'month', enroll: true, from: '2024-07-25', src: [GOLD_2024],
         note: L("Up to $7 each month at U.S. Dunkin' locations.", "每月最多 $7：美国的 Dunkin' 门店。", "每月最多 $7：美國的 Dunkin' 門市。"),
       },
     ],
     perks: [
       TXT.thc,
       L('Baggage insurance and car rental loss and damage coverage', '行李险、租车车损险', '行李保險、租車車損險'),
-      L('Hertz Five Star status (enroll)', 'Hertz Five Star 会籍（要登记）', 'Hertz Five Star 會籍（要登錄）'),
+      L('Hertz Five Star status since April 30, 2026 (enroll)', '自 2026-04-30 起享 Hertz Five Star 会籍（要登记）', '自 2026-04-30 起享 Hertz Five Star 會籍（要登錄）'),
       TXT.noFtf,
     ],
     tips: [
@@ -248,10 +251,10 @@ export const CARDS = Object.freeze([
     pending: [
       { on: 'earn:travelOther2', text: L("The rate for other travel booked through American Express Travel (not hotels, car rentals or flights) is to be confirmed.",
         'Amex Travel 上订的其他旅行（不是酒店、租车、机票）几倍，待确认。', 'Amex Travel 上訂的其他旅遊（不是飯店、租車、機票）幾倍，待確認。') },
-      { on: 'benefit:dining', text: L("The merchant list follows the current product page (2026-12-10); when each merchant joined or left, and which payment methods are excluded, weren't confirmed.",
-        '商家名单照现行产品页（2026-12-10）；各商家哪天加入、退出，哪些付款方式不算，没核实。', '商家名單照現行產品頁（2026-12-10）；各商家哪天加入、退出，哪些付款方式不算，沒核實。') },
+      { on: 'benefit:dining', text: L('Five Guys and the two 2026 additions have official start dates. Other merchant changes, including when former partners left, and the complete payment exclusions remain unconfirmed.',
+        'Five Guys 及 2026 年新增两家的加入日已确认；其他名单变化（含旧商家退出日）和完整付款排除项仍待确认。', 'Five Guys 及 2026 年新增兩家的加入日已確認；其他名單變化（含舊商家退出日）和完整付款排除項仍待確認。') },
     ],
-    sources: [GOLD_PAGE],
+    sources: [GOLD_PAGE, GOLD_2024, GOLD_2026],
     asOf: '2026-06',
   },
   {
@@ -338,7 +341,9 @@ export const CARDS = Object.freeze([
     face: ['#7ec2ec', '#3a82c2'],
     earn: [
       { rate: 3, cats: ['groceries'], note: TXT.supermarkets, key: 'groceries3', limit: { usd: 6000, per: 'year' }, cap: L('Up to $6,000 per calendar year, then 1%', '每个自然年 $6,000 以内，超过的 1%', '每個日曆年 $6,000 以內，超過的 1%') },
-      { rate: 3, cats: ['online'], note: L('U.S. online retail purchases', '美国网购', '美國網購'), key: 'online3', limit: { usd: 6000, per: 'year' }, cap: L('Up to $6,000 per calendar year, then 1%', '每个自然年 $6,000 以内，超过的 1%', '每個日曆年 $6,000 以內，超過的 1%') },
+      { rate: 3, cats: ['online'], note: L('U.S. online retail goods, paid online and reported as an internet transaction. Excludes services, supermarkets, gas, car dealers, in-store payment and third-party buy-now-pay-later plans.',
+        '美国网上零售实物商品，在线付款且商家按互联网交易报送；不含服务、超市、加油、汽车经销商、到店付款及第三方先买后付分期。',
+        '美國網路零售實體商品，線上付款且商家依網際網路交易回報；不含服務、超市、加油、汽車經銷商、到店付款及第三方先買後付分期。'), src: ['https://www.americanexpress.com/us/rewards-info/retail.htm'], key: 'online3', limit: { usd: 6000, per: 'year' }, cap: L('Up to $6,000 per calendar year, then 1%', '每个自然年 $6,000 以内，超过的 1%', '每個日曆年 $6,000 以內，超過的 1%') },
       { rate: 3, cats: ['gas'], note: L('U.S. gas stations', '美国加油站', '美國加油站'), key: 'gas3', limit: { usd: 6000, per: 'year' }, cap: L('Up to $6,000 per calendar year, then 1%', '每个自然年 $6,000 以内，超过的 1%', '每個日曆年 $6,000 以內，超過的 1%') },
       { rate: 1, cats: ['other'] },
     ],
@@ -362,7 +367,7 @@ export const CARDS = Object.freeze([
       TXT.rewardDollars,
       TXT.ftf,
     ],
-    sources: ['https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/'],
+    sources: ['https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/', 'https://www.americanexpress.com/us/rewards-info/retail.htm'],
     asOf: '2025-06',
   },
 

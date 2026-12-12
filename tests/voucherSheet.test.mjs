@@ -241,6 +241,9 @@ test('福利页：券在最上面一组，一张一行（卡 · 哪天到期，�
     ]);
     assert.ok(cls(byCls(allCls(secs[0], 'vc-ben')[0], 'rec-val'), 'vc-soon'), '31 天内到期：琥珀色');
     assert.ok(byCls(main, 'ben-lead').textContent.endsWith('，另有 1 张券可用'));
-    assert.ok(!allCls(main, 'ben-row').some(r => !cls(r, 'vc-ben') && r.dataset.key === 'fnr'), '券不在按重置日的组里');
+    assert.ok(!secs.slice(1).some(sec => allCls(sec, 'ben-row').some(r => r.dataset.key === 'fnr')), '券不在按重置日的组里');
+    const pending = allCls(main, 'ben-row').filter(r => !cls(r, 'vc-ben') && r.dataset.key === 'fnr');
+    assert.deepEqual(pending.map(r => r.dataset.card), ['c_new'], '新卡尚未首年发券保留说明，已列出的实际券不重复');
+    assert.match(pending[0].textContent, /第一张/);
   } finally { env.done(); }
 });

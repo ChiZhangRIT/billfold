@@ -23,7 +23,8 @@ export const CATALOG_VERSION = '2026-12-11';
  * 这天以前记的用量不算进哪一期（不倒填现在的额度），但页面不说「日期填错了、可以删掉」：照样留着、算进当年回报
  * @typedef {{ key: string, name: Text | string, value?: number, count?: number, values?: Readonly<Record<string, number>>,
  *   period: import('../core/store.js').Period, from?: string, until?: string, prior?: boolean, note?: Text | string, enroll?: boolean, worth?: number, afterAnniv?: boolean, voucher?: boolean,
- *   who?: 'all' | 'cohort' | 'promo' | 'targeted', cond?: Text | string, opened?: { from?: string, until?: string }, src?: readonly string[] }} BenefitDef
+ *   who?: 'all' | 'cohort' | 'promo' | 'targeted', cond?: Text | string, opened?: { from?: string, until?: string }, src?: readonly string[],
+ *   holder?: 'primary' | 'account' | 'each', optGroup?: string }} BenefitDef
  * who：谁有这个福利（默认 all：所有符合条件的持卡人都有）；cohort 某一批开户 / 升级的才有；promo 限时活动；targeted 个人定向 offer。
  * 不是 all 的要用户在卡片页确认「我的卡有」才追踪（core/benefits.js）。cond 资格条件（给人看的一句）；opened 那一批的开户日期范围（只用来提示）；
  * src 这一条的出处（官网条款优先）。voucher：按张数的福利是一张张的券（免费房晚、同伴票、休息室通行证：每张有自己的到期日，core/vouchers.js 一张张记）

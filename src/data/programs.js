@@ -290,38 +290,50 @@ export const PROGRAMS = Object.freeze({
 
   marriott: {
     name: L('Marriott Bonvoy points', '万豪积分', '萬豪點數'), unit: 'pt', cpp: 0.8,
+    sources: ['https://www.marriott.com/loyalty/redeem/free-night-award-redemption.mi', 'https://www.marriott.com/loyalty/redeem/travel/points-to-miles.mi', 'https://www.marriott.com/loyalty/terms/default.mi', 'https://travel-partner.marriott.com/united/en-us'],
     redeem: [
       {
         name: L('Award nights', '用积分订房', '用點數訂房'), value: '0.6–1.0¢',
-        note: L('Prices move with demand (no award chart). Book 5 nights on points and the 5th is free, for every member.',
-          '价格随行情浮动（没有奖励表）。用积分连住五晚第五晚免费，所有会员都有。',
-          '價格隨行情浮動（沒有獎勵表）。用點數連住五晚第五晚免費，所有會員都有。'),
+        note: L('For five consecutive standard-room award nights under one reservation, the lowest-points night is free. Free Night Awards, Cash + Points and premium rooms do not qualify.',
+          '同一预订用积分连住五晚标准房，免去所需积分最少的一晚；房券、积分加现金及高级房不适用。',
+          '同一筆訂房用點數連住五晚標準房，免去所需點數最少的一晚；住宿券、點數加現金及高級房不適用。'),
       },
       {
         name: L('Top off Free Night Awards', '用积分补房券差价', '用點數補住宿券差額'), value: '0.6–1.0¢',
-        note: L('A 35k / 50k / 85k Free Night Award from a card can be topped off with up to 15,000 points to book a pricier hotel.',
-          '联名卡给的 35k / 50k / 85k 房券最多能补 15,000 点，订更贵的酒店。',
-          '聯名卡給的 35k／50k／85k 住宿券最多能補 15,000 點，訂更貴的飯店。'),
+        note: L('Eligible Free Night Awards can be topped off with up to 25,000 points; standard rooms only, and resort fees may apply.',
+          '合格房券最多可补 25,000 点，仅限标准房，可能另收度假费。',
+          '合格住宿券最多可補 25,000 點，僅限標準房，可能另收度假村費。'),
       },
       {
-        name: L('Cash + Points', '积分 + 现金（Cash + Points）', '點數＋現金（Cash + Points）'), value: L('About the same as award nights', '和订房差不多', '和訂房差不多'),
-        note: L('Mix points and cash on an award stay when you are a little short.', '积分差一点时，订房一部分用积分、一部分付现金。', '點數差一點時，訂房一部分用點數、一部分付現金。'),
+        name: L('Cash + Points', '积分 + 现金（Cash + Points）', '點數＋現金（Cash + Points）'), value: VARIES,
+        note: L('Participating properties may offer standard rooms at a variable cash-and-points price. The cash portion earns no points or miles; taxes and fees may be extra. Stay for 5, Pay for 4 does not apply. Homes & Villas has separate rules.',
+          '参与酒店可按浮动的现金加积分价格提供标准房；现金部分不赚积分或里程，可能另收税费。不适用住五付四；Homes & Villas 另有规则。',
+          '參與飯店可依浮動的現金加點數價格提供標準房；現金部分不累積點數或哩程，可能另收稅費。不適用住五付四；Homes & Villas 另有規則。'),
       },
       {
         name: L('Transfer to airlines', '转航空里程', '轉航空哩程'), value: '0.4–0.6¢',
-        note: L('Mostly 3:1, plus 5,000 bonus miles for every 60,000 points (60,000 → 25,000 miles); United is 3:1.1. Takes a few days.',
-          '大多 3:1，每转 60,000 点多给 5,000 里程（60,000 点 → 25,000 里程）；United 是 3:1.1。一般要几天才到账。',
-          '大多 3:1，每轉 60,000 點多給 5,000 哩（60,000 點 → 25,000 哩）；United 是 3:1.1。通常要幾天才入帳。'),
+        note: L('Most partners are 3:1, with 5,000 bonus miles per 60,000 points in one transaction; American, Avianca and Delta do not receive that bonus. United is 3:1 with a 10,000-mile bonus per 60,000 points. Air New Zealand Koru is 200:1 with a 75-mile bonus per 60,000 points. Names generally must match; allow up to one week, and transfers cannot be reversed.',
+          '多数伙伴为 3:1，单笔每转 60,000 点另送 5,000 里程；American、Avianca、Delta 不享此加赠。United 为 3:1，单笔每 60,000 点加赠 10,000 里程。Air New Zealand Koru 为 200:1，每 60,000 点加赠 75 里程。通常须同名，到账多在一周内，转出不可撤销。',
+          '多數夥伴為 3:1，單筆每轉 60,000 點另贈 5,000 哩；American、Avianca、Delta 不享此加贈。United 為 3:1，單筆每 60,000 點加贈 10,000 哩。Air New Zealand Koru 為 200:1，每 60,000 點加贈 75 哩。通常須同名，入帳多在一週內，轉出不可撤銷。'),
       },
       {
-        name: L('Gift cards, Moments, shopping', '礼品卡、Moments 活动、购物', '禮物卡、Moments 活動、購物'), value: '<0.5¢',
-        note: L('Usually well under 0.5¢ a point.', '一般每点远不到 0.5¢。', '通常每點遠不到 0.5¢。'),
+        name: L('Gift cards, Moments, shopping', '礼品卡、Moments 活动、购物', '禮物卡、Moments 活動、購物'), value: VARIES,
+        note: L('Moments experiences may use a fixed price or auction; merchandise and Marriott GiftCards have offer-specific point prices. There is no single guaranteed cash value. GiftCards cannot pay a deposit or secure a reservation; Boutiques ships only within the contiguous U.S.',
+          'Moments 体验按定价或竞拍兑换，商品及 Marriott GiftCards 依各项报价扣点，没有统一保证现金价值。GiftCards 不能付订金或担保预订；Boutiques 仅寄送美国本土相连 48 州。',
+          'Moments 體驗依定價或競標兌換，商品及 Marriott GiftCards 依各項報價扣點，沒有統一保證現金價值。GiftCards 不能付訂金或擔保訂房；Boutiques 僅寄送美國本土相連 48 州。'),
       },
     ],
-    partners: ['United MileagePlus 3:1.1', 'American AAdvantage 3:1', 'Delta SkyMiles 3:1', 'Southwest Rapid Rewards 3:1', 'Atmos Rewards 3:1',
-      'Air Canada Aeroplan 3:1', 'Air France-KLM Flying Blue 3:1', 'British Airways Executive Club 3:1', 'Emirates Skywards 3:1', 'Singapore KrisFlyer 3:1',
-      'Avianca LifeMiles 3:1', 'Turkish Miles&Smiles 3:1', 'Qatar Privilege Club 3:1', 'Japan Airlines Mileage Bank 3:1', 'Virgin Atlantic Flying Club 3:1'],
-    expiry: L('Points expire after 24 months with no activity; a purchase on a Marriott card counts.', '24 个月没有活动积分会过期；用万豪卡刷一笔就算。', '24 個月沒有活動點數會過期；用萬豪卡刷一筆就算。'),
+    partners: ['United MileagePlus 3:1', 'American AAdvantage 3:1', 'Delta SkyMiles 3:1', 'Southwest Rapid Rewards 3:1', 'Atmos Rewards 3:1',
+      'Air Canada Aeroplan 3:1', 'Air France-KLM Flying Blue 3:1', 'The British Airways Club 3:1', 'Emirates Skywards 3:1', 'Singapore KrisFlyer 3:1',
+      'Avianca LifeMiles 3:1', 'Turkish Miles&Smiles 3:1', 'Qatar Privilege Club 3:1', 'Japan Airlines Mileage Bank 3:1', 'Virgin Atlantic Flying Club 3:1',
+      'AEGEAN Miles+Bonus 3:1', 'Aer Lingus AerClub 3:1', 'Aeromexico Rewards 3:1', 'Air China PhoenixMiles 3:1', 'Air New Zealand Koru 200:1',
+      'ANA Mileage Club 3:1', 'Cathay Pacific Cathay 3:1', 'China Southern Sky Pearl Club 3:1', 'Copa ConnectMiles 3:1', 'Ethiopian ShebaMiles 3:1',
+      'Etihad Guest 3:1', 'FRONTIER Miles 3:1', 'Hainan Fortune Wings Club 3:1', 'Iberia Plus 3:1', 'LATAM Airlines LATAM Pass 3:1',
+      'LATAM Pass Brazil 3:1', 'Qantas Frequent Flyer 3:1', 'Saudia Alfursan 3:1', 'TAP Miles&Go 3:1', 'Thai Royal Orchid Plus 3:1',
+      'Virgin Australia Velocity 3:1', 'Vueling Club 3:1'],
+    expiry: L('Eligible earning, redemption, point purchases or designated partner conversions at least every 24 months keep points active. Member-to-member gifts and transfers do not count. Lifetime Elite points currently do not expire; five years of inactivity may deactivate the account.',
+      '每 24 个月至少一次合格赚取、兑换、购点或指定伙伴转换可保持积分有效；会员间赠送或转点不算。Lifetime Elite 积分目前不过期；连续五年无活动可能停用账户。',
+      '每 24 個月至少一次合格累積、兌換、購點或指定夥伴轉換可維持點數有效；會員間贈送或轉點不算。Lifetime Elite 點數目前不過期；連續五年無活動可能停用帳戶。'),
     tips: [
       L('Chase, Amex and Bilt points transfer in 1:1, but that is rarely a good deal: Hyatt or airlines are usually better.',
         'Chase、Amex、Bilt 的点都能 1:1 转进来，但一般不划算：转凯悦或航空公司通常更好。',
@@ -331,12 +343,17 @@ export const PROGRAMS = Object.freeze({
 
   ihg: {
     name: L('IHG One Rewards points', 'IHG 积分', 'IHG 點數'), unit: 'pt', cpp: 0.5,
+    sources: ['https://www.ihg.com/content/us/en/customer-care/member-tc',
+      'https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards',
+      'https://www.ihg.com/onerewards/content/us/en/earn-rewards/partnerrewards',
+      'https://www.ihg.com/onerewards/content/us/en/earn-rewards/miles/deltaairlines',
+      'https://www.ihg.com/onerewards/content/us/en/earn-rewards/miles/americanairlines'],
     redeem: [
       {
         name: L('Reward nights', '用积分订房', '用點數訂房'), value: '0.5–0.8¢',
-        note: L("Prices move with demand. With an IHG credit card (from Chase), the 4th night of a 4+ night award stay is free; members without the card don't get it.",
-          '价格随行情浮动。有 IHG 联名卡（Chase 发的）时，用积分连住四晚以上第四晚免费；没有卡的会员没有这个。',
-          '價格隨行情浮動。有 IHG 聯名卡（Chase 發的）時，用點數連住四晚以上第四晚免費；沒有卡的會員沒有這個。'),
+        note: L('Dynamic point prices. Eligible Chase IHG cards may offer every fourth night free on one consecutive standard-room points reservation at the same property; paid stays and Points + Cash are excluded. Eligibility varies by product. The IHG One Rewards Credit Card requires $5,000 annual spend from 2027, valid for the qualifying year and the next.',
+          '积分价浮动。合格 Chase IHG 卡可享同一酒店、同一预订连续标准房积分住宿每第四晚免费，付费或积分加现金住宿不适用。资格依产品区分；IHG One Rewards Credit Card 从 2027 年起须每年消费满 $5,000，资格有效至达标翌年年底。',
+          '點數價浮動。合格 Chase IHG 卡可享同一飯店、同一筆訂房連續標準房點數住宿每第四晚免費，付費或點數加現金住宿不適用。資格依產品區分；IHG One Rewards Credit Card 自 2027 年起須每年消費滿 $5,000，資格有效至達標翌年年底。'),
       },
       {
         name: L('Top off the anniversary free night', '用积分补周年房券差价', '用點數補週年住宿券差額'), value: '0.5–0.8¢',
@@ -346,16 +363,18 @@ export const PROGRAMS = Object.freeze({
       },
       {
         name: L('Points + Cash', '积分 + 现金', '點數＋現金'), value: VARIES,
-        note: L('Fewer points plus some cash; sometimes cheaper than all points, so compare.', '少用一些积分加一点现金；有时比纯积分划算，比一比再订。', '少用一些點數加一點現金；有時比全點數划算，比一比再訂。'),
+        note: L('The cash portion purchases additional points and is non-refundable. Eligible cancellations return those purchased points to your account, rather than refunding the cash.', '现金部分用于购买额外积分，不退现金；符合取消条款时，购买的积分退回积分账户。', '現金部分用於購買額外點數，不退現金；符合取消條款時，購買的點數退回點數帳戶。'),
       },
       {
         name: L('Convert to airline miles', '换航空里程', '換航空哩程'), value: '0.2–0.3¢',
-        note: L('Usually 5:1 (10,000 points → 2,000 miles): poor value.', '一般 5:1（1 万点换 2,000 里程），不划算。', '通常 5:1（1 萬點換 2,000 哩），不划算。'),
+        note: L('American AAdvantage and Delta SkyMiles each accept 10,000 IHG points for 2,000 miles. Request conversion through IHG Customer Care; allow up to six weeks. Other partner ratios must be checked individually; this is not a universal rate.',
+          'American AAdvantage、Delta SkyMiles 各为 10,000 IHG 点兑 2,000 里程；须联系 IHG 客服办理，最多等六周。其他伙伴须逐家查比例，不套用统一兑换率。',
+          'American AAdvantage、Delta SkyMiles 各為 10,000 IHG 點兌 2,000 哩；須聯絡 IHG 客服辦理，最多等六週。其他夥伴須逐家查比例，不套用統一兌換率。'),
       },
     ],
-    expiry: L("Without Platinum or Diamond status, points can expire after 12 months with no activity (check IHG's rules); a purchase on the card counts.",
-      '没有 Platinum、Diamond 会籍的话，12 个月没有活动积分可能会过期（以 IHG 规则为准）；用联名卡刷一笔就算。',
-      '沒有 Platinum、Diamond 會籍的話，12 個月沒有活動點數可能會過期（以 IHG 規則為準）；用聯名卡刷一筆就算。'),
+    expiry: L('Club members must post an eligible earn or redemption every 12 months. Points do not expire while any Elite status is maintained, including Silver and Gold. Using an annual credit-card free night does not extend point validity.',
+      'Club 普通会员每 12 个月须有一次合格积分赚取或兑换入账；保持任何 Elite 会籍（包括 Silver、Gold）期间积分不过期。使用联名卡年度房券不延长积分有效期。',
+      'Club 一般會員每 12 個月須有一次合格點數累積或兌換入帳；維持任何 Elite 會籍（包括 Silver、Gold）期間點數不過期。使用聯名卡年度住宿券不延長點數效期。'),
     tips: [
       L("IHG often sells points for about 0.5¢ each, so don't value the points you earn much higher than that.",
         'IHG 常打折卖积分（每点大约 0.5¢），自己攒的积分不要估得比这高太多。',
@@ -578,12 +597,19 @@ export const PROGRAMS = Object.freeze({
 
   wf: {
     name: L('Wells Fargo Rewards points', 'Wells Fargo 积分', 'Wells Fargo 點數'), unit: 'pt', cpp: 1,
+    sources: ['https://www.wellsfargo.com/rewards/',
+      'https://newsroom.wf.com/news-releases/news-details/2026/Wells-Fargo-Welcomes-Wyndham-to-Rewards-Points-Transfer-Program/default.aspx',
+      'https://newsroom.wf.com/news-releases/news-details/2026/Wells-Fargo-Adds-Cathay-Pacific-as-New-Rewards-Points-Transfer-Partner/default.aspx',
+      'https://newsroom.wf.com/news-releases/news-details/2025/Wells-Fargo-Welcomes-JetBlue-as-Newest-Rewards-Points-Transfer-Partner/default.aspx',
+      'https://www.choicehotels.com/choice-privileges/partners',
+      'https://membersupport.red.virgin.com/hc/en-gb/articles/28636399421073-What-is-the-transfer-ratio-of-Wells-Fargo-Rewards-points-to-Virgin-Points',
+      'https://membersupport.red.virgin.com/hc/en-gb/articles/28638837856401-If-I-transfer-my-Wells-Fargo-Rewards-Points-to-Virgin-Atlantic-Flying-Club-can-they-also-be-used-on-the-Virgin-Red-platform-and-vice-versa'],
     redeem: [
       {
         name: L('Transfer to airlines and hotels', '转航空、酒店', '轉航空、飯店'), value: '1.2–2.0¢',
-        note: L('With an Autograph or Autograph Journey: 1:1 to Flying Blue, British Airways, Aer Lingus, Iberia, Virgin Atlantic and Avianca LifeMiles, 1:2 to Choice.',
-          '有 Autograph 或 Autograph Journey 才能转：1:1 转法荷航 Flying Blue、英航、爱尔兰航空、伊比利亚、维珍、Avianca LifeMiles，1:2 转 Choice。',
-          '有 Autograph 或 Autograph Journey 才能轉：1:1 轉法荷航 Flying Blue、英航、愛爾蘭航空、伊比利亞、維珍、Avianca LifeMiles，1:2 轉 Choice。'),
+        note: L('With an eligible points card: 1:1 to Flying Blue, British Airways, Aer Lingus, Iberia, Virgin Atlantic and Avianca LifeMiles, 1:2 to Choice and Wyndham; JetBlue and Cathay Pacific transfer 1:1.',
+          '合格积分卡可转：1:1 转法荷航 Flying Blue、英航、爱尔兰航空、伊比利亚、维珍、Avianca LifeMiles，1:2 转 Choice、Wyndham，JetBlue、Cathay Pacific 为 1:1。',
+          '合格點數卡可轉：1:1 轉法荷航 Flying Blue、英航、愛爾蘭航空、伊比利亞、維珍、Avianca LifeMiles，1:2 轉 Choice、Wyndham，JetBlue、Cathay Pacific 為 1:1。'),
       },
       {
         name: L('Cash, statement credit or ATM', '换现金、抵账单、ATM 取现', '換現金、折抵帳單、ATM 提領'), value: '1¢',
@@ -596,12 +622,15 @@ export const PROGRAMS = Object.freeze({
         note: L("Booking on Wells Fargo's rewards travel site or buying gift cards is also about 1¢.", '在 Wells Fargo 的旅行网站订、换礼品卡也大约 1¢。', '在 Wells Fargo 的旅遊網站訂、換禮物卡也大約 1¢。'),
       },
     ],
-    partners: ['Air France-KLM Flying Blue 1:1', 'British Airways Executive Club 1:1', 'Aer Lingus AerClub 1:1', 'Iberia Plus 1:1', 'Virgin Atlantic Flying Club 1:1',
-      'Avianca LifeMiles 1:1', 'Choice Privileges 1:2'],
+    partners: ['Air France-KLM Flying Blue 1:1', 'British Airways Executive Club 1:1', 'Aer Lingus AerClub 1:1', 'Iberia Plus 1:1', 'Virgin Atlantic Flying Club / Virgin Red 1:1',
+      'Avianca LifeMiles 1:1', 'Choice Privileges 1:2', 'JetBlue TrueBlue 1:1', 'Wyndham Rewards 1:2', 'Cathay Pacific Asia Miles 1:1'],
     tips: [
-      L('Only Autograph and Autograph Journey unlock transfers; whether rewards from other Wells Fargo cards can be combined into them, check with Wells Fargo.',
-        '只有 Autograph、Autograph Journey 能转点；别的 Wells Fargo 卡的奖励能不能合并过去，以 Wells Fargo 为准。',
-        '只有 Autograph、Autograph Journey 能轉點；其他 Wells Fargo 卡的獎勵能不能合併過去，以 Wells Fargo 為準。'),
+      L('Virgin Points transfer 1:1 using a Flying Club number or Virgin Red ID; linked accounts share the balance on both platforms. Flying Club enrollment is required for flight rewards.',
+        'Virgin Points 按 1:1 转入，可使用 Flying Club 号码或 Virgin Red ID；关联后两平台共用积分，兑换航班须加入 Flying Club。',
+        'Virgin Points 依 1:1 轉入，可使用 Flying Club 號碼或 Virgin Red ID；連結後兩平台共用點數，兌換航班須加入 Flying Club。'),
+      L('Autograph, Autograph Journey and select legacy points cards support transfers; confirm eligibility and any rewards-combining rules for your product.',
+        'Autograph、Autograph Journey 及部分旧版积分卡支持转点；具体产品资格及奖励合并规则以条款为准。',
+        'Autograph、Autograph Journey 及部分舊版點數卡支援轉點；具體產品資格及獎勵合併規則依條款為準。'),
       L('Valued here at the 1¢ cash rate; if you transfer to airlines, raise it in Settings → Point values.',
         '默认按换现金的 1¢ 算；常转航空的话，在「设置 → 积分估值」里调高。',
         '預設按換現金的 1¢ 算；常轉航空的話，在「設定 → 點數估值」裡調高。'),
@@ -610,29 +639,37 @@ export const PROGRAMS = Object.freeze({
 
   boa: {
     name: L('Bank of America points', 'Bank of America 积分', 'Bank of America 點數'), unit: 'pt', cpp: 1,
+    sources: ['https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/',
+      'https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079331&isMobile=true&locale=en_US&poCd=U4',
+      'https://mlaem.fs.ml.com/content/dam/ML/pdfs/sheet-08-24-0130_f_ada_100924.pdf',
+      'https://info.bankofamerica.com/en/rewards/bofa-rewards'],
     redeem: [
       {
         name: L('Statement credit for travel and dining', '抵旅行、餐饮消费', '折抵旅遊、餐飲消費'), value: '1¢',
-        note: L('1¢ a point against travel or dining charged to the card, with no portal or blackout dates.',
-          '每点 1¢，抵这张卡上的旅行或餐饮消费；不用通过旅行网站，也不限日期。',
-          '每點 1¢，折抵這張卡上的旅遊或餐飲消費；不用透過旅遊網站，也不限日期。'),
+        note: L('Travel Rewards: 1¢ per point for eligible travel or dining purchases within the preceding 12 months, limited to the most recent 2,500 qualifying purchases; redemptions start at 2,500 points. Some travel-related purchases, including in-flight goods and duty-free shopping, are excluded.',
+          'Travel Rewards：每点 1¢ 抵过去 12 个月内最近 2,500 笔合格旅行或餐饮消费，2,500 点起兑；机上商品、免税店等部分旅行相关消费不适用。',
+          'Travel Rewards：每點 1¢ 折抵過去 12 個月內最近 2,500 筆合格旅遊或餐飲消費，2,500 點起兌；機上商品、免稅店等部分旅遊相關消費不適用。'),
       },
       {
-        name: L('Bank of America Travel Center', 'Bank of America Travel Center 订旅行', 'Bank of America Travel Center 訂旅遊'), value: '1¢',
-        note: L('Booking travel with points is also 1¢ a point.', '用积分订旅行也是每点 1¢。', '用點數訂旅遊也是每點 1¢。'),
+        name: L('Bank of America Travel Center', 'Bank of America Travel Center 订旅行', 'Bank of America Travel Center 訂旅遊'), value: VARIES,
+        note: L('Direct point bookings and prices depend on the card program; Premium Rewards and Elite have different terms. Travel Rewards offers travel-and-dining statement credits; direct Travel Center point-payment eligibility remains unconfirmed.',
+          '直接用点订旅行的资格和报价依卡片计划而定，Premium Rewards 与 Elite 条款不同。Travel Rewards 可抵旅行和餐饮账单；Travel Center 直接用点付款的资格仍待确认。',
+          '直接以點數訂旅遊的資格與報價依卡片計畫而定，Premium Rewards 與 Elite 條款不同。Travel Rewards 可折抵旅遊與餐飲帳單；Travel Center 直接以點數付款的資格仍待確認。'),
       },
       {
-        name: L('Cash into a BoA or Merrill account', '存进 BoA / Merrill 账户', '存入 BoA／Merrill 帳戶'), value: '≤1¢',
-        note: L('Premium Rewards points are 1¢ as cash; Travel Rewards cash redemptions may be worth less (check the terms).',
-          'Premium Rewards 换现金每点 1¢；Travel Rewards 换现金可能更低（以条款为准）。',
-          'Premium Rewards 換現金每點 1¢；Travel Rewards 換現金可能較低（以條款為準）。'),
+        name: L('Cash into a BoA or Merrill account', '存进 BoA / Merrill 账户', '存入 BoA／Merrill 帳戶'), value: '0.6–1¢',
+        note: L('Travel Rewards cash is 0.6¢ per point: 2,500 points = $15, by check or deposit to an eligible BoA or Merrill account. The published Merrill comparison lists Premium Rewards at 1¢; current product terms control. Travel Rewards gift cards start at 3,125 points and have variable value.',
+          'Travel Rewards 换现金每点 0.6¢，2,500 点兑 $15，可选支票或存入合格 BoA／Merrill 账户。Merrill 公开对照资料列 Premium Rewards 为 1¢，仍以当前产品条款为准。Travel Rewards 礼品卡 3,125 点起兑，价值随礼品卡而变。',
+          'Travel Rewards 換現金每點 0.6¢，2,500 點兌 $15，可選支票或存入合格 BoA／Merrill 帳戶。Merrill 公開對照資料列 Premium Rewards 為 1¢，仍依目前產品條款為準。Travel Rewards 禮物卡 3,125 點起兌，價值隨禮物卡而變。'),
       },
     ],
     tips: [
-      L('Preferred Rewards adds 25%, 50% or 75% more points when you earn (Gold, Platinum, Platinum Honors and up, based on combined BoA and Merrill balances). Set the boost on the card and Which card counts it.',
-        'Preferred Rewards 在攒点时多给 25% / 50% / 75%（Gold / Platinum / Platinum Honors 及以上，按 BoA 加 Merrill 的存款和投资合计）；在卡上填「加成」，「用哪张卡」会算进去。',
-        'Preferred Rewards 在累積點數時多給 25%／50%／75%（Gold／Platinum／Platinum Honors 以上，按 BoA 加 Merrill 的存款和投資合計）；在卡上填「加成」，「刷哪張卡」會算進去。'),
-      L("Points can't be transferred to airlines or hotels; each one is simply worth 1¢.", 'BoA 积分不能转航空、酒店，每点就是 1¢。', 'BoA 點數不能轉航空、飯店，每點就是 1¢。'),
+      L('BofA Rewards adds 10%, 25%, 50% or 75% to eligible card rewards at Member, Preferred Plus, Preferred Honors or Premier tiers. Set the actual boost on the card for Which card; legacy Preferred Rewards tier names do not identify the current tier.',
+        'BofA Rewards 的 Member／Preferred Plus／Preferred Honors／Premier 对合格卡奖励分别加成 10%／25%／50%／75%。在卡上填实际「加成」，「用哪张卡」会采用；旧 Preferred Rewards 等级名称不能直接当作当前等级。',
+        'BofA Rewards 的 Member／Preferred Plus／Preferred Honors／Premier 對合格卡片回饋分別加成 10%／25%／50%／75%。在卡上填實際「加成」，「刷哪張卡」會採用；舊 Preferred Rewards 等級名稱不能直接當作目前等級。'),
+      L('Redemption value depends on the card and method; Travel Rewards cash is worth less than eligible travel-and-dining credits. Check the applicable rewards program before redeeming.',
+        '兑换价值取决于卡片及方式；Travel Rewards 换现金比抵合格旅行和餐饮消费低。兑换前查看对应奖励计划。',
+        '兌換價值取決於卡片及方式；Travel Rewards 換現金比折抵合格旅遊與餐飲消費低。兌換前查看對應回饋計畫。'),
     ],
   },
 
@@ -698,6 +735,7 @@ export const PROGRAMS = Object.freeze({
 
   cash: {
     name: L('Cash back', '返现', '現金回饋'), unit: 'cash', cpp: 1,
+    sources: ['https://www.capitalone.com/credit-cards/cash-back/', 'https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/'],
     redeem: [
       {
         name: L('Statement credit', '抵账单', '折抵帳單'), value: '1¢',
@@ -726,14 +764,15 @@ export const PROGRAMS = Object.freeze({
     ],
     tips: [
       L('Redeem before you close a card: unredeemed cash back can be lost.', '关卡前先把返现提出来，没提的可能就没了。', '停卡前先把現金回饋領出來，沒領的可能就沒了。'),
-      L('Bank of America cash back cards (Customized Cash, Unlimited Cash) also get the Preferred Rewards boost (25–75%); set it on the card.',
-        'Bank of America 的返现卡（Customized Cash、Unlimited Cash）也有 Preferred Rewards 加成（25%–75%），在卡上填「加成」。',
-        'Bank of America 的現金回饋卡（Customized Cash、Unlimited Cash）也有 Preferred Rewards 加成（25%–75%），在卡上填「加成」。'),
+      L('Eligible Bank of America cash back cards also receive the BofA Rewards tier bonus (10–75%); enter your actual eligible boost on the card.',
+        '合格 Bank of America 返现卡也有 BofA Rewards 等级加成（10%–75%）；在卡上填写实际适用的「加成」。',
+        '合格 Bank of America 現金回饋卡也有 BofA Rewards 等級加碼（10%–75%）；在卡上填寫實際適用的「加成」。'),
     ],
   },
 
   apple: {
     name: L('Apple Daily Cash', 'Apple 每日返现（Daily Cash）', 'Apple 每日現金回饋（Daily Cash）'), unit: 'cash', cpp: 1,
+    sources: ['https://learn.applecard.apple/unlimited-daily-cash', 'https://learn.applecard.apple/benefits', 'https://support.apple.com/en-us/120401', 'https://learn.applecard.apple/transition'],
     redeem: [
       {
         name: L('Deposit into Apple Card Savings', '存进 Apple Card 储蓄账户', '存入 Apple Card 儲蓄帳戶'), value: L('1¢ + interest', '1¢（还能赚利息）', '1¢（還能賺利息）'),
@@ -765,12 +804,13 @@ export const PROGRAMS = Object.freeze({
 
   costco: {
     name: L('Costco Reward Certificate', 'Costco 年度返现券', 'Costco 年度回饋券'), unit: 'cash', cpp: 1,
+    sources: ['https://www.citi.com/CRD/PDF/faqs.pdf', 'https://www.citi.com/credit-cards/credit-card-rewards/earn-cash-back-with-costco-credit-card'],
     redeem: [
       {
         name: L('Cash at the register', '在收银台换现金', '在結帳櫃檯換現金'), value: '1¢',
-        note: L('Take the certificate to a U.S. Costco warehouse (membership required); you can take it all as cash without buying anything.',
-          '带着返现券去美国的 Costco（要有有效的会员），不买东西也能在收银台全部换成现金。',
-          '帶著回饋券去美國的 Costco 賣場（要有有效的會員），不買東西也能在結帳櫃檯全部換成現金。'),
+        note: L('Redeem at a U.S. Costco warehouse, including Puerto Rico. Costco may pay by check or electronic transfer. An already-issued certificate can still be redeemed for cash at member services after membership ends.',
+          '在美国及波多黎各 Costco 门店兑换；门店可用支票或电子转账支付。会员失效后，已签发的券仍可在会员服务台兑换现金。',
+          '在美國及波多黎各 Costco 賣場兌換；賣場可用支票或電子轉帳支付。會員失效後，已核發的券仍可在會員服務櫃檯兌換現金。'),
       },
       {
         name: L('Spend it in the warehouse', '在店里抵购物', '在賣場折抵購物'), value: '1¢',
@@ -794,6 +834,7 @@ export const PROGRAMS = Object.freeze({
 
   macys: {
     name: L("Macy's Star Money", "Macy's Star Money", "Macy's Star Money"), unit: 'cash', cpp: 1,
+    sources: ['https://www.macys.com/customer-service/articles/macys-star-rewards-terms-conditions'],
     redeem: [
       {
         name: L("In Macy's stores", "在 Macy's 门店用", "在 Macy's 門市用"), value: '1¢',
@@ -803,15 +844,16 @@ export const PROGRAMS = Object.freeze({
       },
       {
         name: L('On macys.com and the app', '在 macys.com、App 上用', '在 macys.com、App 上用'), value: '1¢',
-        note: L("Sign in and apply Star Money at checkout. It only works at Macy's.", "登录账户、结账时用 Star Money 抵；只能在 Macy's 用。", "登入帳戶、結帳時用 Star Money 折抵；只能在 Macy's 用。"),
+        note: L("Redeem for eligible Macy's, Backstage or macys.com purchases; no cash, gift cards, services or card payments. In-store virtual wallets other than Macy's Pay or self-checkout are excluded.", "可抵 Macy's、Backstage、macys.com 合格消费，不可换现金、礼品卡、服务或还卡款；门店不支持除 Macy's Pay 或自助结账以外的电子钱包。", "可折抵 Macy's、Backstage、macys.com 合格消費，不可換現金、禮物卡、服務或繳卡款；門市不支援除 Macy's Pay 或自助結帳以外的電子錢包。"),
       },
       {
         name: L('Letting it expire', '过期作废', '過期作廢'), value: '0¢',
-        note: L("Star Money is only good for a short time (about a month; check the expiry date in your Macy's account).",
-          "Star Money 有效期很短（大约一个月，到期日在 Macy's 账户里看），过期就没了。",
-          "Star Money 效期很短（大約一個月，到期日在 Macy's 帳戶裡看），過期就沒了。"),
+        note: L('Star Money expires 30 calendar days after issuance, at midnight Eastern Time. Partial redemption does not extend the original expiry.',
+          'Star Money 签发后 30 个自然日到期，截止为到期日美国东部时间午夜；部分使用不延长原到期日。',
+          'Star Money 核發後 30 個日曆天到期，截止為到期日美國東部時間午夜；部分使用不延長原到期日。'),
       },
     ],
+    expiry: L('Star Money: 30 calendar days. Closing the card account or 12 months without a rewards-earning purchase can forfeit outstanding points and rewards.', 'Star Money 有效期为 30 个自然日；关卡或连续 12 个月无合格攒点消费可能失去剩余积分及奖励。', 'Star Money 效期為 30 個日曆天；停卡或連續 12 個月無合格累積點數消費可能失去剩餘點數及獎勵。'),
     tips: [
       L("Rewards from spending elsewhere on the Macy's card also turn into Star Money that only works at Macy's; for everyday spending a regular cash back card is usually better.",
         "Macy's 卡在别处刷攒的也变成只能在 Macy's 用的 Star Money；日常消费一般用普通返现卡更好。",

@@ -1,5 +1,5 @@
 // @ts-check
-// 「用哪张卡」能直接查的商家（Whole Foods、美国 Costco、Apple、The Home Depot）。商家的 key、买法的 key 都固定（地址 ?m= / ?ch= 和核对记录的 channel:<买法> 记着它），
+// 「用哪张卡」能直接查的商家。商家的 key、买法的 key 都固定（地址 ?m= / ?ch= 和核对记录的 channel:<买法> 记着它），
 // 不改不删，要换说法改 label，要分得更细另加一种。只写官方正文确认过的（docs/research/merchant-product-evidence-2026-12-10.md、
 // merchant-channels-evidence-2026-12-10.md），
 // 没确认的照实标出来（catSure: false、pending 写清楚），不为了搜得全编数据。
@@ -42,10 +42,19 @@ const COSTCO_ONLINE_PAY = 'https://www.costco.com/f/-/online-payment-methods';
 const BOA_CATS = 'https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/cash-back-category-choices/';
 /** U.S. Bank Cash+ 的示例商家（只是示例，入账类别以商家分类为准） */
 const CASHPLUS = 'https://cashplus.usbank.com/cash-plus/samplemerchants';
-/** Amex 的商户类别页（这几次都没打开：留着，下次核对再试；和 Whole Foods 写的是同一个网址，一批里只打开一次） */
+/** Amex 现行类别正文：2026-12-11 直接读取原始 HTML 成功；网页提取服务失败不等于官网正文不存在 */
 const AMEX_RETAIL = 'https://www.americanexpress.com/us/rewards-info/retail.htm';
 /** Amex Blue Cash Everyday 的公开协议（2025-10-08 版，不是当日完整条款）：网购奖励不含服务这类非零售交易 */
 const BCE_AGREEMENT = 'https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-adhoc-2025-10-08/cps-lending/blue-cash-everyday-10-08-2025.pdf';
+const TARGET_PAY = 'https://www.target.com/help/articles/payment-options/accepted-payment-options';
+const CHASE_GROCERY = 'https://www.chase.com/personal/credit-cards/education/rewards-benefits/sapphire-preferred-online-grocery-benefit';
+const MICHAELS_TERMS = 'https://www.michaels.com/terms-and-conditions';
+const MICHAELS_CHECKOUT = 'https://www.michaels.com/checkout';
+/** 按现行类别定义推导；服务、门店付款、第三方分期不沿用普通商品网购。仅给 BCE，不套给其他 Amex 卡。 */
+const ONLINE_RETAIL_PATHS = [
+  { cat: 'online', products: ['boa-customized-cash'], basis: /** @type {const} */ ('derived'), src: [BOA_CATS] },
+  { cat: 'online', products: ['amex-blue-cash-everyday'], basis: /** @type {const} */ ('derived'), src: [AMEX_RETAIL] },
+];
 
 /** @type {readonly Merchant[]} */
 export const MERCHANTS = Object.freeze([
@@ -54,6 +63,7 @@ export const MERCHANTS = Object.freeze([
     aliases: ['Whole Foods', 'Whole Foods Market', 'WFM', 'Wholefoods', '全食', '全食超市', '全食市场', '全食市場'],
     channels: [
       { key: 'store', label: L('U.S. store', '美国门店', '美國門市'), cat: 'groceries', catSure: false,
+        paths: [{ cat: 'groceries', products: ['amex-gold', 'amex-blue-cash-everyday', 'amex-blue-cash-preferred', 'amex-delta-gold', 'amex-delta-platinum', 'amex-hilton-honors', 'amex-hilton-surpass', 'amex-marriott-bevy'], basis: 'named', src: [AMEX_RETAIL] }],
         note: L('Compared with other cards as groceries; the category posted is the merchant code the issuer receives.',
           '和别的卡按「超市」类别比；实际入账的类别以发卡行收到的商户类别为准。',
           '和別的卡依「超市」類別比較；實際入帳的類別以發卡機構收到的商戶類別為準。') },
@@ -72,10 +82,10 @@ export const MERCHANTS = Object.freeze([
         note: L('Without an eligible Prime membership', '没有符合条件的 Prime 会员', '沒有符合條件的 Prime 會員'), src: [PRIME_VISA] },
     ],
     pending: [
-      { on: 'channel:store', text: L("Amex's grocery category page could not be opened, so whether every issuer codes Whole Foods as a grocery store has not been read in full.",
-        'Amex 的超市类别页没打开：Whole Foods 在各家发卡行是不是都算超市，还没读到正文。', 'Amex 的超市類別頁沒打開：Whole Foods 在各家發卡機構是不是都算超市，還沒讀到正文。') },
+      { on: 'channel:store', text: L('Amex names Whole Foods as a U.S. supermarket; classifications for other issuers and the complete payment policy remain to be confirmed.',
+        'Amex 点名 Whole Foods 为美国超市；其他发卡行的分类及完整付款政策仍待确认。', 'Amex 點名 Whole Foods 為美國超市；其他發卡機構的分類及完整付款政策仍待確認。') },
     ],
-    sources: [PRIME_VISA, AMEX_RETAIL], seen: '2026-12-10',
+    sources: [PRIME_VISA, AMEX_RETAIL], seen: '2026-12-11',
   },
   {
     key: 'costco', name: 'Costco', region: 'US',
@@ -115,7 +125,7 @@ export const MERCHANTS = Object.freeze([
         paths: [{ cat: 'electronics', products: ['usbank-cash-plus'], basis: 'named', src: [CASHPLUS] }],
         note: L('Compared under Apple; the category posted is up to the issuer.', '按「Apple」类别和别的卡比，入账类别以发卡行为准。', '依「Apple」類別和別的卡比較，入帳類別以發卡機構為準。') },
       { key: 'online', label: L('apple.com or app, paid online', 'apple.com、App 买产品', 'apple.com、App 買產品'), cat: 'apple', catSure: false, aliases: ['apple.com', '苹果官网', '蘋果官網'],
-        paths: [{ cat: 'online', products: ['boa-customized-cash'], basis: 'derived', src: [BOA_CATS] }, { cat: 'electronics', products: [] }],
+        paths: [...ONLINE_RETAIL_PATHS, { cat: 'electronics', products: [] }],
         note: L('Only products ordered and paid on apple.com or the Apple Store app; the category posted is up to what the issuer receives.',
           '只算 apple.com、Apple Store App 下单付款的产品，入账类别以发卡行收到的商户信息为准。', '只算 apple.com、Apple Store App 下單付款的產品，入帳類別以發卡機構收到的商戶資訊為準。') },
       { key: 'music', label: L('Apple Music', 'Apple Music', 'Apple Music'), cat: 'apple', catSure: false, aliases: ['Apple Music'],
@@ -131,19 +141,19 @@ export const MERCHANTS = Object.freeze([
     rules: [],
     ownCats: ['apple'],
     pending: [
-      { on: 'channel:store', text: L("Apart from Cash+ (whose sample merchants list Apple Store as an electronics store), how other issuers code Apple Store is not confirmed; the Amex category page could not be opened.",
-        '除了 Cash+（示例商家把 Apple Store 列为电子产品店），别的发卡行把 Apple Store 算成哪一类没确认；Amex 的类别页没打开。',
-        '除了 Cash+（示例商家把 Apple Store 列為 3C 賣場），其他發卡機構把 Apple Store 算成哪一類沒確認；Amex 的類別頁沒打開。') },
+      { on: 'channel:store', text: L('Cash+ names Apple Store as an electronics store; the store category for other issuers remains unconfirmed.',
+        'Cash+ 点名 Apple Store 为电子产品店；其他发卡行的门店分类仍待确认。',
+        'Cash+ 點名 Apple Store 為 3C 賣場；其他發卡機構的門市分類仍待確認。') },
       { on: 'channel:music', text: L('Apart from Cash+ (which lists Apple Music under TV, internet & streaming), whether other issuers count Apple Music as streaming is not confirmed.',
         '除了 Cash+（把 Apple Music 列在电视、网络和流媒体），别的发卡行算不算流媒体没确认。', '除了 Cash+（把 Apple Music 列在電視、網路和串流影音），其他發卡機構算不算串流影音沒確認。') },
-      { on: 'channel:online', text: L("apple.com isn't named: Customized Cash's online shopping is derived from Bank of America's general definition (as reported by the merchant); Cash+ electronics stores include most online electronics stores but don't name apple.com; Amex's online-shopping category page could not be opened.",
-        '官网都没点名 apple.com：Customized Cash 的网购是按 BoA 的通用定义推导的（以商家报送的信息为准）；Cash+ 的电子产品店包括多数网上电子产品店，但没点名 apple.com；Amex 的网购类别页没打开。',
-        '官網都沒點名 apple.com：Customized Cash 的網購是依 BoA 的通用定義推導的（以商家回報的資訊為準）；Cash+ 的 3C 賣場包括多數網路 3C 賣場，但沒點名 apple.com；Amex 的網購類別頁沒打開。') },
-      { on: 'channel:services', text: L("Which category App Store, iCloud and other digital content and services fall under is not confirmed for each issuer; the Amex Blue Cash Everyday agreement (2025-10-08 version) excludes services from its online retail rewards.",
-        'App Store、iCloud 和别的数字内容、服务在各家发卡行算哪一类没确认；Amex Blue Cash Everyday 的协议（2025-10-08 版）网购奖励不含服务。',
-        'App Store、iCloud 和其他數位內容、服務在各家發卡機構算哪一類沒確認；Amex Blue Cash Everyday 的協議（2025-10-08 版）網購回饋不含服務。') },
+      { on: 'channel:online', text: L('Customized Cash and Blue Cash Everyday use their respective online-retail definitions, not a named apple.com confirmation; other issuers, including Cash+ electronics, remain unconfirmed.',
+        'Customized Cash、Blue Cash Everyday 按各自网购定义推导，未点名 apple.com；其他发卡行（包括 Cash+ 电子产品店）仍待确认。',
+        'Customized Cash、Blue Cash Everyday 依各自網購定義推導，未點名 apple.com；其他發卡機構（包括 Cash+ 3C 賣場）仍待確認。') },
+      { on: 'channel:services', text: L('The current Amex online-retail definition excludes services and streaming. Other issuer classifications for App Store, iCloud and digital services remain unconfirmed.',
+        'Amex 现行网上零售定义排除服务及流媒体；App Store、iCloud 等服务在其他发卡行的分类仍待确认。',
+        'Amex 現行網路零售定義排除服務及串流影音；App Store、iCloud 等服務在其他發卡機構的分類仍待確認。') },
     ],
-    sources: ['https://support.apple.com/en-us/120400', 'https://learn.applecard.apple/3-percent-at-apple', CASHPLUS, BOA_CATS, BCE_AGREEMENT, AMEX_RETAIL], seen: '2026-12-10',
+    sources: ['https://support.apple.com/en-us/120400', 'https://learn.applecard.apple/3-percent-at-apple', CASHPLUS, BOA_CATS, BCE_AGREEMENT, AMEX_RETAIL], seen: '2026-12-11',
   },
   {
     key: 'home-depot', name: 'The Home Depot', region: 'US',
@@ -155,7 +165,7 @@ export const MERCHANTS = Object.freeze([
           '按「家装建材」和别的卡比，入账类别以发卡行为准；店里付款（用 Apple Pay 也一样）不算网购，买电器也不算电子产品店。',
           '依「居家修繕」和別的卡比較，入帳類別以發卡機構為準；店內付款（用 Apple Pay 也一樣）不算網購，買家電也不算 3C 賣場。') },
       { key: 'online', label: L('homedepot.com or app, paid online', 'homedepot.com、App（在线付款）', 'homedepot.com、App（線上付款）'), cat: 'homeImprovement', catSure: false, aliases: ['homedepot.com'],
-        paths: [{ cat: 'homeImprovement', products: ['boa-customized-cash'], basis: 'named', src: [BOA_CATS] }, { cat: 'online', products: ['boa-customized-cash'], basis: 'derived', src: [BOA_CATS] }],
+        paths: [{ cat: 'homeImprovement', products: ['boa-customized-cash'], basis: 'named', src: [BOA_CATS] }, ...ONLINE_RETAIL_PATHS],
         note: L('Compared as home improvement; where online shopping also applies, the higher one counts, not both. The category posted is up to what the issuer receives.',
           '按「家装建材」比；也算网购的取高的一条、不相加，入账类别以发卡行收到的商户信息为准。', '依「居家修繕」比較；也算網購的取高的一條、不相加，入帳類別以發卡機構收到的商戶資訊為準。') },
       { key: 'special', label: L('Rentals, installation, gift cards', '租赁、安装、礼品卡', '租賃、安裝、禮品卡'), none: true,
@@ -167,12 +177,70 @@ export const MERCHANTS = Object.freeze([
       { on: 'accept', text: L("Which cards and wallets are accepted is not confirmed: the receipt page lists American Express, Discover, Mastercard and Visa receipts and mentions digital wallets; the support FAQ didn't load its text.",
         '收哪些卡、能不能用 Apple Pay 没确认：收据说明列了 American Express、Discover、Mastercard、Visa 的收据查询，提到数字钱包；客服 FAQ 没读到正文。',
         '收哪些卡、能不能用 Apple Pay 沒確認：收據說明列了 American Express、Discover、Mastercard、Visa 的收據查詢，提到數位錢包；客服 FAQ 沒讀到正文。') },
-      { on: 'channel:store', text: L('Bank of America names The Home Depot under home improvement for Customized Cash; whether other issuers code it as home improvement is not confirmed (the Amex category page could not be opened).',
-        'BoA 官方把 The Home Depot 列在 Customized Cash 的家装和家居用品；别的发卡行算不算家装建材没确认（Amex 的类别页没打开）。',
-        'BoA 官方把 The Home Depot 列在 Customized Cash 的居家修繕與家具；其他發卡機構算不算居家修繕沒確認（Amex 的類別頁沒打開）。') },
-      { on: 'channel:online', text: L("Whether homedepot.com orders count as online shopping is not confirmed for other issuers; Customized Cash's is derived from Bank of America's general definition.",
-        'homedepot.com 的订单在别的发卡行算不算网购没确认；Customized Cash 是按 BoA 的通用定义推导的。', 'homedepot.com 的訂單在其他發卡機構算不算網購沒確認；Customized Cash 是依 BoA 的通用定義推導的。') },
+      { on: 'channel:store', text: L('Bank of America names The Home Depot under home improvement for Customized Cash; store classifications for other issuers remain unconfirmed.',
+        'BoA 点名 The Home Depot 属于 Customized Cash 的家装和家居用品；其他发卡行的门店分类仍待确认。',
+        'BoA 點名 The Home Depot 屬於 Customized Cash 的居家修繕與家具；其他發卡機構的門市分類仍待確認。') },
+      { on: 'channel:online', text: L('Customized Cash and Blue Cash Everyday use their respective online-retail definitions for ordinary products paid online; other issuer classifications remain unconfirmed.',
+        'Customized Cash、Blue Cash Everyday 按各自网购定义推导，仅限在线付款的普通商品；其他发卡行分类仍待确认。', 'Customized Cash、Blue Cash Everyday 依各自網購定義推導，僅限線上付款的一般商品；其他發卡機構分類仍待確認。') },
     ],
-    sources: ['https://www.homedepot.com/c/receipt-lookup', 'https://www.homedepot.com/c/Customer_Support_Answers', BOA_CATS, AMEX_RETAIL], seen: '2026-12-10',
+    sources: ['https://www.homedepot.com/c/receipt-lookup', 'https://www.homedepot.com/c/Customer_Support_Answers', BOA_CATS, AMEX_RETAIL], seen: '2026-12-11',
+  },
+  {
+    key: 'target', name: 'Target', region: 'US', aliases: ['Target', 'Target.com', '塔吉特'],
+    channels: [
+      { key: 'store', label: L('U.S. store (including pay in store)', '美国门店（含到店付款）', '美國門市（含到店付款）'), cat: 'other', accept: ['visa', 'mastercard', 'amex', 'discover'],
+        note: L('Base rewards only; do not use grocery, department-store, furniture or electronics-store bonuses. Apple Pay is accepted.',
+          '仅按基础奖励比较，不套用超市、百货、家具或电子产品店加成；门店支持 Apple Pay。',
+          '僅依基本回饋比較，不套用超市、百貨、家具或 3C 賣場加碼；門市支援 Apple Pay。') },
+      { key: 'online', label: L('Target.com or app, paid online', 'Target.com、App（在线付款）', 'Target.com、App（線上付款）'), cat: 'other', accept: ['visa', 'mastercard', 'amex', 'discover'], aliases: ['Target.com'],
+        paths: ONLINE_RETAIL_PATHS,
+        note: L('Ordinary goods sold by Target and paid online only, including online-paid pickup. Higher applicable rewards count once; online grocery bonuses do not apply. Apple Pay is accepted.',
+          '只算 Target 自营普通商品、在线完成付款（含线上付款后自取）；适用奖励取高、不相加，不按在线超市加成。支持 Apple Pay。',
+          '只算 Target 自營一般商品、線上完成付款（含線上付款後自取）；適用回饋取高、不相加，不依網路超市加碼。支援 Apple Pay。') },
+      { key: 'special', label: L('Third parties, services, gift cards or installments', '第三方、服务、礼品卡或分期', '第三方、服務、禮品卡或分期'), none: true,
+        note: L('Third-party sellers or checkout, services, gift cards and installment plans are not compared as ordinary Target purchases.',
+          '第三方卖家或平台结账、服务、礼品卡和分期不按普通 Target 商品比较。',
+          '第三方賣家或平台結帳、服務、禮品卡和分期不依一般 Target 商品比較。') },
+    ],
+    rules: [],
+    pending: [
+      { on: 'channel:store', text: L('Amex supermarket and Sapphire Preferred online-grocery terms exclude Target. Cash+ Program Rules explicitly award only 1% at Target; this rule takes precedence over the grocery sample listing. Other card-specific classifications remain unconfirmed.',
+        'Amex 超市及 Sapphire Preferred 在线超市条款排除 Target。Cash+ 正式奖励规则明确 Target 仅得 1%，以此为准，不采用超市示例名单加成。其他具体卡的分类仍待确认。',
+        'Amex 超市及 Sapphire Preferred 網路超市條款排除 Target。Cash+ 正式回饋規則明定 Target 僅得 1%，依此為準，不採用超市範例名單加碼。其他個別卡片分類仍待確認。') },
+      { on: 'channel:online', text: L('Customized Cash and Blue Cash Everyday are derived from their own online-retail definitions, not a named Target confirmation. Other issuer online categories remain unconfirmed.',
+        'Customized Cash、Blue Cash Everyday 是按各自网购定义推导，未点名确认 Target；其他发卡行的网购类别仍待确认。',
+        'Customized Cash、Blue Cash Everyday 是依各自網購定義推導，未點名確認 Target；其他發卡機構的網購類別仍待確認。') },
+    ],
+    sources: [TARGET_PAY, CHASE_GROCERY, CASHPLUS, 'https://rewards.usbank.com/benefits/card/CashPlusBenefits/program-rules?cardType=V', BOA_CATS, AMEX_RETAIL], seen: '2026-12-11',
+  },
+  {
+    key: 'michaels', name: 'Michaels', region: 'US', aliases: ['Michaels', 'Michaels.com', '麦克尔斯', '麥克爾斯', '迈克尔斯', '邁克爾斯'],
+    channels: [
+      { key: 'store', label: L('U.S. store', '美国门店', '美國門市'), none: true,
+        note: L('Store card-network acceptance is still unconfirmed, so store purchases are not compared yet.',
+          '门店受理的卡组织仍待确认，暂不比较门店消费。', '門市受理的發卡組織仍待確認，暫不比較門市消費。') },
+      { key: 'online', label: L('Michaels.com, paid online', 'Michaels.com（在线付款）', 'Michaels.com（線上付款）'), cat: 'other', accept: ['visa', 'mastercard', 'amex', 'discover'], aliases: ['Michaels.com'],
+        paths: ONLINE_RETAIL_PATHS,
+        note: L('Ordinary goods sold by Michaels and paid on its U.S. website only. No department-store, furniture or home-improvement bonus is assumed. Confirm Apple Pay at checkout before selecting it.',
+          '只算 Michaels 美国官网自营普通商品、在线完成付款；不预设百货、家具或家装加成。选择 Apple Pay 前先在结账页确认可用。',
+          '只算 Michaels 美國官網自營一般商品、線上完成付款；不預設百貨、家具或居家修繕加碼。選擇 Apple Pay 前先在結帳頁確認可用。') },
+      { key: 'special', label: L('Marketplace, services, gift cards or installments', '第三方卖家、服务、礼品卡或分期', '第三方賣家、服務、禮品卡或分期'), none: true,
+        note: L('MakerPlace or other third-party sellers, framing and classes, gift cards and installment plans are not compared as ordinary retail purchases.',
+          'MakerPlace 等第三方卖家、装裱和课程、礼品卡及分期不按普通零售商品比较。',
+          'MakerPlace 等第三方賣家、裱框和課程、禮品卡及分期不依一般零售商品比較。') },
+    ],
+    rules: [],
+    pending: [
+      { on: 'accept', text: L('The public U.S. checkout card-entry text lists Visa, Mastercard, American Express and Discover. Store acceptance and ordinary-card Apple Pay support are still unconfirmed; the Affirm wallet instructions do not establish either.',
+        '美国站公开结账页的填卡说明列 Visa、Mastercard、American Express、Discover；门店受理和普通卡的 Apple Pay 支持仍待确认，不能用 Affirm 钱包说明代替。',
+        '美國站公開結帳頁的填卡說明列 Visa、Mastercard、American Express、Discover；門市受理和一般卡片的 Apple Pay 支援仍待確認，不能以 Affirm 錢包說明代替。') },
+      { on: 'channel:store', text: L('Issuer classifications for U.S. Michaels stores remain unconfirmed; the goods sold do not establish a merchant category.',
+        'Michaels 美国门店在各发卡行的分类仍待确认，不能按所卖商品推断商户类别。',
+        'Michaels 美國門市在各發卡機構的分類仍待確認，不能依販售商品推斷商戶類別。') },
+      { on: 'channel:online', text: L('Customized Cash and Blue Cash Everyday use their own online-retail definitions. Other issuer classifications remain unconfirmed; Instacart delivery does not establish the billing merchant or a grocery category.',
+        'Customized Cash、Blue Cash Everyday 按各自网购定义推导；其他发卡行分类仍待确认。Instacart 配送不能证明收款商家或超市类别。',
+        'Customized Cash、Blue Cash Everyday 依各自網購定義推導；其他發卡機構分類仍待確認。Instacart 配送不能證明收款商家或超市類別。') },
+    ],
+    sources: [MICHAELS_CHECKOUT, MICHAELS_TERMS, 'https://www.michaels.com/affirm', BOA_CATS, AMEX_RETAIL], seen: '2026-12-11',
   },
 ]);

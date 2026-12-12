@@ -1,4 +1,4 @@
-// 福利（#/benefits，README「福利」）：在用的卡要追踪的福利放在一页（core/benefits.js 的 allStatuses：正常持卡、刚开卡消费中的卡，隐藏的不列），
+// 福利（#/benefits，README「福利」）：benefitInventory 展示在用卡（含 AU）的完整目录；allStatuses 只供概览式额度汇总，隐藏的不列。
 // 按哪天重置分组（byReset：早的在前，组名「2027年1月1日重置 · 还有 29 天」，今年的日子不写年；一次性的、4 年内没用过的放最后「随时可用」；
 // 一组全是在等 4 年的写「哪天起又可以用」，一组全是那一期以后就没有了的写「哪天结束 · 还有几天」）。每一行：小卡面、福利名、右边还剩多少（按张数的写几张；用完了「已用完」，4 年一次在等的「已用过」），
 // 下面「卡的短名 · 多久重置」（最后一期的写「哪天结束」）、右边已用多少（$10 / $25），一条进度条（读屏念「Marriott Brilliant 餐饮额度：已用 $10，共 $25」）。点一行打开记一笔的面板（ui/usageSheet.js）。
@@ -8,12 +8,14 @@
 // 焦点在带 data-fid 的按钮上时放回去；面板关了焦点回到点开它的那一行（重画过就找同一个 data-fid 的新按钮）。
 import { h, icon, topBar, linkTo } from '../ui/dom.js';
 import { t } from '../i18n.js';
-import { allStatuses, byReset, leftTotal } from '../core/benefits.js';
+import { allStatuses, benefitInventory, benefitDefs, byReset, leftTotal, isVoucherDef, setOpt } from '../core/benefits.js';
 import { voucherRows } from '../core/vouchers.js';
-import { openCards, cardShort, endingText } from '../core/cards.js';
+import { openCards, cardShort, endingText, hasSub, subInfo } from '../core/cards.js';
+import { product, text } from '../core/catalog.js';
 import { fmtUsd } from '../core/money.js';
-import { isDay } from '../core/days.js';
-import { sec } from '../ui/parts.js';
+import { isDay, fmtDate } from '../core/days.js';
+import { sec, meter } from '../ui/parts.js';
+import { subStateText } from '../ui/offer.js';
 import { cardFaceEl } from '../ui/cardTile.js';
 import { openUsage, benefitName, leftText, hasLeft, ratioText, usedSr, usageMeter, dayText } from '../ui/usageSheet.js';
 
@@ -74,6 +76,26 @@ export function render(main, params, ctx) {
       return byName.get(n).size > 1 && card.ending ? `${n} ${endingText(card.ending)}` : n;
     };
   }
+  // 「主卡」不必每一行都写：只有 AU 的行说一句（资格、共用额度以条款为准）
+  const roleEl = card => (card.au ? h('span.ben-role', null, t('ben.roleAU')) : null);
+  const cardPath = card => '/c/' + card.id;
+  /** 选了「有 / 没有」：这一行可能挪到上面（开始追踪）或者被「没用完」筛掉——找不到它就给原来相邻的那一行，再不行给标题 */
+  function chooseEligibility(card, key, value, name) {
+    const fid = `ben-${card.id}-${key}`, near = neighborFid(fid);
+    ctx.mutate(s => setOpt(s, card.id, key, value, Date.now()), { undoLabel: t(value ? 'card.optYesDone' : 'card.optNoDone', { name }) });
+    redraw(fid, near);
+  }
+  /** 一行（data-fid）在列表里的下一行、没有就上一行的 data-fid @param {string} fid */
+  function neighborFid(fid) {
+    const el = main.querySelector(`[data-fid="${fid}"]`);
+    const li = el && el.parentNode, list = li && li.parentNode ? [...li.parentNode.children] : [];
+    const i = list.indexOf(li);
+    /** 里面第一个带 data-fid 的 @param {any} x @returns {string | null} */
+    const first = x => (!x ? null : x.dataset && x.dataset.fid ? x.dataset.fid : [...(x.children || [])].map(first).find(Boolean) || null);
+    return first(list[i + 1]) || first(list[i - 1]);
+  }
+  // 「各卡其他权益」展开了哪几张（这次打开页面里记着，重画以后照旧）
+  const infoOpen = new Set();
   /**
    * 一行（整行是按钮）：小卡面；福利名和右边还剩多少一行，下面「卡 · 多久重置」和右边已用多少（$32.40 / $50）一行，再下面进度条。
    * 数都放在右边的字里（不放 .rec-side）：进度条才一样长，不跟着右边的字忽长忽短
@@ -94,7 +116,49 @@ export function render(main, params, ctx) {
         // 已用多少：看的是短写法「$32.40 / $50」（挨着进度条看得懂），读屏念整句「已用 $32.40，共 $50」
         h('span.ben-sub', null, h('span.rec-sub', null, when ? `${cl} · ${when}` : cl),
           h('span.ben-used', { 'aria-hidden': 'true' }, ratioText(st)), h('span.sr-only', null, usedSr(st))),
+        roleEl(card),
         usageMeter(`${cl} ${name}`, st))));
+  }
+
+  /** 尚不能当成可用额度的项目也要看得到；资格确认与补日期不伪装成「剩余」。 */
+  function statusRow(r, label) {
+    const { card, status: st } = r, name = benefitName(st.version, lang), v = st.version || {};
+    let detail = t('ben.confirmOnCard');
+    if (st.state === 'needAnchor') detail = t('ben.needAnchor');
+    else if (st.state === 'firstYear') detail = st.resets ? t('ben.firstYear', { date: dayText(st.resets, lang, ctx.today()) }) : t('ben.notYet');
+    else if (st.state === 'notYet') detail = t('ben.startsOn', { date: dayText(st.starts, lang, ctx.today()) });
+    else if (st.state === 'optIn') detail = t('ben.eligibilityPending');
+    else if (st.state === 'optOut') detail = t('ben.notApplicable');
+    else if (st.state === 'perUse') detail = t('ben.perUseCap', { amount: fmtUsd(st.cap) });
+    else if (isVoucherDef(st.def)) detail = card.au ? t('ben.auVoucher') : t('vch.leftNone');
+    const primaryOnly = card.au && v.holder === 'primary';
+    if (primaryOnly) detail = t('ben.primaryOnly');
+    const open = () => st.state === 'optIn' || st.state === 'optOut' ? ctx.navigate(cardPath(card)) : openRow(card.id, st.def.key, `ben-${card.id}-${st.def.key}`);
+    const body = [cardFaceEl(card, { size: 'mini' }), h('span.rec-main', null,
+      h('span.rec-title', null, name), h('span.rec-sub', null, label(card)),
+      roleEl(card),
+      h('span.ben-detail', null, detail),
+      v.cond ? h('span.ben-detail', null, text(v.cond, lang)) : null)];
+    const fid = `ben-${card.id}-${st.def.key}`;
+    return h('li', null, primaryOnly
+      ? h('div.group-row.rec-row.ben-row.ben-info-row', { tabindex: -1, dataset: { fid, card: card.id, key: st.def.key } }, ...body)
+      : h('button.group-row.rec-row.ben-row', { type: 'button', dataset: { fid, card: card.id, key: st.def.key }, onclick: open }, ...body),
+      st.state === 'optIn' || st.state === 'optOut' ? h('div.ben-opt', null,
+        h('button.btn.small', { type: 'button', dataset: { fid: `ben-opt-${card.id}-${st.def.key}` },
+          onclick: () => chooseEligibility(card, st.def.key, true, name) }, t('card.optYes')),
+        st.state === 'optIn' ? h('button.btn.small.ghost', { type: 'button', dataset: { fid: `ben-optno-${card.id}-${st.def.key}` },
+          onclick: () => chooseEligibility(card, st.def.key, false, name) }, t('card.optNo')) : null) : null);
+  }
+
+  /** 开卡奖励只取用户自己记的条款，不用目录的当前新客 offer 替换；状态那一句和卡片页同一套（ui/offer.js 的 subStateText） */
+  function bonusRow(card, label) {
+    const s = subInfo(card, ctx.today());
+    const right = subStateText(s, { day: d => fmtDate(d, lang), soon: d => dayText(d, lang, ctx.today()) });
+    return h('li', null, h('a.group-row.rec-row.ben-row', { href: '#' + cardPath(card), onclick: linkTo(ctx, cardPath(card)), dataset: { fid: 'ben-bonus-' + card.id } },
+      cardFaceEl(card, { size: 'mini' }), h('span.rec-main', null,
+        h('span.rec-title', null, t('ben.welcome')), h('span.rec-sub', null, label(card)), roleEl(card),
+        h('span.ben-detail', null, s.offer || s.req || t('card.subNoOffer')), h('span.ben-detail', null, right),
+        s.spend != null ? meter(s.spent || 0, s.spend, { label: t('card.subMeter', { spent: fmtUsd(s.spent || 0), spend: fmtUsd(s.spend) }) }) : null)));
   }
 
   /**
@@ -115,15 +179,21 @@ export function render(main, params, ctx) {
       cardFaceEl(card, { size: 'mini' }),
       h('span.rec-main', null,
         h('span.ben-top', null, h('span.rec-title', null, name), right ? h('span.rec-val' + (r.daysLeft != null && r.daysLeft <= 31 ? '.vc-soon' : ''), null, right) : null),
-        h('span.ben-sub', null, h('span.rec-sub', null, `${cl} · ${when}`)))));
+        h('span.ben-sub', null, h('span.rec-sub', null, `${cl} · ${when}`)), roleEl(card))));
   }
 
   function draw() {
     const today = ctx.today();
-    const rows = allStatuses(ctx.state, today);
+    const inventory = benefitInventory(ctx.state, today);
+    const cards = openCards(ctx.state);
+    const rows = inventory.filter(r => !isVoucherDef(r.status.def) && ['ok', 'available', 'cooldown'].includes(r.status.state)
+      && !(r.card.au && r.status.version?.holder === 'primary'));
     const vrows = voucherRows(ctx.state, today);
-    const head = h('header.page-head', null, h('h1.lt', null, t('nav.benefits')));
-    if (!rows.length && !vrows.length) {
+    const extra = inventory.filter(r => !rows.includes(r) && !vrows.some(v => v.card.id === r.card.id && v.def.key === r.status.def.key));
+    const bonuses = cards.filter(hasSub);
+    // 标题带 data-fid：一行没了、相邻的也没了时焦点给它，之后的重画照样放回
+    const head = h('header.page-head', null, h('h1.lt', { tabindex: -1, dataset: { fid: 'ben-title' } }, t('nav.benefits')));
+    if (!cards.length && !vrows.length) {
       // 什么都没有：没有在用的卡，或者在用的卡都没有要追踪的福利（资料库里没有的卡、福利都隐藏了）
       const none = !openCards(ctx.state).length;
       main.append(topBar(), head, h('div.page.ben', null, h('div.empty.ben-empty', null,
@@ -133,17 +203,24 @@ export function render(main, params, ctx) {
         h('a.btn.primary.ben-add', { href: '#/c/new', onclick: linkTo(ctx, '/c/new'), dataset: { fid: 'ben-add' } }, icon('plus'), t('ben.addCard')))));
       return;
     }
-    const total = leftTotal(rows);
+    // 主卡／AU 没有可靠的账户关联，不能自动把共享额度认成两份；AU 仍完整展示。
+    const total = leftTotal(allStatuses(ctx.state, today));
     const nv = vrows.filter(r => r.voucher).length;
-    head.append(h('p.ben-lead', null, (total.items
-      ? (total.usd > 0 ? t('ben.lead', { amount: fmtUsd(total.usd), n: total.items }) : t('ben.leadCount', { n: total.items }))
-      : t('ben.leadNone')) + (nv ? t('ben.leadVouchers', { n: nv }) : '')));
     const filter = filterNow();
+    // 「没用完」：说过不适用的、还没开始的、这一期的券都收到并用掉了的（这一期照常、不是 AU 的说明）不列；首年还没发、缺日期的说明照样列
+    const usedUp = (/** @type {Row} */ r) => isVoucherDef(r.status.def) && !r.card.au && ['ok', 'available', 'cooldown'].includes(r.status.state);
+    const extras = filter === 'all' ? extra : extra.filter(r => r.status.state !== 'optOut' && r.status.state !== 'notYet' && !usedUp(r));
+    const uncounted = extras.length > 0 || rows.some(r => r.card.au && isLeft(r));
+    head.append(h('p.ben-lead', null, total.items
+      ? (total.usd > 0 ? t('ben.lead', { amount: fmtUsd(total.usd), n: total.items }) : t('ben.leadCount', { n: total.items })) + (nv ? t('ben.leadVouchers', { n: nv }) : '')
+      : uncounted ? t('ben.leadUncounted') + (nv ? t('ben.leadVouchersAlso', { n: nv }) : '')
+        : (inventory.length ? t('ben.leadNone') : t('ben.leadNoItems')) + (nv ? t('ben.leadVouchers', { n: nv }) : '')));
     head.append(h('div.seg.ben-seg', { role: 'group', 'aria-label': t('ben.filterLabel') }, FILTERS.map(f =>
       h('button' + (f === filter ? '.on' : ''), { type: 'button', 'aria-pressed': String(f === filter), dataset: { fid: 'ben-f-' + f }, onclick: () => setFilter(f) }, t('ben.filter.' + f)))));
     const shown = filter === 'left' ? rows.filter(isLeft) : rows;
-    const label = cardLabels([...rows, ...vrows]);
+    const label = cardLabels([...inventory, ...vrows, ...cards.map(card => ({ card }))]);
     const page = h('div.page.ben');
+    if (cards.some(c => c.au)) page.append(h('p.group-foot', null, t('ben.auSummary')));
     // 券在最上面一组（一张张按自己的到期日；「没用完」「全部」都列：能用的券就是没用完的）
     if (vrows.length) {
       const title = t('vch.secH');
@@ -160,6 +237,23 @@ export function render(main, params, ctx) {
         page.append(sec(title, h('ul.group.ben-list', { 'aria-label': title }, g.rows.map(r => row(r, label, g.ends))), { cls: 'ben-sec' }));
       }
     }
+    if (extras.length) page.append(sec(t('ben.moreBenefits'), h('ul.group.ben-list', null, extras.map(r => statusRow(r, label)))));
+    // 「没用完」不列到账了的；旧版推断的「已到账？」还要确认，照样列
+    const subs = filter === 'all' ? bonuses : bonuses.filter(c => { const s = subInfo(c, today); return s.state !== 'done' || s.check; });
+    if (subs.length) page.append(sec(t('ben.welcome'), h('ul.group.ben-list', null, subs.map(c => bonusRow(c, label)))));
+    // 非额度权益和当前未录入可追踪项目的卡也保留入口，便于区分资料缺项与卡被筛掉。
+    {
+      const info = cards.filter(c => (filter === 'all' && (product(c.product)?.perks || []).length) || !inventory.some(r => r.card.id === c.id));
+      // 没有可追踪项目的：分清是自己把福利都隐藏了（去卡片页恢复），还是资料库本来就没有
+      const none = (/** @type {any} */ c) => (benefitDefs(c, { hidden: true }).length ? t('ben.allHidden') : t('ben.noTracked'));
+      if (info.length) page.append(sec(t('ben.otherBenefits'), info.map(c => h('details.group.ben-info', {
+        open: infoOpen.has(c.id) || null, ontoggle: (/** @type {any} */ e) => { if (e.target.open) infoOpen.add(c.id); else infoOpen.delete(c.id); } },
+        h('summary', { dataset: { fid: 'ben-info-' + c.id } }, label(c)),
+        c.au ? h('p.ben-detail', null, t('ben.roleAU')) : null,
+        ...(product(c.product)?.perks || []).map(p => h('p.ben-detail', null, text(p, lang))),
+        !inventory.some(r => r.card.id === c.id) ? h('p.ben-detail', null, none(c)) : null,
+        h('a.btn.small.ghost', { href: '#' + cardPath(c), onclick: linkTo(ctx, cardPath(c)), dataset: { fid: 'ben-info-link-' + c.id } }, t('ben.viewCard'))))));
+    }
     main.append(topBar(), head, page);
   }
   /**
@@ -167,7 +261,7 @@ export function render(main, params, ctx) {
    * 手机上整页滚，宽屏这一栏自己滚）
    * @param {string | null} [fid]
    */
-  function redraw(fid = null) {
+  function redraw(fid = null, fallback = null) {
     const a = document.activeElement, was = a && a.dataset && main.contains(a) ? a.dataset.fid : null;
     const sc = typeof ctx.layout === 'function' && ctx.layout() !== 'phone' ? main : document.scrollingElement;
     const top = sc ? sc.scrollTop : 0;
@@ -175,8 +269,10 @@ export function render(main, params, ctx) {
     draw();
     if (sc) sc.scrollTop = top;
     const want = fid || was;
-    const el = want ? main.querySelector(`[data-fid="${want}"]`) : null;
+    const el = (want && main.querySelector(`[data-fid="${want}"]`)) || (fallback && main.querySelector(`[data-fid="${fallback}"]`));
     if (el) el.focus({ preventScroll: true });
+    // 给了要放的那一个、相邻的也没了（这一组只有它）：给页面标题，不掉到页面最上面
+    else if (fid) { const h1 = main.querySelector('[data-fid="ben-title"]'); if (h1) h1.focus({ preventScroll: true }); }
   }
 
   draw();

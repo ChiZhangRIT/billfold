@@ -29,7 +29,7 @@ import { openUsage, benefitName, leftText, hasLeft, usageMeter, dayText, amountT
 import { liveCard, cardName, officialName, showsOfficial, bankInfo, cardIssuer, cardFee, feeSource, isBusiness, issuerKeyOf, endingText, status524, nextFee, feeDateGap, subInfo, clearSub, setSpent, setSubPaid } from '../core/cards.js';
 import { reviewFor, resolveFee, resolveLink, acceptHint, dismissHint } from '../core/review.js';
 import { hintRow, paidActs, legacyReqRow } from '../ui/review.js';
-import { offerView } from '../ui/offer.js';
+import { offerView, subStateText } from '../ui/offer.js';
 import { own, reqBody } from '../core/util.js';
 import { vouchersOf, voucherState, voucherPeriod } from '../core/vouchers.js';
 import { cardStatuses, endedStatuses, optStatuses, setOpt, isVoucherDef, benefitDefs, usesOf, setHidden, validateExtra, addExtra, updateExtra, removeExtra } from '../core/benefits.js';
@@ -215,21 +215,8 @@ export function render(main, params, ctx, deps = {}) {
     return '';
   }
   /** 状态一句：到账了哪天 / 到账没有不知道 / 过了截止还没到 / 进行中还差多少、哪天截止（今天截止的不写「还有 0 天」） @param {ReturnType<typeof subInfo>} s */
-  function stateText(s) {
-    if (s.state === 'done') return s.check ? t('sub.doneGuess') : s.got ? t('sub.done', { date: day(s.got) }) : t('sub.doneNoDate');
-    if (s.state === 'unknown') return s.by ? t('sub.unknownBy', { date: day(s.by) }) : t('sub.unknown');
-    if (s.state === 'missed') return t('sub.missed', { date: day(s.by) });
-    // 明确记了已达标：只等到账（截止日不再催）
-    if (s.qualified) return t('sub.qualified');
-    const left = s.left != null && s.left > 0 ? fmtUsd(s.left) : '';
-    // 花够了：以前的记录当成等到账；明确选了「未达标」的只说花够了（可能还有别的条件），照样写截止
-    if (s.left === 0 && s.explicit) return s.by && s.daysLeft != null && s.daysLeft >= 0 ? t('card.subSpentMetBy', { date: soon(s.by), days: s.daysLeft }) : t('card.subSpentMet');
-    if (s.left === 0) return t('card.subMet');
-    if (s.byKind === 'ask') return left ? t('card.subLeftNoDate', { left }) : t('card.subOpen');
-    if (s.by && s.daysLeft === 0) return left ? t('card.subTodayLeft', { left }) : t('card.subToday');
-    if (s.by) return left ? t('sub.active', { left, date: soon(s.by), days: s.daysLeft }) : t('sub.activeNoSpend', { date: soon(s.by), days: s.daysLeft });
-    return left ? t('card.subLeftNoDate', { left }) : t('card.subOpen');
-  }
+  /** 状态那一句：和福利页共用 ui/offer.js 的 subStateText @param {any} s */
+  const stateText = s => subStateText(s, { day, soon });
   function subSec(c) {
     const s = subInfo(c, today());
     const extra = offerView(c.sub, { openDate: String(c.openDate || ''), today: today(), lang });
@@ -431,6 +418,7 @@ export function render(main, params, ctx, deps = {}) {
           h('span.cd-ben-name', null, name, st.def.source === 'extra' ? [' ', h('span.tag.cd-tag', null, t('card.custom'))] : null),
           anchorless ? null : h('span.cd-ben-left.num' + (hasLeft(st) ? '' : '.done'), null, leftText(st))),
         h('span.cd-ben-sub', null, benWhen(st)),
+        c.au && st.version && st.version.holder === 'primary' ? h('span.cd-ben-sub.cd-ben-primary', null, t('ben.primaryOnly')) : null,
         st.def.source === 'extra' ? null : pendingEl(pendingOf(product(c.product), 'benefit:' + st.def.key, lang)),
         anchorless ? null : usageMeter(name, st))));
   }
@@ -484,7 +472,7 @@ export function render(main, params, ctx, deps = {}) {
     items.push(h('li', null, h('button.group-row.cd-add-x', { type: 'button', dataset: { fid: 'cd-add-x' }, onclick: () => extraSheet(null) }, icon('plus'), h('span', null, t('card.addExtra')))));
     return sec(t('card.h.ben'), [
       rows.length ? null : h('p.cd-note', null, t('card.benNone')),
-      // AU 副卡：额度是主卡账户的，福利页、概览不算它（core/benefits.js 的 allStatuses），这里说一句
+      // AU 副卡：额度可能和主卡共用，福利页、概览的合计不算它（core/benefits.js 的 allStatuses），这里说一句
       c.au && rows.length ? h('p.cd-note', null, t('card.benAU')) : null,
       h('ul.group.cd-list.cd-bens', { 'aria-label': t('card.h.ben') }, items),
       ended.length ? endedPart(c, ended) : null,

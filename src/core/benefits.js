@@ -220,13 +220,15 @@ function winOf(card, def, v, day) {
 }
 /**
  * 这一期结束以后：下一天还有规则（这一条的下一期、或者换了的新规则）→ 那天重置；没有了 → 这个福利在这一期的最后一天结束（ends）。
- * 一次性的不重置：后面接着有新规则的就是没写结束（新规则那天起另算），没有的写结束的那天
+ * 一次性的：后面接着有新规则的，新规则那天起另算一份（那天「重置」：这一份没用完的到这一期最后一天作废，快到期照样提醒）；没有的写结束的那天。
+ * 按次的（perUse）没有一份额度可言：后面接着新规则的不写结束
  * @param {Def} def @param {Version} v @param {Win} win @returns {{ resets: string | null, ends: string }}
  */
 function afterWin(def, v, win) {
   if (win.end === LAST) return { resets: null, ends: '' };
   const next = addDays(win.end, 1);
-  if (periodOf(v) === 'once' || periodOf(v) === 'perUse') return { resets: null, ends: versionOn(def, next) ? '' : win.end };
+  if (periodOf(v) === 'once') return versionOn(def, next) ? { resets: next, ends: '' } : { resets: null, ends: win.end };
+  if (periodOf(v) === 'perUse') return { resets: null, ends: versionOn(def, next) ? '' : win.end };
   if (win.end !== endOf(def, v)) return { resets: next || null, ends: '' };
   return versionOn(def, next) ? { resets: next, ends: '' } : { resets: null, ends: win.end };
 }
@@ -315,7 +317,7 @@ const LIVE = new Set(['ok', 'needAnchor', 'available', 'cooldown', 'firstYear', 
 
 /**
  * 一项福利这一期的样子。资料库里只有部分持卡人才有的（who 是 cohort / promo / targeted：某一批开户或升级的、限时活动、个人定向 offer），
- * 要用户在卡片页确认过这张卡有（card.opt[key] === true）才追踪：没确认的是 optIn、说了没有的是 optOut——福利页、概览不列，不催着去用一个可能根本没有的额度
+ * 用户确认过这张卡有（card.opt[key] === true）才算额度：未确认是 optIn、没有是 optOut；福利页仍展示资格说明，概览不计入。
  * @param {State} state @param {Card} card @param {Def} def @param {string} day
  * @returns {Status}
  */
@@ -323,6 +325,11 @@ export function benefitStatus(state, card, def, day) {
   const st = periodStatus(state, card, def, day);
   if (def.source === 'catalog' && partial(st.version) && LIVE.has(st.state)) {
     const o = card.opt && own(card.opt, def.key);
+    if (o === true && st.version?.optGroup) {
+      const group = st.version.optGroup;
+      const conflict = allDefs(card).some(d => d.key !== def.key && card.opt?.[d.key] === true && d.versions.some(v => v.optGroup === group));
+      if (conflict) return { ...st, state: 'optIn' };
+    }
     if (o !== true) return { ...st, state: o === false ? 'optOut' : 'optIn' };
   }
   return st;
@@ -405,6 +412,12 @@ export function setOpt(state, cardId, key, value, now = Date.now()) {
   if (!card || !safeKey(key)) return null;
   const opt = { ...(isObj(card.opt) ? card.opt : {}) };
   if (value === true || value === false) opt[key] = value; else delete opt[key];
+  // 同一份优惠按激活时间分月／季两档，不能同时确认两档、把额度加两遍。
+  if (value === true) {
+    const defs = allDefs(card), selected = defs.find(d => d.key === key);
+    const groups = new Set((selected ? selected.versions : []).map(v => v.optGroup).filter(Boolean));
+    if (groups.size) for (const d of defs) if (d.key !== key && d.versions.some(v => groups.has(v.optGroup))) opt[d.key] = false;
+  }
   return /** @type {Card} */ (writeRecord(state, 'cards', { ...card, opt }, now));
 }
 
@@ -428,6 +441,20 @@ export function allStatuses(state, day) {
       const status = benefitStatus(state, card, def, day);
       if (LISTED.has(status.state)) rows.push({ card, status });
     }
+  }
+  return rows;
+}
+
+/**
+ * 福利页的完整目录：AU、按次福利、缺日期、待确认资格都保留，只排除已经结束的项目。
+ * 概览仍用 allStatuses 的可计入额度，不能因增加展示把共享账户的 AU 额度再加一份。
+ * @param {State} state @param {string} day @returns {Row[]}
+ */
+export function benefitInventory(state, day) {
+  const rows = [];
+  for (const card of openCards(state).sort(byCard)) for (const def of benefitDefs(card)) {
+    const status = benefitStatus(state, card, def, day);
+    if (status.state !== 'ended') rows.push({ card, status });
   }
   return rows;
 }

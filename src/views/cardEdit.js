@@ -34,8 +34,8 @@ import { fmtDate, monthDayOf, isDay } from '../core/days.js';
 import { str, safeKey, reqBody, isObj } from '../core/util.js';
 
 export const DRAFT_PREFIX = 'billfold.draft.card.';
-/** 加成的几档（Bank of America Preferred Rewards）；别处写进来的别的数照样留着一项 */
-const BOOSTS = ['25', '50', '75'];
+/** BofA Rewards 现行四档；旧设备或其他来源写入的数仍保留。 */
+const BOOSTS = ['10', '25', '50', '75'];
 const num = (/** @type {unknown} */ v) => (typeof v === 'number' && Number.isFinite(v) ? String(v) : '');
 /** 草稿里读出来的、有固定取值的字段（fixWorking 用） */
 const SPECIAL = {

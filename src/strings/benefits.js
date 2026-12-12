@@ -17,6 +17,12 @@ export const STRINGS = {
     'ben.available': '随时可用', 'ben.cooldown': '{date}起可再次使用', 'ben.needAnchor': '填写开卡日期后才能按卡年计算', 'ben.firstYear': '续卡后才发放：第一张在 {date}（开卡满一年）之后',
 
     // 福利页
+    'ben.roleAU': 'AU · 资格及共享额度以条款为准', 'ben.primaryOnly': '主卡权益：只有主卡持卡人能用，用量记在主卡上',
+    'ben.moreBenefits': '其他可追踪福利', 'ben.otherBenefits': '各卡其他权益', 'ben.welcome': '开卡奖励',
+    'ben.eligibilityPending': '适用资格待确认；确认后开始追踪', 'ben.notApplicable': '已标记不适用', 'ben.confirmOnCard': '在卡片详情中确认适用资格',
+    'ben.auSummary': 'AU 卡的福利也列在下方；可能与主卡共用额度，不另计入顶部剩余额度。', 'ben.auVoucher': 'AU 是否可单独获券、是否与主卡共用，需按条款确认',
+    'ben.noTracked': '当前资料没有可追踪项目；可查看卡片权益或添加自定义福利。', 'ben.allHidden': '这张卡的福利都已隐藏，可在卡片页恢复。', 'ben.leadNoItems': '暂无可追踪的额度', 'ben.viewCard': '查看卡片',
+    'ben.leadUncounted': '其他福利及待确认项目列在下方，未计入可用额度。', 'ben.leadVouchersAlso': '另有 {n} 张券可用。',
     'ben.lead': '这一期还剩 {amount}，{n} 项没用完', 'ben.leadCount': '这一期还有 {n} 项没用完', 'ben.leadNone': '这一期的福利都用完了',
     'ben.filterLabel': '显示哪些福利', 'ben.filter.left': '没用完', 'ben.filter.all': '全部',
     'ben.used4y': '已用过', 'ben.cooldownIn': '{date}起可再次使用 · 还有 {n} 天', 'ben.untitled': '未命名福利',
@@ -78,6 +84,12 @@ export const STRINGS = {
     'ben.resets': '{date}重置', 'ben.resetsIn': '{date}重置 · 還有 {n} 天', 'ben.left': '剩 {amount}', 'ben.leftCount': '剩 {n} 張', 'ben.full': '已用完',
     'ben.available': '隨時可用', 'ben.cooldown': '{date}起可再次使用', 'ben.needAnchor': '填寫開卡日期後才能按卡片年度計算', 'ben.firstYear': '續卡後才發：第一張在 {date}（開卡滿一年）之後',
 
+    'ben.roleAU': '附卡 · 資格及共用額度依條款為準', 'ben.primaryOnly': '正卡權益：只有正卡持卡人可使用，用量記在正卡上',
+    'ben.moreBenefits': '其他可追蹤福利', 'ben.otherBenefits': '各卡其他權益', 'ben.welcome': '首刷禮',
+    'ben.eligibilityPending': '適用資格待確認；確認後開始追蹤', 'ben.notApplicable': '已標記不適用', 'ben.confirmOnCard': '在卡片詳情確認適用資格',
+    'ben.auSummary': '附卡福利也列於下方；可能與正卡共用額度，不另外計入頂端剩餘額度。', 'ben.auVoucher': '附卡是否可另行獲券、是否與正卡共用，須依條款確認',
+    'ben.noTracked': '目前資料沒有可追蹤項目；可查看卡片權益或新增自訂福利。', 'ben.allHidden': '這張卡的福利都已隱藏，可在卡片頁恢復。', 'ben.leadNoItems': '暫無可追蹤的額度', 'ben.viewCard': '查看卡片',
+    'ben.leadUncounted': '其他福利及待確認項目列於下方，未計入可用額度。', 'ben.leadVouchersAlso': '另有 {n} 張券可用。',
     'ben.lead': '本期還剩 {amount}，{n} 項沒用完', 'ben.leadCount': '本期還有 {n} 項沒用完', 'ben.leadNone': '本期的福利都用完了',
     'ben.filterLabel': '顯示哪些福利', 'ben.filter.left': '還沒用完', 'ben.filter.all': '全部',
     'ben.used4y': '已用過', 'ben.cooldownIn': '{date}起可再次使用 · 還有 {n} 天', 'ben.untitled': '未命名福利',
@@ -138,6 +150,12 @@ export const STRINGS = {
     'ben.resets': 'Resets {date}', 'ben.resetsIn': v => `Resets ${v.date} · in ${v.n} ${plural(v.n, 'day', 'days')}`, 'ben.left': '{amount} left', 'ben.leftCount': '{n} left', 'ben.full': 'Used up',
     'ben.available': 'Available anytime', 'ben.cooldown': 'Available again {date}', 'ben.needAnchor': 'Add the open date to track card-year benefits', 'ben.firstYear': 'Comes after renewal: the first one arrives after {date} (your first anniversary)',
 
+    'ben.roleAU': 'AU · eligibility and shared limits follow the terms', 'ben.primaryOnly': 'Primary-card benefit: only the primary cardholder can use it; log it on the primary card',
+    'ben.moreBenefits': 'More tracked benefits', 'ben.otherBenefits': 'Other card benefits', 'ben.welcome': 'Welcome bonus',
+    'ben.eligibilityPending': 'Confirm eligibility to start tracking', 'ben.notApplicable': 'Marked not applicable', 'ben.confirmOnCard': 'Confirm eligibility in card details',
+    'ben.auSummary': 'AU benefits are also listed. They may share the primary account limit and are not added again to the total above.', 'ben.auVoucher': 'Check the terms for AU voucher eligibility and any shared entitlement',
+    'ben.noTracked': 'No tracked items in the current catalog. View card benefits or add a custom benefit.', 'ben.allHidden': 'All benefits for this card are hidden; restore them on the card page.', 'ben.leadNoItems': 'No credits to track yet', 'ben.viewCard': 'View card',
+    'ben.leadUncounted': 'Other benefits and items needing confirmation are listed below, outside the available total.', 'ben.leadVouchersAlso': v => ` ${v.n} ${plural(v.n, 'voucher is', 'vouchers are')} also available.`,
     'ben.lead': v => `${v.amount} left this period across ${v.n} ${plural(v.n, 'benefit', 'benefits')}`,
     'ben.leadCount': v => `${v.n} ${plural(v.n, 'benefit', 'benefits')} not used up this period`, 'ben.leadNone': 'Everything is used up this period',
     'ben.filterLabel': 'Which benefits to show', 'ben.filter.left': 'Remaining', 'ben.filter.all': 'All',

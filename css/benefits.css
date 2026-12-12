@@ -21,6 +21,12 @@
 /* 用完了、在等 4 年的：右边的字淡一点（字本身写着「已用完」「已用过」） */
 .ben-row .rec-val.ben-done { color: var(--muted); font-weight: 500; }
 .ben-row .meter { margin-top: 9px; }
+.ben-role, .ben-detail { display: block; margin-top: 4px; font-size: 13px; line-height: 1.5; white-space: normal; overflow-wrap: anywhere; }
+.ben-role { color: var(--muted); }
+.ben-detail { color: var(--ink-2); }
+.ben-opt { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 12px 72px; }
+.ben-info { padding: 12px 16px; margin-bottom: 8px; }
+.ben-info summary { cursor: pointer; font-weight: 600; }
 
 /* 什么都没有 / 「没用完」里一项也没有 */
 .ben-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 24px 24px; }

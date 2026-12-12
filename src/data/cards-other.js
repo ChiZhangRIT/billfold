@@ -8,11 +8,11 @@
 import { L } from './l.js';
 
 // 几张卡共用的字（整句抄来抄去容易改漏一张）
-// Preferred Rewards 的加成看的是用户在 BoA / Merrill 存了多少，资料里定不了：只写提示，用户在卡上填 boost，「用哪张卡」按它算
+// BofA Rewards（以前叫 Preferred Rewards）的加成看的是用户在 BoA / Merrill 存了多少，资料里定不了：只写提示，用户在卡上填 boost，「用哪张卡」按它算
 const PREFERRED = L(
-  'Bank of America Preferred Rewards members earn 25% / 50% / 75% more (Gold / Platinum / Platinum Honors: a 3-month average combined balance of $20k / $50k / $100k+ in Bank of America deposit and Merrill investment accounts, plus a BoA checking account). Enter 25 / 50 / 75 as the boost when editing this card.',
-  'Bank of America Preferred Rewards 会员多拿 25% / 50% / 75%（Gold / Platinum / Platinum Honors：BoA 存款账户和 Merrill 投资账户的合计余额三个月平均 $2 万 / $5 万 / $10 万以上，还要有 BoA 的支票账户）。在编辑里把加成填成 25 / 50 / 75。',
-  'Bank of America Preferred Rewards 會員多拿 25% / 50% / 75%（Gold / Platinum / Platinum Honors：BoA 存款帳戶和 Merrill 投資帳戶的合計餘額三個月平均 $2 萬 / $5 萬 / $10 萬以上，還要有 BoA 的支票帳戶）。在編輯裡把加成填成 25 / 50 / 75。');
+  'BofA Rewards tiers (Member / Preferred Plus / Preferred Honors / Premier) add 10% / 25% / 50% / 75% to this card\'s rewards. Enter your actual boost when editing this card.',
+  'BofA Rewards 的 Member／Preferred Plus／Preferred Honors／Premier 四档，分别给这张卡的奖励加成 10%／25%／50%／75%。在编辑里填自己实际的加成。',
+  'BofA Rewards 的 Member／Preferred Plus／Preferred Honors／Premier 四級，分別為這張卡的回饋加成 10%／25%／50%／75%。在編輯裡填自己實際的加成。');
 const PREFERRED_BIZ = L(
   'Preferred Rewards for Business members earn 25% / 50% / 75% more (Gold / Platinum / Platinum Honors: a 3-month average combined balance of $20k / $50k / $100k+ in Bank of America business deposit and Merrill business investment accounts). Enter 25 / 50 / 75 as the boost when editing this card.',
   'Preferred Rewards for Business 会员多拿 25% / 50% / 75%（Gold / Platinum / Platinum Honors：BoA 商业存款账户和 Merrill 商业投资账户的合计余额三个月平均 $2 万 / $5 万 / $10 万以上）。在编辑里把加成填成 25 / 50 / 75。',
@@ -27,9 +27,9 @@ const BOA_POINTS = L(
   '积分每点 1 美分：返现（抵账单，或存进 BoA、Merrill 账户）或订旅行都一样；没有转点伙伴。账户开着积分就不过期。',
   '點數每點 1 美分：換現金回饋（折抵帳單，或存進 BoA、Merrill 帳戶）或訂旅遊都一樣；沒有轉點夥伴。帳戶沒停點數就不會過期。');
 const BOA_PREMIUM_BOOST = L(
-  'With Preferred Rewards Platinum Honors (75%): 3.5x on travel and dining and 2.625x on everything else, at 1¢ a point.',
-  '有 Preferred Rewards Platinum Honors（75%）时：旅行和餐饮 3.5x，其他 2.625x，每点 1 美分。',
-  '有 Preferred Rewards Platinum Honors（75%）時：旅遊和餐飲 3.5x，其他 2.625x，每點 1 美分。');
+  'At the BofA Rewards Premier tier (75%): 3.5x on travel and dining and 2.625x on everything else, at 1¢ a point.',
+  'BofA Rewards Premier（75%）时：旅行和餐饮 3.5x，其他 2.625x，每点 1 美分。',
+  'BofA Rewards Premier（75%）時：旅遊和餐飲 3.5x，其他 2.625x，每點 1 美分。');
 const BOA_DOWNGRADE = L(
   'To drop the annual fee you can usually product change to a no-fee Bank of America card (Travel Rewards, Unlimited Cash, Customized Cash) and keep the account history.',
   '不想付年费时一般能转成 BoA 的无年费卡（Travel Rewards、Unlimited Cash、Customized Cash），账龄保留。',

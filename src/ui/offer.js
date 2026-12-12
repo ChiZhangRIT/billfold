@@ -5,16 +5,37 @@
 //   offerRows(form, pre, opts)    编辑页里的几行：依据、持有要求（一个数 + 单位，下面写按开卡 / 开户日期算出来的那天）、条款原话、附带的权益（一组可以加、删的行）
 //   offerView(b, opts)            详情页里只读的几行（没写的不画）
 //   legacyNote(form, key, input, req)  「要求」下面：以前导入的条件原文里还有、「要求」里没有的那几句，「加进要求」
+//   subStateText(s, { day, soon })   开卡奖励的状态那一句（卡片页、福利页共用）
 // 用户写的字只用 textContent；依据是 http / https 的链接时画成新标签页打开的链接（App 自己不去请求）。
 import { h, icon } from './dom.js';
 import { t } from '../i18n.js';
 import { newId } from '../core/store.js';
 import { perkInfo, holdInfo } from '../core/cards.js';
-import { readNumber } from '../core/money.js';
+import { readNumber, fmtUsd } from '../core/money.js';
 import { isDay, fmtDate } from '../core/days.js';
 import { isObj, str, safeKey } from '../core/util.js';
 
 const num = (/** @type {unknown} */ v) => (typeof v === 'number' && Number.isFinite(v) ? String(v) : '');
+
+/**
+ * 开卡奖励的状态那一句（core/cards.js 的 subInfo）：到账了写日期（旧版推断的写「已到账？」待确认）；不知道到账没有的待确认；过了截止没到的；
+ * 明确记了已达标的只等到账（不再催截止）；花够了的不写「还差 $0」；还在消费的写还差多少、哪天截止。卡片页、福利页共用，两处说法一样
+ * @param {any} s subInfo 的结果 @param {{ day: (d: string) => string, soon: (d: string) => string }} f 日期怎么写（完整的日子、近的写「还有几天」那种）
+ */
+export function subStateText(s, { day, soon }) {
+  if (s.state === 'done') return s.check ? t('sub.doneGuess') : s.got ? t('sub.done', { date: day(s.got) }) : t('sub.doneNoDate');
+  if (s.state === 'unknown') return s.by ? t('sub.unknownBy', { date: day(s.by) }) : t('sub.unknown');
+  if (s.state === 'missed') return t('sub.missed', { date: day(s.by) });
+  if (s.qualified) return t('sub.qualified');
+  const left = s.left != null && s.left > 0 ? fmtUsd(s.left) : '';
+  // 花够了：以前的记录当成等到账；明确选了「未达标」的只说花够了（可能还有别的条件），照样写截止
+  if (s.left === 0 && s.explicit) return s.by && s.daysLeft != null && s.daysLeft >= 0 ? t('card.subSpentMetBy', { date: soon(s.by), days: s.daysLeft }) : t('card.subSpentMet');
+  if (s.left === 0) return t('card.subMet');
+  if (s.byKind === 'ask') return left ? t('card.subLeftNoDate', { left }) : t('card.subOpen');
+  if (s.by && s.daysLeft === 0) return left ? t('card.subTodayLeft', { left }) : t('card.subToday');
+  if (s.by) return left ? t('sub.active', { left, date: soon(s.by), days: s.daysLeft }) : t('sub.activeNoSpend', { date: soon(s.by), days: s.daysLeft });
+  return left ? t('card.subLeftNoDate', { left }) : t('card.subOpen');
+}
 
 /**
  * 附带的权益 → 编辑用的行：{ key, name, n, unit, until }（n 是输入框里的字）；不是对象的扔掉，key 坏了、重了的给一个新的

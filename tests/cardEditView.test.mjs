@@ -240,7 +240,7 @@ test('改卡：字段回填；选了资料库的卡时名字、发卡行、年�
   } finally { env.done(); }
 });
 
-test('改卡：没有资料库的卡显示「资料库里没有，自己填」；周年日 1/9 这种写法存成 01-09；加成选 +50%；AU；开卡奖励写了奖励才露出别的几项', async () => {
+test('改卡：没有资料库的卡显示「资料库里没有，自己填」；周年日 1/9 这种写法存成 01-09；新档加成 +10%；AU；开卡奖励写了奖励才露出别的几项', async () => {
   const env = setup();
   try {
     const id = 'c_demo_store';
@@ -265,8 +265,8 @@ test('改卡：没有资料库的卡显示「资料库里没有，自己填」�
     assert.equal(rowHidden(fid(main, 'ed-auNote')), true, '不是 AU：不显示 AU 备注');
     await type(fid(main, 'ed-anniv'), '1/9');
     const boost = fid(main, 'ed-boost');
-    assert.deepEqual(boost.children.map(o => o.textContent), ['无', '+25%', '+50%', '+75%']);
-    boost.value = '50';
+    assert.deepEqual(boost.children.map(o => o.textContent), ['无', '+10%', '+25%', '+50%', '+75%']);
+    boost.value = '10';
     await boost.fire('change');
     fid(main, 'ed-au').checked = true;
     await fid(main, 'ed-au').fire('change');
@@ -275,7 +275,7 @@ test('改卡：没有资料库的卡显示「资料库里没有，自己填」�
     fid(main, 'ed-save').click();
     await settle();
     const c = liveCard(S(), id);
-    assert.deepEqual([c.anniv, c.boost, c.au, c.auNote, c.sub.paid, c.sub.offer], ['01-09', 50, true, '挂在家人的卡下', 'yes', '']);
+    assert.deepEqual([c.anniv, c.boost, c.au, c.auNote, c.sub.paid, c.sub.offer], ['01-09', 10, true, '挂在家人的卡下', 'yes', '']);
     assert.deepEqual(c.extra.map(x => x.key), ['x_demo_bday', 'x_demo_ship'], '自己加的福利留着（编辑页不管）');
   } finally { env.done(); }
 });

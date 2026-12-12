@@ -52,9 +52,9 @@ export const DEPOSITS = Object.freeze([
   {
     id: 'apple-savings', name: 'Savings', formerly: ['Apple Card Savings'], brand: 'Apple', bank: 'Goldman Sachs Bank USA, Salt Lake City Branch', kind: 'savings',
     match: ['Apple', 'Goldman Sachs', 'Goldman'], aka: ['Apple Savings', 'Savings with Apple Card'],
-    apy: { value: 3.5, seen: '2026-12-06', uniform: true, src: 'https://learn.applecard.apple/savings',
+    apy: { value: 3.5, seen: '2026-12-11', uniform: true, src: 'https://learn.applecard.apple/benefits',
       cond: L('Variable APY; a maximum balance and account eligibility requirements apply.', '浮动 APY；有余额上限和开户资格要求。', '浮動 APY；有餘額上限及開戶資格要求。') },
-    sources: ['https://learn.applecard.apple/savings', 'https://learn.applecard.apple/transition'], asOf: '2026-12',
+    sources: ['https://learn.applecard.apple/benefits', 'https://support.apple.com/en-us/102163', 'https://learn.applecard.apple/savings', 'https://learn.applecard.apple/transition'], asOf: '2026-12',
     note: L('In 2026, Apple and Chase announced that Chase will become the issuer of Apple Card; arrangements for Savings are subject to Apple\'s notices.',
       '2026 年 Apple 与 Chase 宣布 Chase 将成为 Apple Card 的发卡行；储蓄账户的安排以 Apple 的通知为准。',
       '2026 年 Apple 與 Chase 宣布 Chase 將成為 Apple Card 的發卡銀行；儲蓄帳戶的安排以 Apple 的通知為準。'),
@@ -64,7 +64,9 @@ export const DEPOSITS = Object.freeze([
   },
   {
     id: 'boa-advantage-banking', name: 'Bank of America Advantage Banking', brand: 'Bank of America', bank: 'Bank of America, N.A.', kind: 'checking',
-    match: ['Bank of America', 'BoA', 'BofA'], aka: ['Advantage SafeBalance', 'Advantage Plus', 'Advantage Relationship'], apy: null, asOf: '2026-06',
+    match: ['Bank of America', 'BoA', 'BofA'], aka: ['Advantage SafeBalance', 'Advantage Plus', 'Advantage Relationship'], apy: null,
+    note: L('SafeBalance and Plus do not earn interest; Relationship earns a variable rate based on location and account terms.', 'SafeBalance 和 Plus 不计息；Relationship 按地区及账户条款适用浮动利率。', 'SafeBalance 與 Plus 不計息；Relationship 依地區及帳戶條款適用浮動利率。'),
+    sources: ['https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/', 'https://www.bankofamerica.com/deposits/bank-account-interest-rates/'], asOf: '2026-12',
   },
   {
     id: 'boa-advantage-savings', name: 'Bank of America Advantage Savings', brand: 'Bank of America', bank: 'Bank of America, N.A.', kind: 'savings',
@@ -83,7 +85,9 @@ export const DEPOSITS = Object.freeze([
     id: 'chase-savings', name: 'Chase Savings', brand: 'Chase', bank: 'JPMorgan Chase Bank, N.A.', kind: 'savings', match: ['Chase', 'JPMorgan Chase'], apy: null, asOf: '2026-06',
   },
   {
-    id: 'chase-total-checking', name: 'Chase Total Checking', brand: 'Chase', bank: 'JPMorgan Chase Bank, N.A.', kind: 'checking', match: ['Chase', 'JPMorgan Chase'], apy: null, asOf: '2026-06',
+    id: 'chase-total-checking', name: 'Chase Total Checking', brand: 'Chase', bank: 'JPMorgan Chase Bank, N.A.', kind: 'checking', match: ['Chase', 'JPMorgan Chase'], apy: { value: 0, seen: '2026-12-11', uniform: true, src: 'https://www.chase.com/content/dam/chase-ux/documents/personal/checking/how-your-transaction-will-work.pdf',
+      cond: L('This account does not earn interest.', '此账户不计息。', '此帳戶不計息。') },
+    sources: ['https://www.chase.com/content/dam/chase-ux/documents/personal/checking/how-your-transaction-will-work.pdf'], asOf: '2026-12',
   },
   {
     id: 'cit-platinum-savings', name: 'Platinum Savings', brand: 'CIT Bank', bank: 'CIT Bank, a division of First Citizens Bank', kind: 'savings', match: ['CIT', 'CIT Bank'], apy: null, asOf: '2026-06',
@@ -93,7 +97,11 @@ export const DEPOSITS = Object.freeze([
     match: ['Marcus', 'Goldman Sachs', 'Goldman'], aka: ['Marcus Savings', 'Marcus HYSA'], apy: null, asOf: '2026-06',
   },
   {
-    id: 'sofi-checking-savings', name: 'SoFi Checking and Savings', brand: 'SoFi', bank: 'SoFi Bank, N.A.', kind: 'savings', match: ['SoFi'], aka: ['SoFi Checking', 'SoFi Savings'], apy: null, asOf: '2026-06',
+    id: 'sofi-checking-savings', name: 'SoFi Checking and Savings', brand: 'SoFi', bank: 'SoFi Bank, N.A.', kind: 'savings', match: ['SoFi'], aka: ['SoFi Checking', 'SoFi Savings'], apy: { value: 3.3, seen: '2026-12-11', uniform: false, src: 'https://www.sofi.com/legal/banking-rate-sheet/',
+      cond: L('Savings: 3.30% APY with eligible direct deposit or $5,000 in qualifying deposits every 31 days; otherwise 0.80%. Checking: 0.50%. Paid Plus members may earn 4.70% on limited savings balances; individual and joint account rules apply. Variable rates; interest credited monthly.',
+        '储蓄：每 31 天有合格直接存款或合计 $5,000 合格入金时 APY 为 3.30%，否则 0.80%；支票为 0.50%。付费 Plus 会员部分储蓄余额可获 4.70%，适用个人及联名账户规则。浮动利率，每月计息入账。',
+        '儲蓄：每 31 天有合格薪資轉帳或合計 $5,000 合格存入款項時 APY 為 3.30%，否則 0.80%；支票為 0.50%。付費 Plus 會員部分儲蓄餘額可獲 4.70%，適用個人及聯名帳戶規則。浮動利率，每月計息入帳。') },
+    sources: ['https://www.sofi.com/legal/banking-rate-sheet/', 'https://www.sofi.com/banking/'], asOf: '2026-12',
   },
   {
     id: 'synchrony-savings', name: 'High Yield Savings', brand: 'Synchrony', bank: 'Synchrony Bank', kind: 'savings', match: ['Synchrony'], apy: null, asOf: '2026-06',
@@ -103,14 +111,16 @@ export const DEPOSITS = Object.freeze([
     // 产品页、PDF 写的「有效日期」不一样（2025-11-24、2026-10-31），数一样：都不是利率第一次变成这个数的日子，不写 from、不编调息记录
     id: 'usbank-smartly-checking', name: 'U.S. Bank Smartly Checking', brand: 'U.S. Bank', bank: 'U.S. Bank National Association', kind: 'checking',
     match: ['U.S. Bank', 'US Bank', 'USBank'], aka: ['Smartly Checking'],
-    apy: { value: 0.001, seen: '2026-12-10', uniform: false, tiers: [{ value: 0.001, min: 0, max: 25000 }, { value: 0.005, min: 25000 }],
+    apy: { value: 0.001, seen: '2026-12-11', uniform: false, tiers: [{ value: 0.001, min: 0, max: 25000 }, { value: 0.005, min: 25000 }],
       src: 'https://www.usbank.com/bank-accounts/checking-accounts/bank-smartly-checking.html',
       cond: L('Variable APY, tiered by balance', '浮动 APY，按余额分档', '浮動 APY，依餘額分級') },
     sources: ['https://www.usbank.com/bank-accounts/checking-accounts/bank-smartly-checking.html', 'https://www.usbank.com/content/dam/usbank/en/documents/pdfs/offers/ntb-checking-offer-terms.pdf'],
     asOf: '2026-12',
   },
   {
-    id: 'wf-everyday-checking', name: 'Everyday Checking', brand: 'Wells Fargo', bank: 'Wells Fargo Bank, N.A.', kind: 'checking', match: ['Wells Fargo', 'WF'], apy: null, asOf: '2026-06',
+    id: 'wf-everyday-checking', name: 'Everyday Checking', brand: 'Wells Fargo', bank: 'Wells Fargo Bank, N.A.', kind: 'checking', match: ['Wells Fargo', 'WF'], apy: { value: 0, seen: '2026-12-11', uniform: true, src: 'https://www.wellsfargo.com/fetch-pdf?formNumber=CNS2013&subProductCode=ANY',
+      cond: L('This account does not earn interest.', '此账户不计息。', '此帳戶不計息。') },
+    sources: ['https://www.wellsfargo.com/fetch-pdf?formNumber=CNS2013&subProductCode=ANY'], asOf: '2026-12',
   },
   {
     id: 'wf-way2save', name: 'Way2Save Savings', brand: 'Wells Fargo', bank: 'Wells Fargo Bank, N.A.', kind: 'savings', match: ['Wells Fargo', 'WF'], apy: null, asOf: '2026-06',

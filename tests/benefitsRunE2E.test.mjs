@@ -135,13 +135,21 @@ test('dry-run：不加 --probe 不打开网页，也不说能打开几个；加�
   assert.match(none.out, /允许列表里没有这一轮出处网站的域名；网页没有实际打开/);
   assert.doesNotMatch(none.out, /实际可读|网络被拦/, '没打开就不下「被拦」的结论');
   const always = runner(['--dry-run', '--only', 'discover-it-cash'], { BILLFOLD_NETWORK: path.join(T, 'net-always.json') });
-  assert.match(always.out, /获准访问：1 \/ 1/, '本机网络设置里不用列也放行的域名照样算获准');
+  // 共用返现计划补了其他银行的来源后，出处总数会增加；此处只验证 Discover 仍由 alwaysAllowed 放行。
+  assert.match(always.out, /获准访问：1 \/ \d+ 个出处网站/, '本机网络设置里不用列也放行的域名照样算获准');
   const unknown = runner(['--dry-run', '--only', 'discover-it-cash'], { BILLFOLD_NETWORK: path.join(T, 'no-such.json') });
   assert.match(unknown.out, /没有本机的网络设置（允许列表）：不知道获准没有/, '没有设置文件：不知道，不说被拦');
   const p = runner(['--dry-run', '--probe', '--only', 'chase-aeroplan,amex-green'], { BILLFOLD_NETWORK: path.join(T, 'net-none.json') });
   assert.equal(p.code, 0);
-  assert.match(p.out, /实际打开 2 个出处网页试试（任务要用的每个网站一个；正式任务的渠道：Claude 的 WebFetch）/, '列表里一个都没有也照样实际打开');
-  assert.match(p.out, /实际可读：2 \/ 2/);
+  const selected = CARDS.filter(c => ['chase-aeroplan', 'amex-green'].includes(c.id));
+  const entities = entitiesOf(CAT_ALL);
+  const shared = [...new Set(selected.flatMap(c => ['issuer:' + c.issuer, 'program:' + c.program]))].filter(k => k in entities);
+  const host = u => new URL(u).hostname.replace(/^www\./, '');
+  const hosts = new Set(neededUrls(CAT_ALL, { expected: selected.map(c => c.id), shared }).map(host));
+  assert.match(p.out, new RegExp(`实际打开 ${hosts.size} 个出处网页试试（任务要用的每个网站一个；正式任务的渠道：Claude 的 WebFetch）`), '列表里一个都没有也照样实际打开每个出处网站');
+  assert.match(p.out, new RegExp(`实际可读：${hosts.size} / ${hosts.size}`));
+  const readHosts = new Set([...p.out.matchAll(/读到了 (https:\/\/[^（\s]+)（fake）/g)].map(m => host(m[1])));
+  assert.deepEqual([...readHosts].sort(), [...hosts].sort(), '新增合作商家出处也要实际探测，不能只放宽总数断言');
   assert.equal(a.last, null, 'dry-run 不写「最近一次」');
 });
 

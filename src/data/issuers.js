@@ -50,13 +50,14 @@ export const ISSUERS = Object.freeze({
   },
   citi: {
     name: 'Citi', short: 'Citi', aka: ['Citibank'], color: '#0b5fa5',
+    sources: ['https://www.citi.com/credit-cards/citi-double-cash-credit-card'],
     rules: [
       { kind: 'exp', text: L('8/65: at most 1 Citi card per 8 days and 2 per 65 days (personal); business cards about 1 per 95 days.',
           '8/65：个人卡 8 天内最多一张、65 天内最多两张；商业卡大约 95 天一张。',
           '8/65：個人卡 8 天內最多一張、65 天內最多兩張；商務卡大約 95 天一張。') },
-      { kind: 'terms', text: L("Bonuses are per card: none if you got one on the same card in the past 48 months (check each card's terms).",
-          '开卡奖励按卡算：48 个月内拿过同一张卡的奖励就不再给（以各卡条款为准）。',
-          '首刷禮按卡算：48 個月內拿過同一張卡的獎勵就不再給（以各卡條款為準）。') },
+      { kind: 'terms', text: L('Eligibility is product-specific. Double Cash excludes a new-account bonus if one was received on Double Cash in the last 48 months, or on another card converted into Double Cash within that period. Check each product’s terms.',
+          '资格按产品区分：Double Cash 排除过去 48 个月拿过该卡奖励，或将同期拿过奖励的其他卡转成 Double Cash 的情况；以各产品条款为准。',
+          '資格依產品區分：Double Cash 排除過去 48 個月拿過該卡獎勵，或將同期拿過獎勵的其他卡轉成 Double Cash 的情況；依各產品條款為準。'), src: 'https://www.citi.com/credit-cards/citi-double-cash-credit-card' },
       { kind: 'exp', text: L('Sensitive to recent hard inquiries: by experience, more than about 6 in 6 months often means a decline.',
           '对最近的硬查（hard pull）比较敏感：经验上 6 个月内超过 6 个容易被拒。',
           '對最近的硬查詢（hard pull）比較敏感：經驗上 6 個月內超過 6 次容易被拒。') },
@@ -76,6 +77,7 @@ export const ISSUERS = Object.freeze({
   },
   boa: {
     name: 'Bank of America', short: 'BoA', aka: ['BofA', 'BOA', 'B of A'], color: '#0b2c6b',
+    sources: ['https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/'],
     rules: [
       { kind: 'exp', text: L('2/3/4: at most 2 new BoA cards in 2 months, 3 in 12 months and 4 in 24 months.',
           '2/3/4：2 个月内最多 2 张、12 个月内最多 3 张、24 个月内最多 4 张 BoA 新卡。',
@@ -90,15 +92,17 @@ export const ISSUERS = Object.freeze({
   },
   wf: {
     name: 'Wells Fargo', short: 'Wells Fargo', aka: ['WF'], color: '#c8102e',
+    sources: ['https://creditcards.wellsfargo.com/autograph-visa-credit-card/'],
     rules: [
-      { kind: 'exp', text: L("Usually no new Wells Fargo card if you've opened one in the past 6 months.",
-          '6 个月内开过 Wells Fargo 信用卡的，一般不会再批。',
-          '6 個月內開過 Wells Fargo 信用卡的，通常不會再核卡。') },
-      { kind: 'terms', text: L("Bonus: you may not be eligible if you've opened a Wells Fargo card (or received a bonus) in the past 15 months (check the terms).",
-          '开卡奖励：15 个月内开过 Wells Fargo 信用卡（或拿过开卡奖励）的可能不给（以条款为准）。',
-          '首刷禮：15 個月內開過 Wells Fargo 信用卡（或拿過首刷禮）的可能不給（以條款為準）。') },
+      { kind: 'terms', text: L('The Autograph application terms say you may not qualify for an additional Wells Fargo-branded consumer card if you opened one within the last 4 months.',
+          'Autograph 申请条款：过去 4 个月开过 Wells Fargo 品牌个人信用卡的，可能不符合再申请资格。',
+          'Autograph 申請條款：過去 4 個月辦過 Wells Fargo 品牌個人信用卡的，可能不符合再次申請資格。'), src: 'https://creditcards.wellsfargo.com/autograph-visa-credit-card/' },
+      { kind: 'terms', text: L('Autograph introductory-rate, fee or rewards-offer eligibility may exclude applicants who currently hold the same product or opened it within the last 48 months, even if closed with a zero balance. Check the specific product terms.',
+          'Autograph 的优惠利率、费用或奖励资格可能不适用于现持同款产品，或过去 48 个月开过同款产品的人，即使已关卡且余额为零；以具体产品条款为准。',
+          'Autograph 的優惠利率、費用或獎勵資格可能不適用於目前持有同款產品，或過去 48 個月辦過同款產品的人，即使已停卡且餘額為零；依具體產品條款為準。'), src: 'https://creditcards.wellsfargo.com/autograph-visa-credit-card/' },
     ],
   },
+
   usbank: {
     name: 'U.S. Bank', short: 'U.S. Bank', aka: ['US Bank', 'USBank', 'USB'], color: '#1c3f94',
     rules: [
@@ -125,6 +129,7 @@ export const ISSUERS = Object.freeze({
   apple: {
     // 名字是品牌（Apple）；发卡银行在资料库的卡上（bank、transitions）。以前的名字「Apple / Goldman Sachs」留在 aka 里（认 Notion 的写法）
     name: 'Apple', short: 'Apple', aka: ['Goldman Sachs', 'Apple / Goldman Sachs'], color: '#3a3a3c',
+    sources: ['https://support.apple.com/en-us/104952', 'https://www.apple.com/newsroom/2026/01/chase-to-become-new-issuer-of-apple-card/', 'https://learn.applecard.apple/transition'],
     rules: [
       { kind: 'terms', text: L("Apply in the Wallet app on iPhone (iPad and the web work too; the device region must be the U.S.). You see whether you're approved, and your limit and rate, without affecting your credit score; the hard inquiry happens only if you accept.",
           '在 iPhone 的钱包 App 里申请（iPad、网页也行，设备的地区要设成美国）；先看批不批、额度和利率都不影响信用分，接受了才硬查。',

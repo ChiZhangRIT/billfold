@@ -24,7 +24,7 @@ const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 /** 认得的字段：多出来的多半是拼错了（benefit / verifed），App 读不到也不报错 */
 const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'store', 'face', 'earn', 'benefits', 'perks', 'tips', 'timed', 'bank', 'transitions', 'pending', 'sources', 'verified', 'asOf'];
 const EARN_FIELDS = ['rate', 'cats', 'note', 'cap', 'portal', 'portalFor', 'cond', 'key', 'limit', 'pick', 'pay', 'src'];
-const BENEFIT_FIELDS = ['key', 'name', 'value', 'count', 'values', 'period', 'from', 'until', 'prior', 'note', 'enroll', 'worth', 'afterAnniv', 'voucher', 'who', 'cond', 'opened', 'src'];
+const BENEFIT_FIELDS = ['key', 'name', 'value', 'count', 'values', 'period', 'from', 'until', 'prior', 'note', 'enroll', 'worth', 'afterAnniv', 'voucher', 'who', 'cond', 'opened', 'src', 'holder', 'optGroup'];
 /** values 的键是一期开始的月份：每季度只有 1、4、7、10 月开始，半年只有 1、7 月 */
 const START_MONTHS = { month: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], quarter: [1, 4, 7, 10], half: [1, 7], year: [1] };
 const positive = v => typeof v === 'number' && Number.isFinite(v) && v > 0;
@@ -486,6 +486,8 @@ test('福利的适用范围和出处：who 是 all / cohort / promo / targeted�
       if (b.who !== undefined) assert.ok(['all', 'cohort', 'promo', 'targeted'].includes(b.who), `${at}：who「${b.who}」`);
       if (b.who && b.who !== 'all') assert.ok(b.cond !== undefined, `${at}：只有部分持卡人才有的要写资格条件 cond（哪一批、什么活动、要不要登记）`);
       if (b.who === 'promo') assert.ok(isDay(b.until), `${at}：限时活动要写结束的日子 until`);
+      if (b.holder !== undefined) assert.ok(['primary', 'account', 'each'].includes(b.holder), `${at}：holder 要说明主卡、共享账户或独立持卡人权益`);
+      if (b.optGroup !== undefined) assert.ok(safeKey(b.optGroup) && b.who && b.who !== 'all', `${at}：互斥资格组只能用于需确认适用范围的福利`);
       if (b.opened !== undefined) {
         assert.ok(b.who === 'cohort', `${at}：opened 只给某一批开户的（who: 'cohort'）`);
         for (const k of Object.keys(b.opened)) assert.ok(['from', 'until'].includes(k) && isDay(b.opened[k]), `${at}：opened.${k}`);

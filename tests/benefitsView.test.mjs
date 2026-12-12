@@ -21,7 +21,7 @@ const P = (id, short, fee, benefits) => ({
   id, issuer: 'amex', name: short + ' Card', short, network: 'amex', kind: 'personal', fee, program: 'mr', face: ['#445566', '#223344'],
   earn: [{ rate: 1, cats: ['other'] }], benefits, perks: [], sources: [], verified: '', asOf: '2026-06',
 });
-useCatalog([
+const TEST_PRODUCTS = [
   P('t-travel', 'Travel', 695, [
     { key: 'ride', name: nm('Ride credit', '打车额度', '叫車額度'), value: 15, values: { '12': 35 }, period: 'month' },
     { key: 'air', name: nm('Flight credit', '机票额度', '機票額度'), value: 50, period: 'quarter' },
@@ -34,7 +34,8 @@ useCatalog([
   ]),
   P('t-hotel', 'Hotel', 95, [{ key: 'night', name: nm('Free night', '免费房晚', '免費住宿券'), count: 1, period: 'cardYear' }]),
   P('t-plain', 'Plain', 0, []),
-]);
+];
+useCatalog(TEST_PRODUCTS);
 after(() => useCatalog());
 
 const card = (s, id, rec) => (s.data.cards[id] = normalizeCard({ createdAt: T0, updatedAt: T0, status: 'active', ...rec }, id));
@@ -226,8 +227,10 @@ test('空的时候：没有在用的卡 / 在用的卡都没有要追踪的福�
   } });
   try {
     const main = env.mount();
-    assert.equal(byCls(main, 'ben-empty-t').textContent, '在用的卡都没有要追踪的福利', '资料库里没有福利的、按卡年但没填开卡日期的、隐藏了的都不算');
-    assert.ok(fid(main, 'ben-add'));
+    assert.ok(!byCls(main, 'ben-empty-t'), '缺日期的福利保留，不能宣称没有福利');
+    assert.ok(fid(main, 'ben-c_hotel-night'));
+    assert.match(fid(main, 'ben-c_hotel-night').textContent, /填写开卡日期/);
+    assert.ok(!fid(main, 'ben-c_hid-night'), '用户主动隐藏的仍可在卡片页管理');
   } finally { env.done(); }
 });
 
@@ -286,7 +289,7 @@ test('数据变了（同步来的、撤销）：就地重画，焦点在一行�
   } finally { env.done(); }
 });
 
-test('同名的卡（同一种卡开了两张）：卡名后面加尾号，分得出是哪张；AU 副卡的额度是主卡账户的，不列', () => {
+test('同名的卡（同一种卡开了两张）：卡名后面加尾号；AU 完整列出并标明身份，但不重复加入账户额度汇总', () => {
   const env = setup({ seed: s => {
     card(s, 'c_a', { product: 't-travel', ending: '1008', openDate: '2024-07-14' });
     card(s, 'c_b', { product: 't-travel', ending: '2002', openDate: '2025-07-14' });
@@ -307,9 +310,59 @@ test('同名的卡（同一种卡开了两张）：卡名后面加尾号，分�
   try {
     const main = au.mount();
     const subs = allCls(main, 'ben-row').map(r => byCls(r, 'rec-sub').textContent);
-    assert.ok(subs.every(x => !x.includes('2002')), 'AU 副卡不列');
-    assert.ok(subs.some(x => x.startsWith('Travel · ')), '只剩一张 Travel，不用加尾号');
+    assert.ok(subs.some(x => x.includes('2002')), 'AU 副卡也列出');
+    assert.ok(subs.some(x => x.startsWith('Travel …1008 · ')), '同名主卡和 AU 用尾号区分');
+    assert.match(fid(main, 'ben-c_b-ride').textContent, /AU/);
+    assert.equal(lead(main), '这一期还剩 $714，7 项没用完', '仅主卡额度汇总，AU 不再额外加一份');
   } finally { au.done(); }
+});
+
+test('完整福利页：缺周年日和首年房券、按次福利、待确认优惠及用户自己的开卡奖励都有入口；确认互斥资格后就地更新', async () => {
+  const example = P('t-offers', 'Example Offers', 75, [
+    { key: 'night', name: nm('Example night', '示例房券'), count: 1, voucher: true, period: 'cardYear', afterAnniv: true },
+    { key: 'booking', name: nm('Example booking', '示例预订'), value: 60, period: 'perUse' },
+    { key: 'older', name: nm('Earlier activation', '早期激活'), value: 7, period: 'quarter', who: 'cohort', cond: nm('Earlier activation only', '仅限早期激活'), optGroup: 'exampleActivation' },
+    { key: 'newer', name: nm('Later activation', '后期激活'), value: 7, period: 'month', who: 'cohort', cond: nm('Later activation only', '仅限后期激活'), optGroup: 'exampleActivation' },
+  ]);
+  useCatalog([...TEST_PRODUCTS, example]);
+  const env = setup({ local: { benefitsView: { filter: 'all' } }, seed: s => {
+    card(s, 'c_example', { product: 't-offers', sub: { offer: '示例奖励', spend: 800, spent: 250, months: 4, paid: 'no', met: 'no' } });
+    card(s, 'c_first', { product: 't-offers', openDate: '2026-11-01' });
+    card(s, 'c_plain', { product: 't-plain' });
+  } });
+  try {
+    const main = env.mount();
+    assert.match(fid(main, 'ben-c_example-night').textContent, /填写开卡日期/);
+    assert.match(fid(main, 'ben-c_first-night').textContent, /续卡后才发放/);
+    assert.match(fid(main, 'ben-c_example-booking').textContent, /每笔最多 \$60/);
+    assert.ok(!find(fid(main, 'ben-c_example-booking'), e => e.attrs.role === 'progressbar'), '按次不是年度额度，不能伪造还剩和进度');
+    assert.match(fid(main, 'ben-c_example-newer').textContent, /适用资格待确认/);
+    assert.match(fid(main, 'ben-bonus-c_example').textContent, /示例奖励/);
+    assert.match(fid(main, 'ben-bonus-c_example').textContent, /还差 \$550/);
+    assert.match(main.textContent, /当前资料没有可追踪项目/);
+    await fid(main, 'ben-opt-c_example-newer').click();
+    await settle();
+    assert.equal(S().data.cards.c_example.opt.newer, true);
+    assert.equal(S().data.cards.c_example.opt.older, false);
+    assert.match(fid(main, 'ben-c_example-newer').textContent, /剩 \$7/);
+    assert.match(fid(main, 'ben-c_example-older').textContent, /已标记不适用/);
+    assert.equal(env.doc.activeElement, fid(main, 'ben-c_example-newer'));
+    await fid(main, 'ben-bonus-c_example').click();
+    assert.ok(env.navs.includes('/c/c_example'));
+  } finally { env.done(); useCatalog(TEST_PRODUCTS); }
+});
+
+test('只有 AU 卡也显示福利，不显示「都用完」；主卡专属的额度只作说明，不认作 AU 的独立剩余额度', () => {
+  const example = P('t-au-offer', 'Example AU', 75, [{ key: 'credit', name: nm('Example primary credit', '示例主卡额度'), value: 17, period: 'month', holder: 'primary' }]);
+  useCatalog([...TEST_PRODUCTS, example]);
+  const env = setup({ seed: s => card(s, 'c_au', { product: 't-au-offer', au: true }) });
+  try {
+    const main = env.mount();
+    assert.match(fid(main, 'ben-c_au-credit').textContent, /主卡权益：只有主卡持卡人能用/);
+    assert.notEqual(fid(main, 'ben-c_au-credit').tag, 'button', '只是说明：点了不打开记一笔（AU 自己没有这份额度）');
+    assert.doesNotMatch(fid(main, 'ben-c_au-credit').textContent, /剩 \$17/);
+    assert.doesNotMatch(lead(main), /都用完/);
+  } finally { env.done(); useCatalog(TEST_PRODUCTS); }
 });
 
 test('English 和繁體：组名、上面那句、「没用完 / 全部」、行里的字', () => {
@@ -334,5 +387,71 @@ test('English 和繁體：组名、上面那句、「没用完 / 全部」、行
     assert.deepEqual(allCls(byCls(main, 'ben-seg'), 'on').map(b => b.textContent), ['還沒用完']);
     assert.deepEqual(groups(main)[0][1][3], ['機票額度', 'Travel · 每季', '剩 $17.60']);
     assert.equal(groups(main)[0][0], '2027年1月1日重置 · 還有 29 天');
+  } finally { env.done(); }
+});
+
+test('福利页（复查补的）：「没用完」下点「没有」以后焦点给相邻那一行；上面那句按实际列出来的说，「未计入」和券数分成两句；只有 AU 的行写身份；福利都隐藏了的说「已隐藏」；各卡其他权益重画后照旧展开', async () => {
+  const cohort = P('t-cohort', 'Cohort', 0, [
+    { key: 'older', name: nm('Older benefit', '老批次福利'), value: 20, period: 'month', who: 'cohort', cond: nm('Some cardholders only.', '只有部分持卡人。') },
+    { key: 'newer', name: nm('Newer benefit', '新批次福利'), value: 30, period: 'month', who: 'cohort', cond: nm('Some cardholders only.', '只有部分持卡人。') },
+  ]);
+  const hotel = P('t-hotel2', 'Hotel2', 95, [{ key: 'night', name: nm('Free night', '免费房晚'), count: 1, period: 'cardYear', voucher: true }]);
+  useCatalog([...TEST_PRODUCTS, cohort, hotel]);
+  const env = setup({ seed: s => {
+    card(s, 'c_co', { product: 't-cohort', openDate: '2025-01-01', ending: '1201' });
+    card(s, 'c_hid', { product: 't-travel', openDate: '2025-01-01', ending: '1202', hidden: ['ride', 'air', 'resort', 'clear', 'fnr', 'ge', 'promo', 'gone'] });
+    card(s, 'c_au2', { product: 't-hotel2', openDate: '2025-01-01', ending: '1203', au: true });
+    s.data.vouchers = { v_x: { id: 'v_x', createdAt: T0, updatedAt: T0, card: 'c_au2', benefit: 'night', issued: '2026-11-01', expires: '2027-11-01', used: '', spec: '', note: '', from: '' } };
+  } });
+  try {
+    let main = env.mount();
+    // 上面那句：没有可计入的额度，下面列着待确认的 → 「未计入」，券数另起一句（不拼出「。，」）
+    assert.match(lead(main), /未计入可用额度。另有 1 张券可用。$/);
+    assert.ok(!lead(main).includes('。，'));
+    // 只有 AU 的行写身份
+    assert.ok(allCls(main, 'ben-role').length > 0 && allCls(main, 'ben-role').every(el => /AU/.test(el.textContent)), '不再每一行写「主卡」');
+    // 福利都隐藏了的：说已隐藏，不说资料库没有
+    env.ctx.setLocal({ benefitsView: { filter: 'all' } });
+    main = env.mount();
+    const info = fid(main, 'ben-info-c_hid').parentNode;
+    assert.match(info.textContent, /福利都已隐藏/);
+    assert.doesNotMatch(info.textContent, /当前资料没有可追踪项目/);
+    // 展开以后重画（同步拉到新数据）照旧展开
+    info.open = true;
+    for (const fn of info.events.toggle || []) fn({ target: info });
+    state.mutate(s => { s.data.usage.u_x = normalizeUsage({ id: 'u_x', createdAt: T0, updatedAt: T0, card: 'c_co', benefit: 'older', date: DAY, amount: 1 }, 'u_x'); });
+    await settle();
+    assert.ok(fid(env.main, 'ben-info-c_hid').parentNode.attrs.open !== undefined || fid(env.main, 'ben-info-c_hid').parentNode.open, '重画后照旧展开');
+    // 「没用完」下点「没有」：这一行被筛掉，焦点给相邻那一行
+    env.ctx.setLocal({ benefitsView: { filter: 'left' } });
+    main = env.mount();
+    const no = fid(main, 'ben-optno-c_co-older');
+    no.focus();
+    no.click();
+    await settle();
+    assert.equal(fid(env.main, 'ben-c_co-older'), null, '「没用完」里不列不适用的');
+    const a = env.doc.activeElement;
+    assert.ok(a && env.main.contains(a), '焦点没有掉出页面');
+    assert.equal(a.dataset.fid, 'ben-c_co-newer', '给相邻那一行');
+  } finally { env.done(); useCatalog(TEST_PRODUCTS); }
+});
+
+test('福利页的开卡奖励：状态那一句和卡片页一样（花够了不写「还差 $0」、旧版推断的写「已到账？」、到账了不再写截止）；「没用完」不列到账了的，推断的照样列', () => {
+  const env = setup({ seed: s => {
+    card(s, 'c_s1', { product: 't-plain', openDate: '2026-11-01', ending: '2301', sub: { offer: '编的奖励一', spend: 800, spent: 800, months: 4, paid: 'no', met: 'no' } });
+    card(s, 'c_s2', { product: 't-plain', openDate: '2025-01-01', ending: '2302', check: ['paid'], sub: { offer: '编的奖励二', spend: 1000, months: 3, paid: 'yes', got: '' } });
+    card(s, 'c_s3', { product: 't-plain', openDate: '2025-01-01', ending: '2303', sub: { offer: '编的奖励三', spend: 1000, months: 3, paid: 'yes', got: '2025-03-01' } });
+  }, local: { benefitsView: { filter: 'all' } } });
+  try {
+    let main = env.mount();
+    const row = id => fid(main, 'ben-bonus-' + id).textContent;
+    assert.doesNotMatch(row('c_s1'), /还差 \$0/);
+    assert.match(row('c_s1'), /已花够/);
+    assert.match(row('c_s2'), /已到账？/, '旧版推断的：待确认');
+    assert.match(row('c_s3'), /2025年3月1日到账/);
+    assert.doesNotMatch(row('c_s3'), /截止/, '到账了不再写截止');
+    env.ctx.setLocal({ benefitsView: { filter: 'left' } });
+    main = env.mount();
+    assert.ok(fid(main, 'ben-bonus-c_s2') && !fid(main, 'ben-bonus-c_s3'), '「没用完」：推断的照样列，确定到账的不列');
   } finally { env.done(); }
 });

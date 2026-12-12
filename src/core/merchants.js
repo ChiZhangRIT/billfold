@@ -225,7 +225,7 @@ function channelCards(state, m, ch, cond, day, siblings) {
 }
 
 // ---------- 自己记的商家（state.data.merchants）----------
-// 资料库里没有的商家（Target、Michaels……还没查官方资料的）：自己定按哪一类比较，「用哪张卡」照那一类排。
+// 资料库里没有的商家：自己定按哪一类比较，「用哪张卡」照那一类排。
 // 只是自己的判断，不是发卡行的分类：页面上写明是自己记的、以账单为准；资料库里有的那一家不必再记（搜就查得到）
 
 /** 没删的，按名字排 @param {State} state @returns {MyMerchant[]} */
@@ -242,14 +242,15 @@ export function validateMyMerchant(state, input) {
   /** @type {{ name?: string, cat?: string, catalog?: string }} */
   const err = {};
   const name = String((input && input.name) || '').trim(), key = searchKey(name);
+  // 后来新增到资料库的商家，不应锁死用户之前记下的同名记录；名字不变仍可改类别、备注。
+  const cur = input && input.id ? myMerchantOf(state, input.id) : null;
+  const renamed = !cur || searchKey(cur.name) !== key;
   if (!key) err.name = 'earn.my.err.name';
   else {
     const hit = merchants.find(m => [m.name, m.key, ...m.aliases].some(x => searchKey(x) === key));
-    if (hit) { err.name = 'earn.my.err.catalog'; err.catalog = hit.name; }
+    if (hit && renamed) { err.name = 'earn.my.err.catalog'; err.catalog = hit.name; }
     else {
       // 改的是已有的一条、名字没变：两台设备各记过同名的一条（合并后两条都在）也照样能改备注、类别，不被对方挡住
-      const cur = input && input.id ? myMerchantOf(state, input.id) : null;
-      const renamed = !cur || searchKey(cur.name) !== key;
       if (renamed && myMerchants(state).some(m => m.id !== (input && input.id) && searchKey(m.name) === key)) err.name = 'earn.my.err.dup';
     }
   }
