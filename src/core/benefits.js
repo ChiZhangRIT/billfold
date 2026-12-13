@@ -15,7 +15,7 @@ import { isObj, own, str, safeKey } from './util.js';
 import { isDay, addDays, addYears, diffDays, cmpDay, maxDay, minDay } from './days.js';
 import { readMoney, readNumber } from './money.js';
 import { product, productBenefitDefs } from './catalog.js';
-import { windowOf, anchorOf, CATALOG_PERIODS } from './periods.js';
+import { windowOf, anchorOf, CATALOG_PERIODS, ANCHORED, estimatedReset } from './periods.js';
 
 /** @typedef {import('./store.js').State} State */
 /** @typedef {import('./store.js').Card} Card */
@@ -370,7 +370,7 @@ function periodStatus(state, card, def, day) {
     const st = make(card, def, v, span, null, day, mine.filter(inWin(span)).sort(newestFirst), 'perUse', { ends: afterWin(def, v, span).ends });
     return { ...st, left: st.cap, full: false };
   }
-  if (period === 'cardYear' && !anchorOf(card)) return make(card, def, v, null, null, day, [], 'needAnchor');
+  if (ANCHORED.includes(period) && !anchorOf(card)) return make(card, def, v, null, null, day, [], 'needAnchor');
   const win = /** @type {Win} */ (winOf(card, def, v, day));
   // 续卡以后才发的（周年房券、同伴票、周年里程：资料里 afterAnniv: true）：开卡的那一个卡年里没有，第一张在第一个周年日以后才发。
   // 不当成「剩 1 张」：不然开卡第一年福利页、概览一直催着去用一张还没有的券。resets 是第一个周年日（页面写「那天以后才发」）
@@ -463,22 +463,24 @@ export function benefitInventory(state, day) {
 export const expiresOf = s => s.resets || (s.ends ? addDays(s.ends, 1) : null);
 
 /**
- * 按哪天重置（或者结束）分组、从早到晚（福利页）：[{ resets, ends, rows }]；resets 是那一组的日子（结束的福利是结束的第二天），
- * ends：这一组全是这一期结束以后就没有了的（组名写「哪天结束」）。没有日子的（一次性、4 年内能用的）放最后。组里按卡名排
- * @param {Row[]} rows @returns {{ resets: string | null, ends: boolean, rows: Row[] }[]}
+ * 按哪天重置（或者结束）分组、从早到晚（福利页）：[{ resets, ends, approx, rows }]；resets 是那一组的日子（结束的福利是结束的第二天），
+ * ends：这一组全是这一期结束以后就没有了的（组名写「哪天结束」）；approx：重置日只是推算的（账单年度，组名写「约」），
+ * 和同一天确定重置的分开放。没有日子的（一次性、4 年内能用的）放最后。组里按卡名排
+ * @param {Row[]} rows @returns {{ resets: string | null, ends: boolean, approx: boolean, rows: Row[] }[]}
  */
 export function byReset(rows) {
-  /** @type {Map<string | null, Row[]>} */
+  /** @type {Map<string, { resets: string | null, approx: boolean, list: Row[] }>} */
   const groups = new Map();
   for (const r of rows) {
-    const k = expiresOf(r.status);
+    const resets = expiresOf(r.status), approx = !!r.status.resets && estimatedReset(r.status.version && r.status.version.period);
+    const k = (resets || '') + (approx ? '~' : '');
     const g = groups.get(k);
-    if (g) g.push(r); else groups.set(k, [r]);
+    if (g) g.list.push(r); else groups.set(k, { resets, approx, list: [r] });
   }
-  return [...groups.entries()]
-    .sort(([a], [b]) => (a === b ? 0 : a === null ? 1 : b === null ? -1 : cmpDay(a, b)))
+  return [...groups.values()]
+    .sort((a, b) => (a.resets === b.resets ? Number(a.approx) - Number(b.approx) : a.resets === null ? 1 : b.resets === null ? -1 : cmpDay(a.resets, b.resets)))
     // sort 是稳定的：同一张卡的几项还是资料库的顺序
-    .map(([resets, list]) => ({ resets, ends: !!resets && list.every(r => !r.status.resets && !!r.status.ends), rows: list.slice().sort((x, y) => byCard(x.card, y.card)) }));
+    .map(({ resets, approx, list }) => ({ resets, ends: !!resets && list.every(r => !r.status.resets && !!r.status.ends), approx, rows: list.slice().sort((x, y) => byCard(x.card, y.card)) }));
 }
 
 /**
@@ -555,7 +557,7 @@ function pastPeriods(state, card, def, day, max) {
       cursor = prev;
       continue;
     }
-    if (periodOf(v) === '4y' || (periodOf(v) === 'cardYear' && !anchorOf(card))) break;
+    if (periodOf(v) === '4y' || (ANCHORED.includes(periodOf(v)) && !anchorOf(card))) break;
     const win = /** @type {Win} */ (winOf(card, def, v, cursor));
     if (firstYear(card, v, win)) break;          // 开卡的那一个卡年没有续卡后才发的东西，也没有更早的
     const uses = mine.filter(inWin(win)).sort(newestFirst);
@@ -596,7 +598,7 @@ export function strayUses(state, card, def, day) {
     const v = versionOn(def, u.date);
     if (!v) return priorOn(def, u.date) ? 'prior' : 'off';
     if (u.date > day) return 'later';
-    return periodOf(v) === 'cardYear' && !anchorOf(card) ? 'anchor' : 'first';
+    return ANCHORED.includes(periodOf(v)) && !anchorOf(card) ? 'anchor' : 'first';
   };
   return usesFor(state, card.id, def.key).filter(u => !placed.has(u.id)).sort(newestFirst).map(use => ({ use, why: why(use) }));
 }

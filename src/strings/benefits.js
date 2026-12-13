@@ -6,14 +6,14 @@ const plural = (n, one, many) => (Number(n) === 1 ? one : many);
 
 export const STRINGS = {
   'zh-Hans': {
-    'per.month': '每月', 'per.quarter': '每季度', 'per.half': '每半年', 'per.year': '每年', 'per.cardYear': '每个卡年', 'per.4y': '每 4 年一次', 'per.once': '一次性',
+    'per.month': '每月', 'per.quarter': '每季度', 'per.half': '每半年', 'per.year': '每年', 'per.cardYear': '每个卡年', 'per.statementYear': '每个账单年度', 'per.4y': '每 4 年一次', 'per.once': '一次性',
     'per.monthLong': '每月 1 日重置', 'per.quarterLong': '每季度重置（1/1、4/1、7/1、10/1）', 'per.halfLong': '每半年重置（1/1、7/1）', 'per.yearLong': '每年 1 月 1 日重置',
-    'per.cardYearLong': '每年开卡周年日重置', 'per.4yLong': '用过以后 4 年才能再用', 'per.onceLong': '只有一次',
+    'per.cardYearLong': '每年开卡周年日重置', 'per.statementYearLong': '开卡周年后的第一张账单之后重置', 'per.4yLong': '用过以后 4 年才能再用', 'per.onceLong': '只有一次',
     // 按每一笔合格的使用 / 预订算（资料库的 perUse）：不是一年的额度，没有「还剩」
     'per.perUse': '按每笔合格预订', 'per.perUseLong': '每笔合格预订单独计算，不是年度额度',
     'ben.perUseCap': '每笔最多 {amount}', 'ben.perUseYear': '今年记了 {n} 笔，共 {amount}', 'ben.perUseNone': '今年还没有记录',
     'ben.perUseHead': '按每笔合格预订记录：每笔最多 {amount}，不是年度额度，不会「用完」。',
-    'ben.resets': '{date}重置', 'ben.resetsIn': '{date}重置 · 还有 {n} 天', 'ben.left': '剩 {amount}', 'ben.leftCount': '剩 {n} 张', 'ben.full': '已用完',
+    'ben.resets': '{date}重置', 'ben.resetsAbout': '约{date}重置', 'ben.resetsIn': '{date}重置 · 还有 {n} 天', 'ben.resetsAboutIn': '约{date}重置 · 还有 {n} 天', 'ben.left': '剩 {amount}', 'ben.leftCount': '剩 {n} 张', 'ben.full': '已用完',
     'ben.available': '随时可用', 'ben.cooldown': '{date}起可再次使用', 'ben.needAnchor': '填写开卡日期后才能按卡年计算', 'ben.firstYear': '续卡后才发放：第一张在 {date}（开卡满一年）之后',
 
     // 福利页
@@ -41,7 +41,7 @@ export const STRINGS = {
     'ben.add': '记一笔', 'ben.useAll': '全部用完', 'ben.added': '{name}记了 {amount}',
     'ben.usesH': '这一期的记录', 'ben.usesAllH': '记录', 'ben.usesNone': '这一期还没有记录', 'ben.usesNoneAll': '还没有记录',
     'ben.removeUse': '删除 {date} 的 {amount}', 'ben.removed': '已删除 {date} 的 {amount}',
-    'ben.history': '以前', 'ben.aboutH': '说明', 'ben.anchor': '这张卡的周年日是 {date}（可在编辑中修改）', 'ben.enroll': '需先在发卡行网站登记（enroll）',
+    'ben.history': '以前', 'ben.aboutH': '说明', 'ben.anchor': '这张卡的周年日是 {date}（可在编辑中修改）', 'ben.anchorStatement': '按这张卡的周年日 {date} 推算；实际在周年后的第一张账单之后才重置，把周年日改成那张账单的次日就对得上（可在编辑中修改）', 'ben.enroll': '需先在发卡行网站登记（enroll）',
     'ben.hide': '不追踪这一项', 'ben.hideHelp': '可在卡片页下方的「已隐藏」中找回。', 'ben.hidden': '不再追踪「{name}」',
     'ben.unhide': '重新追踪这一项', 'ben.unhidden': '重新追踪「{name}」',
     'ben.removeExtra': '删除这个自定义福利', 'ben.removeExtraQ': '删除「{name}」？', 'ben.removeExtraMsg': '这个自定义福利会从卡上移除，已有的记录会保留；10 秒内可以撤销。',
@@ -75,13 +75,13 @@ export const STRINGS = {
     'vch.daysLeft': '还有 {n} 天',
   },
   'zh-Hant-TW': {
-    'per.month': '每月', 'per.quarter': '每季', 'per.half': '每半年', 'per.year': '每年', 'per.cardYear': '每個卡片年度', 'per.4y': '每 4 年一次', 'per.once': '一次性',
+    'per.month': '每月', 'per.quarter': '每季', 'per.half': '每半年', 'per.year': '每年', 'per.cardYear': '每個卡片年度', 'per.statementYear': '每個帳單年度', 'per.4y': '每 4 年一次', 'per.once': '一次性',
     'per.monthLong': '每月 1 日重置', 'per.quarterLong': '每季重置（1/1、4/1、7/1、10/1）', 'per.halfLong': '每半年重置（1/1、7/1）', 'per.yearLong': '每年 1 月 1 日重置',
-    'per.cardYearLong': '每年開卡週年日重置', 'per.4yLong': '用過之後 4 年才能再用', 'per.onceLong': '只有一次',
+    'per.cardYearLong': '每年開卡週年日重置', 'per.statementYearLong': '開卡週年後的第一張帳單之後重置', 'per.4yLong': '用過之後 4 年才能再用', 'per.onceLong': '只有一次',
     'per.perUse': '依每筆合格訂房', 'per.perUseLong': '每筆合格訂房單獨計算，不是年度額度',
     'ben.perUseCap': '每筆最多 {amount}', 'ben.perUseYear': '今年記了 {n} 筆，共 {amount}', 'ben.perUseNone': '今年還沒有紀錄',
     'ben.perUseHead': '依每筆合格訂房記錄：每筆最多 {amount}，不是年度額度，不會「用完」。',
-    'ben.resets': '{date}重置', 'ben.resetsIn': '{date}重置 · 還有 {n} 天', 'ben.left': '剩 {amount}', 'ben.leftCount': '剩 {n} 張', 'ben.full': '已用完',
+    'ben.resets': '{date}重置', 'ben.resetsAbout': '約{date}重置', 'ben.resetsIn': '{date}重置 · 還有 {n} 天', 'ben.resetsAboutIn': '約{date}重置 · 還有 {n} 天', 'ben.left': '剩 {amount}', 'ben.leftCount': '剩 {n} 張', 'ben.full': '已用完',
     'ben.available': '隨時可用', 'ben.cooldown': '{date}起可再次使用', 'ben.needAnchor': '填寫開卡日期後才能按卡片年度計算', 'ben.firstYear': '續卡後才發：第一張在 {date}（開卡滿一年）之後',
 
     'ben.roleAU': '附卡 · 資格及共用額度依條款為準', 'ben.roleShared': '附卡 · 與正卡共用同一份額度，正卡的用量不在此扣除', 'ben.auShared': '與正卡共用同一份額度，正卡的用量不在此扣除', 'ben.primaryOnly': '正卡權益：只有正卡持卡人可使用，用量記在正卡上',
@@ -107,7 +107,7 @@ export const STRINGS = {
     'ben.add': '記一筆', 'ben.useAll': '全部用完', 'ben.added': '{name}記了 {amount}',
     'ben.usesH': '本期紀錄', 'ben.usesAllH': '紀錄', 'ben.usesNone': '本期還沒有紀錄', 'ben.usesNoneAll': '還沒有紀錄',
     'ben.removeUse': '刪除 {date} 的 {amount}', 'ben.removed': '已刪除 {date} 的 {amount}',
-    'ben.history': '以前', 'ben.aboutH': '說明', 'ben.anchor': '這張卡的週年日是 {date}（可在編輯中修改）', 'ben.enroll': '需先在發卡機構網站登錄（enroll）',
+    'ben.history': '以前', 'ben.aboutH': '說明', 'ben.anchor': '這張卡的週年日是 {date}（可在編輯中修改）', 'ben.anchorStatement': '依這張卡的週年日 {date} 推算；實際在週年後的第一張帳單之後才重置，把週年日改成那張帳單的次日就對得上（可在編輯中修改）', 'ben.enroll': '需先在發卡機構網站登錄（enroll）',
     'ben.hide': '不追蹤這一項', 'ben.hideHelp': '可在卡片頁下方的「已隱藏」中找回。', 'ben.hidden': '不再追蹤「{name}」',
     'ben.unhide': '重新追蹤這一項', 'ben.unhidden': '重新追蹤「{name}」',
     'ben.removeExtra': '刪除這個自訂福利', 'ben.removeExtraQ': '刪除「{name}」？', 'ben.removeExtraMsg': '這個自訂福利會從卡上移除，已有的紀錄會保留；10 秒內可以復原。',
@@ -141,13 +141,13 @@ export const STRINGS = {
     'vch.daysLeft': '還有 {n} 天',
   },
   en: {
-    'per.month': 'Monthly', 'per.quarter': 'Quarterly', 'per.half': 'Twice a year', 'per.year': 'Yearly', 'per.cardYear': 'Each card year', 'per.4y': 'Once every 4 years', 'per.once': 'One-time',
+    'per.month': 'Monthly', 'per.quarter': 'Quarterly', 'per.half': 'Twice a year', 'per.year': 'Yearly', 'per.cardYear': 'Each card year', 'per.statementYear': 'Each statement year', 'per.4y': 'Once every 4 years', 'per.once': 'One-time',
     'per.monthLong': 'Resets on the 1st of each month', 'per.quarterLong': 'Resets each quarter (Jan 1, Apr 1, Jul 1, Oct 1)', 'per.halfLong': 'Resets Jan 1 and Jul 1', 'per.yearLong': 'Resets every Jan 1',
-    'per.cardYearLong': 'Resets on your card anniversary', 'per.4yLong': 'Available again 4 years after you use it', 'per.onceLong': 'One time only',
+    'per.cardYearLong': 'Resets on your card anniversary', 'per.statementYearLong': 'Resets after the first statement following your card anniversary', 'per.4yLong': 'Available again 4 years after you use it', 'per.onceLong': 'One time only',
     'per.perUse': 'Per qualifying booking', 'per.perUseLong': 'Each qualifying booking counts on its own; not a yearly amount',
     'ben.perUseCap': 'Up to {amount} each', 'ben.perUseYear': v => `${v.n} ${plural(v.n, 'booking', 'bookings')} logged this year, ${v.amount} in total`, 'ben.perUseNone': 'None logged this year',
     'ben.perUseHead': 'Log each qualifying booking: up to {amount} each. It is not a yearly amount and never runs out.',
-    'ben.resets': 'Resets {date}', 'ben.resetsIn': v => `Resets ${v.date} · in ${v.n} ${plural(v.n, 'day', 'days')}`, 'ben.left': '{amount} left', 'ben.leftCount': '{n} left', 'ben.full': 'Used up',
+    'ben.resets': 'Resets {date}', 'ben.resetsAbout': 'Resets around {date}', 'ben.resetsIn': v => `Resets ${v.date} · in ${v.n} ${plural(v.n, 'day', 'days')}`, 'ben.resetsAboutIn': v => `Resets around ${v.date} · in ${v.n} ${plural(v.n, 'day', 'days')}`, 'ben.left': '{amount} left', 'ben.leftCount': '{n} left', 'ben.full': 'Used up',
     'ben.available': 'Available anytime', 'ben.cooldown': 'Available again {date}', 'ben.needAnchor': 'Add the open date to track card-year benefits', 'ben.firstYear': 'Comes after renewal: the first one arrives after {date} (your first anniversary)',
 
     'ben.roleAU': 'AU · eligibility and shared limits follow the terms', 'ben.roleShared': 'AU · one allowance shared with the primary card; primary-card use is not deducted here', 'ben.auShared': 'One allowance shared with the primary card; primary-card use is not deducted here', 'ben.primaryOnly': 'Primary-card benefit: only the primary cardholder can use it; log it on the primary card',
@@ -174,7 +174,7 @@ export const STRINGS = {
     'ben.add': 'Log it', 'ben.useAll': 'Use it all', 'ben.added': 'Logged {amount} for {name}',
     'ben.usesH': 'This period', 'ben.usesAllH': 'Logged', 'ben.usesNone': 'Nothing logged this period', 'ben.usesNoneAll': 'Nothing logged yet',
     'ben.removeUse': 'Delete {amount} on {date}', 'ben.removed': 'Deleted {amount} on {date}',
-    'ben.history': 'Earlier', 'ben.aboutH': 'About', 'ben.anchor': 'Card anniversary: {date} (change it in Edit)', 'ben.enroll': 'Enroll on the issuer’s website first',
+    'ben.history': 'Earlier', 'ben.aboutH': 'About', 'ben.anchor': 'Card anniversary: {date} (change it in Edit)', 'ben.anchorStatement': 'Estimated from this card’s anniversary, {date}. It actually resets after the first statement following the anniversary; set the anniversary in Edit to the day after that statement to match', 'ben.enroll': 'Enroll on the issuer’s website first',
     'ben.hide': 'Stop tracking', 'ben.hideHelp': 'You can bring it back from Hidden on the card page.', 'ben.hidden': 'Stopped tracking {name}',
     'ben.unhide': 'Track again', 'ben.unhidden': 'Tracking {name} again',
     'ben.removeExtra': 'Delete this custom benefit', 'ben.removeExtraQ': 'Delete “{name}”?', 'ben.removeExtraMsg': 'It will be removed from this card. Logged entries are kept, and you can undo for 10 seconds.',

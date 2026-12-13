@@ -57,7 +57,7 @@ export function render(main, params, ctx) {
     if (!g.resets) return t('ben.available');
     if (g.ends) return t('ben.endsIn', { date: dayText(g.rows[0].status.ends, lang, today), n: g.rows[0].status.daysLeft });
     const vars = { date: dayText(g.resets, lang, today), n: g.rows[0].status.daysLeft };
-    return t(g.rows.every(r => r.status.state === 'cooldown') ? 'ben.cooldownIn' : 'ben.resetsIn', vars);
+    return t(g.rows.every(r => r.status.state === 'cooldown') ? 'ben.cooldownIn' : g.approx ? 'ben.resetsAboutIn' : 'ben.resetsIn', vars);
   }
   /**
    * 卡在行里叫什么：短名；同名的卡有好几张（主卡和 AU 卡、同一种卡开了两张）时后面加尾号，分得出是哪张

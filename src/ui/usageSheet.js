@@ -22,7 +22,7 @@ import { openVouchers } from './voucherSheet.js';
 import { liveCard, cardName, cardShort, endingText } from '../core/cards.js';
 import { benefitDefs, benefitStatus, isVoucherDef, historyPage, strayUses, usableOn, priorOn, usesOf, validateUse, addUse, updateUse, removeUse, setHidden, removeExtra } from '../core/benefits.js';
 import { own, str } from '../core/util.js';
-import { anchorOf } from '../core/periods.js';
+import { anchorOf, ANCHORED, estimatedReset } from '../core/periods.js';
 import { text } from '../core/catalog.js';
 import { isDay, fmtDate, todayDay } from '../core/days.js';
 import { fmtUsd, fmtNum, readMoney } from '../core/money.js';
@@ -238,7 +238,7 @@ export function openUsage(ctx, cardId, key, { onClose = null } = {}) {
     if (periodic(s)) {
       const range = t('ben.thisPeriod', { range: rangeText(/** @type {any} */ (s.win), lang, today) });
       // 最后一期（以后就没有这个福利了）：写哪天结束，不写「下一次重置」
-      if (s.resets) return [range, t('ben.resetsIn', { date: dayText(s.resets, lang, today), n: s.daysLeft })];
+      if (s.resets) return [range, t(estimatedReset(s.version && s.version.period) ? 'ben.resetsAboutIn' : 'ben.resetsIn', { date: dayText(s.resets, lang, today), n: s.daysLeft })];
       return [range, s.ends ? t('ben.endsIn', { date: dayText(s.ends, lang, today), n: s.daysLeft }) : ''].filter(Boolean);
     }
     if (s.state === 'perUse') return [t('ben.perUseHead', { amount: amountText(s.cap, s.unit) }), s.ends ? t('ben.validUntil', { date: dayText(s.ends, lang, today) }) : ''].filter(Boolean);
@@ -374,14 +374,14 @@ export function openUsage(ctx, cardId, key, { onClose = null } = {}) {
     }
     drawUses(); drawHist(); drawStrays();
   }
-  /** 说明：多久重置（卡年的写周年日）、资料库的说明 / 自己写的备注、要不要先登记 */
+  /** 说明：多久重置（卡年的写周年日；账单年度的说是按周年日推算的、怎么对上账单）、资料库的说明 / 自己写的备注、要不要先登记 */
   function drawAbout() {
     const v = st.version;
     const period = v && v.period ? String(v.period) : '';
-    const anchor = period === 'cardYear' ? anchorOf(cur.card) : '';
+    const anchor = ANCHORED.includes(period) ? anchorOf(cur.card) : '';
     const bits = [
       period ? h('p', null, t('per.' + period + 'Long')) : null,
-      anchor ? h('p', null, t('ben.anchor', { date: fmtDate('2000-' + anchor, lang, { year: false }) })) : null,
+      anchor ? h('p', null, t(estimatedReset(period) ? 'ben.anchorStatement' : 'ben.anchor', { date: fmtDate('2000-' + anchor, lang, { year: false }) })) : null,
       v && text(v.note, lang).trim() ? h('p.us-note-text', null, text(v.note, lang).trim()) : null,
       v && v.enroll ? h('p.us-enroll', null, icon('alert'), h('span', null, t('ben.enroll'))) : null,
     ].filter(Boolean);

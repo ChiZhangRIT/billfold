@@ -3,7 +3,7 @@
 // 每一天都恰好在一期里、一期接一期不重不漏；夏令时那几天日子数不受影响。全是编的日期
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PERIODS, anchorOf, windowOf, prevWindow, resetOf } from '../src/core/periods.js';
+import { PERIODS, CATALOG_PERIODS, ANCHORED, estimatedReset, anchorOf, windowOf, prevWindow, resetOf } from '../src/core/periods.js';
 import { PERIODS as STORE_PERIODS } from '../src/core/store.js';
 import { addDays, diffDays } from '../src/core/days.js';
 
@@ -79,6 +79,15 @@ test('卡年：从不晚于这天的周年日到下一个周年日的前一天�
   assert.equal(cy('2026-12-03', undefined), null);
   assert.equal(windowOf('cardYear', '2026-12-03'), null);
   for (const bad of ['13-01', '02-30', '04-31', '7-14', 'xx']) assert.equal(cy('2026-12-03', bad), null, bad);
+});
+
+test('账单年度（只给资料库）：App 不知道账单日，照卡年按周年日推算、重置日写「约」；没有周年日算不出；自己加的福利不能选', () => {
+  for (const d of ['2026-12-03', '2026-07-14', '2026-07-13']) assert.deepEqual(windowOf('statementYear', d, { anchor: '07-14' }), windowOf('cardYear', d, { anchor: '07-14' }), d);
+  assert.equal(windowOf('statementYear', '2026-12-03'), null);
+  assert.ok(CATALOG_PERIODS.includes('statementYear'));
+  assert.ok(!PERIODS.includes('statementYear'), '自己加的福利还是那几种');
+  assert.deepEqual(ANCHORED, ['cardYear', 'statementYear']);
+  assert.deepEqual(['statementYear', 'cardYear', 'year', ''].map(estimatedReset), [true, false, false, false]);
 });
 
 test('卡年：2 月 29 日开的卡，平年从 2 月 28 日开始、闰年从 2 月 29 日开始，一期接一期不重不漏', () => {

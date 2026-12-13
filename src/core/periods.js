@@ -1,6 +1,8 @@
 // @ts-check
 // 期：福利多久重置一次，包含某一天的那一期从哪天到哪天，哪天重置（规则见 docs/DATA_MODEL.md「期」）。
 // 月、季、半年、年按自然日历；卡年从周年日（anniv，没写用开卡日期的月日）到下一个周年日的前一天。
+// 账单年度（statementYear，只给资料库用）：发卡行在周年后的第一张账单之后才重置。App 不知道账单日，照卡年一样按周年日推算，页面写「约」，
+// 记一笔的面板说怎么把周年日改成那张账单的次日（改了就对得上）；不新存别的日子
 // 4 年一次的（Global Entry / TSA PreCheck）没有固定的期：用过以后 4 年才能再用，要看记过的每一笔，在 core/benefits.js 里按上次用的那天算；
 // 一次性的是 isDay 认的整段日子（1900–2999），不重置。
 // 一期的两头都包含；日子一律按日子数算（core/days.js），和时区、夏令时无关：夏令时那天只有 23 小时，也不会多一天、少一天。
@@ -15,7 +17,11 @@ export { PERIODS };
  * 没有「这一期」「还剩多少」「哪天重置」（core/benefits.js 的 perUse 状态）。只给资料库用：自己加的福利还是 PERIODS 那几种
  * （旧版 App 读到认不出的周期会改成每年，自己加的不能用它）
  */
-export const CATALOG_PERIODS = Object.freeze([...PERIODS, 'perUse']);
+export const CATALOG_PERIODS = Object.freeze([...PERIODS, 'perUse', 'statementYear']);
+/** 按周年日推算的期：没有周年日（开卡日期也没写）就算不出这一期 */
+export const ANCHORED = Object.freeze(['cardYear', 'statementYear']);
+/** 这一期的重置日只是推算的（账单年度：看账单才知道是哪天），页面写「约」 @param {unknown} period */
+export const estimatedReset = period => period === 'statementYear';
 
 /** @typedef {import('./store.js').Period} Period */
 /** @typedef {{ start: string, end: string }} Win 一期：开始、结束的日期（'YYYY-MM-DD'，两头都包含） */
@@ -68,7 +74,8 @@ export function windowOf(period, day, { anchor = '' } = {}) {
     case 'quarter': return months(y, m - (m - 1) % 3, 3);
     case 'half': return months(y, m <= 6 ? 1 : 7, 6);
     case 'year': return months(y, 1, 12);
-    case 'cardYear': {
+    case 'cardYear':
+    case 'statementYear': {
       const a = mmdd(anchor);
       if (!a) return null;
       // 周年日当天是新一期的第一天；下一期从下一个周年日开始，这一期到它的前一天为止

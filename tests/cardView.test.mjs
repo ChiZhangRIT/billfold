@@ -546,6 +546,17 @@ test('账单年度的上限（Boundless）：没填起止 → 「起止日期待
   } finally { useCatalog(catalog); env.done(); }
 });
 
+test('按账单年度重置的福利：那一行写「每个账单年度 · 约…重置」', () => {
+  const ex = { ...catalog.find(p => p.id === 'amex-marriott-brilliant'), id: 't-stmt', name: 'Example Statement Card', short: 'Example Statement', benefits: [
+    { key: 'stmt', name: L('Example statement-year credit', '示例账单年度额度', '示例帳單年度額度'), value: 100, period: 'statementYear' }] };
+  useCatalog([...catalog, ex]);
+  const env = setup({ seed: seedDemo(s => { s.data.cards.c_st = { id: 'c_st', product: 't-stmt', status: 'active', updatedAt: 1, createdAt: 1, openDate: '2025-07-14', name: '', issuer: '', ending: '7801' }; }) });
+  try {
+    const main = env.mount('c_st');
+    assert.match(text(fid(main, 'ben-stmt')), /每个账单年度 · 约2027年7月14日重置 · 还有 223 天/);
+  } finally { useCatalog(catalog); env.done(); }
+});
+
 test('AU 卡上已确定和主卡共用的福利：写明是同一份、主卡的用量不在此扣减；主卡专属的照旧；没写的不加；主卡上不写', () => {
   const ex = { ...catalog.find(p => p.id === 'amex-marriott-brilliant'), id: 't-shared', name: 'Example Shared Card', short: 'Example Shared', benefits: [
     { key: 'acct', name: L('Example shared credit', '示例共用额度', '示例共用額度'), value: 7, period: 'month', holder: 'account' },

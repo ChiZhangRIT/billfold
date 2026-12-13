@@ -39,7 +39,7 @@ import { openPickSheet, openCapSheet, openRuleSheet } from '../ui/earnEdit.js';
 import { product, program, issuer, text, productChanges, checkKind, sharedKind } from '../core/catalog.js';
 import { srcLinks, sharedCheckLine } from '../ui/sources.js';
 import { PROGRAMS } from '../data/catalog.js';
-import { PERIODS, CATALOG_PERIODS } from '../core/periods.js';
+import { PERIODS, CATALOG_PERIODS, estimatedReset } from '../core/periods.js';
 import { fmtDate, fmtMonth, heldFor, isDay, cmpDay } from '../core/days.js';
 import { fmtUsd, fmtNum, fmtTimes, fmtCents, readMoney } from '../core/money.js';
 
@@ -365,7 +365,7 @@ export function render(main, params, ctx, deps = {}) {
     else if (st.state === 'firstYear') when = st.resets ? t('ben.firstYear', { date: soon(st.resets) }) : '';
     else if (st.state === 'available') when = t('ben.available');
     else if (st.state === 'cooldown') when = st.resets ? t('ben.cooldown', { date: soon(st.resets) }) : '';
-    else if (st.resets) when = t('ben.resetsIn', { date: soon(st.resets), n: st.daysLeft });
+    else if (st.resets) when = t(estimatedReset(st.version && st.version.period) ? 'ben.resetsAboutIn' : 'ben.resetsIn', { date: soon(st.resets), n: st.daysLeft });
     // 最后一期（以后就没有这个福利了）、有截止日的一次性福利：写哪天结束
     else if (st.ends && st.daysLeft != null) when = t('ben.endsIn', { date: soon(st.ends), n: st.daysLeft });
     return [per, when].filter(Boolean).join(' · ');

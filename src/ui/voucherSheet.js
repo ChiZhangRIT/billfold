@@ -14,7 +14,7 @@ import { benefitName, dayText, rangeText, amountText } from './usageSheet.js';
 import { liveCard, cardName, endingText } from '../core/cards.js';
 import { benefitDefs, usesOf, removeUse, setHidden, removeExtra } from '../core/benefits.js';
 import { vouchersOf, voucherState, voucherDaysLeft, voucherPeriod, validateVoucher, addVoucher, updateVoucher, useVoucher, removeVoucher, convertUse } from '../core/vouchers.js';
-import { anchorOf } from '../core/periods.js';
+import { anchorOf, ANCHORED, estimatedReset } from '../core/periods.js';
 import { text } from '../core/catalog.js';
 import { own, str } from '../core/util.js';
 import { isDay, fmtDate, todayDay } from '../core/days.js';
@@ -234,10 +234,10 @@ export function openVouchers(ctx, cardId, key, { onClose = null } = {}) {
   function drawAbout() {
     const v = per.status.version;
     const period = v && v.period ? String(v.period) : '';
-    const anchor = period === 'cardYear' ? anchorOf(cur.card) : '';
+    const anchor = ANCHORED.includes(period) ? anchorOf(cur.card) : '';
     const bits = [
       period ? h('p', null, t('per.' + period + 'Long')) : null,
-      anchor ? h('p', null, t('ben.anchor', { date: fmtDate('2000-' + anchor, lang, { year: false }) })) : null,
+      anchor ? h('p', null, t(estimatedReset(period) ? 'ben.anchorStatement' : 'ben.anchor', { date: fmtDate('2000-' + anchor, lang, { year: false }) })) : null,
       v && text(v.note, lang).trim() ? h('p.us-note-text', null, text(v.note, lang).trim()) : null,
       v && v.enroll ? h('p.us-enroll', null, icon('alert'), h('span', null, t('ben.enroll'))) : null,
     ].filter(Boolean);

@@ -26,8 +26,10 @@ const stateWith = (uses) => normalizeState({ data: {
 const def = (s, key) => benefitDefs(s.data.cards.c1).find(d => d.key === key);
 
 test('perUse 只给资料库：自己加的福利还是那几种周期', () => {
-  assert.deepEqual(CATALOG_PERIODS, [...PERIODS, 'perUse']);
+  // 资料库另有 perUse、账单年度（statementYear）两种，自己加的福利都不能选
+  assert.deepEqual(CATALOG_PERIODS, [...PERIODS, 'perUse', 'statementYear']);
   assert.ok(!PERIODS.includes('perUse'));
+  assert.ok(!PERIODS.includes('statementYear'));
 });
 
 test('按每笔算：每笔最多 $100，不会用完、没有重置日；生效期间记过的都在（新的在前）', () => {

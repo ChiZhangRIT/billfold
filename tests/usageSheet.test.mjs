@@ -35,6 +35,8 @@ useCatalog([
     { key: 'stay', name: nm('Stay credit', '住宿消费额度', '住宿消費額度'), value: 100, period: 'perUse', note: nm('Each qualifying stay.', '每一笔合格的住宿。', '每一筆合格的住宿。') }]),
   // 资料库只写了 2025-09-18 起的版本、以前也有（prior：旧条款没核实）
   P('t-prior', 'Prior', 895, [{ key: 'hotel', name: nm('Hotel credit', '酒店额度', '飯店額度'), value: 300, period: 'half', from: '2025-09-18', prior: true }]),
+  // 按账单年度重置的（周年后的第一张账单之后）
+  P('t-stmt', 'Statement', 95, [{ key: 'stay', name: nm('Hotel credit', '酒店额度', '飯店額度'), value: 100, period: 'statementYear' }]),
 ]);
 after(() => useCatalog());
 
@@ -387,6 +389,16 @@ test('说明：多久重置、资料库的说明、要先登记的；卡年的�
     assert.deepEqual(v.aboutText, ['每年开卡周年日重置', '这张卡的周年日是 7月14日（可在编辑中修改）']);
     assert.deepEqual(v.when, ['这一期：2026年7月14日 – 2027年7月13日', '2027年7月14日重置 · 还有 223 天']);
     assert.deepEqual([v.used, v.left], ['已用 0 / 1 张', '剩 1 张']);
+  } finally { env.done(); }
+});
+
+test('账单年度的：说明写按周年日推算、怎么改成账单的次日；重置日写「约」', () => {
+  const env = setup({ seed: s => { world(s); s.data.cards.c_stmt = normalizeCard({ createdAt: T0, updatedAt: T0, status: 'active', product: 't-stmt', ending: '3003', openDate: '2024-07-14' }, 'c_stmt'); } });
+  try {
+    env.open('c_stmt', 'stay');
+    const v = view(env);
+    assert.deepEqual(v.aboutText, ['开卡周年后的第一张账单之后重置', '按这张卡的周年日 7月14日 推算；实际在周年后的第一张账单之后才重置，把周年日改成那张账单的次日就对得上（可在编辑中修改）']);
+    assert.deepEqual(v.when, ['这一期：2026年7月14日 – 2027年7月13日', '约2027年7月14日重置 · 还有 223 天']);
   } finally { env.done(); }
 });
 

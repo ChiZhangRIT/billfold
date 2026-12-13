@@ -14,6 +14,7 @@ import { liveCards, liveCard, cardShort, cardTotals, status524 } from '../core/c
 import { liveAccounts } from '../core/accounts.js';
 import { actionItems } from '../core/overview.js';
 import { allStatuses, expiring, expiresOf, leftTotal, yearReturns } from '../core/benefits.js';
+import { estimatedReset } from '../core/periods.js';
 import { voucherRows } from '../core/vouchers.js';
 import { fmtUsd } from '../core/money.js';
 import { fmtDate, addDays, cmpDay } from '../core/days.js';
@@ -238,7 +239,7 @@ export function render(main, params, ctx, deps = {}) {
         cardFaceEl(card, { size: 'mini' }),
         h('span.rec-main', null,
           h('span.rec-title', null, benefitName(s.version, lang)),
-          benSub(card, s.resets ? t('ben.resets', { date: dateOf(s.resets) }) : s.ends ? t('ben.ends', { date: dateOf(s.ends) }) : '')),
+          benSub(card, s.resets ? t(estimatedReset(s.version && s.version.period) ? 'ben.resetsAbout' : 'ben.resets', { date: dateOf(s.resets) }) : s.ends ? t('ben.ends', { date: dateOf(s.ends) }) : '')),
         h('span.rec-val.ov-left', null, leftText(s))));
     };
     return sec(t('ov.benH'), rows.length ? h('ul.group.ov-list.ov-faces', null, rows.slice(0, EXPIRING_MAX).map(row)) : h('p.card.ov-none', null, t('ov.benNone')), {

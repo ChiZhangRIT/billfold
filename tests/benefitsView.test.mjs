@@ -456,6 +456,23 @@ test('福利页的开卡奖励：状态那一句和卡片页一样（花够了�
   } finally { env.done(); }
 });
 
+test('按账单年度重置的：组名写「约…重置」，和同一天确定重置的分成两组；没有开卡日期算不出', () => {
+  const ex = P('t-stmt', 'Statement', 95, [
+    { key: 'card', name: nm('Card-year credit', '卡年额度'), value: 50, period: 'cardYear' },
+    { key: 'stmt', name: nm('Statement-year credit', '账单年度额度'), value: 100, period: 'statementYear' }]);
+  useCatalog([...TEST_PRODUCTS, ex]);
+  const env = setup({ seed: s => { card(s, 'c_st', { product: 't-stmt', ending: '7801', openDate: '2025-07-14' }); card(s, 'c_st0', { product: 't-stmt', ending: '7802' }); }, local: { benefitsView: { filter: 'all' } } });
+  try {
+    const main = env.mount();
+    const titles = groups(main).map(g => g[0]);
+    assert.ok(titles.includes('2027年7月14日重置 · 还有 223 天'), titles.join('|'));
+    assert.ok(titles.includes('约2027年7月14日重置 · 还有 223 天'), titles.join('|'));
+    const of = title => groups(main).find(g => g[0] === title)[1].map(r => r[0]);
+    assert.deepEqual(of('约2027年7月14日重置 · 还有 223 天'), ['账单年度额度']);
+    assert.match(fid(main, 'ben-c_st0-stmt').textContent, /填写开卡日期后才能按卡年计算/);
+  } finally { env.done(); useCatalog(TEST_PRODUCTS); }
+});
+
 test('AU 上已确定和主卡共用的（holder: account）：那一行写明是同一份、主卡的用量不在此扣减；没写的照旧写「以条款为准」，主卡那一行不写', () => {
   const ex = P('t-au-shared', 'Example Shared', 0, [
     { key: 'acct', name: nm('Example shared credit', '示例共用额度'), value: 7, period: 'month', holder: 'account' },
