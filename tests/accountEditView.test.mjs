@@ -589,3 +589,26 @@ test('接着草稿改（账户）：草稿里改过「更多设置」里的自�
     assert.equal(S().data.accounts.a_demo_chase_chk.safeDays, 180, '没存');
   } finally { env.done(); }
 });
+
+
+test('地区选择随公开产品显示；不自动选地区，保存回填且不改变个人利率', async () => {
+  const dep = { id: 'x-region', name: 'Demo Regional Savings', brand: 'Demo Bank', bank: 'Demo Bank, N.A.', kind: 'savings', match: ['Demo Bank'], apy: null, asOf: '2026-11',
+    regions: [{ key: 'region-demo', label: { en: 'Demo region', 'zh-Hans': '演示地区', 'zh-Hant-TW': '示範地區' },
+      apy: { value: 0.4, seen: '2026-11-16', uniform: false, src: 'https://example.com/rates' } }] };
+  useDeposits([dep]);
+  const env = setup();
+  try {
+    const id = 'a_demo_ally_sav';
+    let main = env.mount({ id });
+    const region = fid(main, 'ed-rateRegion');
+    assert.equal(rowHidden(region), true);
+    await choose(fid(main, 'ed-product'), dep.id);
+    assert.equal(rowHidden(region), false);
+    assert.deepEqual(region.children.filter(o => o.selected).map(o => o.value), ['']);
+    await choose(region, 'region-demo');
+    fid(main, 'ed-save').click(); await settle();
+    assert.deepEqual([S().data.accounts[id].product, S().data.accounts[id].rateRegion, S().data.accounts[id].apy], ['x-region', 'region-demo', 3.6]);
+    main = env.mount({ id });
+    assert.deepEqual(fid(main, 'ed-rateRegion').children.filter(o => o.selected).map(o => o.value), ['region-demo']);
+  } finally { env.done(); useDeposits([]); }
+});

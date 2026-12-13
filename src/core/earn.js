@@ -98,6 +98,9 @@ export function setCpp(state, key, value, now = Date.now()) {
 }
 
 // ---------- 一张卡的规则、积分 ----------
+/** 按消费入账日选择有效倍数；缺日期时不假定限期规则有效。 @param {EarnRule} r @param {string} day */
+const activeRule = (r, day) => !(r.from || r.until) || (isDay(day) && (!r.from || day >= r.from) && (!r.until || day <= r.until));
+
 /** 自己写的一条（card.earn）变成和资料库一样的形状 @param {EarnOwn} x @returns {EarnRule} */
 const ownRule = x => ({ key: x.key, rate: /** @type {number} */ (x.rate), cats: x.cats, ...(x.note ? { note: x.note } : {}) });
 /**
@@ -331,9 +334,9 @@ function evaluate(card, rules, cat, day) {
   /** @type {{ rule: EarnRule, rate: number, why: 'capFull' | 'notActive' }[]} */
   const skipped = [];
   // 发卡行旅行网站上只对某几种旅行的（portalFor：Amex Gold 预付酒店 5x、预付租车 2x）：这几类下面说它，不说写着「其他旅行」的那条
-  const narrowed = new Set(rules.filter(r => r && r.portal && Array.isArray(r.portalFor)).flatMap(r => /** @type {string[]} */ (r.portalFor)));
+  const narrowed = new Set(rules.filter(r => r && activeRule(r, day) && r.portal && Array.isArray(r.portalFor)).flatMap(r => /** @type {string[]} */ (r.portalFor)));
   for (const rule of rules) {
-    if (!rule || !positive(rule.rate) || !Array.isArray(rule.cats)) continue;
+    if (!rule || !positive(rule.rate) || !Array.isArray(rule.cats) || !activeRule(rule, day)) continue;
     if (rule.pick) {
       const { pick } = pickOn(card, rule, day);
       // 填的类别（或者它的下级：填了 travel，hotels 也算），连同发卡行那个选项含的别的类别（also：选加油、电动车充电也算）。other 不能填
@@ -499,7 +502,7 @@ export function earnRows(state, card, day = '') {
   const unit = unitOf(prog);
   const rank = (/** @type {EarnRule} */ r) => (r.pick ? 0 : r.cats.length > 0 && r.cats.every(c => c === 'other') ? 2 : 1);
   return rules
-    .filter(r => r && positive(r.rate) && Array.isArray(r.cats))
+    .filter(r => r && positive(r.rate) && Array.isArray(r.cats) && activeRule(r, day))
     .map((rule, i) => ({ rule, i }))
     .sort((a, b) => rank(a.rule) - rank(b.rule) || b.rule.rate - a.rule.rate || a.i - b.i)
     .map(({ rule }) => ({

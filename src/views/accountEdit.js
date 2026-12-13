@@ -21,7 +21,7 @@ import { offerWorking, offerInput, offerSpecial, offerRows, legacyNote } from '.
 import { legacyReqOf } from '../core/review.js';
 import { liveAccount, blankAccount, validateAccount, saveAccount, accountName, bankFollows, safeInfo, bonusStage, bonusProgress, BONUS_STAGES, ACCOUNT_STATUS, ACCOUNT_KINDS, hasBonus } from '../core/accounts.js';
 import { depositCandidates, followable } from '../core/deposits.js';
-import { allDeposits, deposit } from '../core/catalog.js';
+import { allDeposits, deposit, text } from '../core/catalog.js';
 import { deadlineOf, stageRequired } from '../core/cards.js';
 import { readNumber } from '../core/money.js';
 import { fmtDate } from '../core/days.js';
@@ -50,7 +50,7 @@ export function accountWorking(a) {
     name: str(a.name), bank: str(a.bank), ending: str(a.ending), kind: ACCOUNT_KINDS.includes(a.kind) ? a.kind : 'other',
     status: ACCOUNT_STATUS.includes(a.status) ? a.status : 'open', openDate: str(a.openDate), closeDate: str(a.closeDate),
     apy: num(a.apy), apyAt: str(a.apyAt), rateNote: str(a.rateNote), pubApy: num(a.pubApy), pubApyAt: str(a.pubApyAt), safeDays: num(a.safeDays),
-    product: str(a.product), rateFollow: a.rateFollow === true, bankMode: str(a.bankMode),
+    product: str(a.product), rateRegion: str(a.rateRegion), rateFollow: a.rateFollow === true, bankMode: str(a.bankMode),
     'bonus.amount': num(b.amount), 'bonus.req': reqBody(b.req), 'bonus.promo': str(b.promo),
     // 没有奖励的是 ''：新写奖励时要自己选进度，不替人猜（以前的记录照原来的）
     // 旧版推断的到账（check 里有 'paid'）也是 ''：用「已到账？」那一项占着，选了任何一种才算确认过
@@ -78,7 +78,7 @@ export function accountInput(w) {
   return {
     name: w.name, bank: w.bank, ending: w.ending, kind: w.kind, status,
     openDate: str(w.openDate).trim(), closeDate: str(w.closeDate).trim(), apy: w.apy, apyAt: str(w.apyAt).trim(), rateNote: w.rateNote,
-    pubApy: w.pubApy, pubApyAt: str(w.pubApyAt).trim(), product: str(w.product), rateFollow: w.rateFollow === true, bankMode: w.bankMode, safeDays: w.safeDays,
+    pubApy: w.pubApy, pubApyAt: str(w.pubApyAt).trim(), product: str(w.product), rateRegion: str(w.rateRegion), rateFollow: w.rateFollow === true, bankMode: w.bankMode, safeDays: w.safeDays,
     bonus: { amount: w['bonus.amount'], req: w['bonus.req'], promo: w['bonus.promo'],
       months: months ? n : '', days: months ? '' : n, basis: explicit ? 'unclear' : '',
       by: explicit ? str(w['bonus.by']).trim() : '', payBy: str(w['bonus.payBy']).trim(), payDays: w['bonus.payDays'],
@@ -143,6 +143,16 @@ export function render(main, params, ctx, deps = {}) {
     };
     const productSel = form.select('product', productChoices());
     const productRow = field('product', t('edit.product'), productSel, { help: t('edit.productHelp') });
+    const regionSel = form.select('rateRegion', [['', t('edit.rateRegionNone')]]);
+    const regionRow = field('rateRegion', t('edit.rateRegion'), regionSel, { help: t('edit.rateRegionHelp') });
+    form.live(key => {
+      if (key && key !== 'product' && key !== 'rateRegion') return;
+      const regions = deposit(str(w.product))?.regions || [];
+      regionRow.hidden = !regions.length;
+      const choices = [['', t('edit.rateRegionNone')], ...regions.map(r => [r.key, text(r.label, lang)])];
+      if (w.rateRegion && !choices.some(([value]) => value === w.rateRegion)) choices.push([w.rateRegion, w.rateRegion]);
+      regionSel.replaceChildren(...choices.map(([value, label]) => h('option', { value, selected: value === w.rateRegion }, label)));
+    });
     // 银行名、类型一改：候选重排（选中的不动，不自动连）
     form.live((/** @type {string | null} */ key) => {
       if (key !== 'bank' && key !== 'kind') return;
@@ -164,7 +174,7 @@ export function render(main, params, ctx, deps = {}) {
       bankHelp.textContent = !d ? '' : bankFollows({ bank: w.bank, product: w.product, bankMode: w.bankMode }) ? t('edit.accBankFollowHelp', { v: d.brand }) : t('edit.bankCustomHelp');
     });
     form.live(() => {
-      const f = followable({ kind: w.kind, product: w.product }, deposit(str(w.product)));
+      const f = followable({ kind: w.kind, product: w.product, rateRegion: w.rateRegion }, deposit(str(w.product)));
       followRow.control.disabled = !f.ok && !w.rateFollow;
       followHelp.textContent = f.ok ? t('edit.rateFollowHelp') : t('edit.rateFollowNo', { why: t('acct.followWhy.' + f.why) });
     });
@@ -238,7 +248,7 @@ export function render(main, params, ctx, deps = {}) {
     // 不常用的收进「更多设置」：自设持有期的天数、利率补充、官网公开利率、银行那一格跟随还是自定义（以前改过就展开）
     const changed = !!rec && ((Number.isInteger(rec.safeDays) && rec.safeDays !== 180) || !!str(rec.rateNote) || rec.pubApy != null || !!str(rec.pubApyAt) || !!str(rec.bankMode));
     return [
-      sec(t('edit.sec.account'), '', card(nameRow, bankRow, productRow, pair(endingRow, kindRow))),
+      sec(t('edit.sec.account'), '', card(nameRow, bankRow, productRow, regionRow, pair(endingRow, kindRow))),
       sec(t('edit.sec.status'), '', card(statusRow, pair(openRow, closeRow))),
       sec(t('edit.sec.rate'), '', card(pair(apyRow, apyAtRow), pairHelp('edit.apyHelp'), followRow)),
       sec(t('edit.sec.bonus'), '', card(amountRow, reqRow, bonusMore)),

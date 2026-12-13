@@ -234,3 +234,21 @@ test('bestCards 的 after：上限用完以后这一类按几倍算，只从结�
   s.data.cards.c_cap.caps = { g3: { start: '2026-01-01', spent: 6000, full: false } };
   assert.deepEqual([row('groceries', 'c_cap').rate, row('groceries', 'c_cap').cap, row('groceries', 'c_cap').after], [1, null, null]);
 });
+
+
+test('有起止日的倍数按日期切换；缺日期不用限期倍数，详情与排名一致', () => {
+  useCatalog([P('t-dated', 'cash', [
+    { rate: 5, cats: ['travel'], until: '2026-12-31' },
+    { rate: 4, cats: ['flights'], from: '2027-01-01' },
+    { rate: 1, cats: ['other'] },
+  ])]);
+  try {
+    const s = stateWith([card('c_dated', 't-dated')]), c = s.data.cards.c_dated;
+    assert.equal(bestCards(s, 'flights', '2026-12-31')[0].rate, 5);
+    assert.equal(bestCards(s, 'flights', '2027-01-01')[0].rate, 4);
+    assert.equal(bestCards(s, 'hotels', '2027-01-01')[0].rate, 1);
+    assert.equal(bestCards(s, 'hotels')[0].rate, 1);
+    assert.deepEqual(earnRows(s, c, '2027-01-01').map(r => r.rate), [4, 1]);
+    assert.deepEqual(earnRows(s, c).map(r => r.rate), [1]);
+  } finally { useCatalog(FAKE); }
+});

@@ -20,7 +20,7 @@
 import { h, icon, backText, copyText } from '../ui/dom.js';
 import { t, listJoin } from '../i18n.js';
 import { liveAccount, accountName, accountOfficialName, accountBank, accountBankInfo, closeInfo, bonusInfo, rateText, bonusStage, setBonusStage, clearBonus, BONUS_STAGES } from '../core/accounts.js';
-import { depositOf, depositCandidates, rateCompare } from '../core/deposits.js';
+import { depositOf, depositCandidates, rateCompare, referenceApy } from '../core/deposits.js';
 import { text, sharedCheck, checkKind } from '../core/catalog.js';
 import { reviewFor } from '../core/review.js';
 import { hintRow, legacyReqRow } from '../ui/review.js';
@@ -168,7 +168,10 @@ export function render(main, params, ctx) {
    */
   function refFact() {
     if (!dep) return null;
-    const a = dep.apy;
+    const a = referenceApy(acc, dep);
+    // 地区：没选、或者选的不在资料里才叫用户去选；选了、资料里这个地区还没有数的照下面写「待确认」
+    const region = !!dep.regions?.length && !dep.regions.some(r => r.key === str(acc.rateRegion));
+    if (dep.family || region) return [t('acct.f.refApy'), h('span', null, t(dep.family ? 'acct.refFamily' : 'acct.refRegion')), { cls: 'acct-ref' }];
     // 没有数：核对过（有核对记录、写了哪天在官网看到）但没确认下来的写「待确认」，和真的没核对过的分开（页底的核对状态写着是哪一种）
     if (!a || typeof a.value !== 'number') {
       const ch = sharedCheck('deposit:' + dep.id);
@@ -184,7 +187,9 @@ export function render(main, params, ctx) {
     const cond = a.cond ? text(a.cond, lang).trim() : '';
     const conds = [
       isDay(a.from) ? h('small', null, t('acct.refFrom', { date: fmtDate(a.from, lang) })) : null,
-      tiers.length ? h('small', null, cond ? cond.replace(/[。.；;：:]+$/, '') : t('acct.refTiersH'), t('acct.listColon'), ...tiers) : cond ? h('small', null, cond) : null,
+      ...(tiers.length && cond && !/[。.；;！!？?]/.test(cond.replace(/[。.；;：:]+$/, ''))
+        ? [h('small', null, cond.replace(/[。.；;：:]+$/, ''), t('acct.listColon'), ...tiers)]
+        : [cond ? h('small', null, cond) : null, tiers.length ? h('small', null, t('acct.refTiersH'), t('acct.listColon'), ...tiers) : null]),
       a.promo ? h('small', null, t('acct.refPromo')) : null].filter(Boolean);
     if (!rc.showValue && !conds.length) return null;
     return [t('acct.f.refApy'), [rc.showValue ? h('span.num', null, apyText(a)) : null, ...conds], { cls: 'acct-ref' }];
@@ -314,7 +319,7 @@ export function render(main, params, ctx) {
     // 银行的全名按日子算（宣布了、生效了的换银行照 accountBankInfo）：关了的写关户时的，和上面资料里那一格对得上
     const fullBank = b.bank || (dep ? dep.bank : '');
     if (fullBank) lines.push(h('p', null, t(acc.status === 'closed' ? 'acct.bankAtClose' : 'acct.bankNow', { bank: fullBank })));
-    const a = dep && dep.apy;
+    const a = referenceApy(acc, dep);
     if (a && typeof a.value === 'number' && isDay(a.seen)) lines.push(h('p', null, t('acct.det.seen', { rate: apyText(a), date: fmtDate(a.seen, lang) })));
     let host = '', href = '';
     try { const u = new URL(String(a && a.src)); if (u.protocol === 'https:') { host = u.hostname.replace(/^www\./, ''); href = u.href; } } catch (e) { host = ''; }

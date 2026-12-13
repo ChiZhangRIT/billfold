@@ -83,7 +83,7 @@ import { toSimplified } from './hanzi.js';
  */
 /**
  * @typedef {Base & { name: string, bank: string, ending: string, kind: AccountKind, status: AccountStatus, openDate: string, closeDate: string,
- *   apy: number | null, apyAt: string, rateNote: string, pubApy: number | null, pubApyAt: string, product: string, rateFollow: boolean, bankMode: '' | 'catalog' | 'custom',
+ *   apy: number | null, apyAt: string, rateNote: string, pubApy: number | null, pubApyAt: string, product: string, rateRegion: string, rateFollow: boolean, bankMode: '' | 'catalog' | 'custom',
  *   safeDays: number, bonus: AccBonus,
  *   fee: string, notes: string, reminders: Reminder[], src: Source | null, check: string[], hintsOff: string[] }} Account
  * 银行账户。safeDays：自己设的持有期限（开户满几天再关；默认 180，不是银行的保证；条款写的在 bonus.hold*）；
@@ -402,6 +402,7 @@ export function normalizeAccount(rec, id = rec && rec.id) {
   r.pubApyAt = str(r.pubApyAt);
   r.product = str(r.product);
   r.rateFollow = r.rateFollow === true;
+  r.rateRegion = str(r.rateRegion);
   r.bankMode = BANK_MODES.includes(r.bankMode) ? r.bankMode : '';
   const sd = numOrNull(r.safeDays);
   r.safeDays = sd != null && sd >= 1 && sd <= 3650 ? Math.round(sd) : SAFE_DAYS;

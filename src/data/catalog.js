@@ -15,7 +15,7 @@ import { MERCHANTS } from './merchants.js';
 export { ISSUERS, PROGRAMS, CATEGORIES, QUICK_CATS, COVERAGE, SHARED_CHECKS, DEPOSITS, MERCHANTS };
 
 /** 资料最后一次改的日期：改了任何一张卡、积分、发卡行就改成那天（关于里显示、每月核对时更新） */
-export const CATALOG_VERSION = '2026-12-11';
+export const CATALOG_VERSION = '2026-12-12';
 
 /** @typedef {import('./l.js').Text} Text */
 /**
@@ -52,7 +52,7 @@ export const CATALOG_VERSION = '2026-12-11';
  * portalFor：发卡行旅行网站上只对这几种旅行的倍数（cats 写 portal、portal: true；Amex Gold 预付酒店 5x 写 ['hotels']、预付租车 2x 写 ['carRental']），
  * 「发卡行旅行网站」这一类里只写「满足条件可得」、不排名，那几类下面写「在指定渠道订可得」——不把整个旅行网站都算成同一个倍数
  * @typedef {{ rate: number, cats: readonly string[], note?: Text | string, cap?: Text | string, portal?: boolean, portalFor?: readonly string[], cond?: boolean,
- *   key?: string, limit?: EarnLimit, pick?: EarnPick, pay?: 'applePay', src?: readonly string[] }} EarnRule
+ *   key?: string, limit?: EarnLimit, pick?: EarnPick, pay?: 'applePay', from?: string, until?: string, src?: readonly string[] }} EarnRule
  * portal：只在指定渠道（发卡行旅行网站、aa.com 订酒店……）才有；cond：有条件的倍数（每期花得最多的一类、某几个晚上），「用哪张卡」写「满足条件可得」不拿去排名；
  * key：用户的数据记着它的（pick、limit 的规则要写，一张卡里不重复，永远不改）；limit 结构化的上限（cap 是给人看的那句）；pick 每期自己填的类别；
  * pay：要用这种付款方式才有（'applePay'：Apple Card 的 2%）：「用哪张卡」按类别比时照旧算上；查商家时按选的付款方式看，不知道就当成没有、写「用 Apple Pay 可得」；

@@ -455,3 +455,15 @@ test('福利页的开卡奖励：状态那一句和卡片页一样（花够了�
     assert.ok(fid(main, 'ben-bonus-c_s2') && !fid(main, 'ben-bonus-c_s3'), '「没用完」：推断的照样列，确定到账的不列');
   } finally { env.done(); }
 });
+
+test('AU 上只属于主卡、又要确认资格的（新版 IHG 餐饮券这种）：只是说明，不给「我的卡有 / 没有」；主卡那一行照样能确认', () => {
+  const ex = P('t-au-cohort', 'Example Cohort', 0, [{ key: 'credit', name: nm('Example primary cohort credit', '示例主卡限定额度'), value: 25, period: 'quarter', who: 'cohort', holder: 'primary', cond: nm('New terms only.', '仅新版条款。') }]);
+  useCatalog([...TEST_PRODUCTS, ex]);
+  const env = setup({ seed: s => { card(s, 'c_pri', { product: 't-au-cohort', ending: '7701' }); card(s, 'c_au3', { product: 't-au-cohort', ending: '7702', au: true }); }, local: { benefitsView: { filter: 'all' } } });
+  try {
+    const main = env.mount();
+    assert.match(fid(main, 'ben-c_au3-credit').textContent, /主卡权益：只有主卡持卡人能用/);
+    assert.equal(fid(main, 'ben-opt-c_au3-credit'), null, 'AU 不问资格');
+    assert.ok(fid(main, 'ben-opt-c_pri-credit'), '主卡照样能确认');
+  } finally { env.done(); useCatalog(TEST_PRODUCTS); }
+});

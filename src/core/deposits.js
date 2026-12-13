@@ -13,11 +13,15 @@ import { str } from './util.js';
 /**
  * 跟随不了的原因：unlinked 没连公开产品；cd 定存（利率锁定）；none 官方利率还没核对；unclear 核对过、但官网的数没确认下来（核对有缺口、没成功）；
  * promo 促销利率；tiers 分档（不知道在哪一档）；cond 有条件（直接存款、会员、地区、新老客户）
- * @typedef {'' | 'unlinked' | 'cd' | 'none' | 'unclear' | 'promo' | 'tiers' | 'cond'} FollowBlock
+ * @typedef {'' | 'unlinked' | 'cd' | 'none' | 'unclear' | 'promo' | 'tiers' | 'cond' | 'family' | 'region'} FollowBlock
  */
 
 /** 账户连着的公开产品；没连、资料库里没有 → null @param {Partial<Account> | null | undefined} acc @returns {Deposit | null} */
 export const depositOf = acc => (acc && str(acc.product) ? deposit(str(acc.product)) : null);
+
+/** 地区必须明确选；未知地区不回退。 @param {Partial<Account> | null | undefined} acc @param {Deposit | null} [dep] @returns {import('../data/deposits.js').PubApy | null} */
+export const referenceApy = (acc, dep = depositOf(acc)) => dep?.regions?.length
+  ? dep.regions.find(r => r.key === str(acc?.rateRegion))?.apy || null : dep?.apy || null;
 
 /**
  * 能不能跟随官方利率（编辑页的勾选框、账户页都用这一个）
@@ -25,8 +29,10 @@ export const depositOf = acc => (acc && str(acc.product) ? deposit(str(acc.produ
  */
 export function followable(acc, dep = depositOf(acc)) {
   if (!dep) return { ok: false, why: 'unlinked' };
+  if (dep.family) return { ok: false, why: 'family' };
+  if (dep.regions?.length && !dep.regions.some(r => r.key === str(acc?.rateRegion))) return { ok: false, why: 'region' };
   if (dep.kind === 'cd' || (acc && acc.kind === 'cd')) return { ok: false, why: 'cd' };
-  const a = dep.apy;
+  const a = referenceApy(acc, dep);
   const check = sharedCheck('deposit:' + dep.id);
   // 核对过（这个产品有核对记录，或者资料库写了哪天在官网看到）还是没有：没确认下来不能说成「还没核对」
   const tried = !!(check && isDay(check.at)) || !!(a && isDay(a.seen));
@@ -46,7 +52,8 @@ export function followable(acc, dep = depositOf(acc)) {
  */
 export function accountRate(acc, dep = depositOf(acc)) {
   const f = followable(acc, dep);
-  if (acc.rateFollow === true && f.ok && dep && dep.apy && typeof dep.apy.value === 'number') return { value: dep.apy.value, at: dep.apy.seen, follow: true, blocked: '' };
+  const a = referenceApy(acc, dep);
+  if (acc.rateFollow === true && f.ok && a && typeof a.value === 'number') return { value: a.value, at: a.seen, follow: true, blocked: '' };
   return { value: typeof acc.apy === 'number' ? acc.apy : null, at: str(acc.apyAt), follow: false, blocked: acc.rateFollow === true ? f.why : '' };
 }
 
@@ -63,7 +70,8 @@ export function accountRate(acc, dep = depositOf(acc)) {
 export function rateCompare(acc) {
   const dep = depositOf(acc);
   const rate = accountRate(acc, dep);
-  const a = dep && dep.apy && typeof dep.apy.value === 'number' && Number.isFinite(dep.apy.value) ? dep.apy : null;
+  const ref = referenceApy(acc, dep);
+  const a = ref && typeof ref.value === 'number' && Number.isFinite(ref.value) ? ref : null;
   const official = a ? { value: /** @type {number} */ (a.value), seen: str(a.seen), from: str(a.from), cond: a.cond || null, tiers: Array.isArray(a.tiers) ? a.tiers : [], promo: !!a.promo, src: str(a.src) } : null;
   const same = !!official && !rate.follow && typeof rate.value === 'number' && rate.value === official.value;
   const mine = rate.follow && typeof acc.apy === 'number' && Number.isFinite(acc.apy) && acc.apy !== rate.value ? { value: acc.apy, at: str(acc.apyAt) } : null;

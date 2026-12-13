@@ -3,6 +3,15 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-12（Codex 官网缺口复查及地区产品修正）
+
+本轮 33 个公开实体：3 完整成功、30 部分、0 失败；原 28 项部分逐项补查，其中产品系列性质得到确认，其余仍有逐项缺口。另处理 5 个公开实体，累计手动范围 42 个不同实体，12 完整、30 部分。不是全库完成，不表示任何持有名单；没有额外模型 CLI 调用或预算变化。证据和 28 项结果见 [本轮研究](research/official-gaps-followup-2026-12-12.md)。
+
+BoA 拆分系列与具体产品，SafeBalance／Plus 0%；湾区利率必须选择地区，未知地区不回退、个人 APY 保留，不存 ZIP。核实 IHG 新版及通知边界，补两项资格确认额度；United／Southwest 倍数与当前座位说明纠错，IHG 年末倍数日期切换，Gold 邮轮渠道限定，Bilt 补齐 28 个伙伴，BoA Premium 兑换及 Home Depot 网站卡组织。Michaels 门店、Apple Savings APY、完整伙伴／历史／保障未齐的照实保留 partial。
+
+独立后台副本流程为同批代码改动，未启动真实金融核查来验收。全套 903 项中 901 通过、2 项 launcher 书签签发失败，0 跳过，日志 `/tmp/billfold-20261212-final-full-tests.log`；未删测或降低断言。最终发布清单版本见 `release.json`。之后 Claude 本机审阅修正（IHG Premier 年费留 $99 并记待确认、重复的核对清单和权益、地区说法等，见 ROADMAP），全套 916/916 通过、两项书签测试本机通过，分两条本地提交，未 push、未发布。
+
+
 ## 2026-12-12（Claude 审阅 Codex 2026-12-11 这批时的手动整理，不联网、不改事实）
 
 - BoA 卡自己的提示还写旧 Preferred Rewards 三档（Gold / Platinum / Platinum Honors 和余额门槛），和同一批改过的积分计划提示（BofA Rewards 四档 10%／25%／50%／75%）对不上：照这批研究改成四档、不写没核实的门槛；Premium Rewards 的 75% 示例改称 Premier。商业卡的 Preferred Rewards for Business 研究没涉及，不动

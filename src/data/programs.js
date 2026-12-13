@@ -335,9 +335,7 @@ export const PROGRAMS = Object.freeze({
       '每 24 个月至少一次合格赚取、兑换、购点或指定伙伴转换可保持积分有效；会员间赠送或转点不算。Lifetime Elite 积分目前不过期；连续五年无活动可能停用账户。',
       '每 24 個月至少一次合格累積、兌換、購點或指定夥伴轉換可維持點數有效；會員間贈送或轉點不算。Lifetime Elite 點數目前不過期；連續五年無活動可能停用帳戶。'),
     tips: [
-      L('Chase, Amex and Bilt points transfer in 1:1, but that is rarely a good deal: Hyatt or airlines are usually better.',
-        'Chase、Amex、Bilt 的点都能 1:1 转进来，但一般不划算：转凯悦或航空公司通常更好。',
-        'Chase、Amex、Bilt 的點數都能 1:1 轉進來，但通常不划算：轉凱悅或航空公司通常更好。'),
+      L('Eligible Chase Ultimate Rewards cards and Bilt transfer to Marriott 1:1 under current public terms; minimums and account eligibility differ. The full U.S. Amex transfer terms remain unconfirmed. Compare award value before transferring.', '当前公开条款中，合格 Chase UR 卡及 Bilt 转 Marriott 为 1:1，最低点数及账户资格各异；Amex 美国完整转点条款仍待确认。转点前比较实际兑换价值。', '目前公開條款中，合格 Chase UR 卡及 Bilt 轉 Marriott 為 1:1，最低點數及帳戶資格各異；Amex 美國完整轉點條款仍待確認。轉點前比較實際兌換價值。'),
     ],
   },
 
@@ -347,7 +345,7 @@ export const PROGRAMS = Object.freeze({
       'https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards',
       'https://www.ihg.com/onerewards/content/us/en/earn-rewards/partnerrewards',
       'https://www.ihg.com/onerewards/content/us/en/earn-rewards/miles/deltaairlines',
-      'https://www.ihg.com/onerewards/content/us/en/earn-rewards/miles/americanairlines'],
+      'https://www.ihg.com/onerewards/content/us/en/earn-rewards/miles/americanairlines', 'https://www.ihg.com/onerewards/content/us/en/earn-rewards/miles/alaskaairlines', 'https://www.ihg.com/onerewards/content/us/en/earn-rewards/miles/unitedairlines', 'https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier'],
     redeem: [
       {
         name: L('Reward nights', '用积分订房', '用點數訂房'), value: '0.5–0.8¢',
@@ -357,9 +355,7 @@ export const PROGRAMS = Object.freeze({
       },
       {
         name: L('Top off the anniversary free night', '用积分补周年房券差价', '用點數補週年住宿券差額'), value: '0.5–0.8¢',
-        note: L('The anniversary free night from the Premier card (hotels up to 40,000 points) can be topped off with points for a pricier hotel.',
-          'Premier 联名卡每年给的房券（40,000 点以内的酒店）可以用积分补差价，订更贵的酒店。',
-          'Premier 聯名卡每年給的住宿券（40,000 點以內的飯店）可以用點數補差額，訂更貴的飯店。'),
+        note: L('Current Premier terms allow points to supplement a 50,000-point anniversary free night. The stay must finish within 12 months of issuance; incidentals and mandatory resort fees remain payable. Existing certificates retain the cap and expiry shown when issued.', '当前 Premier 条款允许给 50,000 点周年房券补积分，住宿须在签发后 12 个月内完成；杂费及强制度假费另付。已签发房券按原有上限和有效期。', '目前 Premier 條款允許為 50,000 點週年住宿券補點數，住宿須在簽發後 12 個月內完成；雜費及強制度假村費另付。已簽發住宿券依原有上限和有效期限。'),
       },
       {
         name: L('Points + Cash', '积分 + 现金', '點數＋現金'), value: VARIES,
@@ -367,9 +363,9 @@ export const PROGRAMS = Object.freeze({
       },
       {
         name: L('Convert to airline miles', '换航空里程', '換航空哩程'), value: '0.2–0.3¢',
-        note: L('American AAdvantage and Delta SkyMiles each accept 10,000 IHG points for 2,000 miles. Request conversion through IHG Customer Care; allow up to six weeks. Other partner ratios must be checked individually; this is not a universal rate.',
-          'American AAdvantage、Delta SkyMiles 各为 10,000 IHG 点兑 2,000 里程；须联系 IHG 客服办理，最多等六周。其他伙伴须逐家查比例，不套用统一兑换率。',
-          'American AAdvantage、Delta SkyMiles 各為 10,000 IHG 點兌 2,000 哩；須聯絡 IHG 客服辦理，最多等六週。其他夥伴須逐家查比例，不套用統一兌換率。'),
+        note: L('American AAdvantage, Delta SkyMiles and United MileagePlus each accept 10,000 IHG points for 2,000 miles; Atmos Rewards accepts 10,000 for 2,000 points. Request conversion through IHG Customer Care; allow up to six weeks. Other partner ratios must be checked individually; this is not a universal rate.',
+          'American AAdvantage、Delta SkyMiles、United MileagePlus 各为 10,000 IHG 点兑 2,000 里程，Atmos Rewards 为 10,000 兑 2,000 点；须联系 IHG 客服办理，最多等六周。其他伙伴须逐家查比例，不套用统一兑换率。',
+          'American AAdvantage、Delta SkyMiles、United MileagePlus 各為 10,000 IHG 點兌 2,000 哩，Atmos Rewards 為 10,000 兌 2,000 點；須聯絡 IHG 客服辦理，最多等六週。其他夥伴須逐家查比例，不套用統一兌換率。'),
       },
     ],
     expiry: L('Club members must post an eligible earn or redemption every 12 months. Points do not expire while any Elite status is maintained, including Silver and Gold. Using an annual credit-card free night does not extend point validity.',
@@ -416,9 +412,7 @@ export const PROGRAMS = Object.freeze({
     ],
     expiry: L('Points expire after 24 months with no activity.', '24 个月没有活动积分会过期。', '24 個月沒有活動點數會過期。'),
     tips: [
-      L('Chase Ultimate Rewards (with a Sapphire Preferred / Reserve or Ink Preferred) and Bilt transfer to Hyatt 1:1, instantly: the classic best use of both.',
-        'Chase UR（有 Sapphire Preferred / Reserve 或 Ink Preferred）和 Bilt 都能 1:1 马上转到凯悦，是这两种积分最经典的用法。',
-        'Chase UR（有 Sapphire Preferred／Reserve 或 Ink Preferred）和 Bilt 都能 1:1 馬上轉到凱悅，是這兩種點數最經典的用法。'),
+      L('Bilt transfers to Hyatt 1:1. Chase ratios depend on the card: Preferred, Ink Preferred, Ink Plus and Corporate Flex use 4:3 from October 1, 2026; other cards require confirmation. Transfers are irreversible and arrival is not guaranteed to be instant.', 'Bilt 转凯悦为 1:1。Chase 按卡区分：Preferred、Ink Preferred、Ink Plus、Corporate Flex 自 2026-10-01 起为 4:3，其他卡须确认；转出不可撤销，不保证即时到账。', 'Bilt 轉凱悅為 1:1。Chase 依卡片區分：Preferred、Ink Preferred、Ink Plus、Corporate Flex 自 2026-10-01 起為 4:3，其他卡片須確認；轉出不可撤銷，不保證即時入帳。'),
       L('Hotel categories are reshuffled once a year and the chart itself can change: check hyatt.com.',
         '酒店的类别每年调整一次，奖励表本身也可能改，以 hyatt.com 为准。',
         '飯店的類別每年調整一次，獎勵表本身也可能改，以 hyatt.com 為準。'),
@@ -642,7 +636,7 @@ export const PROGRAMS = Object.freeze({
     sources: ['https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/',
       'https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079331&isMobile=true&locale=en_US&poCd=U4',
       'https://mlaem.fs.ml.com/content/dam/ML/pdfs/sheet-08-24-0130_f_ada_100924.pdf',
-      'https://info.bankofamerica.com/en/rewards/bofa-rewards'],
+      'https://info.bankofamerica.com/en/rewards/bofa-rewards', 'https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079485&isMobile=true&locale=en_US&poCd=UN'],
     redeem: [
       {
         name: L('Statement credit for travel and dining', '抵旅行、餐饮消费', '折抵旅遊、餐飲消費'), value: '1¢',
@@ -658,9 +652,9 @@ export const PROGRAMS = Object.freeze({
       },
       {
         name: L('Cash into a BoA or Merrill account', '存进 BoA / Merrill 账户', '存入 BoA／Merrill 帳戶'), value: '0.6–1¢',
-        note: L('Travel Rewards cash is 0.6¢ per point: 2,500 points = $15, by check or deposit to an eligible BoA or Merrill account. The published Merrill comparison lists Premium Rewards at 1¢; current product terms control. Travel Rewards gift cards start at 3,125 points and have variable value.',
-          'Travel Rewards 换现金每点 0.6¢，2,500 点兑 $15，可选支票或存入合格 BoA／Merrill 账户。Merrill 公开对照资料列 Premium Rewards 为 1¢，仍以当前产品条款为准。Travel Rewards 礼品卡 3,125 点起兑，价值随礼品卡而变。',
-          'Travel Rewards 換現金每點 0.6¢，2,500 點兌 $15，可選支票或存入合格 BoA／Merrill 帳戶。Merrill 公開對照資料列 Premium Rewards 為 1¢，仍依目前產品條款為準。Travel Rewards 禮物卡 3,125 點起兌，價值隨禮物卡而變。'),
+        note: L('Travel Rewards cash is 0.6¢ per point: 2,500 points = $15, by check or deposit to an eligible BoA or Merrill account. Current Premium Rewards terms confirm 1¢ per point, from 2,500 points, for cash including eligible BoA/Merrill deposits or statement credits; its Travel Center and gift-card redemptions are also listed. Travel Rewards gift cards start at 3,125 points and have variable value.',
+          'Travel Rewards 换现金每点 0.6¢，2,500 点兑 $15，可选支票或存入合格 BoA／Merrill 账户。当前 Premium Rewards 条款确认每点 1¢、2,500 点起兑，可换现金（含合格 BoA／Merrill 存款或账单抵扣），也列有 Travel Center 和礼品卡兑换。Travel Rewards 礼品卡 3,125 点起兑，价值随礼品卡而变。',
+          'Travel Rewards 換現金每點 0.6¢，2,500 點兌 $15，可選支票或存入合格 BoA／Merrill 帳戶。目前 Premium Rewards 條款確認每點 1¢、2,500 點起兌，可換現金（含合格 BoA／Merrill 存款或帳單折抵），也列有 Travel Center 和禮物卡兌換。Travel Rewards 禮物卡 3,125 點起兌，價值隨禮物卡而變。'),
       },
     ],
     tips: [
@@ -720,16 +714,15 @@ export const PROGRAMS = Object.freeze({
         note: L('Low value, around half a cent a point; transfer instead.', '价值很低（每点大约半美分），不如转点。', '價值很低（每點大約半美分），不如轉點。'),
       },
     ],
-    partners: ['World of Hyatt 1:1', 'IHG One Rewards 1:1', 'Marriott Bonvoy 1:1', 'Hilton Honors 1:1', 'Accor Live Limitless 3:2', 'United MileagePlus 1:1',
-      'Air Canada Aeroplan 1:1', 'Air France-KLM Flying Blue 1:1', 'Turkish Miles&Smiles 1:1', 'British Airways Executive Club 1:1', 'Aer Lingus AerClub 1:1',
-      'Iberia Plus 1:1', 'Virgin Atlantic Flying Club 1:1', 'Avianca LifeMiles 1:1', 'Emirates Skywards 1:1', 'Cathay Pacific Asia Miles 1:1'],
+    partners: ['World of Hyatt 1:1', 'IHG One Rewards 1:1', 'Marriott Bonvoy 1:1', 'Hilton Honors 1:1', 'Accor Live Limitless 3:2', 'United MileagePlus 1:1', 'Air Canada Aeroplan 1:1', 'Air France-KLM Flying Blue 1:1', 'Turkish Miles&Smiles 1:1', 'British Airways Executive Club 1:1', 'Aer Lingus AerClub 1:1', 'Iberia Plus 1:1', 'Virgin Atlantic Flying Club 1:1', 'Avianca LifeMiles 1:1', 'Emirates Skywards 1:1', 'Cathay Pacific Asia Miles 1:1', 'Atmos Rewards 1:1', 'JetBlue TrueBlue 1:1', 'Virgin Red 1:1', 'TAP Miles&Go 1:1', 'Southwest Rapid Rewards 1:1', 'Japan Airlines Mileage Bank 1:1', 'Qatar Airways Privilege Club 1:1', 'Etihad Guest 1:1', 'Lufthansa Miles & More 1:1', 'Wyndham Rewards 1:1', 'I Prefer Hotel Rewards 1:2', 'Amtrak Guest Rewards 2:1'],
+    sources: ['https://support.biltrewards.com/hc/en-us/articles/19086448638989-Bilt-s-Transfer-Partners', 'https://www.bilt.com/terms/transfer-partners'],
     tips: [
       L('In 2026 Bilt moved its card from Wells Fargo to Cardless and changed how rent and everyday spending earn points; check the Bilt app for the current rules.',
         '2026 年 Bilt 的卡从 Wells Fargo 换成 Cardless 发卡，房租和日常消费怎么攒点也改了，以 Bilt App 为准。',
         '2026 年 Bilt 的卡從 Wells Fargo 換成 Cardless 發卡，房租和日常消費怎麼累積點數也改了，以 Bilt App 為準。'),
-      L('Partners change often (several were added in 2024–2025), so this list may be incomplete: check the Bilt app.',
-        '转点伙伴常变（2024–2025 年加了好几家），这里列的可能不全，以 Bilt App 为准。',
-        '轉點夥伴常變（2024–2025 年加了好幾家），這裡列的可能不全，以 Bilt App 為準。'),
+      L('Transfers require linked partner accounts in your own name. Blue members: minimum 2,000 points; Silver, Gold and Platinum: 1,000. All transfers are in 1,000-point increments and cannot be reversed; allow up to 48 hours, or 72 hours for Southwest. Partner limits and promotions may apply.',
+        '须关联本人同名伙伴账户。Blue 最低 2,000 点，Silver／Gold／Platinum 最低 1,000 点；均以 1,000 点为单位，转出不可撤销。最多预留 48 小时，Southwest 为 72 小时；另有伙伴上限及活动条款。',
+        '須連結本人同名夥伴帳戶。Blue 最低 2,000 點，Silver／Gold／Platinum 最低 1,000 點；均以 1,000 點為單位，轉出不可撤銷。最多預留 48 小時，Southwest 為 72 小時；另有夥伴上限及活動條款。'),
     ],
   },
 
@@ -757,9 +750,9 @@ export const PROGRAMS = Object.freeze({
       },
       {
         name: L('Convert to travel points', '换成能转点的积分', '換成能轉點的點數'), value: L('1¢ or more', '1¢ 或更多', '1¢ 或更多'),
-        note: L('Capital One cash back can move into a Venture or Venture X account at 1¢ = 1 mile. (Chase Freedom and Citi Double Cash already earn UR / TY points.)',
-          'Capital One 的返现可以按 1¢ = 1 里程换到 Venture、Venture X 账户（Chase Freedom、Citi Double Cash 攒的本来就是 UR / TY 积分）。',
-          'Capital One 的現金回饋可以按 1¢ = 1 哩換到 Venture、Venture X 帳戶（Chase Freedom、Citi Double Cash 累積的本來就是 UR／TY 點數）。'),
+        note: L('Capital One confirms that some Business cash-back accounts can move rewards into an eligible miles account. Eligibility and the offered conversion must be confirmed; no universal cash-to-mile ratio is verified. Chase Freedom and Citi Double Cash already earn UR / TY points.',
+          'Capital One 确认部分 Business 返现账户可转奖励到合格里程账户，资格及当次比例须确认，未核实统一现金转里程比例。Chase Freedom、Citi Double Cash 本来就赚 UR／TY 积分。',
+          'Capital One 確認部分 Business 現金回饋帳戶可轉回饋到合格哩程帳戶，資格及當次比例須確認，未核實統一現金轉哩程比例。Chase Freedom、Citi Double Cash 本來就累積 UR／TY 點數。'),
       },
     ],
     tips: [

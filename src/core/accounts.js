@@ -255,7 +255,7 @@ export function blankAccount() {
   return {
     name: '', bank: '', ending: '', kind: /** @type {import('./store.js').AccountKind} */ ('checking'),
     status: /** @type {import('./store.js').AccountStatus} */ ('open'), openDate: '', closeDate: '',
-    apy: /** @type {number | null} */ (null), apyAt: '', rateNote: '', pubApy: /** @type {number | null} */ (null), pubApyAt: '', product: '', rateFollow: false, bankMode: /** @type {'' | 'catalog' | 'custom'} */ (''),
+    apy: /** @type {number | null} */ (null), apyAt: '', rateNote: '', pubApy: /** @type {number | null} */ (null), pubApyAt: '', product: '', rateRegion: '', rateFollow: false, bankMode: /** @type {'' | 'catalog' | 'custom'} */ (''),
     safeDays: SAFE_DAYS,
     bonus: /** @type {AccBonus} */ ({ amount: null, req: '', months: null, days: null, basis: '', by: '', payBy: '', payDays: null, paid: '', got: '',
       ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] }),
@@ -279,7 +279,7 @@ const SAFE_RANGE = { min: 1, max: 3650, int: true };
 /**
  * @typedef {Record<string, any>} AccountInput
  * 编辑页交来的：blankAccount() 或者一个账户的样子，数字可以是输入框里的字（'3.50%'、'$300'、'180'）。
- * 认的字段：name bank bankMode ending kind status openDate closeDate apy apyAt rateNote pubApy pubApyAt product rateFollow safeDays fee notes reminders check，
+ * 认的字段：name bank bankMode ending kind status openDate closeDate apy apyAt rateNote pubApy pubApyAt product rateRegion rateFollow safeDays fee notes reminders check，
  * bonus 里的 amount req months days basis by payBy payDays paid got ref holdMonths holdDays holdNote perks；id 有 = 改那个账户，没有 = 新建
  */
 /**
@@ -321,7 +321,7 @@ function cleanAccount(f, prev) {
     openDate: str(f.openDate).trim(), closeDate: str(f.closeDate).trim(),
     apy: apyIn(f.apy), apyAt: str(f.apyAt).trim(), rateNote: str(f.rateNote).trim(), pubApy: apyIn(f.pubApy), pubApyAt: str(f.pubApyAt).trim(),
     // 跟随官方利率要连着公开产品；能不能真的跟随由页面按资料库现在的样子算（core/deposits.js），这里只记自己的选择
-    product: str(f.product).trim(), rateFollow: f.rateFollow === true && !!str(f.product).trim(),
+    product: str(f.product).trim(), rateRegion: str(f.rateRegion).trim(), rateFollow: f.rateFollow === true && !!str(f.product).trim(),
     // 银行那一格跟不跟资料库：自己写的字留着（开户时记的），不因为跟随就清掉
     bankMode: f.bankMode === 'catalog' || f.bankMode === 'custom' ? f.bankMode : '',
     safeDays: numIn(f.safeDays, SAFE_RANGE) ?? SAFE_DAYS,

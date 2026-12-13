@@ -149,6 +149,7 @@
 | `rateNote` | string | 利率的补充，原样显示（「1.5% 借记卡返现（每月上限 $800）」） |
 | `product` | string | 对应的公开存款产品（`src/data/deposits.js` 的 id）；`''` = 没选。**只按用户选的连**：不凭银行名自动连（同一家银行有好几个产品），按银行名找到的只当候选（`core/deposits.js` 的 `depositCandidates`）；资料库里没有的 id 原样留着 |
 | `bankMode` | `'' \| 'catalog' \| 'custom'` | 银行那一格跟不跟资料库（选了公开产品才有意义），规则和卡一样：`''` 时写的就是那个产品的品牌 / 银行（`match` 里的字样）或者没写 → 跟随；自己写的字一直留着（开户时记的） |
+| `rateRegion` | string | 用户明确选择的公开利率地区 key；旧记录为空。只存地区 key，不收集 ZIP 或地址；地区未选或目录没有对应地区时，不显示其他地区 APY、不跟随。系列产品须先明确子产品 |
 | `rateFollow` | boolean | 选了「跟随官方利率」（只有 `true` 算）。只在资料能可靠对应时才算：产品不是定存、官方利率核对过（最近一次成功且与 `apy.seen` 同一天、没有待确认项）、不是促销、没有分档、`uniform`（老账户都是这个利率、没有条件），账户自己也不是定存（`followable`）；算得上时账户利率显示官方参考 APY（`accountRate`），**不写进 `apy`**；算不上时照旧显示 `apy`、说为什么 |
 | `safeDays` | number | 自设持有期：开户满几天再关（默认 180，范围 1–3650），开户日期 + 它是自设持有期满的那天。只是自己定的规矩，不是银行的保证：页面上只说「自设持有期已满」，不说「可以关户」；条款写的持有要求另记在 `bonus.holdMonths` / `holdDays`，两个日子在「关户提醒」里分开写（`closeInfo`） |
 | `bonus` | AccBonus | 开户奖励（开户时那一份 offer 的个人记录，和开卡奖励一样不跟着新 offer、资料核对改） `{ amount, req, months, days, basis, by, payBy, payDays, paid, got, met?, promo?, ref, holdMonths, holdDays, holdNote, perks }`：`ref`、`hold*`、`perks` 和开卡奖励一样（`hold*` 是条款写的持有要求，和自己设的 `safeDays` 分开）；`amount` 美元（`null` = 没有 / 没写），`req` 要求（自己写的，不带「要求：」这几个字；以前存的带着的显示时去掉），以前存的 `terms`（条件原文）不再显示、不再写；`months` / `days`、`basis`、`by` 和开卡奖励一样（达标期限从开户日期算）；`payBy` / `payDays` 为旧版兼容保留，新界面不再编辑、显示，不用于状态和提醒；`paid` / `got` 和开卡奖励一样；可选的 `met` 是达标没有（`yes` / `no` / 空字符串，旧记录没这个字段不推断）；`promo` 是用户填的 Promo Code |
@@ -404,3 +405,5 @@ APY、利率说明是自己记的：资料库更新不碰它。官方参考 APY 
 `applyImport(state, parsed, choices)` 照预览里的选择写（每一行能选：导入 / 不导入、恢复 / 加成新的、补上 / 不动；新加的卡能换连哪张资料库的卡），写之前按现在的数据再算一遍（确认那一会儿别的设备同步来了同样的记录不重复加）。整次导入是一次修改，10 秒内能撤销。
 
 「导入 → 撤销 → 再导入 → 从最近删除恢复」：再导入时认出最近删除里的那几条，默认恢复它们；如果选了「加成新的」，再去最近删除恢复旧的那一条时（`deleted.js` 的 `restoreDup`）先问「现在已经有一条一样的，恢复以后会有两份」。
+
+公开倍数 `EarnRule.from/until` 为可选的含首尾日期，须有官方依据；排名和 `earnRows` 只采用传入日期有效的条目。缺日期时不假定限期规则有效，不覆盖自己的记录。存款 `regions` 为公开地区 key、三语标签及 APY 的数组（地区 key 和产品 id 一样永远不改、不删，`tests/fixtures/catalog-keys.json` 的 `regions` 记着「产品 id:地区 key」），`family` 说明产品系列；有效参考利率由 `referenceApy` 选择，不从地区之外回退。

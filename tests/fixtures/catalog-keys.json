@@ -1,5 +1,5 @@
 {
-  "about": "内置资料的卡 id、「卡 id:福利 key」、「卡 id:攒点规则 / 上限的 key」、存款产品的 id：只能多不能少（tests/catalog.test.mjs 查）。加了卡、福利、规则、存款产品以后跑 node tools/catalog-keys.mjs",
+  "about": "内置资料的卡 id、「卡 id:福利 key」、「卡 id:攒点规则 / 上限的 key」、存款产品的 id、「存款产品 id:利率地区 key」：只能多不能少（tests/catalog.test.mjs 查）。加了卡、福利、规则、存款产品、利率地区以后跑 node tools/catalog-keys.mjs",
   "cards": [
     "amex-blue-business-plus",
     "amex-blue-cash-everyday",
@@ -140,7 +140,9 @@
     "chase-hyatt:instacart",
     "chase-ihg-premier:doordash",
     "chase-ihg-premier:doordashMonthly",
+    "chase-ihg-premier:flightCredit",
     "chase-ihg-premier:fnr",
+    "chase-ihg-premier:foodBeverage",
     "chase-ihg-premier:ge",
     "chase-ihg-premier:instacart",
     "chase-ihg-traveler:doordash",
@@ -226,6 +228,7 @@
     "chase-ink-cash:gasDining",
     "chase-ink-preferred:biz3",
     "chase-marriott-boundless:everyday3",
+    "chase-southwest-plus:gasGroceries",
     "discover-it-cash:rotating",
     "usbank-altitude-go:dining4",
     "usbank-cash-plus:choice2",
@@ -239,6 +242,9 @@
     "apple-savings",
     "barclays-savings",
     "boa-advantage-banking",
+    "boa-advantage-plus",
+    "boa-advantage-relationship",
+    "boa-advantage-safebalance",
     "boa-advantage-savings",
     "capone-360-checking",
     "capone-360-savings",
@@ -251,6 +257,10 @@
     "usbank-smartly-checking",
     "wf-everyday-checking",
     "wf-way2save"
+  ],
+  "regions": [
+    "boa-advantage-relationship:ca-bay-area",
+    "boa-advantage-savings:ca-bay-area"
   ],
   "names": {
     "card:amex-blue-business-plus": [
@@ -480,6 +490,15 @@
     ],
     "deposit:boa-advantage-banking": [
       "Bank of America Advantage Banking"
+    ],
+    "deposit:boa-advantage-plus": [
+      "Bank of America Advantage Plus Banking"
+    ],
+    "deposit:boa-advantage-relationship": [
+      "Bank of America Advantage Relationship Banking"
+    ],
+    "deposit:boa-advantage-safebalance": [
+      "Bank of America Advantage SafeBalance Banking"
     ],
     "deposit:boa-advantage-savings": [
       "Bank of America Advantage Savings"

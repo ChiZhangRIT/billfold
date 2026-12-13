@@ -666,3 +666,40 @@ test('选单里的「无开户奖励」：先问（danger），确认了清空�
     assert.equal(closeLine(main, 'bonus'), null, '关户提醒不再说奖励');
   } finally { env.done(); }
 });
+
+
+test('详情使用所选地区的 APY 和来源；未选择时解释地区缺失，不显示其他地区利率', () => {
+  const dep = { id: 'x-region', name: 'Demo Regional Savings', brand: 'Demo Bank', bank: 'Demo Bank, N.A.', kind: 'savings', match: ['Demo Bank'], apy: null, asOf: '2026-11',
+    regions: [{ key: 'demo-region', label: L('Demo', '演示', '示範'), apy: { value: 0.4, seen: '2026-11-16', uniform: false, src: 'https://example.com/regional-rates' } }] };
+  useDeposits([dep]);
+  const env = setup({ id: 'a_demo_ally_sav' });
+  try {
+    Object.assign(env.state.data.accounts.a_demo_ally_sav, { product: dep.id, rateRegion: '' });
+    let main = env.mount();
+    assert.match(factsOf(main)['官方参考 APY'], /请选择账户适用的利率地区/);
+    assert.doesNotMatch(main.textContent, /0.4%/);
+    env.state.data.accounts.a_demo_ally_sav.rateRegion = 'demo-region';
+    main = env.mount();
+    assert.match(factsOf(main)['官方参考 APY'], /0\.40% APY/);
+    assert.ok(all(main, e => e.tag === 'a').some(e => e.attrs.href === 'https://example.com/regional-rates'));
+  } finally { env.done(); useDeposits([]); }
+});
+
+test('地区选了、资料里这个地区还没有数：写「待确认」，不再叫人去选；没选又没记利率：跟随不了的原因和「你也还没记」不打架', () => {
+  const dep = { id: 'x-region-open', name: 'Demo Regional Checking', brand: 'Demo Bank', bank: 'Demo Bank, N.A.', kind: 'checking', match: ['Demo Bank'], apy: null, asOf: '2026-11',
+    regions: [{ key: 'demo-region', label: L('Demo', '演示', '示範'), apy: null }] };
+  useDeposits([dep]);
+  useSharedChecks({ 'deposit:x-region-open': { ok: '', at: '2026-11-16', result: 'partial', open: [{ what: 'apy', why: 'unclear' }] } });
+  const env = setup({ id: 'a_demo_ally_sav' });
+  try {
+    const a = env.state.data.accounts.a_demo_ally_sav;
+    Object.assign(a, { product: dep.id, rateRegion: 'demo-region', rateFollow: true });
+    let main = env.mount();
+    assert.equal(factsOf(main)['官方参考 APY'], '待确认');
+    assert.doesNotMatch(main.textContent, /请选择账户适用的利率地区/);
+    Object.assign(a, { rateRegion: '', apy: null, apyAt: '' });
+    main = env.mount();
+    assert.match(factsOf(main)['官方参考 APY'], /请选择账户适用的利率地区/);
+    assert.equal(factsOf(main)['账户利率'], '跟随不了官方利率：利率地区未选或没有资料；你也还没记这个账户的利率');
+  } finally { env.done(); useDeposits([]); useSharedChecks(); }
+});

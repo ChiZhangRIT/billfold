@@ -206,7 +206,7 @@ export const CARDS = Object.freeze([
         note: L('Since April 30, 2026: prepaid hotels booked on AmexTravel.com or the Amex Travel app', '自 2026-04-30 起：在 AmexTravel.com、Amex Travel App 预付订的酒店', '自 2026-04-30 起：在 AmexTravel.com、Amex Travel App 預付訂的飯店') },
       { key: 'travelCars2', rate: 2, cats: ['portal'], portal: true, portalFor: ['carRental'], src: [GOLD_PAGE],
         note: L('Prepaid car rentals booked through American Express Travel', '在 Amex Travel 预付订的租车', '在 Amex Travel 預付訂的租車') },
-      { key: 'travelOther2', rate: 2, cats: ['portal'], portal: true, note: L('Other travel booked through American Express Travel', '在 Amex Travel 订的其他旅行', '在 Amex Travel 訂的其他旅遊') },
+      { key: 'travelOther2', rate: 2, cats: ['portal'], portal: true, portalFor: ['cruises'], src: [GOLD_PAGE], note: L('Cruises booked and paid through AmexTravel.com only; other travel does not automatically earn 2X.', '仅限通过 AmexTravel.com 预订并付款的邮轮；其他旅行不自动享有 2 倍。', '僅限透過 AmexTravel.com 預訂並付款的郵輪；其他旅遊不自動享有 2 倍。') },
       { rate: 1, cats: ['other'] },
     ],
     benefits: [
@@ -249,8 +249,6 @@ export const CARDS = Object.freeze([
         "2024 年 7 月改版：年費從 $250 漲到 $325，新增 Resy、Dunkin' 額度。"),
     ],
     pending: [
-      { on: 'earn:travelOther2', text: L("The rate for other travel booked through American Express Travel (not hotels, car rentals or flights) is to be confirmed.",
-        'Amex Travel 上订的其他旅行（不是酒店、租车、机票）几倍，待确认。', 'Amex Travel 上訂的其他旅遊（不是飯店、租車、機票）幾倍，待確認。') },
       { on: 'benefit:dining', text: L('Five Guys and the two 2026 additions have official start dates. Other merchant changes, including when former partners left, and the complete payment exclusions remain unconfirmed.',
         'Five Guys 及 2026 年新增两家的加入日已确认；其他名单变化（含旧商家退出日）和完整付款排除项仍待确认。', 'Five Guys 及 2026 年新增兩家的加入日已確認；其他名單變化（含舊商家退出日）和完整付款排除項仍待確認。') },
     ],

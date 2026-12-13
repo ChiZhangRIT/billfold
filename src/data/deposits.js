@@ -17,7 +17,7 @@ import { L } from './l.js';
  */
 /**
  * @typedef {{ id: string, name: string, brand: string, bank: string, kind: DepositKind, match: readonly string[], aka?: readonly string[], formerly?: readonly string[],
- *   apy: PubApy | null, note?: Text, transitions?: readonly import('./catalog.js').Transition[], sources?: readonly string[], asOf: string }} Deposit
+ *   apy: PubApy | null, family?: boolean, regions?: readonly { key: string, label: Text, apy: PubApy }[], note?: Text, transitions?: readonly import('./catalog.js').Transition[], sources?: readonly string[], asOf: string }} Deposit
  * name 官方名称（专有名词，不翻译）；brand 品牌（Apple、Marcus）；bank 现在提供账户的银行（法律上的名字）；
  * match：账户「银行」那一格写着这些字（大小写、全角半角不管，要整个词）就列成候选——只是候选，不自动连：同一家银行有好几个产品，凭银行名会连错；
  * aka 别的叫法（候选里帮人认）；formerly 改名前的官方名称（改名时旧名字挪到这里，不删）；note 给人看的一句；
@@ -64,13 +64,44 @@ export const DEPOSITS = Object.freeze([
   },
   {
     id: 'boa-advantage-banking', name: 'Bank of America Advantage Banking', brand: 'Bank of America', bank: 'Bank of America, N.A.', kind: 'checking',
-    match: ['Bank of America', 'BoA', 'BofA'], aka: ['Advantage SafeBalance', 'Advantage Plus', 'Advantage Relationship'], apy: null,
+    match: ['Bank of America', 'BoA', 'BofA'], aka: ['Advantage SafeBalance', 'Advantage Plus', 'Advantage Relationship'], apy: null, family: true,
     note: L('SafeBalance and Plus do not earn interest; Relationship earns a variable rate based on location and account terms.', 'SafeBalance 和 Plus 不计息；Relationship 按地区及账户条款适用浮动利率。', 'SafeBalance 與 Plus 不計息；Relationship 依地區及帳戶條款適用浮動利率。'),
     sources: ['https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/', 'https://www.bankofamerica.com/deposits/bank-account-interest-rates/'], asOf: '2026-12',
   },
   {
+    id: 'boa-advantage-safebalance', name: 'Bank of America Advantage SafeBalance Banking', brand: 'Bank of America', bank: 'Bank of America, N.A.', kind: 'checking',
+    match: ['Bank of America', 'BoA', 'BofA'], aka: ['Advantage SafeBalance Banking'],
+    apy: { value: 0, seen: '2026-12-12', uniform: true, src: 'https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/',
+      cond: L('This account does not earn interest.', '此账户不计息。', '此帳戶不計息。') },
+    sources: ['https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/'], asOf: '2026-12',
+  },
+  {
+    id: 'boa-advantage-plus', name: 'Bank of America Advantage Plus Banking', brand: 'Bank of America', bank: 'Bank of America, N.A.', kind: 'checking',
+    match: ['Bank of America', 'BoA', 'BofA'], aka: ['Advantage Plus Banking'],
+    apy: { value: 0, seen: '2026-12-12', uniform: true, src: 'https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/',
+      cond: L('This account does not earn interest.', '此账户不计息。', '此帳戶不計息。') },
+    sources: ['https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/'], asOf: '2026-12',
+  },
+  {
+    id: 'boa-advantage-relationship', name: 'Bank of America Advantage Relationship Banking', brand: 'Bank of America', bank: 'Bank of America, N.A.', kind: 'checking',
+    match: ['Bank of America', 'BoA', 'BofA'], aka: ['Advantage Relationship Banking'], apy: null,
+    regions: [{ key: 'ca-bay-area', label: L('California — Bay Area', '加利福尼亚州 — 湾区', '加利福尼亞州 — 灣區'),
+      apy: { value: 0.01, seen: '2026-12-12', from: '2026-12-10', uniform: false, src: 'https://media.bac-assets.com/DigitalDeposit_CA_CA_Bay_Area.pdf',
+        tiers: [{ min: 0, max: 50000, value: 0.01 }, { min: 50000, max: 100000, value: 0.02 }, { min: 100000, value: 0.02 }],
+        cond: L('Variable APY for accounts in the California Bay Area rate region; other regions may differ. Fees may reduce earnings.',
+          '适用于加州湾区利率地区账户的浮动 APY，其他地区可能不同。费用可能降低收益。',
+          '適用於加州灣區利率地區帳戶的浮動 APY，其他地區可能不同。費用可能降低收益。') } }],
+    sources: ['https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/', 'https://www.bankofamerica.com/deposits/bank-account-interest-rates/', 'https://media.bac-assets.com/DigitalDeposit_CA_CA_Bay_Area.pdf'], asOf: '2026-12',
+  },
+  {
     id: 'boa-advantage-savings', name: 'Bank of America Advantage Savings', brand: 'Bank of America', bank: 'Bank of America, N.A.', kind: 'savings',
-    match: ['Bank of America', 'BoA', 'BofA'], apy: null, asOf: '2026-06',
+    match: ['Bank of America', 'BoA', 'BofA'], apy: null,
+    regions: [{ key: 'ca-bay-area', label: L('California — Bay Area', '加利福尼亚州 — 湾区', '加利福尼亞州 — 灣區'),
+      apy: { value: 0.04, seen: '2026-12-12', from: '2026-12-10', uniform: false, src: 'https://media.bac-assets.com/DigitalDeposit_CA_CA_Bay_Area.pdf',
+        cond: L('California Bay Area accounts only. The bank defines nine balance tiers, currently all at 0.04% APY; tiers and variable rates may change. Fees may reduce earnings.',
+          '仅限加州湾区地区账户；银行设九个余额档位，目前各档 APY 均为 0.04%，档位及浮动利率可变。费用可能降低收益。',
+          '僅限加州灣區地區帳戶；銀行設九個餘額級距，目前各級距 APY 均為 0.04%，級距及浮動利率可變。費用可能降低收益。') } }],
+    sources: ['https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/', 'https://media.bac-assets.com/DigitalDeposit_CA_CA_Bay_Area.pdf'], asOf: '2026-12',
   },
   {
     id: 'capone-360-checking', name: '360 Checking', brand: 'Capital One', bank: 'Capital One, N.A.', kind: 'checking', match: ['Capital One', 'Cap One', 'CapOne'], apy: null, asOf: '2026-06',

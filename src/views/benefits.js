@@ -143,7 +143,8 @@ export function render(main, params, ctx) {
     return h('li', null, primaryOnly
       ? h('div.group-row.rec-row.ben-row.ben-info-row', { tabindex: -1, dataset: { fid, card: card.id, key: st.def.key } }, ...body)
       : h('button.group-row.rec-row.ben-row', { type: 'button', dataset: { fid, card: card.id, key: st.def.key }, onclick: open }, ...body),
-      st.state === 'optIn' || st.state === 'optOut' ? h('div.ben-opt', null,
+      // AU 上只属于主卡的：只是说明，不问 AU「我的卡有没有」（资格在主卡上确认）
+      !primaryOnly && (st.state === 'optIn' || st.state === 'optOut') ? h('div.ben-opt', null,
         h('button.btn.small', { type: 'button', dataset: { fid: `ben-opt-${card.id}-${st.def.key}` },
           onclick: () => chooseEligibility(card, st.def.key, true, name) }, t('card.optYes')),
         st.state === 'optIn' ? h('button.btn.small.ghost', { type: 'button', dataset: { fid: `ben-optno-${card.id}-${st.def.key}` },

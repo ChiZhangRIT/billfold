@@ -3,7 +3,7 @@
 // 执行器从备份里只读存款产品的 id（先核对它们）。全是编的资料
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { depositOf, followable, accountRate, depositCandidates } from '../src/core/deposits.js';
+import { depositOf, followable, accountRate, depositCandidates, referenceApy } from '../src/core/deposits.js';
 import { useDeposits, useSharedChecks } from '../src/core/catalog.js';
 import { normalizeRecord, normalizeState, mergeStates, blankState } from '../src/core/store.js';
 import { rateText } from '../src/core/accounts.js';
@@ -98,4 +98,24 @@ test('同步：选了的产品合并后还在——较新的一份（另一台�
   for (const m of [mergeStates(mine, older), mergeStates(older, mine), mergeStates(mine, later), mergeStates(later, mine)]) {
     assert.deepEqual([m.data.accounts.a_x.product, m.data.accounts.a_x.rateFollow], ['x-flat', true]);
   }
+});
+
+
+test('地区参考利率必须明确选择；未知地区不借用其他地区，系列不能跟随，个人利率保留', () => {
+  const dep = D({ id: 'x-regional', regions: [
+    { key: 'region-a', label: {}, apy: { ...APY, value: 0.4, uniform: false } },
+    { key: 'region-b', label: {}, apy: { ...APY, value: 0.8, uniform: false } },
+  ] });
+  for (const rateRegion of ['', 'unknown']) {
+    const a = { product: dep.id, rateRegion, apy: 2.7, apyAt: '2026-11-01', rateFollow: true };
+    assert.equal(referenceApy(a, dep), null);
+    assert.equal(followable(a, dep).why, 'region');
+    assert.deepEqual(accountRate(a, dep), { value: 2.7, at: '2026-11-01', follow: false, blocked: 'region' });
+  }
+  assert.equal(referenceApy({ rateRegion: 'region-b' }, dep).value, 0.8);
+  assert.equal(followable({ rateRegion: 'region-a' }, dep).why, 'cond');
+  assert.equal(followable({}, D({ family: true })).why, 'family');
+  const a = normalizeRecord('accounts', { id: 'a_region_demo', rateRegion: 'region-b' });
+  assert.equal(a.rateRegion, 'region-b');
+  assert.equal(normalizeRecord('accounts', { id: 'a_region_old' }).rateRegion, '');
 });

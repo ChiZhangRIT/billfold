@@ -72,6 +72,7 @@ test('复查发现的：只算手机话费的规则（Autograph、Marriott Busin
   assert.deepEqual(at('homeImprovement', 'citi-custom-cash').maybe.map(m => m.rate), [5]);
   assert.deepEqual(at('gym', 'citi-custom-cash').maybe.map(m => m.rate), [5]);
   assert.deepEqual(at('liveEntertainment', 'citi-custom-cash').maybe.map(m => m.rate), [5]);
+  assert.deepEqual(at('cruises', 'citi-custom-cash').maybe.map(m => m.rate), [5], '指定旅行写着邮轮：加了邮轮这一类以后照样满足条件可得');
   assert.deepEqual(at('movies', 'citi-custom-cash').maybe, [], '电影院不是现场娱乐');
   assert.deepEqual(at('furniture', 'citi-custom-cash').maybe, [], '家具店不是家居建材店（核实时发现的：家具挂在家装下面时会带上 Custom Cash 的 5%）');
   assert.deepEqual(at('electronics', 'amex-business-gold').maybe.map(m => m.rate), [4]);

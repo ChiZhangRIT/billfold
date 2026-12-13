@@ -23,7 +23,7 @@ const LANGS = ['en', 'zh-Hans', 'zh-Hant-TW'];
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 /** 认得的字段：多出来的多半是拼错了（benefit / verifed），App 读不到也不报错 */
 const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'store', 'face', 'earn', 'benefits', 'perks', 'tips', 'timed', 'bank', 'transitions', 'pending', 'sources', 'verified', 'asOf'];
-const EARN_FIELDS = ['rate', 'cats', 'note', 'cap', 'portal', 'portalFor', 'cond', 'key', 'limit', 'pick', 'pay', 'src'];
+const EARN_FIELDS = ['rate', 'cats', 'note', 'cap', 'portal', 'portalFor', 'from', 'until', 'cond', 'key', 'limit', 'pick', 'pay', 'src'];
 const BENEFIT_FIELDS = ['key', 'name', 'value', 'count', 'values', 'period', 'from', 'until', 'prior', 'note', 'enroll', 'worth', 'afterAnniv', 'voucher', 'who', 'cond', 'opened', 'src', 'holder', 'optGroup'];
 /** values 的键是一期开始的月份：每季度只有 1、4、7、10 月开始，半年只有 1、7 月 */
 const START_MONTHS = { month: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], quarter: [1, 4, 7, 10], half: [1, 7], year: [1] };
@@ -170,6 +170,8 @@ test('攒点规则：至少一条（怎么攒点没确认的商店卡可以没�
         assert.ok(r.portal === true && r.cats.includes('portal'), `${at}：portalFor 只写在 portal 的发卡行旅行网站规则上`);
         assert.ok(Array.isArray(r.portalFor) && r.portalFor.length && r.portalFor.every(k => CAT_KEYS.has(k) && k !== 'portal' && k !== 'other'), `${at}：portalFor`);
       }
+      for (const k of ['from', 'until']) if (r[k] !== undefined) assert.ok(isDay(r[k]), `${at}.${k}`);
+      if (r.from && r.until) assert.ok(r.from <= r.until, `${at}：日期顺序`);
       if (r.cond !== undefined) assert.equal(r.cond, true, `${at}：cond`);
       if (r.pay !== undefined) assert.equal(r.pay, 'applePay', `${at}：pay 只认 applePay`);
       if (r.key !== undefined) assert.match(r.key, /^[a-z][A-Za-z0-9]*$/, `${at}：key`);
@@ -391,7 +393,8 @@ test('catalog-keys.json 里的每个卡 id、每个「卡 id:福利 key」现在
   for (const k of file.cards) assert.doesNotMatch(k, /:/, `cards 里的「${k}」`);
   for (const k of file.benefits) assert.match(k, /^[a-z0-9-]+:[^:]+$/, `benefits 里的「${k}」`);
   assert.ok(Array.isArray(file.deposits), 'catalog-keys.json 要有 deposits（存款产品的 id）');
-  assert.deepEqual(missingKeys(file, catalogKeys(CARDS, DEPOSITS)), [], '资料库里少了已经发布过的卡 id / 福利 key / 存款产品 id');
+  assert.ok(Array.isArray(file.regions) && file.regions.length > 0, 'catalog-keys.json 要有 regions（「存款产品 id:利率地区 key」，账户的 rateRegion 记着它）');
+  assert.deepEqual(missingKeys(file, catalogKeys(CARDS, DEPOSITS)), [], '资料库里少了已经发布过的卡 id / 福利 key / 存款产品 id / 利率地区 key');
   // 发布过的官方名称改了名也要认得：旧名字留在 aliases / formerly / aka 里
   assert.ok(file.names && Object.keys(file.names).length, 'catalog-keys.json 要有 names');
   assert.deepEqual(lostNames(file.names, CARDS, DEPOSITS, ISSUERS), [], '改名时把发布过的名字删了（要挪到 aliases / formerly / aka）');
@@ -441,11 +444,15 @@ test('tools/catalog-keys.mjs：卡 id、「卡 id:福利 key」、「卡 id:攒�
     { id: 'mm-card' },
   ];
   const k = catalogKeys(cards);
-  assert.deepEqual(k, { cards: ['aa-card', 'mm-card', 'zz-card'], benefits: ['zz-card:a', 'zz-card:b'], earn: ['zz-card:pick', 'zz-card:pool', 'zz-card:rot'], deposits: [] });
+  assert.deepEqual(k, { cards: ['aa-card', 'mm-card', 'zz-card'], benefits: ['zz-card:a', 'zz-card:b'], earn: ['zz-card:pick', 'zz-card:pool', 'zz-card:rot'], deposits: [], regions: [] });
   // 存款产品的 id 也只能多不能少（账户记着它）
   const kd = catalogKeys(cards, [{ id: 'yy-save' }, { id: 'bb-check' }]);
   assert.deepEqual(kd.deposits, ['bb-check', 'yy-save']);
   assert.deepEqual(missingKeys({ deposits: ['bb-check', 'old-save'] }, kd), ['deposit:old-save']);
+  // 利率地区：账户选过的 rateRegion 对着它，改名、删掉都算少了
+  const kr = catalogKeys(cards, [{ id: 'yy-save', regions: [{ key: 'north' }, { key: 'east' }] }, { id: 'bb-check' }]);
+  assert.deepEqual(kr.regions, ['yy-save:east', 'yy-save:north']);
+  assert.deepEqual(missingKeys({ regions: ['yy-save:north', 'yy-save:south'] }, kr), ['region:yy-save:south']);
   assert.deepEqual(missingKeys({ cards: ['aa-card', 'old-card'], benefits: ['zz-card:a', 'zz-card:gone'], earn: ['zz-card:rot', 'zz-card:old'] }, k), ['old-card', 'zz-card:gone', 'zz-card:old']);
   assert.deepEqual(missingKeys({}, k), []);
   assert.deepEqual(missingKeys(k, catalogKeys([...cards, { id: 'new-card', benefits: [{ key: 'x' }] }])), [], '只多不少');
@@ -549,26 +556,36 @@ test('复查发现的：Apple Card 换发卡行照 Apple 2026-01-07 的正式公
   assert.match(savings['zh-Hant-TW'], /沒有費用/);
 });
 
+function checkApy(at, a) {
+  if (a !== null) {
+      // 写了官方利率就要写清楚哪天看到、出处；分档、条件、促销照实写
+      assert.ok(a.value === null || (typeof a.value === 'number' && a.value >= 0 && a.value <= 100), `${at}.apy.value`);
+      assert.ok(isDay(a.seen) && /^https:\/\//.test(a.src) && typeof a.uniform === 'boolean', `${at}.apy：要写 seen、src、uniform`);
+      if (a.from !== undefined) assert.ok(isDay(a.from), `${at}.apy.from`);
+      if (a.cond !== undefined) checkText(`${at}.apy.cond`, a.cond, { allowString: false });
+    }
+}
+
 test('DEPOSITS（公开的存款产品）：id 不重复、写法固定；官方名称、品牌、银行、类型、候选用的字都有；利率只照官网写（数、哪天看到、出处），没核对过是 null；给人看的说明三种语言', () => {
   const ids = DEPOSITS.map(d => d.id);
   assert.equal(new Set(ids).size, ids.length, '存款产品的 id 重复了');
   for (const d of DEPOSITS) {
     const at = `DEPOSITS ${d.id}`;
     assert.match(d.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/, `${at}：id`);
-    assert.deepEqual(Object.keys(d).filter(k => !['id', 'name', 'brand', 'bank', 'kind', 'match', 'aka', 'formerly', 'apy', 'note', 'transitions', 'sources', 'asOf'].includes(k)), [], `${at} 有不认识的字段`);
+    assert.deepEqual(Object.keys(d).filter(k => !['id', 'name', 'brand', 'bank', 'kind', 'match', 'aka', 'formerly', 'apy', 'family', 'regions', 'note', 'transitions', 'sources', 'asOf'].includes(k)), [], `${at} 有不认识的字段`);
+    if (d.family !== undefined) assert.equal(typeof d.family, 'boolean');
+    if (d.regions !== undefined) {
+      assert.ok(Array.isArray(d.regions) && d.regions.length);
+      assert.equal(new Set(d.regions.map(r => r.key)).size, d.regions.length);
+      for (const r of d.regions) { assert.ok(safeKey(r.key)); checkText(at + '.region', r.label, { allowString: false }); checkApy(at + '.region:' + r.key, r.apy); }
+    }
     for (const k of ['name', 'brand', 'bank']) assert.ok(typeof d[k] === 'string' && d[k].trim(), `${at}.${k}`);
     assert.ok(['checking', 'savings', 'mm', 'cd', 'brokerage'].includes(d.kind), `${at}.kind`);
     assert.ok(Array.isArray(d.match) && d.match.length && d.match.every(m => typeof m === 'string' && m.trim()), `${at}.match：候选靠它`);
     assert.match(d.asOf, /^\d{4}-\d{2}$/, `${at}.asOf`);
     if (d.note !== undefined) checkText(`${at}.note`, d.note, { allowString: false });
     for (const u of d.sources || []) assert.match(u, /^https:\/\//, `${at}.sources`);
-    if (d.apy !== null) {
-      // 写了官方利率就要写清楚哪天看到、出处；分档、条件、促销照实写
-      assert.ok(d.apy.value === null || (typeof d.apy.value === 'number' && d.apy.value >= 0 && d.apy.value <= 100), `${at}.apy.value`);
-      assert.ok(isDay(d.apy.seen) && /^https:\/\//.test(d.apy.src) && typeof d.apy.uniform === 'boolean', `${at}.apy：要写 seen、src、uniform`);
-      if (d.apy.from !== undefined) assert.ok(isDay(d.apy.from), `${at}.apy.from`);
-      if (d.apy.cond !== undefined) checkText(`${at}.apy.cond`, d.apy.cond, { allowString: false });
-    }
+    checkApy(at, d.apy);
   }
 });
 

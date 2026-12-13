@@ -29,6 +29,7 @@ export const CATEGORIES = Object.freeze([
   { key: 'ihg', parent: 'hotels' },
   { key: 'hyatt', parent: 'hotels' },
   { key: 'carRental', parent: 'travel' },
+  { key: 'cruises', parent: 'travel' },
   { key: 'transit', parent: null },                   // 打车、地铁、火车、停车、过路费：有的卡算旅行，有的单独算，规则里写明
   { key: 'portal', parent: null },                    // 通过这张卡发卡行自己的旅行网站订（Chase Travel、Amex Travel……）
   { key: 'streaming', parent: null },

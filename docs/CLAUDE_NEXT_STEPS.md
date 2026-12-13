@@ -1,15 +1,18 @@
-# 转发给 Claude 的执行说明
+# 转发给 Claude：独立核查流程与本轮资料收尾
 
-请在 `/Users/chizhang/Documents/Repositories/billfold` 接着做。用户已经授权：先审阅 Codex 本轮修改、完成本机验证，全部通过后本地提交并恢复干净工作区；之后继续界面、文案和产品功能，不 push。官网研究和资料纠错继续由 Codex 负责。
+更新：2026-12-12（洛杉矶）。此前两批已在本地提交 8d823ea、f4cd577，886/886 与旧窄屏验收属于这两条提交，不重复执行旧交接。
 
-1. 先读 CLAUDE.md、README、DATA_MODEL、CATALOG、MODULES、ROADMAP，以及 docs/CATALOG_HANDOFF.md、CATALOG_LOG 顶部最新记录、docs/research/benefits-completion-2026-12-11.md。审阅 `git status --short` 和完整 `git diff`，包括未跟踪文件。保留现有工作，不 reset，不覆盖其他会话修改。不要用此前 875/875 的报告替代本批验收。
-2. 只读执行 `node tools/benefits-install.mjs status`。Codex 最后确认后台未运行；最近那批 2026-12-11T20:24:27Z 启动，20:39:15Z 结束，不要拿早上退出码 6 当结果。如果已有新任务在运行，先只读审阅，等结束再编辑／提交；不要 kickstart、手动补跑、改预算或写 weekly JSON。
-3. 用户已明确福利页要列所有在用卡，包含 AU。Codex 已实现 `benefitInventory`，保留缺日期、首年房券、待确认资格、按次项目、个人开卡奖励及其他权益入口。请审阅 core/benefits、views/benefits、strings/benefits、CSS、catalog 的 holder／optGroup，以及新增 inventory／catalog 测试。AU 不自动拥有第二份共享额度；主卡专属条款须可见。同期月／季 DoorDash 资格互斥，历史记录不得改写。
-4. 审阅 Boundless、8 款产品的 Instacart 和 11 款产品的 DoorDash 新数据；新航空 offer 首窗口横跨 7 月，只一份额度。截图中的个人金额／日期不能入公开仓库，官网新客 offer 不能覆盖个人历史奖励。所有在用卡应有入口，但仍尊重用户明确隐藏的福利。
-5. 审阅前批与本批全部资料、Target／Michaels、core/merchants 的旧自记同名编辑兼容，以及 BofA Rewards 四档和编辑页新增 +10%。累计手动处理 37 个不同实体（9 完整成功、28 部分），不是全部核实。Michaels 门店受理、Apple Savings 冲突、BoA 地区产品及其他未确认项不要猜或批量改为 ok。
-6. `tests/benefitsRunE2E.test.mjs` 现在按实际域名集合核实探测，不写死 2 个网站；依然要求 Discover 的 alwaysAllowed 获准数为 1。`tests/voucherSheet.test.mjs` 保留券不进入周期额度组的断言，同时验证新卡首年说明单独出现。不要为了全过继续弱化这些检查。
-7. 运行 `node scripts/prepare-release.mjs` 和 `node --test tests/*.test.mjs`。885 项的最终结果见 CATALOG_LOG 最新记录，日志 `/tmp/billfold-20261211-benefits-full-tests.log`。Codex 已独立复现 launcher 两项的权限原因：编译成功，空的临时测试目录在签发安全作用域书签时报 `sandbox_extension_issue_file ... Operation not permitted`。在允许签发书签的本机环境复跑 launcher 及全套；遇到代码问题修复重测，不删测试、不跳过后称全过。不要启动真实模型 CLI 或读私人账户。
-8. 使用编造的 demo state 做 390px 的福利页窄屏验收：Boundless 主卡／AU、缺周年日、首年房券、两档 DoorDash 确认、按次福利、自己的开卡奖励、同名卡辨识和焦点回落；另看 Target 网站及 Michaels 门店待确认。此前 snapshot 被系统沙盒拒绝并超时，尚无可验收截图。
-9. 全部通过且后台空闲后，以明确文件列表暂存并中文本地提交，不 push。Codex 当前会话的 Git 索引写入曾被自动审批拒绝，工作区尚无本批提交；不要用旧的 331e4d3 或你的早先提交号代替。提交后给用户真实提交号、最终测试结果、是否干净、是否后台空闲，并明确未发布。
+**已完成（Claude，2026-12-12 晚）**：本轮已审阅修正，全套 916/916 与两项书签测试通过、390px 验收完成，分两条本地提交（后台流程；资料与界面，见 git log），未 push、未发布；修了什么见 `docs/BACKGROUND_WORKSPACE.md` 末尾和 ROADMAP。下面是原来的交接内容。
 
-完成上述收尾后继续界面、三语文案和产品功能。同步／备份／恢复那组与其他 App 共用文案仍按原约定处理，不擅自修改其他仓库。资料缺口不阻止审阅与测试；需要补证据的保留可见待确认，不另启一轮自动金融核对。
+请在 `/Users/chizhang/Documents/Repositories/billfold` 审阅当前全部修改和未跟踪文件。用户已授权修复、完整验证后**本地提交，不 push、不发布**。不 reset、不清理或覆盖现有工作；不读取私人账户、备份、同步令牌，不追加真实金融核查、模型 CLI 调用、kickstart 或改预算、进度 JSON。
+
+1. 阅读 CLAUDE.md、README、DATA_MODEL、CATALOG、MODULES，以及 `docs/BACKGROUND_WORKSPACE.md`、`docs/research/official-gaps-followup-2026-12-12.md`、CATALOG_LOG 顶部。只读运行 `node tools/benefits-install.mjs status` 区分当前任务与旧的退出码 6；若核查正在运行，先做只读审阅，不去中断它。
+2. 审阅独立工作区流程：`tools/benefits-workspace.mjs`、`benefits-update.sh`、`benefits-install.mjs` 与 `tests/benefitsWorkspace.test.mjs`。重点检查只复制已提交 main、独立 Git 元数据、共享预算计数不清零、待合并成果承接、冲突时保留成果且零调用、组合版本全测、源仓库快进前再次检查、取消与活跃进程恢复。不能通过 stash/reset/switch 或忽略 dirty 检查覆盖开发修改。不要为了验收启动真实金融核查，用已有假仓库／假执行器测试。
+3. 审阅 BoA 产品系列与 SafeBalance／Plus／Relationship 的拆分，旧 id 保留、Plus／SafeBalance 0% 无需地区；利率地区只按明确选择使用，不收集 ZIP、不自动关联产品、不覆写个人 APY。核查编辑保存、草稿、同步及未知地区回填，账户详情来源与显示一致。
+4. 审阅本轮数据和适用范围：IHG 新版额度必须确认资格，老账户迁移按通知、年费在 2027 年调整，不能默认套新版；旧券保持券面。检查 IHG 2026-12-31／2027-01-01 的倍数边界、Gold 邮轮专用渠道、Southwest 账单年度共用上限及 AU 限制、Bilt 伙伴与比例、BoA 两种卡兑换差异、Home Depot 网站受理。`EarnRule.from/until` 的排名与详情应一致，不把无日期查询当限期规则有效。
+5. 研究的本轮记录为 33 个实体：3 完整成功、30 部分；累计 42 个不同实体：12 完整成功、30 部分。Michaels 门店普通卡／Apple Pay、Apple Savings 冲突、其余地区、完整伙伴／历史／保单缺口仍有明确记录；不要批量改 ok，不以测试通过替代证据。检查公开文件没有用户 ZIP、持有情况或个人日期／金额。
+6. 运行 `node scripts/prepare-release.mjs` 和 `node --test tests/*.test.mjs`，复跑两项真实 launcher／安全作用域书签测试。Codex 本轮 903 项中 901 通过，仅两项书签签发失败；最终日志为 `/tmp/billfold-20261212-final-full-tests.log`。不要删测试、跳过或放宽断言来宣称全过。在可签发书签的本机环境复跑；如有实际代码缺陷则修复并重测。
+7. 用编造数据做 390px 验收：Plus 产品选择无地区输入；Relationship 未选／选湾区／未知旧地区；个人 APY 不变；IHG 新额度待确认与 AU；Gold 邮轮不误标其他旅行；IHG 年末倍数切换。不要读取真实浏览器 state 或截图私人账户。
+8. 解决审阅问题并通过全套后，以明确文件范围暂存、中文本地提交（可按后台流程与资料／界面分两条），不 push。报告真实提交号、测试总数、无跳过、工作区是否干净、后台实际状态。Codex 当前会话 `.git` 只读，不能把“已生成发布清单”当作已提交或已上线。
+
+完成后继续负责界面、文案与产品功能。官网研究仍由 Codex 负责。同步／备份／恢复的跨 App 共用文案沿用原约定，不修改其他仓库。

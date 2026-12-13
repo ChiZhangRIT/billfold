@@ -186,7 +186,7 @@ export const CARDS = Object.freeze([
       // 5x 只给每期花得最多的一个类别，但事先不知道是哪个：能算的类别都写上，「用哪张卡」里靠 note、cap 说清楚。
       // 十类都有对应的类别：现场娱乐用 liveEntertainment（不是所有娱乐，电影院不算）
       {
-        cond: true, rate: 5, cats: ['dining', 'groceries', 'gas', 'flights', 'hotels', 'transit', 'streaming', 'drugstores', 'homeImprovement', 'gym', 'liveEntertainment'],
+        cond: true, rate: 5, cats: ['dining', 'groceries', 'gas', 'flights', 'hotels', 'cruises', 'transit', 'streaming', 'drugstores', 'homeImprovement', 'gym', 'liveEntertainment'],
         note: L('Only your single top eligible category each billing cycle: restaurants, grocery stores, gas stations, select travel (airlines, hotels, cruises, travel agencies), select transit, select streaming, drugstores, home improvement stores, fitness clubs, live entertainment',
           '每个账单周期只算你花得最多的一个类别：餐厅、超市、加油站、指定旅行（航空公司、酒店、邮轮、旅行社）、指定交通、指定流媒体、药店、家居建材店、健身房、现场娱乐',
           '每個帳單週期只算你花最多的一個類別：餐廳、超市、加油站、指定旅遊（航空公司、飯店、郵輪、旅行社）、指定交通、指定影音串流、藥局、居家修繕賣場、健身房、現場娛樂'),
