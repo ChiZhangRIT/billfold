@@ -3,6 +3,14 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-13（运行 20261213-77718-1c1a75）
+
+本批 2 张卡、0 个共用实体：成功 0、部分 2、失败 0。两张卡的核对清单均记录为 2026-12-13，仍有 unconfirmed，未宣称完整成功；CATALOG_VERSION 已是 2026-12-13。
+
+- Aspire：按[官方福利条款](https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-aspire-credit-card/ep-hil-28891?print=false)，将未经核实的「钻石会籍须另行登记」更正为主卡人账户最长 12 周内记入，关闭 perk:0 缺口；未把核对日写成政策生效日。年费 $550、CLEAR+ $219、度假村每半年 $200、机票每季度 $50 及攒点倍数未改。CLEAR+ 此前 $209→$219 的正式调额日、租车公司完整名单、完整保障除外条件、场馆活动起始日和后续条款仍未确认。
+- Preferred：按[奖励协议](https://www.chase.com/sapphirepreferred/rewardsagreement)确认首期至周年后的首个账单日、之后每 12 个账单周期重置，关闭酒店额度 pending；按[现行保障指南](https://www.chasebenefits.com/K113-012/pdf/BGC11599.pdf)将紧急撤离「至少 100 英里」更正为「超过 100 英里」，补 5–60 天、至少部分以卡或积分付款、事先批准及安排、不含当地急救运输、服务权益而非保险；$100,000 上限不变。新旧持卡人适用日照[正式公告](https://media.chase.com/news/Meet-the-New-Chase-Sapphire-Preferred)保留为 2026-06-15。年费 $95、酒店额度 $100 和攒点倍数未改；旧点数 1.25¢ 过渡安排未找到官方确认，保留原文，完整保障除外条件尚未全部对照。
+- 未读到正文（工具 error，未据此判断政策没变化）：[场馆权益页](https://www.americanexpress.com/en-us/benefits/membership/experiences/venues/?intlink=us-GABM-GVC_Concessions)、[租车奖励分类页](https://www.americanexpress.com/us/rewards-info/travel.html)、[rewards-info 入口](https://www.americanexpress.com/rewards-info)、[手机保障条款](https://www.americanexpress.com/CPPTerms)、[Aspire 福利 Dashboard](https://global.americanexpress.com/card-benefits/terms/hilton-aspire)、[Global Assist 条款](https://americanexpress.com/GAterms)、[退货保障条款](https://www.americanexpress.com/RPterms)、[场馆餐饮名单](https://go.amex/venue-concessions-us)。Aspire 打印条款最初失败，通过 Hilton 官方链接读到正文；不再列为未取得。
+
 ## 2026-12-13（公开资料续查）
 
 本轮 6 个公开实体：0 完整成功、6 部分、0 失败。BCE 两项月额度、Amex MR、Marriott 转入及 Wells Fargo 兑换条款有修正；Apple Savings 与 Michaels 门店复查后仍有阻碍。没有额外真实模型 CLI 调用或预算变化。详细证据、匿名公开条款的读取方式、官方冲突及剩余缺口见 [本轮研究](research/official-gaps-followup-2026-12-13.md)。本轮计数不代表全库完成，也不把旧未重读条目算为本次核实。

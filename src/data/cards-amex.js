@@ -517,7 +517,7 @@ export const CARDS = Object.freeze([
       },
     ],
     perks: [
-      L('Hilton Honors Diamond status (enrollment and Hilton account required)', '希尔顿钻石会籍（须登记及关联 Hilton 账户）', '希爾頓鑽石會籍（須登錄及連結 Hilton 帳戶）'),
+      L('Complimentary Hilton Honors Diamond status for the Basic Card Member, applied to the Hilton Honors account within up to 12 weeks of account opening; canceled if this card is canceled.', '主卡人免费享希尔顿钻石会籍，开户后最长 12 周内记入 Hilton Honors 账户；停卡后取消此会籍。', '正卡持卡人免費享希爾頓鑽石會籍，開戶後最長 12 週內記入 Hilton Honors 帳戶；停卡後取消此會籍。'),
       L('Another Free Night Reward after $30,000 in purchases in a calendar year, and another after $60,000', '一个自然年消费满 $30,000 再给一张免费房晚，满 $60,000 再给一张', '一個日曆年消費滿 $30,000 再給一張免費住宿券，滿 $60,000 再給一張'),
       L('National Car Rental Emerald Club Executive status (enrollment through Amex required)', 'National 租车 Emerald Club Executive 会籍（须通过 Amex 登记）', 'National 租車 Emerald Club Executive 會籍（須透過 Amex 登錄）'),
       L('Cell-phone cover requires paying the prior monthly wireless bill with this card; policy limits and a deductible apply', '手机保险须用本卡付前一个月的通信账单，有保障上限及自付额', '手機保險須用本卡付前一個月的電信帳單，有保障上限及自負額'),
@@ -557,15 +557,17 @@ export const CARDS = Object.freeze([
         '福利条款写：商家通过第三方销售或处理交易（比如手机读卡器），或者用第三方支付账户、手机／数字钱包付款，可能拿不到额外积分。',
         '福利條款寫：商家透過第三方銷售或處理交易（例如手機讀卡機），或是用第三方支付帳戶、手機／數位錢包付款，可能拿不到額外點數。'),
     ],
+    changes: [
+      { date: '2026-12-13', what: L('Catalog correction: Diamond status is applied to the Basic Card Member’s Hilton Honors account within up to 12 weeks; removed the unverified separate-enrollment requirement. This is a wording correction, not a newly established policy effective date.', '资料更正：钻石会籍最长 12 周内记入主卡人的 Hilton Honors 账户，移除未经核实的另行登记要求；这是说明更正，不是新确认的政策生效日。', '資料更正：鑽石會籍最長 12 週內記入正卡持卡人的 Hilton Honors 帳戶，移除未經核實的另行登錄要求；這是說明更正，不是新確認的政策生效日。') },
+    ],
     // 本轮已重读产品页、福利条款和 Hilton 联名卡页；历史调额日期仍待核实。
     // 待确认：会影响现在怎么用的缺口，卡片页写在对应项目旁边
     pending: [
       { on: 'earn:2', text: L("which car rental companies qualify",
         "哪些租车公司算在内",
         "哪些租車公司算在內") },
-      { on: 'perk:0', text: L("the exact enrollment steps",
-        "登记的具体流程",
-        "登錄的具體流程") },
+      { on: 'benefit:clear', text: L('Current $219 confirmed; the official effective date of the earlier $209-to-$219 change remains unconfirmed.', '已确认当前为 $219；此前由 $209 调至 $219 的官方生效日期仍未确认。', '已確認目前為 $219；先前由 $209 調至 $219 的官方生效日期仍未確認。') },
+      { on: 'perk:16', text: L('The concessions offer ends December 31, 2026; its start date remains unconfirmed. The separate venue pages could not be opened.', '场馆餐饮活动截至 2026-12-31，起始日期仍未确认；独立场馆页面打不开。', '場館餐飲活動截至 2026-12-31，起始日期仍未確認；獨立場館頁面打不開。') },
       { on: 'perks', text: L("the full policy conditions and exclusions for the insurance perks",
         "保险类权益的完整保单条件和除外条款",
         "保險類權益的完整保單條件和除外條款") },
