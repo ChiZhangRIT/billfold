@@ -420,6 +420,7 @@ export function render(main, params, ctx, deps = {}) {
           anchorless ? null : h('span.cd-ben-left.num' + (hasLeft(st) ? '' : '.done'), null, leftText(st))),
         h('span.cd-ben-sub', null, benWhen(st)),
         c.au && st.version && st.version.holder === 'primary' ? h('span.cd-ben-sub.cd-ben-primary', null, t('ben.primaryOnly')) : null,
+        c.au && st.version && st.version.holder === 'account' ? h('span.cd-ben-sub.cd-ben-shared', null, t('ben.auShared')) : null,
         st.def.source === 'extra' ? null : pendingEl(pendingOf(product(c.product), 'benefit:' + st.def.key, lang)),
         anchorless ? null : usageMeter(name, st))));
   }

@@ -456,6 +456,24 @@ test('福利页的开卡奖励：状态那一句和卡片页一样（花够了�
   } finally { env.done(); }
 });
 
+test('AU 上已确定和主卡共用的（holder: account）：那一行写明是同一份、主卡的用量不在此扣减；没写的照旧写「以条款为准」，主卡那一行不写', () => {
+  const ex = P('t-au-shared', 'Example Shared', 0, [
+    { key: 'acct', name: nm('Example shared credit', '示例共用额度'), value: 7, period: 'month', holder: 'account' },
+    { key: 'cohort', name: nm('Example shared cohort credit', '示例共用限定额度'), value: 50, period: 'year', holder: 'account', who: 'cohort', cond: nm('New terms only.', '仅新版条款。') },
+    { key: 'plain', name: nm('Example credit', '示例额度'), value: 5, period: 'month' }]);
+  useCatalog([...TEST_PRODUCTS, ex]);
+  const env = setup({ seed: s => { card(s, 'c_shp', { product: 't-au-shared', ending: '7701' }); card(s, 'c_sha', { product: 't-au-shared', ending: '7702', au: true }); }, local: { benefitsView: { filter: 'all' } } });
+  try {
+    const main = env.mount();
+    assert.match(fid(main, 'ben-c_sha-acct').textContent, /AU · 与主卡共用同一份额度，主卡的用量不在此扣减/);
+    // 待确认资格的那种行（「其他可追踪福利」）：照样写共用，AU 也能确认资格（不是主卡专属）
+    assert.match(fid(main, 'ben-c_sha-cohort').textContent, /AU · 与主卡共用同一份额度，主卡的用量不在此扣减/);
+    assert.ok(fid(main, 'ben-opt-c_sha-cohort'));
+    assert.match(fid(main, 'ben-c_sha-plain').textContent, /AU · 资格及共享额度以条款为准/);
+    assert.doesNotMatch(fid(main, 'ben-c_shp-acct').textContent, /共用同一份/);
+  } finally { env.done(); useCatalog(TEST_PRODUCTS); }
+});
+
 test('AU 上只属于主卡、又要确认资格的（新版 IHG 餐饮券这种）：只是说明，不给「我的卡有 / 没有」；主卡那一行照样能确认', () => {
   const ex = P('t-au-cohort', 'Example Cohort', 0, [{ key: 'credit', name: nm('Example primary cohort credit', '示例主卡限定额度'), value: 25, period: 'quarter', who: 'cohort', holder: 'primary', cond: nm('New terms only.', '仅新版条款。') }]);
   useCatalog([...TEST_PRODUCTS, ex]);

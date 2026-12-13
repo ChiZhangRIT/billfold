@@ -77,7 +77,8 @@ export function render(main, params, ctx) {
     };
   }
   // 「主卡」不必每一行都写：只有 AU 的行说一句（资格、共用额度以条款为准）
-  const roleEl = card => (card.au ? h('span.ben-role', null, t('ben.roleAU')) : null);
+  // AU 上已经确定和主卡共用的（holder: 'account'）明说是同一份：主卡、AU 没有可靠的关联，主卡记的用量不会从这一行扣，不让人当成 AU 另有一份
+  const roleEl = (card, v = null) => (card.au ? h('span.ben-role', null, t(v && v.holder === 'account' ? 'ben.roleShared' : 'ben.roleAU')) : null);
   const cardPath = card => '/c/' + card.id;
   /** 选了「有 / 没有」：这一行可能挪到上面（开始追踪）或者被「没用完」筛掉——找不到它就给原来相邻的那一行，再不行给标题 */
   function chooseEligibility(card, key, value, name) {
@@ -116,7 +117,7 @@ export function render(main, params, ctx) {
         // 已用多少：看的是短写法「$32.40 / $50」（挨着进度条看得懂），读屏念整句「已用 $32.40，共 $50」
         h('span.ben-sub', null, h('span.rec-sub', null, when ? `${cl} · ${when}` : cl),
           h('span.ben-used', { 'aria-hidden': 'true' }, ratioText(st)), h('span.sr-only', null, usedSr(st))),
-        roleEl(card),
+        roleEl(card, st.version),
         usageMeter(`${cl} ${name}`, st))));
   }
 
@@ -136,7 +137,7 @@ export function render(main, params, ctx) {
     const open = () => st.state === 'optIn' || st.state === 'optOut' ? ctx.navigate(cardPath(card)) : openRow(card.id, st.def.key, `ben-${card.id}-${st.def.key}`);
     const body = [cardFaceEl(card, { size: 'mini' }), h('span.rec-main', null,
       h('span.rec-title', null, name), h('span.rec-sub', null, label(card)),
-      roleEl(card),
+      roleEl(card, v),
       h('span.ben-detail', null, detail),
       v.cond ? h('span.ben-detail', null, text(v.cond, lang)) : null)];
     const fid = `ben-${card.id}-${st.def.key}`;

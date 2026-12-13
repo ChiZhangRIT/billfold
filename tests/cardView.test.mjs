@@ -546,6 +546,28 @@ test('账单年度的上限（Boundless）：没填起止 → 「起止日期待
   } finally { useCatalog(catalog); env.done(); }
 });
 
+test('AU 卡上已确定和主卡共用的福利：写明是同一份、主卡的用量不在此扣减；主卡专属的照旧；没写的不加；主卡上不写', () => {
+  const ex = { ...catalog.find(p => p.id === 'amex-marriott-brilliant'), id: 't-shared', name: 'Example Shared Card', short: 'Example Shared', benefits: [
+    { key: 'acct', name: L('Example shared credit', '示例共用额度', '示例共用額度'), value: 7, period: 'month', holder: 'account' },
+    { key: 'pri', name: L('Example primary credit', '示例主卡额度', '示例正卡額度'), value: 10, period: 'month', holder: 'primary' },
+    { key: 'plain', name: L('Example credit', '示例额度', '示例額度'), value: 5, period: 'month' }] };
+  useCatalog([...catalog, ex]);
+  const rec = { status: 'active', updatedAt: 1, createdAt: 1, openDate: '2025-01-10', name: '', issuer: '' };
+  const env = setup({ seed: seedDemo(s => {
+    s.data.cards.c_sh = { id: 'c_sh', product: 't-shared', ...rec, ending: '7701' };
+    s.data.cards.c_sh_au = { id: 'c_sh_au', product: 't-shared', ...rec, ending: '7702', au: true };
+  }) });
+  try {
+    let main = env.mount('c_sh_au');
+    const shared = k => allCls(fid(main, 'ben-' + k), 'cd-ben-shared').map(text);
+    assert.deepEqual(shared('acct'), ['与主卡共用同一份额度，主卡的用量不在此扣减']);
+    assert.deepEqual(shared('plain'), []);
+    assert.match(text(fid(main, 'ben-pri')), /主卡权益/);
+    main = env.mount('c_sh');
+    assert.deepEqual(shared('acct'), [], '主卡上不写');
+  } finally { useCatalog(catalog); env.done(); }
+});
+
 test('自选类别的面板（复查补的类别，真实资料）：条款里列的类别都有按钮，一个选项含好几类的按钮上写出来；选满了别的按不了；选了能存', async () => {
   const real = REAL_CARDS.filter(c => ['boa-customized-cash', 'boa-business-customized-cash', 'usbank-cash-plus'].includes(c.id));
   const base = { status: 'active', updatedAt: 1, createdAt: 1, openDate: '2025-01-10', name: '', issuer: '', ending: '' };

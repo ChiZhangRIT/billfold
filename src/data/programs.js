@@ -106,12 +106,16 @@ export const PROGRAMS = Object.freeze({
 
   mr: {
     name: L('Amex Membership Rewards', 'Amex 积分（MR）', 'Amex 點數（MR）'), unit: 'pt', cpp: 1.6,
+    sources: ['https://global.americanexpress.com/rewards/transfer',
+      'https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf',
+      'https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-updates-final-december-2025-v2.pdf',
+      'https://www.americanexpress.com/en-us/credit-cards/credit-intel/transfer-amex-points-to-airline-partners/'],
     redeem: [
       {
         name: L('Transfer to airlines', '转航空公司里程', '轉航空公司哩程'), value: '1.3–2.0¢',
-        note: L('Most partners are 1:1 (ANA, Aeroplan, Flying Blue, British Airways, Virgin Atlantic, Delta, Avianca LifeMiles…). Transfers to U.S. airlines (Delta, JetBlue) carry a small excise-tax fee (0.06¢ a point, up to $99).',
-          '大多 1:1（全日空 ANA、加航 Aeroplan、法荷航 Flying Blue、英航、维珍、达美、Avianca LifeMiles……）。转美国的航空公司（达美、JetBlue）要付一点消费税（每点 0.06¢，最多 $99）。',
-          '大多 1:1（全日空 ANA、加航 Aeroplan、法荷航 Flying Blue、英航、維珍、達美、Avianca LifeMiles……）。轉美國的航空公司（達美、JetBlue）要付一點消費稅（每點 0.06¢，最多 $99）。'),
+        note: L('Most airline partners are 1:1; Cathay Pacific, Emirates and JetBlue are 5:4, and Aeromexico is 1:1.6. Transfers to U.S. airlines carry an excise-tax offset fee of 0.06¢ per point, up to $99.',
+          '多数航空伙伴为 1:1；Cathay Pacific、Emirates、JetBlue 为 5:4，Aeromexico 为 1:1.6。转美国航空公司要付消费税补偿费：每点 0.06¢，最多 $99。',
+          '多數航空夥伴為 1:1；Cathay Pacific、Emirates、JetBlue 為 5:4，Aeromexico 為 1:1.6。轉美國航空公司要付消費稅補償費：每點 0.06¢，最多 $99。'),
       },
       {
         name: L('Amex Travel flights', 'Amex Travel 订机票', 'Amex Travel 訂機票'), value: '1–1.5¢',
@@ -127,9 +131,9 @@ export const PROGRAMS = Object.freeze({
       },
       {
         name: L('Transfer to hotels', '转酒店积分', '轉飯店點數'), value: '0.8–1¢',
-        note: L('Hilton 1:2, Marriott 1:1, Choice 1:1. Usually poor value; consider it only during a transfer bonus.',
-          '希尔顿 1:2、万豪 1:1、Choice 1:1；一般不划算，有转点加成时再考虑。',
-          '希爾頓 1:2、萬豪 1:1、Choice 1:1；通常不划算，有轉點加碼時再考慮。'),
+        note: L('Hilton 1:2, Marriott and Choice 1:1, Leaders Club 4:1. Compare the actual award price and transfer bonus before transferring.',
+          'Hilton 为 1:2，Marriott、Choice 为 1:1，Leaders Club 为 4:1。转点前比较实际兑换价格及转点加成。',
+          'Hilton 為 1:2，Marriott、Choice 為 1:1，Leaders Club 為 4:1。轉點前比較實際兌換價格及轉點加碼。'),
       },
       {
         name: L('Statement credit, gift cards, Amazon', '抵账单、礼品卡、亚马逊', '折抵帳單、禮物卡、亞馬遜'), value: '0.5–1¢',
@@ -138,14 +142,21 @@ export const PROGRAMS = Object.freeze({
           '折抵帳單只有 0.6¢，亞馬遜大約 0.7¢；部分禮物卡能到 1¢。'),
       },
     ],
-    partners: ['Air Canada Aeroplan 1:1', 'Air France-KLM Flying Blue 1:1', 'ANA Mileage Club 1:1', 'Avianca LifeMiles 1:1', 'British Airways Executive Club 1:1',
-      'Aer Lingus AerClub 1:1', 'Iberia Plus 1:1', 'Cathay Pacific Asia Miles 1:1', 'Delta SkyMiles 1:1', 'Etihad Guest 1:1', 'Qantas Frequent Flyer 1:1',
+    partners: ['Air Canada Aeroplan 1:1', 'Air France-KLM Flying Blue 1:1', 'ANA Mileage Club 1:1', 'Avianca LifeMiles 1:1', 'The British Airways Club 1:1',
+      'Aer Lingus AerClub 1:1', 'Iberia Club 1:1', 'Cathay Pacific Asia Miles 5:4', 'Delta SkyMiles 1:1', 'Qantas Frequent Flyer 1:1',
       'Singapore KrisFlyer 1:1', 'Virgin Atlantic Flying Club 1:1', 'Emirates Skywards 5:4', 'JetBlue TrueBlue 5:4', 'Aeromexico Rewards 1:1.6',
-      'Hilton Honors 1:2', 'Marriott Bonvoy 1:1', 'Choice Privileges 1:1'],
+      'Hilton Honors 1:2', 'Marriott Bonvoy 1:1', 'Choice Privileges 1:1', 'Qatar Airways Privilege Club 1:1',
+      'The Leading Hotels of the World Leaders Club 4:1', 'Fanatics: 1,000 MR = 10 FanCash'],
+    pending: [{ on: 'partners', text: L('Amex’s airline overview and transfer page quote different Iberia ratios; confirm the current quote before transferring.',
+      'Amex 航空介绍文章与转点页面的 Iberia 比例不一致，转点前请确认当前报价。',
+      'Amex 航空介紹文章與轉點頁面的 Iberia 比例不一致，轉點前請確認目前報價。') }],
     tips: [
-      L('Only cards that earn MR (Platinum, Gold, Green, Business Gold / Platinum, Blue Business Plus…) can transfer; the Blue Cash cards earn cash back, not MR. Close your last MR card and the points are gone: use or transfer them first.',
-        '只有攒 MR 的卡（Platinum、Gold、Green、Business Gold / Platinum、Blue Business Plus……）能转点；Blue Cash 系列攒的是返现，不是 MR。关掉最后一张 MR 卡点数就没了：先用掉或转出去。',
-        '只有累積 MR 的卡（Platinum、Gold、Green、Business Gold／Platinum、Blue Business Plus……）能轉點；Blue Cash 系列累積的是現金回饋，不是 MR。停掉最後一張 MR 卡點數就沒了：先用掉或轉出去。'),
+      L('Transfer options depend on the eligible products linked to the MR account. Checking-only accounts have a limited partner selection; Legacy Card-only accounts cannot transfer. Blue Cash cards earn cash back. Before closing the last linked MR product, check the point-forfeiture terms and any applicable exceptions.',
+        '可转伙伴取决于 MR 账户关联的合格产品。仅有关联支票账户时伙伴有限；仅有 Legacy Card 时不能转点。Blue Cash 系列赚返现。关闭最后一个关联的 MR 产品前，先确认积分作废条款及适用例外。',
+        '可轉夥伴取決於 MR 帳戶連結的合格產品。僅有連結支票帳戶時夥伴有限；僅有 Legacy Card 時不能轉點。Blue Cash 系列累積現金回饋。關閉最後一個連結的 MR 產品前，先確認點數失效條款及適用例外。'),
+      L('Link a loyalty account in your own name or that of an Additional Card Member whose card was issued at least 90 days earlier. Most transfers start at 1,000 points in 1,000-point increments, with partner-specific exceptions. Processing typically takes 48–72 hours and may take longer. Transfers cannot be reversed.',
+        '须关联本人，或已发卡至少 90 天的 AU 持卡人名下的伙伴账户。多数转点为 1,000 点起、按 1,000 点递增，个别伙伴例外。通常处理需 48–72 小时，也可能更久；转出不能撤销。',
+        '須連結本人，或已發卡至少 90 天的附卡持卡人名下的夥伴帳戶。多數轉點為 1,000 點起、以 1,000 點遞增，個別夥伴例外。通常處理需 48–72 小時，也可能更久；轉出不能撤銷。'),
       L('Transfer bonuses (often 15–40% extra to British Airways, Virgin Atlantic, Hilton…) come and go; if you are not in a hurry, wait for one.',
         '常有转点加成（比如转英航、维珍、希尔顿多给 15%–40%），不急的话等有加成再转。',
         '常有轉點加碼（例如轉英航、維珍、希爾頓多給 15%–40%），不急的話等有加碼再轉。'),
@@ -290,7 +301,8 @@ export const PROGRAMS = Object.freeze({
 
   marriott: {
     name: L('Marriott Bonvoy points', '万豪积分', '萬豪點數'), unit: 'pt', cpp: 0.8,
-    sources: ['https://www.marriott.com/loyalty/redeem/free-night-award-redemption.mi', 'https://www.marriott.com/loyalty/redeem/travel/points-to-miles.mi', 'https://www.marriott.com/loyalty/terms/default.mi', 'https://travel-partner.marriott.com/united/en-us'],
+    sources: ['https://www.marriott.com/loyalty/redeem/free-night-award-redemption.mi', 'https://www.marriott.com/loyalty/redeem/travel/points-to-miles.mi', 'https://www.marriott.com/loyalty/terms/default.mi', 'https://travel-partner.marriott.com/united/en-us',
+      'https://global.americanexpress.com/rewards/transfer', 'https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf'],
     redeem: [
       {
         name: L('Award nights', '用积分订房', '用點數訂房'), value: '0.6–1.0¢',
@@ -335,7 +347,9 @@ export const PROGRAMS = Object.freeze({
       '每 24 个月至少一次合格赚取、兑换、购点或指定伙伴转换可保持积分有效；会员间赠送或转点不算。Lifetime Elite 积分目前不过期；连续五年无活动可能停用账户。',
       '每 24 個月至少一次合格累積、兌換、購點或指定夥伴轉換可維持點數有效；會員間贈送或轉點不算。Lifetime Elite 點數目前不過期；連續五年無活動可能停用帳戶。'),
     tips: [
-      L('Eligible Chase Ultimate Rewards cards and Bilt transfer to Marriott 1:1 under current public terms; minimums and account eligibility differ. The full U.S. Amex transfer terms remain unconfirmed. Compare award value before transferring.', '当前公开条款中，合格 Chase UR 卡及 Bilt 转 Marriott 为 1:1，最低点数及账户资格各异；Amex 美国完整转点条款仍待确认。转点前比较实际兑换价值。', '目前公開條款中，合格 Chase UR 卡及 Bilt 轉 Marriott 為 1:1，最低點數及帳戶資格各異；Amex 美國完整轉點條款仍待確認。轉點前比較實際兌換價值。'),
+      L('Eligible Chase UR, Bilt and U.S. Amex MR accounts transfer to Marriott 1:1; minimums and eligibility differ. Amex requires a linked loyalty account in your name or that of an Additional Card Member whose card was issued at least 90 days earlier. Transfers cannot be reversed; Amex typically processes them in 48–72 hours, but posting may take longer.',
+        '合格 Chase UR、Bilt、美国 Amex MR 账户转 Marriott 为 1:1，门槛与资格各异。Amex 须关联本人，或已发卡至少 90 天的 AU 持卡人名下的伙伴账户。转出不能撤销；Amex 通常处理需 48–72 小时，实际到账可能更久。',
+        '合格 Chase UR、Bilt、美國 Amex MR 帳戶轉 Marriott 為 1:1，門檻與資格各異。Amex 須連結本人，或已發卡至少 90 天的附卡持卡人名下的夥伴帳戶。轉出不能撤銷；Amex 通常處理需 48–72 小時，實際入帳可能更久。'),
     ],
   },
 
@@ -591,7 +605,7 @@ export const PROGRAMS = Object.freeze({
 
   wf: {
     name: L('Wells Fargo Rewards points', 'Wells Fargo 积分', 'Wells Fargo 點數'), unit: 'pt', cpp: 1,
-    sources: ['https://www.wellsfargo.com/rewards/',
+    sources: ['https://www.wellsfargo.com/rewards/', 'https://consumercard.wellsfargorewards.com/#/tnc',
       'https://newsroom.wf.com/news-releases/news-details/2026/Wells-Fargo-Welcomes-Wyndham-to-Rewards-Points-Transfer-Program/default.aspx',
       'https://newsroom.wf.com/news-releases/news-details/2026/Wells-Fargo-Adds-Cathay-Pacific-as-New-Rewards-Points-Transfer-Partner/default.aspx',
       'https://newsroom.wf.com/news-releases/news-details/2025/Wells-Fargo-Welcomes-JetBlue-as-Newest-Rewards-Points-Transfer-Partner/default.aspx',
@@ -606,28 +620,36 @@ export const PROGRAMS = Object.freeze({
           '合格點數卡可轉：1:1 轉法荷航 Flying Blue、英航、愛爾蘭航空、伊比利亞、維珍、Avianca LifeMiles，1:2 轉 Choice、Wyndham，JetBlue、Cathay Pacific 為 1:1。'),
       },
       {
-        name: L('Cash, statement credit or ATM', '换现金、抵账单、ATM 取现', '換現金、折抵帳單、ATM 提領'), value: '1¢',
-        note: L('1¢ a point as a statement credit, a deposit to a Wells Fargo account, or cash at a Wells Fargo ATM with your debit card (in $20 steps).',
-          '每点 1¢：抵账单、存进 Wells Fargo 账户，或者用 Wells Fargo 借记卡在 ATM 取现（按 $20 取）。',
-          '每點 1¢：折抵帳單、存入 Wells Fargo 帳戶，或用 Wells Fargo 金融卡在 ATM 提領（以 $20 為單位）。'),
+        name: L('Cash and statement credit', '换现金、抵账单', '換現金、折抵帳單'), value: VARIES,
+        note: L('Redeem to an eligible account at the quoted rate. Redeem for Purchases is online only: at least 100 points in the rewards account, a transaction of at least $1, and enough rewards to cover it in full. Credits take 5–7 business days and do not replace required payments. Redemptions are final.',
+          '可按报价兑换至合格账户。「抵扣已购消费」仅在线办理：奖励账户至少有 100 点，单笔消费至少 $1，且须有足够奖励全额抵扣。账单抵扣需 5–7 个工作日，仍须按时还款；兑换不可撤销。',
+          '可依報價兌換至合格帳戶。「折抵已購消費」僅線上辦理：獎勵帳戶至少有 100 點，單筆消費至少 $1，且須有足夠獎勵全額折抵。帳單折抵需 5–7 個工作日，仍須按時繳款；兌換不可撤銷。'),
       },
       {
-        name: L('Travel and gift cards', '订旅行、礼品卡', '訂旅遊、禮物卡'), value: '1¢',
-        note: L("Booking on Wells Fargo's rewards travel site or buying gift cards is also about 1¢.", '在 Wells Fargo 的旅行网站订、换礼品卡也大约 1¢。', '在 Wells Fargo 的旅遊網站訂、換禮物卡也大約 1¢。'),
+        name: L('Travel and gift cards', '订旅行、礼品卡', '訂旅遊、禮物卡'), value: VARIES,
+        note: L('Redeem for travel or physical/digital gift cards at the displayed price. Travel bookings require an email address on online banking; additional taxes and fees may apply.',
+          '可按显示的报价兑换旅行或实体、电子礼品卡。旅行预订须在网银登记电子邮箱，可能另收税费。',
+          '可依顯示的報價兌換旅遊或實體、電子禮物卡。旅遊預訂須在網銀登錄電子信箱，可能另收稅費。'),
       },
     ],
     partners: ['Air France-KLM Flying Blue 1:1', 'British Airways Executive Club 1:1', 'Aer Lingus AerClub 1:1', 'Iberia Plus 1:1', 'Virgin Atlantic Flying Club / Virgin Red 1:1',
       'Avianca LifeMiles 1:1', 'Choice Privileges 1:2', 'JetBlue TrueBlue 1:1', 'Wyndham Rewards 1:2', 'Cathay Pacific Asia Miles 1:1'],
+    pending: [{ on: 'redeem:1', text: L('Current cash conversion rates, ATM reward redemption availability and any ATM minimum remain unconfirmed.',
+      '当前现金兑换比例、ATM 奖励取现是否仍可用及门槛待确认。',
+      '目前現金兌換比例、ATM 獎勵提領是否仍可用及門檻待確認。') }],
     tips: [
+      L('Authorized Users may redeem through participating Pay with Rewards merchants when reward sharing is enabled; outside that feature they cannot redeem the account’s rewards.',
+        '开启奖励共享后，AU 可在参与 Pay with Rewards 的商家兑换；除此功能外，AU 不能兑换该账户的奖励。',
+        '開啟獎勵共享後，附卡可在參與 Pay with Rewards 的商家兌換；除此功能外，附卡不能兌換該帳戶的獎勵。'),
       L('Virgin Points transfer 1:1 using a Flying Club number or Virgin Red ID; linked accounts share the balance on both platforms. Flying Club enrollment is required for flight rewards.',
         'Virgin Points 按 1:1 转入，可使用 Flying Club 号码或 Virgin Red ID；关联后两平台共用积分，兑换航班须加入 Flying Club。',
         'Virgin Points 依 1:1 轉入，可使用 Flying Club 號碼或 Virgin Red ID；連結後兩平台共用點數，兌換航班須加入 Flying Club。'),
       L('Autograph, Autograph Journey and select legacy points cards support transfers; confirm eligibility and any rewards-combining rules for your product.',
         'Autograph、Autograph Journey 及部分旧版积分卡支持转点；具体产品资格及奖励合并规则以条款为准。',
         'Autograph、Autograph Journey 及部分舊版點數卡支援轉點；具體產品資格及獎勵合併規則依條款為準。'),
-      L('Valued here at the 1¢ cash rate; if you transfer to airlines, raise it in Settings → Point values.',
-        '默认按换现金的 1¢ 算；常转航空的话，在「设置 → 积分估值」里调高。',
-        '預設按換現金的 1¢ 算；常轉航空的話，在「設定 → 點數估值」裡調高。'),
+      L('Valued here at an estimated 1¢ a point (the current cash rate is unconfirmed); if you transfer to airlines, raise it in Settings → Point values.',
+        '默认按每点 1¢ 估算（换现金的比例待确认）；常转航空的话，在「设置 → 积分估值」里调高。',
+        '預設按每點 1¢ 估算（換現金的比例待確認）；常轉航空的話，在「設定 → 點數估值」裡調高。'),
     ],
   },
 

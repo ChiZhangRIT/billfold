@@ -17,7 +17,7 @@ export const STRINGS = {
     'ben.available': '随时可用', 'ben.cooldown': '{date}起可再次使用', 'ben.needAnchor': '填写开卡日期后才能按卡年计算', 'ben.firstYear': '续卡后才发放：第一张在 {date}（开卡满一年）之后',
 
     // 福利页
-    'ben.roleAU': 'AU · 资格及共享额度以条款为准', 'ben.primaryOnly': '主卡权益：只有主卡持卡人能用，用量记在主卡上',
+    'ben.roleAU': 'AU · 资格及共享额度以条款为准', 'ben.roleShared': 'AU · 与主卡共用同一份额度，主卡的用量不在此扣减', 'ben.auShared': '与主卡共用同一份额度，主卡的用量不在此扣减', 'ben.primaryOnly': '主卡权益：只有主卡持卡人能用，用量记在主卡上',
     'ben.moreBenefits': '其他可追踪福利', 'ben.otherBenefits': '各卡其他权益', 'ben.welcome': '开卡奖励',
     'ben.eligibilityPending': '适用资格待确认；确认后开始追踪', 'ben.notApplicable': '已标记不适用', 'ben.confirmOnCard': '在卡片详情中确认适用资格',
     'ben.auSummary': 'AU 卡的福利也列在下方；可能与主卡共用额度，不另计入顶部剩余额度。', 'ben.auVoucher': 'AU 是否可单独获券、是否与主卡共用，需按条款确认',
@@ -84,7 +84,7 @@ export const STRINGS = {
     'ben.resets': '{date}重置', 'ben.resetsIn': '{date}重置 · 還有 {n} 天', 'ben.left': '剩 {amount}', 'ben.leftCount': '剩 {n} 張', 'ben.full': '已用完',
     'ben.available': '隨時可用', 'ben.cooldown': '{date}起可再次使用', 'ben.needAnchor': '填寫開卡日期後才能按卡片年度計算', 'ben.firstYear': '續卡後才發：第一張在 {date}（開卡滿一年）之後',
 
-    'ben.roleAU': '附卡 · 資格及共用額度依條款為準', 'ben.primaryOnly': '正卡權益：只有正卡持卡人可使用，用量記在正卡上',
+    'ben.roleAU': '附卡 · 資格及共用額度依條款為準', 'ben.roleShared': '附卡 · 與正卡共用同一份額度，正卡的用量不在此扣除', 'ben.auShared': '與正卡共用同一份額度，正卡的用量不在此扣除', 'ben.primaryOnly': '正卡權益：只有正卡持卡人可使用，用量記在正卡上',
     'ben.moreBenefits': '其他可追蹤福利', 'ben.otherBenefits': '各卡其他權益', 'ben.welcome': '首刷禮',
     'ben.eligibilityPending': '適用資格待確認；確認後開始追蹤', 'ben.notApplicable': '已標記不適用', 'ben.confirmOnCard': '在卡片詳情確認適用資格',
     'ben.auSummary': '附卡福利也列於下方；可能與正卡共用額度，不另外計入頂端剩餘額度。', 'ben.auVoucher': '附卡是否可另行獲券、是否與正卡共用，須依條款確認',
@@ -107,7 +107,7 @@ export const STRINGS = {
     'ben.add': '記一筆', 'ben.useAll': '全部用完', 'ben.added': '{name}記了 {amount}',
     'ben.usesH': '本期紀錄', 'ben.usesAllH': '紀錄', 'ben.usesNone': '本期還沒有紀錄', 'ben.usesNoneAll': '還沒有紀錄',
     'ben.removeUse': '刪除 {date} 的 {amount}', 'ben.removed': '已刪除 {date} 的 {amount}',
-    'ben.history': '以前', 'ben.aboutH': '說明', 'ben.anchor': '這張卡的週年日是 {date}（可在編輯中修改）', 'ben.enroll': '需先在發卡機構網站登記（enroll）',
+    'ben.history': '以前', 'ben.aboutH': '說明', 'ben.anchor': '這張卡的週年日是 {date}（可在編輯中修改）', 'ben.enroll': '需先在發卡機構網站登錄（enroll）',
     'ben.hide': '不追蹤這一項', 'ben.hideHelp': '可在卡片頁下方的「已隱藏」中找回。', 'ben.hidden': '不再追蹤「{name}」',
     'ben.unhide': '重新追蹤這一項', 'ben.unhidden': '重新追蹤「{name}」',
     'ben.removeExtra': '刪除這個自訂福利', 'ben.removeExtraQ': '刪除「{name}」？', 'ben.removeExtraMsg': '這個自訂福利會從卡上移除，已有的紀錄會保留；10 秒內可以復原。',
@@ -150,7 +150,7 @@ export const STRINGS = {
     'ben.resets': 'Resets {date}', 'ben.resetsIn': v => `Resets ${v.date} · in ${v.n} ${plural(v.n, 'day', 'days')}`, 'ben.left': '{amount} left', 'ben.leftCount': '{n} left', 'ben.full': 'Used up',
     'ben.available': 'Available anytime', 'ben.cooldown': 'Available again {date}', 'ben.needAnchor': 'Add the open date to track card-year benefits', 'ben.firstYear': 'Comes after renewal: the first one arrives after {date} (your first anniversary)',
 
-    'ben.roleAU': 'AU · eligibility and shared limits follow the terms', 'ben.primaryOnly': 'Primary-card benefit: only the primary cardholder can use it; log it on the primary card',
+    'ben.roleAU': 'AU · eligibility and shared limits follow the terms', 'ben.roleShared': 'AU · one allowance shared with the primary card; primary-card use is not deducted here', 'ben.auShared': 'One allowance shared with the primary card; primary-card use is not deducted here', 'ben.primaryOnly': 'Primary-card benefit: only the primary cardholder can use it; log it on the primary card',
     'ben.moreBenefits': 'More tracked benefits', 'ben.otherBenefits': 'Other card benefits', 'ben.welcome': 'Welcome bonus',
     'ben.eligibilityPending': 'Confirm eligibility to start tracking', 'ben.notApplicable': 'Marked not applicable', 'ben.confirmOnCard': 'Confirm eligibility in card details',
     'ben.auSummary': 'AU benefits are also listed. They may share the primary account limit and are not added again to the total above.', 'ben.auVoucher': 'Check the terms for AU voucher eligibility and any shared entitlement',

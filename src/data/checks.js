@@ -8,7 +8,7 @@
 /** 资料库的每张卡（键是卡的 id） @type {Readonly<Record<string, Check>>} */
 export const CHECKS = Object.freeze({
   'amex-blue-business-plus': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
-  'amex-blue-cash-everyday': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
+  'amex-blue-cash-everyday': { ok: '', at: '2026-12-13', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'amex-blue-cash-preferred': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'amex-business-gold': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'amex-business-platinum': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
@@ -82,7 +82,7 @@ export const SHARED_CHECKS = Object.freeze({
   'deposit:ally-savings': { ok: '2026-12-06', at: '2026-12-06', result: 'ok', open: [] },
   'deposit:amex-rewards-checking': { ok: '2026-12-11', at: '2026-12-11', result: 'ok', open: [] },
   'deposit:amex-savings': { ok: '', at: '2026-12-06', result: 'partial', open: [{ what: 'apy', why: 'unclear' }] },
-  'deposit:apple-savings': { ok: '2026-12-06', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
+  'deposit:apple-savings': { ok: '2026-12-06', at: '2026-12-13', result: 'partial', open: [{ what: 'apy', why: 'conflict' }] },
   'deposit:boa-advantage-banking': { ok: '2026-12-12', at: '2026-12-12', result: 'ok', open: [] },
   'deposit:boa-advantage-plus': { ok: '2026-12-12', at: '2026-12-12', result: 'ok', open: [] },
   'deposit:boa-advantage-relationship': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
@@ -102,7 +102,7 @@ export const SHARED_CHECKS = Object.freeze({
   'merchant:apple': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'merchant:costco': { ok: '', at: '2026-12-10', result: 'partial', open: [{ what: 'channel:online', why: 'unclear' }, { what: 'accept', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
   'merchant:home-depot': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
-  'merchant:michaels': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
+  'merchant:michaels': { ok: '', at: '2026-12-13', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'merchant:target': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'merchant:whole-foods': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'program:apple': { ok: '2026-12-11', at: '2026-12-11', result: 'ok', open: [] },
@@ -113,7 +113,8 @@ export const SHARED_CHECKS = Object.freeze({
   'program:hilton': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'redeem', why: 'partial' }, { what: 'partners', why: 'blocked' }, { what: 'promo', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
   'program:ihg': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'program:macys': { ok: '2026-12-11', at: '2026-12-11', result: 'ok', open: [] },
-  'program:marriott': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
+  'program:marriott': { ok: '', at: '2026-12-13', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
+  'program:mr': { ok: '', at: '2026-12-13', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'program:ur': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'redeem', why: 'partial' }, { what: 'partners', why: 'blocked' }, { what: 'promo', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
-  'program:wf': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
+  'program:wf': { ok: '', at: '2026-12-13', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
 });

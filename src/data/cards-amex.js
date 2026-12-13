@@ -347,14 +347,18 @@ export const CARDS = Object.freeze([
     ],
     benefits: [
       {
-        key: 'disney', name: L('Disney Bundle credit', 'Disney Bundle 额度', 'Disney Bundle 額度'), value: 7, period: 'month', enroll: true,
-        note: L('$7 back each month after paying for an eligible Disney Bundle subscription (Disney+ with Hulu and/or ESPN) with this card.',
-          '用这张卡付 Disney Bundle（Disney+ 加 Hulu、ESPN 的套餐）订阅，每月返 $7。',
-          '用這張卡付 Disney Bundle（Disney+ 加 Hulu、ESPN 的組合）訂閱，每月回饋 $7。'),
+        key: 'disney', name: L('Disney streaming credit', 'Disney 流媒体额度', 'Disney 串流額度'), value: 7, period: 'month', enroll: true, holder: 'account',
+        note: L('After enrollment, eligible U.S. subscriptions purchased directly at DisneyPlus.com, Hulu.com or Stream.ESPN.com, including bundles, share up to $7 per calendar month across Basic and Additional Cards. Annual subscriptions qualify only in the purchase month. Cable bundles, gift cards and third-party billing are excluded.',
+          '登记后，在 DisneyPlus.com、Hulu.com 或 Stream.ESPN.com 美国网站直接购买合格订阅（含套餐），主卡与 AU 共用每自然月最多 $7。年付订阅只在购买当月返一次；不含有线电视套餐、礼品卡及第三方代扣。',
+          '登錄後，在 DisneyPlus.com、Hulu.com 或 Stream.ESPN.com 美國網站直接購買合格訂閱（含組合），正卡與附卡共用每個曆月最多 $7。年繳訂閱只在購買當月回饋一次；不含有線電視組合、禮物卡及第三方代扣。'),
+        src: ['https://global.americanexpress.com/card-benefits/terms/blue-cash-everyday'],
       },
       {
-        key: 'homeChef', name: L('Home Chef credit', 'Home Chef 额度', 'Home Chef 額度'), value: 15, period: 'month', enroll: true,
-        note: L('Up to $15 each month on Home Chef meal kits.', '每月最多 $15：Home Chef 半成品餐盒。', '每月最多 $15：Home Chef 料理包。'),
+        key: 'homeChef', name: L('Home Chef credit', 'Home Chef 额度', 'Home Chef 額度'), value: 15, period: 'month', enroll: true, holder: 'account',
+        note: L('After enrollment, buy a meal-kit subscription at homechef.com/blue-cash-everyday. Basic and Additional Cards share up to $15 per calendar month. Kitchenware, individual kits and gift cards are excluded. Ships to the contiguous U.S. and D.C. The subscription renews weekly unless paused or cancelled. Credits may take 6–8 weeks; the merchant processing month determines which monthly allowance applies.',
+          '登记后，通过 homechef.com/blue-cash-everyday 购买餐盒订阅，主卡与 AU 共用每自然月最多 $15。不含厨具、单买餐盒及礼品卡；配送美国本土相连 48 州及华盛顿特区。订阅每周自动续费，须自行暂停或取消。返还可能需 6–8 周，额度月份按商家处理交易的月份计算。',
+          '登錄後，透過 homechef.com/blue-cash-everyday 購買料理包訂閱，正卡與附卡共用每個曆月最多 $15。不含廚具、單買料理包及禮物卡；配送美國本土相連 48 州及華盛頓特區。訂閱每週自動續費，須自行暫停或取消。回饋可能需 6–8 週，額度月份依商家處理交易的月份計算。'),
+        src: ['https://global.americanexpress.com/card-benefits/terms/blue-cash-everyday', 'https://www.homechef.com/blue-cash-everyday'],
       },
     ],
     perks: [
@@ -365,7 +369,7 @@ export const CARDS = Object.freeze([
       TXT.rewardDollars,
       TXT.ftf,
     ],
-    sources: ['https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/', 'https://www.americanexpress.com/us/rewards-info/retail.htm'],
+    sources: ['https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/', 'https://www.americanexpress.com/us/rewards-info/retail.htm', 'https://global.americanexpress.com/card-benefits/terms/blue-cash-everyday', 'https://www.homechef.com/blue-cash-everyday'],
     asOf: '2025-06',
   },
 
