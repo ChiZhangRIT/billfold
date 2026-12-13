@@ -171,7 +171,11 @@ function snapshot(s, now, o) {
  * 批次没跑成：这几项记下失败原因（不算尝试过），停下来留到下一次唤醒；用量上限、预算到了也停下来，进度照存
  * @param {{ plan: any, logDir: string, engine: string, now?: Date, budget?: any, runBatch: (ids: string[]) => Promise<number> }} o
  */
-export async function runWeekly({ plan, logDir, engine, now = new Date(), budget = {}, runBatch }) {
+/**
+ * shouldStop：收到停止信号（launchd 停任务、按了 Ctrl-C）→ 'SIGTERM' / 'SIGINT'。这一批照常收尾（信号已经转给它），之后不再开新的一批；
+ * 被停下的那一批不算这几项自己的失败（不排到后面）
+ */
+export async function runWeekly({ plan, logDir, engine, now = new Date(), budget = {}, runBatch, shouldStop = () => '' }) {
   fs.mkdirSync(logDir, { recursive: true });
   const file = path.join(logDir, WEEKLY_FILE);
   const lastFile = path.join(logDir, 'billfold-benefits-last.json');
@@ -206,7 +210,17 @@ export async function runWeekly({ plan, logDir, engine, now = new Date(), budget
   /** 这一次唤醒里没跑成、留到下一次的 @type {string[]} */
   const failed = [];
   let failsInRow = 0, lastWhy = '', lastCode = 0;
+  const stopped = () => {
+    const sig = shouldStop();
+    if (!sig) return null;
+    day.stopped = 'signal'; day.reason = '收到停止信号，停在这一批；剩下的留到之后（照样排着），进度已保存';
+    const out = snapshot(s, now, { ...base, left: [...queue, ...failed], status: 'paused', reason: day.reason });
+    save(file, out);
+    return { code: sig === 'SIGINT' ? 130 : 143, progress: out };
+  };
   while (queue.length) {
+    const halt = stopped();
+    if (halt) return halt;
     const stop = budgetStop(day, b);
     if (stop) {
       day.stopped = stop.why; day.reason = stop.text;
@@ -227,8 +241,9 @@ export async function runWeekly({ plan, logDir, engine, now = new Date(), budget
     day.calls += calls;
     if (![0, 3, 4].includes(code) || !acceptedBatch(last, beforeRun, ids, engine)) {
       const why = failureWhy(code, last, fresh);
-      // n 只数和这一批有关的失败（超时、结果对不上……）：用量上限、仓库不干净这种全局的不算这一项的错，不让它被当成「连着失败」排到后面
-      const global = globalFailure(code, why, fresh);
+      // n 只数和这一批有关的失败（超时、结果对不上……）：用量上限、仓库不干净这种全局的不算这一项的错，不让它被当成「连着失败」排到后面；
+      // 被停止信号打断的也不算（是人让它停的）
+      const global = !!shouldStop() || globalFailure(code, why, fresh);
       for (const id of ids) {
         const it = s.items[id];
         if (it) it.failure = { at: today, why, run: fresh ? String(last.run) : '', exit: code, n: (it.failure ? it.failure.n : 0) + (global ? 0 : 1), ...(global ? { global: true } : {}) };
@@ -237,6 +252,8 @@ export async function runWeekly({ plan, logDir, engine, now = new Date(), budget
       queue = queue.filter(id => !ids.includes(id));
       failed.push(...ids);
       failsInRow++; lastWhy = why; lastCode = code;
+      const halt = stopped();
+      if (halt) return halt;
       // 只和这一批有关的（超时、结果对不上、漏项、测试没过）：接着做下一批，别的到期项目不跟着晚；全局的、或者连着两批都没成就停下
       if (globalFailure(code, why, fresh) || failsInRow >= 2) {
         day.stopped = why;
@@ -281,12 +298,28 @@ export async function runWeekly({ plan, logDir, engine, now = new Date(), budget
 }
 
 /**
+ * 独立工作区在启动排班器之前就停下了（待合并成果有冲突、范围不对、和最新 main 组合后没通过测试）：和没取到持有范围一样记下这次唤醒和原因，
+ * 逾期的原因照实写，不当成「后台没运行」。排班不动，不调用模型
+ * @param {{ logDir: string, engine: string, reason: string, now?: Date }} o
+ */
+export function recordBlocked({ logDir, engine, reason, now = new Date() }) {
+  fs.mkdirSync(logDir, { recursive: true });
+  const file = path.join(logDir, WEEKLY_FILE);
+  const s = migrate(readJSON(file), engine, dayOf(now));
+  const day = startDay(s, dayOf(now));
+  day.stopped = 'workspace'; day.reason = reason;
+  save(file, { ...s, week: weekOf(now), at: now.toISOString(), status: 'workspace', reason,
+    attempted: day.done.slice(), pending: Array.isArray(s.pending) ? s.pending : [], finished: false, coverage: coverageOf(s, dayOf(now)), overdue: overdueOf(s, dayOf(now)) });
+  fs.appendFileSync(path.join(logDir, 'billfold-benefits.log'), `${now.toISOString()} status=workspace-blocked exit=4 ${reason}\n`);
+}
+
+/**
  * 一次后台唤醒：先取同步仓库远端最新的持有范围，取到了才接着排班核对；取不到记下原因（排班不动、这一次不调用模型；逾期的原因写「没取到持有范围」）。
  * 取到的数据只提取产品 id；交给单批执行器的快照（HELD_FILE）也只有 id。runBatch(ids, heldFile) 跑一批
  * @param {{ dataDir: string, logDir: string, engine: string, runBatch: (ids: string[], heldFile: string) => Promise<number>, now?: Date, cat?: any,
  *   timeoutMs?: number, gitBin?: string, env?: NodeJS.ProcessEnv, budget?: any, committed?: () => boolean }} o
  */
-export async function weeklyOnce({ dataDir, logDir, engine, runBatch, now = new Date(), cat = CATALOG, timeoutMs = FETCH_TIMEOUT_MS, gitBin, env, budget, committed = checksCommitted }) {
+export async function weeklyOnce({ dataDir, logDir, engine, runBatch, now = new Date(), cat = CATALOG, timeoutMs = FETCH_TIMEOUT_MS, gitBin, env, budget, committed = checksCommitted, shouldStop }) {
   fs.mkdirSync(logDir, { recursive: true });
   const file = path.join(logDir, WEEKLY_FILE);
   const got = latestSync({ dir: dataDir, timeoutMs, gitBin, env });
@@ -305,7 +338,7 @@ export async function weeklyOnce({ dataDir, logDir, engine, runBatch, now = new 
   const plan = withRecent(heldPlan(got.data, cat), committed());
   const heldFile = path.join(logDir, HELD_FILE);
   save(heldFile, { at: now.toISOString(), upstream: got.upstream, commit: got.sha.slice(0, 12), cards: plan.cards, deposits: plan.shared.filter(id => id.startsWith('deposit:')) });
-  const r = await runWeekly({ plan, logDir, engine, now, budget: budget || readBudget(dataDir, env), runBatch: ids => runBatch(ids, heldFile) });
+  const r = await runWeekly({ plan, logDir, engine, now, budget: budget || readBudget(dataDir, env), runBatch: ids => runBatch(ids, heldFile), shouldStop });
   r.progress.heldFetch = { ok: true, upstream: got.upstream, commit: got.sha.slice(0, 12), at: now.toISOString() };
   save(file, r.progress);
   return r;
@@ -341,7 +374,13 @@ async function main() {
     const dataDir = process.env.BILLFOLD_DATA || path.join(ROOT, '..', 'billfold-data');
     const timeoutMs = (Number(process.env.BILLFOLD_FETCH_TIMEOUT_SEC) || FETCH_TIMEOUT_MS / 1000) * 1000;
     const budget = readBudget(dataDir);
-    const r = await weeklyOnce({ dataDir, logDir, engine: selectedEngine(), timeoutMs, budget, runBatch: (ids, heldFile) => child(ids, logDir, heldFile, budget.cfg.usageDetail === true) });
+    // 停止信号：转给正在跑的那一批（child 里），这里记下来，这一批之后不再开新的一批
+    let signal = '';
+    const onInt = () => { signal = signal || 'SIGINT'; }, onTerm = () => { signal = signal || 'SIGTERM'; };
+    process.on('SIGINT', onInt); process.on('SIGTERM', onTerm);
+    const r = await weeklyOnce({ dataDir, logDir, engine: selectedEngine(), timeoutMs, budget, shouldStop: () => signal,
+      runBatch: (ids, heldFile) => (signal ? Promise.resolve(signal === 'SIGINT' ? 130 : 143) : child(ids, logDir, heldFile, budget.cfg.usageDetail === true)) })
+      .finally(() => { process.off('SIGINT', onInt); process.off('SIGTERM', onTerm); });
     const w = r.progress;
     const cov = w.coverage || { total: 0, fresh: 0, overdue: 0 };
     console.log(`持有范围核对：${w.status}；今天剩余 ${(w.pending || []).length} 项；共 ${cov.total} 项，7 天内尝试过 ${cov.fresh} 项，逾期 ${cov.overdue} 项。${w.reason || ''}${w.plan && w.plan.conflict ? ' 预算冲突：' + w.plan.conflict : ''}`);

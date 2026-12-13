@@ -16,6 +16,7 @@ import { selectedEngine, agentBinary, agentName } from './benefits-agent.mjs';
 import { readHeldPlan, WEEKLY_FILE, weekOf, readBudget } from './benefits-weekly.mjs';
 import { WHY_OVERDUE, dayOf, coverageOf, overdueOf, gapsOf } from './benefits-schedule.mjs';
 import { denies } from './background-check.mjs';
+import { WORKSPACES_FILE, workspaceLines } from './benefits-workspace.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const LABEL = 'com.billfold.benefits';
@@ -103,8 +104,11 @@ export function launchErrors(text, home = os.homedir()) {
   return [...new Set(lines)].slice(-3);
 }
 
-/** 业务上的退出码（tools/benefits-run.mjs 的 EXIT）：拿到这些说明脚本真的跑起来了；别的（127 找不到脚本、126 不能执行、2 配置不对、被信号杀掉）算启动失败 */
-const RAN = new Set([0, 3, 4, 5, 6, 7, 8]);
+/**
+ * 业务上的退出码（tools/benefits-run.mjs 的 EXIT）：拿到这些说明脚本真的跑起来了；别的（127 找不到脚本、126 不能执行、2 配置不对、被强行杀掉）算启动失败。
+ * 130 / 143 是排班器收到停止信号（Ctrl-C、launchd 停任务）后存好「暂停」的进度再退出的，也算跑起来了
+ */
+const RAN = new Set([0, 3, 4, 5, 6, 7, 8, 130, 143]);
 /**
  * 后台任务现在是哪一种（status 用，不联网、不碰 launchd）：
  *   not-installed 没装；running 正在核对（launchd 说在跑，或者每周任务的锁被活着的进程拿着）；never 尚未触发（launchd 一次都没启动过）；
@@ -534,6 +538,11 @@ async function main(argv) {
       if (w.version === 2) for (const l of scheduleLines(w, dayOf(new Date()), readBudget(dataDirNow()))) console.log(l);
       else console.log(`持有范围进度：${w.status}；剩余 ${Array.isArray(w.pending) ? w.pending.length : '?'} 项；${w.finished ? '本轮已结束（有无缺口看核对结果）' : '后续每日唤醒继续'}${w.reason ? '；' + w.reason : ''}`);
     } else console.log('持有范围进度：还没有进度记录（是不是启动过看上面的后台状态）');
+    const workspaceFile = path.join(path.dirname(lastPath()), WORKSPACES_FILE);
+    if (fs.existsSync(workspaceFile)) {
+      try { for (const line of workspaceLines(JSON.parse(fs.readFileSync(workspaceFile, 'utf8')), ROOT)) console.log(line); }
+      catch { console.log('后台独立工作区：索引不可读，无法确认成果是否已合入开发目录'); }
+    }
     return s.loaded ? 0 : 1;
   }
   if (cmd === 'check') {

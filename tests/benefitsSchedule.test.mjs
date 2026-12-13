@@ -210,6 +210,9 @@ test('逾期的原因照实写：期间没运行（Mac 没开）、用量上限�
   // 后台状态按今天：今天排到的做完了才是 done
   assert.equal(launchStatus({ loaded: true, runs: 2, lastExit: 3, weekly: { version: 2, today: { date: '2026-12-06' }, finished: true, status: 'partial' }, day: '2026-12-06' }).kind, 'done');
   assert.equal(launchStatus({ loaded: true, runs: 2, lastExit: 3, weekly: { version: 2, today: { date: '2026-12-05' }, finished: true }, day: '2026-12-06' }).kind, 'pending', '昨天做完的不算今天');
+  // 停止信号：排班器存好「暂停」的进度再以 130 / 143 退出，是跑起来了、还没做完，不是启动失败；被强行杀掉的（137）照旧算启动失败
+  for (const lastExit of [130, 143]) assert.equal(launchStatus({ loaded: true, runs: 2, lastExit, weekly: { version: 2, today: { date: '2026-12-06' }, finished: false, status: 'paused' }, day: '2026-12-06' }).kind, 'pending', String(lastExit));
+  assert.equal(launchStatus({ loaded: true, runs: 2, lastExit: 137, weekly: { version: 2, today: { date: '2026-12-06' }, finished: false }, day: '2026-12-06' }).kind, 'failed');
 });
 
 test('打不开的网址：这一轮（7 天内）不再让助手打开，过了这一轮照样重试（不永久拉黑）；读到了清掉；403、登录页、空正文都算没读到；网址认不出的不记', () => {

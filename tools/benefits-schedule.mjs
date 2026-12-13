@@ -155,6 +155,8 @@ export const WHY_OVERDUE = Object.freeze({
   'no-held': '没取到最新的持有范围',
   timeout: '批次超时',
   paused: '批次没完成（看执行器日志）',
+  signal: '收到停止信号（停任务或 Ctrl-C），停在那一批',
+  workspace: '独立工作区停在排班之前：待合并成果有冲突、范围不对或和最新 main 组合后没通过测试，须审阅；没有调用模型',
   queue: '排到了但当天没做完',
 });
 /**

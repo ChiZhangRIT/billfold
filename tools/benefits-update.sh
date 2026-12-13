@@ -17,6 +17,6 @@ if [[ "$#" -eq 1 && "$1" == "--diagnose" ]]; then
   exec "$NODE" tools/background-check.mjs --via zsh-node
 fi
 if [[ "${BILLFOLD_SCOPE:-}" == "held" && "$#" -eq 0 ]]; then
-  exec "$NODE" tools/benefits-weekly.mjs
+  exec "$NODE" tools/benefits-workspace.mjs
 fi
 exec "$NODE" tools/benefits-run.mjs "$@"
