@@ -3,6 +3,15 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-14（运行 20261214-12120-4ba45f）
+
+本批 0 张卡、2 个共用实体：成功 0、部分 1、失败 1。两家核对清单更新至 2026-12-14，均未完成官方完整清单的双向对照；不推进完整成功日期。
+
+- issuer:chase（部分）：[Chase 官方说明](https://www.chase.com/personal/credit-cards/education/chase-cards/upgrading-to-sapphire-reserve-from-sapphire-preferred)确认 2025 年 Reserve 改版后可同时持有 Preferred 和 Reserve。原 rule:3 从经验改为官方条款（exp → terms），去掉未经出处确认的“年中”；原有弹窗说法拆到 rule:4，仍标 exp、待确认。[Preferred 产品页](https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred)对上同款已持有时不可申请的 rule:1；5/24 仍缺官方确认。原 rule:2 不属于本轮持续持卡政策范围，保留、不核实。
+- issuer:amex（失败）：[Aspire 产品页](https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/)读到正文，仅对上名称；5 天／90 天申请频率、约 5 张同时持有上限均未取得官方确认，保持 exp 和原文。原 rule:0 不属于本轮持续持卡政策范围，保留、不核实。
+- 未读到正文（各尝试一次，工具 error）：[Amex 打印条款](https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-aspire-credit-card/ep-hil-28891?print=false)、[申卡频率说明](https://www.americanexpress.com/en-us/credit-cards/credit-intel/how-often-can-i-apply-for-a-credit-card/)、[同一家持有多张卡说明](https://www.americanexpress.com/en-us/credit-cards/credit-intel/can-you-have-two-credit-cards-from-the-same-company/)。未据此判断政策没变化。
+- 本批未改金额或倍数；CATALOG_VERSION 从 2026-12-13 更新为 2026-12-14。已运行 catalog-keys（无新增 key）及指定四项测试，49/49 通过。
+
 ## 2026-12-13（运行 20261213-77718-1c1a75）
 
 本批 2 张卡、0 个共用实体：成功 0、部分 2、失败 0。两张卡的核对清单均记录为 2026-12-13，仍有 unconfirmed，未宣称完整成功；CATALOG_VERSION 已是 2026-12-13。

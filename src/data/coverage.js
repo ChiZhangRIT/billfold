@@ -16,7 +16,6 @@ const ASPIRE_PAGE = 'https://www.americanexpress.com/us/credit-cards/card/hilton
 const ACCOUNT = L("Account service, not a periodic allowance; use Amex for availability and operation.", "账户服务，不是定期额度，办理及使用以 Amex 为准。", "帳戶服務，不是定期額度，辦理及使用以 Amex 為準。");
 const BOOKING = L("Listed in the benefit terms; provider and booking conditions apply. No fixed credit or spending progress is tracked here.", "福利条款中列有此项目，须符合服务商及预订条件；此处不按固定额度或消费进度追踪。", "福利條款中列有此項目，須符合服務商及訂房條件；此處不依固定額度或消費進度追蹤。");
 const DISCLOSURE = L("Disclosure in the benefit terms, not a credit or earning rule; nothing to track.", "福利条款里的说明，不是额度也不是攒点规则，没有要追踪的。", "福利條款裡的說明，不是額度也不是累積點數規則，沒有要追蹤的。");
-const COMMUNITY = L("Classified as experience, not issuer terms. No official confirmation found; the U.S. application-frequency guidance page could not be opened.", "已标为经验，非发卡行条款；未找到官方确认，美国申卡频率说明页打不开。", "已標為經驗，非發卡機構條款；未找到官方確認，美國申卡頻率說明頁打不開。");
 
 /** @type {Readonly<Record<string, Coverage>>} */
 // 2026-12-07，运行 20261207-70232-2d8e3f：指定卡及两个共用实体；未读到的细项保留为待确认。
@@ -638,12 +637,13 @@ export const COVERAGE = Object.freeze({
     {"name":"DoorDash monthly non-restaurant promo","src":"https://help.doordash.com/en-us/consumers/article/chase-partnership","kind":"credit","local":"benefit:doordashMonthly","status":"mapped"},
     {"name":"Airline credit for eligible 2026 applications","src":"https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/boundless","kind":"spend","local":"benefit:airlineNew","status":"mapped"},
   ] },
-  'issuer:chase': { at: '2026-12-07', items: [
+  'issuer:chase': { at: '2026-12-14', items: [
       { name: 'Chase', src: 'https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred', kind: 'info', local: 'name', status: 'mapped' },
-      { name: 'Community 5/24 reports (experience)', src: 'https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred', kind: 'info', local: 'rule:0', status: 'info', note: L('Retained as experience. The reviewed public terms do not publish a 5/24 approval guarantee.', '保留为经验，本轮公开条款未公布 5/24 获批保证。', '保留為經驗，本輪公開條款未公布 5/24 核准保證。') },
+      { name: 'Community 5/24 reports (experience)', src: 'https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred', kind: 'unknown', local: 'rule:0', status: 'unconfirmed', note: L('Retained as experience; the reviewed public terms do not confirm the reported 5/24 rule.', '保留为经验；本轮读到的公开条款不能证实所述 5/24 规则。', '保留為經驗；本輪讀到的公開條款不能證實所述 5/24 規則。') },
       { name: 'Sapphire Preferred unavailable when the same card is already open', src: 'https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred', kind: 'info', local: 'rule:1', status: 'mapped' },
-      { name: 'Repeat eligibility on other Chase products (experience)', src: 'https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred', kind: 'unknown', local: 'rule:2', status: 'unconfirmed', note: L('The previous bankwide 24-month claim is not supported by the reviewed Preferred terms. Reclassified as experience; current product applicability remains unresolved.', '原先概括为全行的 24 个月规则，不能由本轮 Preferred 条款证实；改标经验，各产品当前适用范围仍待核对。', '原先概括為全行的 24 個月規則，不能由本輪 Preferred 條款證實；改標經驗，各產品目前適用範圍仍待核對。') },
-      { name: 'Holding both Sapphire products and eligibility pop-ups (experience)', src: 'https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred', kind: 'unknown', local: 'rule:3', status: 'unconfirmed', note: L('Separated from the published restriction. Public Preferred terms alone do not establish these community reports.', '从正式申请限制中拆出；仅凭 Preferred 公开条款不能证实这些经验说法。', '從正式申請限制中拆出；僅憑 Preferred 公開條款不能證實這些經驗說法。') },
+      { name: 'Existing rule outside the continuing-cardholder review scope', src: 'https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred', kind: 'unknown', local: 'rule:2', status: 'unconfirmed', note: L('Existing experience entry retained without rechecking; outside this review scope.', '原经验记录保留；不属于本轮持续持卡政策范围，未重新核实。', '原經驗紀錄保留；不屬於本輪持續持卡政策範圍，未重新核實。') },
+      { name: 'Chase allows cardmembers to have both Sapphire Preferred and Sapphire Reserve following the 2025 relaunch', src: 'https://www.chase.com/personal/credit-cards/education/chase-cards/upgrading-to-sapphire-reserve-from-sapphire-preferred', kind: 'info', local: 'rule:3', status: 'mapped' },
+      { name: 'Application eligibility pop-up (experience)', src: 'https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred', kind: 'unknown', local: 'rule:4', status: 'unconfirmed', note: L('Retained separately as experience; the reviewed official pages do not establish the reported pop-up or its applicability.', '单独保留为经验；本轮读到的官方页面不能证实所述弹窗及其适用范围。', '單獨保留為經驗；本輪讀到的官方頁面不能證實所述跳出視窗及其適用範圍。') },
   ] },
   'program:ur': { at: '2026-12-07', items: [
       { name: 'Chase Ultimate Rewards', src: 'https://www.chase.com/personal/credit-cards/ultimate-rewards', kind: 'info', local: 'name', status: 'mapped' },
@@ -757,11 +757,11 @@ export const COVERAGE = Object.freeze({
       { name: "Illustrative room reward points range", src: "https://www.hilton.com/en/hilton-honors/terms/", kind: 'unknown', local: 'redeem:0', status: 'unconfirmed', note: L("The prior illustrative range is retained. Current terms confirm dynamic pricing and the FAQ says rewards start at 5,000 points; no fixed upper limit was established in this review.", "保留此前的示例点数范围；现行条款确认动态定价，FAQ 写低至 5,000 点，本轮未查明固定上限。", "保留先前的示例點數範圍；現行條款確認動態定價，FAQ 寫低至 5,000 點，本輪未查明固定上限。") },
       { name: "Complete partner ratios and current inbound MR transfer quote", src: "https://www.hilton.com/en/hilton-honors/support-faq/", kind: 'unknown', local: '', status: 'unconfirmed', note: L("Overview and exchange rules read; Hilton exchange and U.S. Amex transfer pages could not be opened. Complete partner ratios, inbound MR quote and dated transfer promotions remain unconfirmed.", "已读总览及转换规则；Hilton 转换页及美国 Amex 转点页打不开，各伙伴完整比例、MR 转入报价和有期限的转点活动仍待确认。", "已讀總覽及轉換規則；Hilton 轉換頁及美國 Amex 轉點頁打不開，各夥伴完整比例、MR 轉入報價和有期限的轉點活動仍待確認。") },
   ] },
-  'issuer:amex': { at: '2026-12-07', items: [
-      { name: "American Express", src: ASPIRE_TERMS, kind: 'info', local: 'name', status: 'mapped' },
-      { name: "Welcome offer eligibility: having had the Card or prior versions, other factors, notice before processing", src: ASPIRE_TERMS, kind: 'info', local: 'rule:0', status: 'mapped' },
-      { name: "Community application timing datapoints", src: ASPIRE_TERMS, kind: 'unknown', local: 'rule:1', status: 'unconfirmed', note: COMMUNITY },
-      { name: "Community simultaneous card-count datapoints", src: ASPIRE_TERMS, kind: 'unknown', local: 'rule:2', status: 'unconfirmed', note: COMMUNITY },
+  'issuer:amex': { at: '2026-12-14', items: [
+      { name: 'American Express', src: ASPIRE_PAGE, kind: 'info', local: 'name', status: 'mapped' },
+      { name: 'Existing rule outside the continuing-cardholder review scope', src: ASPIRE_TERMS, kind: 'unknown', local: 'rule:0', status: 'unconfirmed', note: L('Existing entry retained without rechecking; outside this review scope. The print-terms entry also returned a tool error.', '原记录保留；不属于本轮持续持卡政策范围，未重新核实。打印条款入口另返回工具错误。', '原紀錄保留；不屬於本輪持續持卡政策範圍，未重新核實。列印條款入口另回傳工具錯誤。') },
+      { name: 'Community application timing datapoints', src: 'https://www.americanexpress.com/en-us/credit-cards/credit-intel/how-often-can-i-apply-for-a-credit-card/', kind: 'unknown', local: 'rule:1', status: 'unconfirmed', note: L('Retained as experience. The official application-frequency article returned a tool error; the product page does not confirm these limits.', '保留为经验。官方申卡频率说明页返回工具错误；产品页不能证实这些限制。', '保留為經驗。官方申卡頻率說明頁回傳工具錯誤；產品頁不能證實這些限制。') },
+      { name: 'Community simultaneous card-count datapoints', src: 'https://www.americanexpress.com/en-us/credit-cards/credit-intel/can-you-have-two-credit-cards-from-the-same-company/', kind: 'unknown', local: 'rule:2', status: 'unconfirmed', note: L('Retained as experience. The official multiple-card article returned a tool error; the product page does not confirm a five-card limit or charge-card exceptions.', '保留为经验。官方多卡说明页返回工具错误；产品页不能证实五张上限及签账卡例外。', '保留為經驗。官方多卡說明頁回傳工具錯誤；產品頁不能證實五張上限及簽帳卡例外。') },
   ] },
   'deposit:apple-savings': { at: '2026-12-13', items: [
     {"name":"Savings","src":"https://learn.applecard.apple/benefits","kind":"info","local":"name","status":"mapped"},
