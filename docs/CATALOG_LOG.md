@@ -3,6 +3,15 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-14（运行 20261214-34849-cd2468）
+
+本批 2 张卡、0 个共用实体：成功 0、部分 2、失败 0。两张卡的双向清单从 2026-12-10 更新至 2026-12-14；年费、倍数及政策生效日期未改，资料版本原已是今天。
+
+- amex-hilton-honors：[本卡官方福利页](https://www.americanexpress.com/en-us/account/get-started/hiltonhonors/uncover-your-benefits)确认延长保修，说明从未列出补为原厂保修最多延长 1 年，附属卡适用；[2025-12-31 持卡人协议](https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2025-q4-pdf-cmas/cps-lending/hilton-honors-american-express-card-12-31-2025.pdf)对上 7X/5X/3X、自然年消费 $20,000 升金、10–12 周及次年年底规则，[Amex Travel 条款](https://www.americanexpress.com/en-us/travel/programs-and-benefits/terms-and-conditions/)对上最低房价保证。完整保单、部分攒点渠道细节、Venue 餐饮回赠起始日及完整条件、Destination Family／租车伙伴仍未确认，保留原资料与缺口；没有改类别或倍数，不需同步商家规则。
+- apple-card：[官方福利页](https://learn.applecard.apple/benefits)对上商家名单、3% 条件及 Booking.com／Hertz／Uber One 权益；[Daily Cash 支持页](https://support.apple.com/en-us/119575)已读到正文，去掉该项旧缺口。[Mastercard 的 Apple Card 专页](https://www.mastercard.com/us/en/personal/find-a-card/card-benefits/apple-card-benefits.html)新增零责任、须登记的身份盗用防护、旅行服务及 Priceless 体验／高尔夫说明（此前未列，合并为 3 条权益说明）。[换发卡行 FAQ](https://learn.applecard.apple/transition)仍是过渡中，未给实际生效日，effective 保持空，bank／coverage 继续待确认。
+- 未读到正文（工具均返回 error，未推断为 403）：[Hilton 完整福利条款](https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-credit-card/ep-hil-28991?print=false)、[租车保单](https://www.americanexpress.com/CRLDIterms)、[购物保障保单](https://www.americanexpress.com/PPterms)、[Global Assist 条款](https://www.americanexpress.com/GAterms)、[延长保修条款](https://www.americanexpress.com/EWterms)、[保修保单列表](https://www.americanexpress.com/us/credit-cards/features-benefits/policies/extended-warranty-terms.html)、[Hilton 福利总览](https://global.americanexpress.com/card-benefits/view-all/hilton-honors)、[Hilton 福利细则](https://global.americanexpress.com/card-benefits/terms/hilton-honors)、[Venue 页面](https://www.americanexpress.com/en-us/benefits/membership/experiences/venues/?intlink=us-GABM-GVC_Concessions)、[Apple 商家支持页](https://support.apple.com/en-us/120400)。已用其他官方入口核对能确认的项目，其余不推定无变化。
+- 指定的四个测试文件全部通过（49/49）；已运行 catalog-keys，无新增 key。不运行 apply、发布脚本或全套测试，不提交。
+
 ## 2026-12-14（运行 20261214-23109-80cf2b）
 
 本批 0 张卡、2 个共用实体：成功 0、部分 2、失败 0。program:hilton、program:ur 的核对清单从 2026-12-07 更新至 2026-12-14，双向对照仍有缺口，不推进完整成功日期；未改兑换数值、伙伴比例或历史生效日期。
