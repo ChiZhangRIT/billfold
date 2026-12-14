@@ -110,11 +110,11 @@ export const SHARED_CHECKS = Object.freeze({
   'program:boa': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'program:cash': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'program:costco': { ok: '2026-12-11', at: '2026-12-11', result: 'ok', open: [] },
-  'program:hilton': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'redeem', why: 'partial' }, { what: 'partners', why: 'blocked' }, { what: 'promo', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
+  'program:hilton': { ok: '', at: '2026-12-14', result: 'partial', open: [{ what: 'redeem', why: 'partial' }, { what: 'partners', why: 'blocked' }, { what: 'promo', why: 'blocked' }, { what: 'page', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
   'program:ihg': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'program:macys': { ok: '2026-12-11', at: '2026-12-11', result: 'ok', open: [] },
   'program:marriott': { ok: '', at: '2026-12-13', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'program:mr': { ok: '', at: '2026-12-13', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
-  'program:ur': { ok: '', at: '2026-12-07', result: 'partial', open: [{ what: 'redeem', why: 'partial' }, { what: 'partners', why: 'blocked' }, { what: 'promo', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
+  'program:ur': { ok: '', at: '2026-12-14', result: 'partial', open: [{ what: 'redeem', why: 'partial' }, { what: 'partners', why: 'blocked' }, { what: 'promo', why: 'blocked' }, { what: 'page', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
   'program:wf': { ok: '', at: '2026-12-13', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
 });

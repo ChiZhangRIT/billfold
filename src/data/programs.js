@@ -86,9 +86,12 @@ export const PROGRAMS = Object.freeze({
     expiry: L('Points do not expire while the account remains open. Misuse, fraud or specified account-status changes can forfeit points immediately. Under the Preferred rewards agreement, other closures or program cancellation allow at least 30 days to use points; legal exceptions may require cash redemption. Check the agreement for your card.', '账户保持开立时积分不过期；违规、欺诈或指定账户状态变化可立即失去积分。Preferred 奖励协议对其他原因关户或计划终止给予至少 30 天使用期，法律例外可能要求转为现金抵账单；以对应卡的协议为准。', '帳戶保持開立時點數不過期；違規、詐欺或指定帳戶狀態變化可立即失去點數。Preferred 獎勵協議對其他原因停卡或計畫終止給予至少 30 天使用期，法律例外可能要求轉為現金折抵帳單；以對應卡片的協議為準。'),
     // 待确认：会影响现在怎么用的缺口，卡片页「怎么花点」里写在那一项旁边
     pending: [
-      { on: 'redeem:5', text: L("the 0.8¢ per point rate",
-        "每点 0.8¢ 的比例",
-        "每點 0.8¢ 的比例") },
+      { on: 'redeem:5', text: L('The Ink customer page confirms 0.8¢ per point at Amazon and PayPal checkout; the current rate for personal cards remains unconfirmed.',
+        'Ink 客户页确认 Amazon 和 PayPal 结账每点 0.8¢；个人卡的当前比例仍待确认。',
+        'Ink 客戶頁確認 Amazon 和 PayPal 結帳每點 0.8¢；個人卡片的目前比例仍待確認。') },
+      { on: 'redeem:2', text: L('The Preferred legacy travel redemption dates remain unconfirmed; the Reserve announcement confirms only Reserve. Keep the existing description pending Preferred-specific terms.',
+        'Preferred 旧积分旅行兑换的过渡日期仍待确认；Reserve 公告只确认 Reserve，保留既有说明并待查 Preferred 专项条款。',
+        'Preferred 舊點數旅遊兌換的過渡日期仍待確認；Reserve 公告只確認 Reserve，保留既有說明並待查 Preferred 專項條款。') },
     ],
     tips: [
       L('Freedom Flex, Freedom Unlimited, Ink Cash and Ink Unlimited points can only be transferred after you combine them (free, on chase.com) into a Sapphire Preferred, Sapphire Reserve, Sapphire Reserve for Business or Ink Preferred. With only no-fee cards, set this to 1¢ in Settings → Point values.',
@@ -101,7 +104,7 @@ export const PROGRAMS = Object.freeze({
         "限时转点活动可能要登录 Chase 才看得到；公开页面上没有不代表没有。",
         "限時轉點活動可能要登入 Chase 才看得到；公開頁面上沒有不代表沒有。"),
     ],
-    sources: ['https://www.chase.com/personal/credit-cards/ultimate-rewards', 'https://www.chase.com/sapphirepreferred/rewardsagreement', 'https://www.chase.com/sapphire-cards/personal/preferred', 'https://www.chase.com/personal/credit-cards/education/basics/how-to-transfer-chase-ultimate-rewards-points', 'https://media.chase.com/news/Meet-the-New-Chase-Sapphire-Preferred', 'https://media.chase.com/news/the-most-rewarding-cards-are-here', 'https://media.chase.com/news/chase-expands-ultimate-rewards-with-new-invest-your-points-feature', 'https://www.wyndhamhotels.com/wyndham-rewards/earn/wyndham-rewards-point-transfer'],
+    sources: ['https://www.chase.com/personal/credit-cards/ultimate-rewards', 'https://www.chase.com/sapphirepreferred/rewardsagreement', 'https://www.chase.com/sapphire-cards/personal/preferred', 'https://www.chase.com/personal/credit-cards/education/basics/how-to-transfer-chase-ultimate-rewards-points', 'https://media.chase.com/news/Meet-the-New-Chase-Sapphire-Preferred', 'https://media.chase.com/news/the-most-rewarding-cards-are-here', 'https://media.chase.com/news/chase-expands-ultimate-rewards-with-new-invest-your-points-feature', 'https://www.wyndhamhotels.com/wyndham-rewards/earn/wyndham-rewards-point-transfer', 'https://creditcards.chase.com/ink-business-credit-cards/customers/reward?CELL=6390'],
   },
 
   mr: {

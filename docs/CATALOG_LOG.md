@@ -3,6 +3,16 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-14（运行 20261214-23109-80cf2b）
+
+本批 0 张卡、2 个共用实体：成功 0、部分 2、失败 0。program:hilton、program:ur 的核对清单从 2026-12-07 更新至 2026-12-14，双向对照仍有缺口，不推进完整成功日期；未改兑换数值、伙伴比例或历史生效日期。
+
+- Hilton：条款及 FAQ 对上全积分房免度假村费、银卡以上第五晚免费、Amazon 每 500 点抵 $1、会议活动抵用券和 24 个月不活跃规则；房晚固定上限仍未确认。完整伙伴比例、MR 转入 1:2 报价及有期限的转点活动继续待确认；[2026 年 11 月 Amex 条款](https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf?mrlinknav=footer-tandc&tier=MR)未列 Hilton 比例。
+- UR：[Ink 客户条款](https://creditcards.chase.com/ink-business-credit-cards/customers/reward?CELL=6390)确认 Amazon／PayPal 结账每点 0.8¢，原值不变，补充出处；个人卡比例仍待确认。补充 Preferred 旧积分过渡日期的待确认说明，[Reserve 公告](https://media.chase.com/news/the-most-rewarding-cards-are-here)只确认 Reserve，未将其日期套给 Preferred。[Chase 转点清单](https://www.chase.com/personal/credit-cards/education/basics/how-to-transfer-chase-ultimate-rewards-points)14 个伙伴名称均对上；“大多数 1:1”不替代逐项比例核实，Wyndham 比例及当前有期限的转点活动仍待确认。
+- 未读到正文（各一次，工具 error）：[Hilton 伙伴兑换入口](https://www.hilton.com/en/hilton-honors/guest/exchange-points/?cid=OH%2CWW%2CAirlineMiles%2CMULTIPR%2Ctabs%2CLanding%2CBrand-Hilton-Honors-Partners)、[Amex 转点页](https://global.americanexpress.com/rewards/transfer?rfs=1)、[Wyndham 链接的 Chase 报价页](https://ultimaterewardspoints.chase.com/transfer-points/partner-details/LPC99506)。未据此判断没有变化或没有活动。
+- CATALOG_VERSION 已为 2026-12-14；未新增卡、福利或规则，无需更新 key 清单。指定四项测试 49/49 通过。
+
+
 ## 2026-12-14（运行 20261214-12120-4ba45f）
 
 本批 0 张卡、2 个共用实体：成功 0、部分 1、失败 1。两家核对清单更新至 2026-12-14，均未完成官方完整清单的双向对照；不推进完整成功日期。
