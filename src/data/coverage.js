@@ -48,7 +48,8 @@ export const COVERAGE = Object.freeze({
     { name: 'Costco.com', src: 'https://customerservice.costco.com/app/answers/answer_view/a_id/719/~/what-payment-methods-are-accepted-at-costco%3F', kind: 'unknown', local: 'channel:online', status: 'unconfirmed', note: L('Both official payment lists confirm the credit-card networks but do not state website Apple Pay support. Issuer-specific classification beyond the derived BoA path remains unconfirmed.', '两份官方付款清单确认了信用卡组织，但未说明网站能不能用 Apple Pay；BoA 推导路径以外的发卡行专属分类仍未确认。', '兩份官方付款清單確認了發卡組織，但未說明網站能不能用 Apple Pay；BoA 推導路徑以外的發卡機構專屬分類仍未確認。') },
     { name: 'Debit/ATM cards, Shop Cards and other payment methods', src: 'https://customerservice.costco.com/app/answers/answer_view/a_id/719/~/what-payment-methods-are-accepted-at-costco%3F', kind: 'info', local: '', status: 'untracked', note: L('Only credit-card network acceptance is compared here. Debit, cash, checks, Shop Cards, benefit cards and financing are outside this comparison; mobile wallets do not change the underlying network.', '这里只比较信用卡组织；借记卡、现金、支票、Shop Card、福利支付卡及融资不参与比较，移动钱包不改变底层卡组织。', '此處僅比較發卡組織；簽帳金融卡、現金、支票、Shop Card、福利支付卡及融資不納入比較，行動錢包不改變底層發卡組織。') },
   ] },
-  'card:chase-sapphire-preferred': { at: '2026-12-13', items: [
+  'card:chase-sapphire-preferred': { at: '2026-12-15', items: [
+    {"name":"Legacy $50 hotel statement-year definition","src":"https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0551_Web.pdf?CID=MKT3","kind":"info","local":"benefit:hotel","status":"mapped"},
     {"name":"Chase Sapphire Preferred Card","src":"https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred","kind":"info","local":"name","status":"mapped"},
     {"name":"$95 annual fee","src":"https://www.chase.com/sapphire-cards/personal/preferred","kind":"info","local":"fee","status":"mapped"},
     {"name":"JPMorgan Chase Bank, N.A.","src":"https://www.chase.com/sapphirepreferred/rewardsagreement","kind":"info","local":"bank","status":"mapped"},
@@ -262,7 +263,8 @@ export const COVERAGE = Object.freeze({
     {"name":"Cruises booked and paid through AmexTravel.com; prepaid travel exclusions","src":"https://www.americanexpress.com/en-us/travel/programs-and-benefits/terms-and-conditions/","kind":"info","local":"earn:travelOther2","status":"mapped"},
     {"name":"Remaining current card benefits and complete checklist","src":"https://www.americanexpress.com/us/credit-cards/card/gold-card/","kind":"unknown","local":"","status":"unconfirmed"},
   ] },
-  'card:amex-blue-cash-everyday': { at: '2026-12-13', items: [
+  'card:amex-blue-cash-everyday': { at: '2026-12-15', items: [
+    {"name":"Purchase Protection portion: 316-401 guide, 90-day limits and exclusions","src":"https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PP-Benefit-Guide_316-401_EDT_10.20_REV_4.24_a11y.pdf","kind":"info","local":"perk:0","status":"mapped"},
     {"name":"Current online retail definition and excluded transaction types","src":"https://www.americanexpress.com/us/rewards-info/retail.htm","kind":"info","local":"earn:online3","status":"mapped"},
     {"name":"Supermarket definition: Whole Foods included, Target excluded","src":"https://www.americanexpress.com/us/rewards-info/retail.htm","kind":"info","local":"earn:groceries3","status":"mapped"},
     {"name":"Disney streaming: direct subscriptions, annual-purchase month and shared account cap (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/card-benefits/terms/blue-cash-everyday","kind":"credit","local":"benefit:disney","status":"unconfirmed"},
@@ -589,7 +591,9 @@ export const COVERAGE = Object.freeze({
       { name: "Priceless Experiences", src: "https://www.mastercard.com/us/en/personal/find-a-card/card-benefits/apple-card-benefits.html", kind: "info", local: "perk:9", status: "info" },
       { name: "Priceless Golf", src: "https://www.mastercard.com/us/en/personal/find-a-card/card-benefits/apple-card-benefits.html", kind: "info", local: "perk:9", status: "info" },
     ] },
-  'card:amex-hilton-honors': { at: '2026-12-14', items: [
+  'card:amex-hilton-honors': { at: '2026-12-15', items: [
+    {"name":"Purchase Protection: 316-401 guide, 90-day limits and exclusions","src":"https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PP-Benefit-Guide_316-401_EDT_10.20_REV_4.24_a11y.pdf","kind":"info","local":"perk:5","status":"mapped"},
+    {"name":"Extended Warranty: 314-399 guide, duration, limits and exclusions","src":"https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/EW-Benefit-Guide_314-399_EDT-10.20_REV_4.24_a11y2.pdf","kind":"info","local":"perk:10","status":"mapped"},
       { name: "Hilton Honors American Express Card", src: "https://www.americanexpress.com/us/credit-cards/card/hilton-honors/", kind: "info", local: "name", status: "mapped" },
       { name: "American Express National Bank", src: "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2025-q4-pdf-cmas/cps-lending/hilton-honors-american-express-card-12-31-2025.pdf", kind: "info", local: "bank", status: "mapped" },
       { name: "$0 Annual Fee", src: "https://www.americanexpress.com/us/credit-cards/card/hilton-honors/", kind: "info", local: "fee", status: "mapped" },
@@ -719,7 +723,9 @@ export const COVERAGE = Object.freeze({
       { name: 'Travel-partner ratios other than World of Hyatt', src: 'https://www.chase.com/sapphire-cards/personal/preferred', kind: 'unknown', local: '', status: 'unconfirmed', note: L('All 14 partner names match the current Chase transfer list. The benefits page says most partners transfer 1:1, without confirming every individual ratio; the Wyndham quote endpoint returned a tool error.', '14 个伙伴名称均与当前 Chase 转点清单对上；福利页只写大多数伙伴 1:1，未逐一确认比例，Wyndham 报价入口返回工具错误。', '14 個夥伴名稱均與目前 Chase 轉點清單對上；福利頁只寫大多數夥伴 1:1，未逐一確認比例，Wyndham 報價入口傳回工具錯誤。') },
       { name: 'Shop and Earn', src: 'https://www.chase.com/personal/credit-cards/ultimate-rewards', kind: 'info', local: '', status: 'untracked', note: L('Merchant shopping-portal offers vary; not a fixed redemption option or tracked card benefit.', '购物门户的商家活动会变化，不是固定兑换方式或可追踪的卡片福利。', '購物入口的商家活動會變動，不是固定兌換方式或可追蹤的卡片福利。') },
   ] },
-  'card:amex-hilton-aspire': { at: '2026-12-13', items: [
+  'card:amex-hilton-aspire': { at: '2026-12-15', items: [
+    {"name":"Purchase Protection: 316-404 guide, loss cover, limits and exclusions","src":"https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PP-Benefit-Guide_316-404_EDT_10.20_REV_4.24_a11y.pdf","kind":"info","local":"perk:10","status":"mapped"},
+    {"name":"Extended Warranty: 314-399 guide, duration, limits and exclusions","src":"https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/EW-Benefit-Guide_314-399_EDT-10.20_REV_4.24_a11y2.pdf","kind":"info","local":"perk:11","status":"mapped"},
       { name: "Hilton Honors American Express Aspire Card", src: ASPIRE_PAGE, kind: 'info', local: 'name', status: 'mapped' },
       { name: "Annual fee: $550", src: ASPIRE_TERMS, kind: 'info', local: 'fee', status: 'mapped' },
       { name: "Issued by American Express National Bank", src: ASPIRE_TERMS, kind: 'info', local: 'bank', status: 'mapped' },

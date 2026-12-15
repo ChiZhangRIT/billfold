@@ -3,6 +3,14 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-15（Codex 新取得的公开证据，Claude 审阅后合并）
+
+本轮 4 张卡：成功 0、部分 4、失败 0。证据、产品对应和 PDF 校验值见 [本轮研究](research/official-gaps-followup-2026-12-15.md)与[证据索引](research/public-evidence-2026-12-15.json)；结果经 `tools/catalog-checks.mjs apply` 写入，不推进完整成功日期。
+
+- chase-sapphire-preferred：[旧版奖励协议 RPA0551](https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0551_Web.pdf?CID=MKT3) 原文为 $50，首期至开户周年后的首张账单、之后每 12 个账单周期；旧版 `hotel` 从 `cardYear` 改 `statementYear`（页面照新版写「约…重置」），key、$50、截至 2026-06-14 和历史用量不变。旧积分 1.25¢ 过渡等其余缺口照旧。
+- amex-blue-cash-everyday、amex-hilton-honors、amex-hilton-aspire：按 Amex 购物保障、延保列表页原始 HTML 的产品对应，补 [316-401](https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PP-Benefit-Guide_316-401_EDT_10.20_REV_4.24_a11y.pdf)（BCE、Hilton Honors 购物保障：90 天，每笔 $1,000、每卡每自然年 $50,000，不含单纯遗失）、[316-404](https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PP-Benefit-Guide_316-404_EDT_10.20_REV_4.24_a11y.pdf)（Aspire：含遗失，每笔 $10,000，天灾每次 $500）、[314-399](https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/EW-Benefit-Guide_314-399_EDT-10.20_REV_4.24_a11y2.pdf)（Hilton Honors、Aspire 延保；没套给 BCE）。只写指南的期限、额度和主要排除，不当成保险主合同；指南只适用 2020-10-01 起的消费，旧版须向保险方索取，保持待确认、不发消息索取。租车、旅行等其他保障缺口不随之关闭。
+- Claude 审阅：补丁里 `catalog.js`（版本已是 12-15）和 `coverage.js`（合并后上下文变了）两段套不上，`CATALOG_VERSION` 不用改，清单手工放入，内容照补丁；两张卡资料的那两段原样套用。核对结果文件原本四项都只写 `coverage`，而 `apply` 会整条替换 `open`：Preferred 的兑换（旧积分过渡）、Hilton Honors 的页面和攒点、Aspire 的页面、CLEAR 调额日和攒点这一轮都没解决，改成原样保留后再写入。
+
 ## 2026-12-15（提交前复查，不启动金融核查）
 
 复查本轮差异、稳定 key、核对状态、公开证据及发布清单，未发现新的代码问题。只更新 ROADMAP 中已完成但仍列为待办的 Hilton、周期复查、Apple Savings／BoA、Gold 邮轮及 Home Depot 事项；未扩展资料结论。相关专项复测结果见本机 `/tmp/billfold-20261215-precommit-targeted.log`。

@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-15",
+  "preferredLegacy": {
+    "src": "https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0551_Web.pdf?CID=MKT3",
+    "sha256": "081d908a8fc010b7b612f1b8046f8913f87dc3673650ee9cf47fdf3357974be5",
+    "credit": 50,
+    "cycle": "first statement after account anniversary; then 12 monthly billing cycles"
+  },
+  "guides": [
+    {
+      "src": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PP-Benefit-Guide_316-401_EDT_10.20_REV_4.24_a11y.pdf",
+      "sha256": "23e78e0ab2680c1aaeb23293f2d151073eac58b150748e7abaf96f6961187561"
+    },
+    {
+      "src": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PP-Benefit-Guide_316-404_EDT_10.20_REV_4.24_a11y.pdf",
+      "sha256": "d2daf83d23cb5f2baa6b194c553bb9a1eb1f49cbf3fb0e65185d056fa3bf954e"
+    },
+    {
+      "src": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/EW-Benefit-Guide_314-399_EDT-10.20_REV_4.24_a11y2.pdf",
+      "sha256": "5bcfe1d222c311994f79ed07d240853d74bc4c2ba68c3c880047ea8346b763cd"
+    }
+  ],
+  "productMapping": {
+    "PP-401": [
+      "amex-blue-cash-everyday",
+      "amex-hilton-honors"
+    ],
+    "PP-404": [
+      "amex-hilton-aspire"
+    ],
+    "EW-399": [
+      "amex-hilton-honors",
+      "amex-hilton-aspire"
+    ]
+  },
+  "proofOfMapping": [
+    "https://www.americanexpress.com/us/credit-cards/features-benefits/policies/purchase-protection-terms.html",
+    "https://www.americanexpress.com/us/credit-cards/features-benefits/policies/extended-warranty-terms.html"
+  ],
+  "privacy": "Only public policy facts; no account or claim data."
+}

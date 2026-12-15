@@ -227,9 +227,11 @@ export const CARDS = Object.freeze([
     ],
     benefits: [
       {
-        key: 'hotel', name: L('Chase Travel hotel credit', 'Chase Travel 酒店额度', 'Chase Travel 飯店額度'), value: 50, period: 'cardYear',
-        until: '2026-06-14', src: ['https://media.chase.com/news/Meet-the-New-Chase-Sapphire-Preferred'],
-        note: L('Up to $50 back each card year on hotel stays booked through Chase Travel.', '每个卡年最多 $50：通过 Chase Travel 订酒店返还。', '每個卡片年度最多 $50：透過 Chase Travel 訂飯店回饋。'),
+        key: 'hotel', name: L('Chase Travel hotel credit', 'Chase Travel 酒店额度', 'Chase Travel 飯店額度'), value: 50, period: 'statementYear',
+        until: '2026-06-14', src: ['https://media.chase.com/news/Meet-the-New-Chase-Sapphire-Preferred', 'https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0551_Web.pdf?CID=MKT3'],
+        note: L('Up to $50 in hotel statement credits through Chase Travel. The first annual period ends at the first statement after the account anniversary, then resets every 12 billing cycles; credited purchases earn no points.',
+          '通过 Chase Travel 订酒店最多返还 $50。首期至开户周年后的首个账单日，之后每 12 个账单周期重置；获返还的消费不攒点。',
+          '透過 Chase Travel 訂飯店最多回饋 $50。首期至開戶週年後的首個帳單日，之後每 12 個帳單週期重置；獲回饋的消費不累積點數。'),
       },
       {
         key: 'hotel', name: L('Chase Travel hotel credit', 'Chase Travel 酒店额度', 'Chase Travel 飯店額度'), value: 100, period: 'statementYear', from: '2026-06-15',

@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-15",
+  "cards": [
+    {
+      "id": "chase-sapphire-preferred",
+      "result": "partial",
+      "open": [
+        {
+          "what": "redeem",
+          "why": "unclear"
+        },
+        {
+          "what": "coverage",
+          "why": "partial"
+        }
+      ]
+    },
+    {
+      "id": "amex-blue-cash-everyday",
+      "result": "partial",
+      "open": [
+        {
+          "what": "coverage",
+          "why": "partial"
+        }
+      ]
+    },
+    {
+      "id": "amex-hilton-honors",
+      "result": "partial",
+      "open": [
+        {
+          "what": "page",
+          "why": "blocked"
+        },
+        {
+          "what": "earn",
+          "why": "unclear"
+        },
+        {
+          "what": "coverage",
+          "why": "partial"
+        }
+      ]
+    },
+    {
+      "id": "amex-hilton-aspire",
+      "result": "partial",
+      "open": [
+        {
+          "what": "page",
+          "why": "blocked"
+        },
+        {
+          "what": "benefit:clear",
+          "why": "unclear"
+        },
+        {
+          "what": "earn",
+          "why": "blocked"
+        },
+        {
+          "what": "coverage",
+          "why": "partial"
+        }
+      ]
+    }
+  ],
+  "shared": []
+}
