@@ -10,7 +10,34 @@
 最近全套仍为 922 项中 920 通过、2 项书签授权步骤失败，0 跳过。本轮申请在本机环境复跑 launcher 测试，被当前自动审批策略拒绝（不允许 sandbox 提权）。没有绕过限制、删测或降低断言。仓库要求全部测试通过再提交，且本会话 Git 元数据只读，因此本轮仍未提交、未 push；待可签发书签的本机环境复测后本地提交。代码与发布清单未再变更，仍为 billfold-v119。
 
 - Claude 本机审阅修正（不联网、不改事实）：卡片页的券对 AU 卡也写「这一期预计还有 N 张」，等于给 AU 另算一批（福利页本来就不给 AU 列预计会发的），改成 AU 没记过券时只写说明：账户共用的（Explorer 通行证）写「与主卡共用同一批券，券记在主卡上」，没写 holder 的照旧「需按条款确认」；福利页同一类行用同一句，标签不再重复「用量不在此扣减」。Wells Fargo AU 提示去掉「一般条款第 3 节」的出处前缀，页面只写政策（出处在来源和核对清单）。其余按交接逐项核对无误：Reserve 账单年度与 AU 共用、Explorer 首年预计、AA Executive 自然年、Venture X 卡年、Apple Savings 只改官方参考，key、金额和用量不变。本机全套与两项书签测试通过后本地提交，未 push。
+- Claude 合入今天独立工作区保留的三次自动核查（4e2b010、b25d970、a067028，起点 ae2372b）：涉及 BoA 两张卡、Freedom Unlimited、Ink Cash、Micro Center Insider 和 Costco，和手动补证不是同一批实体，资料没有冲突；只有本记录顶部和核对清单开头两边各插了新内容，两边都保留，发布清单取 main 的后重新生成。Micro Center 卡片页那条待确认去掉「哪天哪一页没读到」的经过，只说缺什么。组合版本全套与两项书签测试通过后本地提交，未 push。
 
+
+## 2026-12-15（运行 20261215-4574-53fd43）
+
+本批 1 张卡、1 个共用实体，共 2 项：成功 0、部分 1、失败 1。新增两项 2026-12-15 覆盖清单，更新待确认说明和 Costco 查阅日（2026-12-10 → 2026-12-15）；未改政策数值，CATALOG_VERSION 更新至 2026-12-15。
+
+- micro-center-insider：卡名、Wells Fargo Bank, N.A. 及仅店内合格消费、不可线上付款与[官方客服正文](https://microcenter.zendesk.com/hc/en-us/articles/24427437651351-What-forms-of-payment-can-I-use)一致。[首页](https://www.microcenter.com/site/default.aspx?storeid=115)仍宣传即刻 5% 折扣，但完整条款未读到，未新增攒点规则；[银行协议](https://retailservices.sec.wellsfargo.com/pdf/ccra/micro_center.pdf)仅截至 2022 年 10 月，现行年费保留 null，卡组织和完整福利清单仍待确认。因产品页失败，记录 failed/page:blocked。
+- merchant:costco：[官方付款常见问题](https://customerservice.costco.com/app/answers/answer_view/a_id/719/~/what-payment-methods-are-accepted-at-costco%3F)及[线上付款清单](https://www.costco.com/f/-/online-payment-methods)确认美国门店、加油站 Visa，网站 Visa、Mastercard；受理范围未改。[BoA 类别正文](https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/cash-back-category-choices/)支持现有 Customized Cash 网购 derived 路径，仍未点名 Costco.com；其他发卡行分类、网站 Apple Pay 仍未确认，保留 pending 和 partial/coverage。没有专属规则变更或跨范围冲突。
+- 未读到正文：[Micro Center 产品页](https://www.microcenter.com/site/content/mcinsidercard.aspx)和[带门店参数入口](https://www.microcenter.com/site/content/mcinsidercard.aspx?storeid=051)各一次，均为工具 error；未继续重试。其余本轮打开的官方来源均读到相关正文。
+
+## 2026-12-15（运行 20261215-93122-ab1a10）
+
+本批 2 张卡、0 个共用实体：成功 0、部分 1、失败 1。仅更新两项核对清单（2026-12-10 → 2026-12-15），未改卡片政策数值、未推 CATALOG_VERSION，未新增卡、福利或攒点规则。
+
+- chase-freedom-unlimited：年费 $0、Chase Travel 5%、餐饮及药店 3%、其他 1.5%、DoorDash 每季 $10 及兑换/保障细节与已读正式条款一致；[Lyft 公告](https://www.lyft.com/blog/posts/lyft-deepens-its-partnership-with-chase)确认既有乘客自 2025-04-01 自动获得新福利，清除 Lyft 历史起始日缺口。DoorDash 延至 2029 年的生效日仍不明；产品页附加权益仅能读到标题，完整清单及 Chase Offers 激活细节待确认。因下列 Lyft 来源未打开，结果按 failed/page:blocked 记录，其他核对成果保留。
+- chase-ink-cash：年费 $0、两组各 $25,000 上限的 5% / 2% 及其他 1%、Instacart 每月 $20 与三个月会员、兑换及保障均对上[产品页](https://creditcards.chase.com/business-credit-cards/ink/cash)、[奖励协议](https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0475_Web.pdf)、[会员条款](https://www.instacart.com/p/chase-ink)及保障指南，数值未改。上述 Lyft 公告消除起始日缺口；上限周期的历史生效日仍不明，兑换面板正文仍不可读，保留 partial/coverage。
+- 未读到正文：[Lyft 原入口](https://www.lyft.com/Chase)与[小写入口](https://www.lyft.com/chase)各一次，均为工具 error，未循环重试；当前倍数及结束日由两张卡的正式产品条款交叉确认，起始日由 Lyft 正式公告确认。其余已打开的官方来源读到政策正文。
+- 指定四个测试文件通过（49/49）；结果另存交执行器处理，未运行 apply、发布脚本或全套测试，未提交、未 push。
+
+## 2026-12-15（运行 20261215-82307-88e2ee）
+
+本批 2 张卡、0 个共用实体：成功 0、部分 2、失败 0。两项核对清单从 2026-12-10 更新至 2026-12-15，补充未确认原因；仅改清单，不推 CATALOG_VERSION，未新增卡、福利或攒点规则。
+
+- boa-business-unlimited-cash：[产品页](https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards)再次对上 $0 年费、无年度上限的 1.5% 返现、兑换方式、免费员工卡、旅行与购物保障及商业会员加成；数值未改。[通用商业 Mastercard 指南](https://secure.bankofamerica.com/content/pdf/CCI_01_21_2467_B_Small_Business_MC_Standard_GTB_048883.pdf)读到正文，但未建立当前适用于本卡的依据，保留 perks 待确认；法律发卡银行、完整奖励协议及兑换门槛继续待确认。
+- boa-travel-rewards：[披露文件](https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079331&isMobile=true&locale=en_US&poCd=U4)对上名称、银行、$0 年费、1.5 倍基础点、Travel Center 无上限 3 倍、兑换与失效规则；[Private Bank 卡片页](https://www.privatebank.bankofamerica.com/solutions/credit-cards.html)也列现行 3 倍，数值未改。[会员条款](https://www.privatebank.bankofamerica.com/bofa-rewards.html)仍把旧会员延续权益指向登录后查询，资格和结束日缺口保留；完整权益说明、3 倍历史起始日仍未确认。[产品页](https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/)有实质政策正文但同时提示暂不可用，已对照可见项目，清单新增完整性缺口，不视为完整成功。
+- 未读到正文（各一次）：[旧商业卡入口](https://www.bankofamerica.com/smallbusiness/credit-cards/products/unlimited-cash-back-business-credit-card/)、[商业卡条款](https://www.bankofamerica.com/smallbusiness/credit-cards/terms-and-conditions/?campaignid=4078727&locale=en_US&productoffercode=7B)、[商业卡披露入口](https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4078727&isMobile=true&locale=en_US&poCd=7B)均为工具 error；[Travel Center 公告入口](https://newsroom.bankofamerica.com/content/newsroom/press-releases/2026/07/book-your-next-getaway-new-bank-of-america-travel-center-makes-i)仅返回启用 JavaScript 提示（empty），未采用搜索摘要。历史日期未补猜值。
+- 指定四个测试文件通过（49/49）；结果另存并交执行器处理，未运行 apply、发布脚本或全套测试，未提交。
 
 ## 2026-12-14（Codex 手动补证及重置周期复查）
 

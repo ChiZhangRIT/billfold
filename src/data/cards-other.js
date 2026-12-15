@@ -467,8 +467,8 @@ export const CARDS = Object.freeze([
     pending: [
       { on: 'fee', text: L("current annual fee; Wells Fargo's public cardholder agreement (as of October 2022) shows no annual fee, which is historical evidence only",
         '现行年费；Wells Fargo 公开的持卡人协议（截至 2022 年 10 月）写的是免年费，只能当历史资料', '現行年費；Wells Fargo 公開的持卡人協議（截至 2022 年 10 月）寫的是免年費，只能當歷史資料') },
-      { on: 'perks', text: L("the 5% instant discount advertised on Micro Center's site: full terms (exclusions, whether it combines with financing) were not read, so it is not counted as cash back or used in recommendations",
-        '官网宣传的即刻 5% 折扣：完整条款（排除项、能不能和分期融资同时用）没读全，不当成返现，也不进推荐', '官網宣傳的即刻 5% 折扣：完整條款（排除項目、能不能和分期融資同時使用）沒讀全，不當成現金回饋，也不納入推薦') },
+      { on: 'perks', text: L("the 5% instant discount advertised on Micro Center's site: exclusions and whether it combines with financing, so it is not counted as cash back or used in recommendations",
+        '官网宣传的即刻 5% 折扣：排除项、能不能和分期融资同时用，不当成返现，也不进推荐', '官網宣傳的即刻 5% 折扣：排除項目、能不能和分期融資同時使用，不當成現金回饋，也不納入推薦') },
       { on: 'perks', text: L('the card network and whether the card works outside Micro Center; Billfold only suggests it at Micro Center',
         '卡组织、能不能在 Micro Center 以外的地方用；钱夹只在 Micro Center 推荐它', '發卡組織、能不能在 Micro Center 以外的地方使用；錢夾只在 Micro Center 推薦它') },
     ],
