@@ -3,6 +3,15 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-15（运行 20261215-93122-ab1a10）
+
+本批 2 张卡、0 个共用实体：成功 0、部分 1、失败 1。仅更新两项核对清单（2026-12-10 → 2026-12-15），未改卡片政策数值、未推 CATALOG_VERSION，未新增卡、福利或攒点规则。
+
+- chase-freedom-unlimited：年费 $0、Chase Travel 5%、餐饮及药店 3%、其他 1.5%、DoorDash 每季 $10 及兑换/保障细节与已读正式条款一致；[Lyft 公告](https://www.lyft.com/blog/posts/lyft-deepens-its-partnership-with-chase)确认既有乘客自 2025-04-01 自动获得新福利，清除 Lyft 历史起始日缺口。DoorDash 延至 2029 年的生效日仍不明；产品页附加权益仅能读到标题，完整清单及 Chase Offers 激活细节待确认。因下列 Lyft 来源未打开，结果按 failed/page:blocked 记录，其他核对成果保留。
+- chase-ink-cash：年费 $0、两组各 $25,000 上限的 5% / 2% 及其他 1%、Instacart 每月 $20 与三个月会员、兑换及保障均对上[产品页](https://creditcards.chase.com/business-credit-cards/ink/cash)、[奖励协议](https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0475_Web.pdf)、[会员条款](https://www.instacart.com/p/chase-ink)及保障指南，数值未改。上述 Lyft 公告消除起始日缺口；上限周期的历史生效日仍不明，兑换面板正文仍不可读，保留 partial/coverage。
+- 未读到正文：[Lyft 原入口](https://www.lyft.com/Chase)与[小写入口](https://www.lyft.com/chase)各一次，均为工具 error，未循环重试；当前倍数及结束日由两张卡的正式产品条款交叉确认，起始日由 Lyft 正式公告确认。其余已打开的官方来源读到政策正文。
+- 指定四个测试文件通过（49/49）；结果另存交执行器处理，未运行 apply、发布脚本或全套测试，未提交、未 push。
+
 ## 2026-12-15（运行 20261215-82307-88e2ee）
 
 本批 2 张卡、0 个共用实体：成功 0、部分 2、失败 0。两项核对清单从 2026-12-10 更新至 2026-12-15，补充未确认原因；仅改清单，不推 CATALOG_VERSION，未新增卡、福利或攒点规则。
