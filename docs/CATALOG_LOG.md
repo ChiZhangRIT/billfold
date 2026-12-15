@@ -3,6 +3,15 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-15（运行 20261215-82307-88e2ee）
+
+本批 2 张卡、0 个共用实体：成功 0、部分 2、失败 0。两项核对清单从 2026-12-10 更新至 2026-12-15，补充未确认原因；仅改清单，不推 CATALOG_VERSION，未新增卡、福利或攒点规则。
+
+- boa-business-unlimited-cash：[产品页](https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards)再次对上 $0 年费、无年度上限的 1.5% 返现、兑换方式、免费员工卡、旅行与购物保障及商业会员加成；数值未改。[通用商业 Mastercard 指南](https://secure.bankofamerica.com/content/pdf/CCI_01_21_2467_B_Small_Business_MC_Standard_GTB_048883.pdf)读到正文，但未建立当前适用于本卡的依据，保留 perks 待确认；法律发卡银行、完整奖励协议及兑换门槛继续待确认。
+- boa-travel-rewards：[披露文件](https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079331&isMobile=true&locale=en_US&poCd=U4)对上名称、银行、$0 年费、1.5 倍基础点、Travel Center 无上限 3 倍、兑换与失效规则；[Private Bank 卡片页](https://www.privatebank.bankofamerica.com/solutions/credit-cards.html)也列现行 3 倍，数值未改。[会员条款](https://www.privatebank.bankofamerica.com/bofa-rewards.html)仍把旧会员延续权益指向登录后查询，资格和结束日缺口保留；完整权益说明、3 倍历史起始日仍未确认。[产品页](https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/)有实质政策正文但同时提示暂不可用，已对照可见项目，清单新增完整性缺口，不视为完整成功。
+- 未读到正文（各一次）：[旧商业卡入口](https://www.bankofamerica.com/smallbusiness/credit-cards/products/unlimited-cash-back-business-credit-card/)、[商业卡条款](https://www.bankofamerica.com/smallbusiness/credit-cards/terms-and-conditions/?campaignid=4078727&locale=en_US&productoffercode=7B)、[商业卡披露入口](https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4078727&isMobile=true&locale=en_US&poCd=7B)均为工具 error；[Travel Center 公告入口](https://newsroom.bankofamerica.com/content/newsroom/press-releases/2026/07/book-your-next-getaway-new-bank-of-america-travel-center-makes-i)仅返回启用 JavaScript 提示（empty），未采用搜索摘要。历史日期未补猜值。
+- 指定四个测试文件通过（49/49）；结果另存并交执行器处理，未运行 apply、发布脚本或全套测试，未提交。
+
 ## 2026-12-14（运行 20261214-34849-cd2468）
 
 本批 2 张卡、0 个共用实体：成功 0、部分 2、失败 0。两张卡的双向清单从 2026-12-10 更新至 2026-12-14；年费、倍数及政策生效日期未改，资料版本原已是今天。
