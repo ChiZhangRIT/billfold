@@ -3,6 +3,14 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-15（运行 20261215-4574-53fd43）
+
+本批 1 张卡、1 个共用实体，共 2 项：成功 0、部分 1、失败 1。新增两项 2026-12-15 覆盖清单，更新待确认说明和 Costco 查阅日（2026-12-10 → 2026-12-15）；未改政策数值，CATALOG_VERSION 更新至 2026-12-15。
+
+- micro-center-insider：卡名、Wells Fargo Bank, N.A. 及仅店内合格消费、不可线上付款与[官方客服正文](https://microcenter.zendesk.com/hc/en-us/articles/24427437651351-What-forms-of-payment-can-I-use)一致。[首页](https://www.microcenter.com/site/default.aspx?storeid=115)仍宣传即刻 5% 折扣，但完整条款未读到，未新增攒点规则；[银行协议](https://retailservices.sec.wellsfargo.com/pdf/ccra/micro_center.pdf)仅截至 2022 年 10 月，现行年费保留 null，卡组织和完整福利清单仍待确认。因产品页失败，记录 failed/page:blocked。
+- merchant:costco：[官方付款常见问题](https://customerservice.costco.com/app/answers/answer_view/a_id/719/~/what-payment-methods-are-accepted-at-costco%3F)及[线上付款清单](https://www.costco.com/f/-/online-payment-methods)确认美国门店、加油站 Visa，网站 Visa、Mastercard；受理范围未改。[BoA 类别正文](https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/cash-back-category-choices/)支持现有 Customized Cash 网购 derived 路径，仍未点名 Costco.com；其他发卡行分类、网站 Apple Pay 仍未确认，保留 pending 和 partial/coverage。没有专属规则变更或跨范围冲突。
+- 未读到正文：[Micro Center 产品页](https://www.microcenter.com/site/content/mcinsidercard.aspx)和[带门店参数入口](https://www.microcenter.com/site/content/mcinsidercard.aspx?storeid=051)各一次，均为工具 error；未继续重试。其余本轮打开的官方来源均读到相关正文。
+
 ## 2026-12-15（运行 20261215-93122-ab1a10）
 
 本批 2 张卡、0 个共用实体：成功 0、部分 1、失败 1。仅更新两项核对清单（2026-12-10 → 2026-12-15），未改卡片政策数值、未推 CATALOG_VERSION，未新增卡、福利或攒点规则。
