@@ -456,6 +456,19 @@ test('福利页的开卡奖励：状态那一句和卡片页一样（花够了�
   } finally { env.done(); }
 });
 
+test('AU 上账户共用的券：说明写用同一批、记在主卡上；标签照旧（不再另说「用量不在此扣减」）', () => {
+  const ex = P('t-au-pass', 'Example Pass', 0, [{ key: 'pass', name: nm('Example lounge passes', '示例通行证'), count: 2, voucher: true, period: 'cardYear', holder: 'account' }]);
+  useCatalog([...TEST_PRODUCTS, ex]);
+  const env = setup({ seed: s => { card(s, 'c_pp', { product: 't-au-pass', ending: '7911', openDate: '2025-07-14' }); card(s, 'c_pa', { product: 't-au-pass', ending: '7912', openDate: '2025-07-14', au: true }); }, local: { benefitsView: { filter: 'all' } } });
+  try {
+    const main = env.mount();
+    const row = fid(main, 'ben-c_pa-pass');
+    assert.match(row.textContent, /与主卡共用同一批券，券记在主卡上/);
+    assert.match(row.textContent, /AU · 资格及共享额度以条款为准/);
+    assert.doesNotMatch(row.textContent, /用量不在此扣减/);
+  } finally { env.done(); useCatalog(TEST_PRODUCTS); }
+});
+
 test('按账单年度重置的：组名写「约…重置」，和同一天确定重置的分成两组；没有开卡日期算不出', () => {
   const ex = P('t-stmt', 'Statement', 95, [
     { key: 'card', name: nm('Card-year credit', '卡年额度'), value: 50, period: 'cardYear' },

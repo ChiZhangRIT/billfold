@@ -109,10 +109,11 @@ export const CARDS = Object.freeze([
     ],
     benefits: [
       {
-        key: 'travel', name: L('Travel credit', '旅行额度', '旅遊額度'), value: 300, period: 'cardYear',
-        note: L('Applied automatically to the first $300 of travel each card year: flights, hotels, car rentals, transit, rideshare, parking, tolls and more.',
-          '每个卡年最先刷的 $300 旅行消费自动返还：机票、酒店、租车、公共交通、打车、停车、过路费等都算。',
-          '每個卡片年度最先刷的 $300 旅遊消費自動回饋：機票、飯店、租車、大眾運輸、叫車、停車、通行費等都算。'),
+        key: 'travel', name: L('Travel credit', '旅行额度', '旅遊額度'), value: 300, period: 'statementYear', holder: 'account',
+        note: L('Up to $300 in automatic credits for eligible travel purchases, shared across the account; credited purchases earn no points. The first period ends at the first statement after the account anniversary, then resets every 12 billing cycles. Check Chase for the exact reset and available credit.',
+          '合格旅行消费自动返还最多 $300，整个账户共用；获返还的消费不攒点。首期至开户周年后的首个账单日，之后每 12 个账单周期重置；确切重置日和可用额度以 Chase 为准。',
+          '合格旅遊消費自動回饋最多 $300，整個帳戶共用；獲回饋的消費不累積點數。首期至開戶週年後的首個帳單日，之後每 12 個帳單週期重置；確切重置日和可用額度以 Chase 為準。'),
+        src: ['https://www.chase.com/sapphirereserve/rewardsagreement'],
       },
       // 拿不准是「一个自然年里随时两笔」还是「上下半年各一笔」：先按自然年 $500 记，tips 里写了待核对
       {
@@ -513,8 +514,11 @@ export const CARDS = Object.freeze([
     ],
     benefits: [
       {
-        key: 'clubPass', name: L('United Club one-time passes', 'United Club 单次通行证', 'United Club 單次通行證'), count: 2, voucher: true, period: 'cardYear', afterAnniv: true,
-        note: L('Two one-time United Club lounge passes after each card anniversary.', '每个开卡周年日后给两张 United Club 休息室的单次通行证。', '每個開卡週年日後給兩張 United Club 貴賓室的單次通行證。'),
+        key: 'clubPass', name: L('United Club one-time passes', 'United Club 单次通行证', 'United Club 單次通行證'), count: 2, voucher: true, period: 'cardYear', holder: 'account',
+        note: L('Two passes are deposited into the primary cardmember’s MileagePlus account after opening and every 12 months thereafter; allow 4 weeks. Eligible authorized users may use the same passes. Record each pass with its printed expiration date.',
+          '开户后及此后每 12 个月，两张通行证记入主卡人的 MileagePlus 账户，可能需 4 周。符合条件的 AU 可使用同一批通行证；每张按券面有效期记录。',
+          '開戶後及此後每 12 個月，兩張通行證記入正卡持卡人的 MileagePlus 帳戶，可能需 4 週。符合資格的附卡可使用同一批通行證；每張依券面有效期記錄。'),
+        src: ['https://creditcards.chase.com/travel-credit-cards/united/united-explorer'],
       },
       ge(120),
     ],

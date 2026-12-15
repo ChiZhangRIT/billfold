@@ -131,13 +131,13 @@ export function render(main, params, ctx) {
     else if (st.state === 'optIn') detail = t('ben.eligibilityPending');
     else if (st.state === 'optOut') detail = t('ben.notApplicable');
     else if (st.state === 'perUse') detail = t('ben.perUseCap', { amount: fmtUsd(st.cap) });
-    else if (isVoucherDef(st.def)) detail = card.au ? t('ben.auVoucher') : t('vch.leftNone');
+    else if (isVoucherDef(st.def)) detail = card.au ? t(v.holder === 'account' ? 'ben.auVoucherShared' : 'ben.auVoucher') : t('vch.leftNone');
     const primaryOnly = card.au && v.holder === 'primary';
     if (primaryOnly) detail = t('ben.primaryOnly');
     const open = () => st.state === 'optIn' || st.state === 'optOut' ? ctx.navigate(cardPath(card)) : openRow(card.id, st.def.key, `ben-${card.id}-${st.def.key}`);
     const body = [cardFaceEl(card, { size: 'mini' }), h('span.rec-main', null,
       h('span.rec-title', null, name), h('span.rec-sub', null, label(card)),
-      roleEl(card, v),
+      roleEl(card, isVoucherDef(st.def) ? null : v),
       h('span.ben-detail', null, detail),
       v.cond ? h('span.ben-detail', null, text(v.cond, lang)) : null)];
     const fid = `ben-${card.id}-${st.def.key}`;

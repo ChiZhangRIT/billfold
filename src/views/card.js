@@ -380,15 +380,19 @@ export function render(main, params, ctx, deps = {}) {
     const per = st.version && CATALOG_PERIODS.includes(st.version.period) ? t('per.' + st.version.period) : '';
     const first = open.find(v => isDay(v.expires));
     const p = voucherPeriod(ctx.state, c, st.def, now);
+    // AU 卡不另算一批：预计会发、首年才发都是主卡那一批（福利页也不给 AU 列预计会发的），账户共用的写明是同一批
+    const auNote = c.au && !open.length ? t(st.version && st.version.holder === 'account' ? 'ben.auVoucherShared' : 'ben.auVoucher') : '';
     const when = open.length ? (first ? t('vch.cardOpen', { date: soon(first.expires) }) : '')
-      : p.missing > 0 ? t('vch.missing', { n: p.missing })
-        : st.state === 'firstYear' && st.resets ? t('ben.firstYear', { date: soon(st.resets) }) : st.state === 'needAnchor' ? t('ben.needAnchor') : '';
+      : c.au ? ''
+        : p.missing > 0 ? t('vch.missing', { n: p.missing })
+          : st.state === 'firstYear' && st.resets ? t('ben.firstYear', { date: soon(st.resets) }) : st.state === 'needAnchor' ? t('ben.needAnchor') : '';
     return h('li', null, h('button.group-row.cd-ben', { type: 'button', dataset: { fid }, onclick: () => openBen(c.id, st.def.key, fid) },
       h('span.cd-ben-main', null,
         h('span.cd-ben-top', null,
           h('span.cd-ben-name', null, name, st.def.source === 'extra' ? [' ', h('span.tag.cd-tag', null, t('card.custom'))] : null),
           h('span.cd-ben-left.num' + (open.length ? '' : '.done'), null, open.length ? t('vch.left', { n: open.length }) : t('vch.leftNone'))),
         h('span.cd-ben-sub', null, [per, when].filter(Boolean).join(' · ')),
+        auNote ? h('span.cd-ben-sub.cd-ben-au', null, auNote) : null,
         st.def.source === 'extra' ? null : pendingEl(pendingOf(product(c.product), 'benefit:' + st.def.key, lang)))));
   }
   /**

@@ -1,16 +1,21 @@
-# 转发给 Claude：2026-12-13 资料续查审阅
+# 转发给 Claude：2026-12-14 手动补证与周期修正收尾
 
-此前独立副本流程与 BoA 收尾已完成，本地提交 8c83886、c7db05c 已由用户推送。不要重复执行旧交接，也不要重新开发后台流程。Codex 这一轮只增加公开资料与文档修正，无界面／核心逻辑变更。
+用户 2026-12-15 已明确授权：修改确认无问题后本地提交，不 push。提交前复查未发现新的代码问题，相关专项通过；本机 launcher 测试的沙盒外复跑申请被自动审批策略拒绝，Git 元数据仍只读。请在本机完成剩余复测及提交，不再等待另一次确认。
 
-**已完成（Claude，2026-12-13）**：已审阅修正并本地提交（见 git log），未 push。审阅时另改了界面文案：AU 上账户共用的福利多写一句（`ben.roleShared`、`ben.auShared`），繁体 `ben.enroll` 改「登錄」；全套 918/918、两项书签测试通过，发布清单 billfold-v113；修了什么见 CATALOG_LOG 顶部。下面是原来的交接内容。
+上一轮 3beb4d4 的审阅与 statementYear 实现已经完成，不重做。今天早上三个自动核查提交 57517d4、7f921cd、ae2372b 已验证并合入，均无 push；本轮是在其后的手动资料修改。Codex 此会话 Git 元数据只读，现交接本机审阅与本地提交。
 
-请在 `/Users/chizhang/Documents/Repositories/billfold` 接手以下工作：
+请先读 CLAUDE.md、CATALOG_LOG 顶部、`docs/research/official-gaps-followup-2026-12-14.md` 及 `public-evidence-2026-12-14.json`，只读查 status；如后台运行中，先只读审阅，不中断它。不启动金融核查、codex exec、benefits-update.sh 或 kickstart，不改预算／周进度 JSON，不读私人数据、账户、备份、令牌或真实浏览器 state。
 
-1. 先读 CLAUDE.md、CATALOG_LOG 顶部及 `docs/research/official-gaps-followup-2026-12-13.md`，只读运行 `node tools/benefits-install.mjs status`。不能拿 12-12 09:23 旧退出码 6 当成本轮结果，不启动真实核查或额外 CLI 调用，不 kickstart、不改预算／进度 JSON，不读取私人数据、账户或令牌。
-2. 审阅本轮 `src/data/cards-amex.js`、`programs.js`、`coverage.js`、`checks.js`、`catalog.js` 及文档、发布清单。重点：BCE 两项月额度是账户共享，主卡与 AU 消费均可触发，不给 AU 另加一份；Disney 单独订阅／年付限制；Home Chef 指定订阅与处理月份；MR Cathay 5:4、21 项当前清单、FanCash 单位、Iberia 官方冲突提示；MR 与 Wells Fargo 的转点门槛／账户资格各自独立；Wells Fargo 不再把未确认的 ATM、固定兑换比例写成保证。核对日期只是本轮尝试日期，6 项全部 partial；不要批量改 ok。
-3. 检查历史用量及稳定 key 保留，未编造政策变更日期，公开文件没有 ZIP 或持有情况。此轮没有添加针对真实商家／伙伴当前结论的固定断言，避免下一次官方资料更新卡住自动核查。
-4. 用编造数据验收 390px 三语言 BCE 主卡／AU 福利说明、Amex／Wells Fargo 伙伴及待确认提示，确保长文字及来源可读。不得读真实浏览器 state。
-5. 运行 `node scripts/prepare-release.mjs`、`node --test tests/*.test.mjs`，本机确认两项 launcher／书签测试通过。保留全部测试和断言；Codex 的最终结果见 CATALOG_LOG 顶部。若发现真实缺陷，修复并重测，不通过跳过来报全过。
-6. 通过后按明确文件范围暂存，中文**本地提交，不 push**；不 reset、不覆盖其他修改。报告提交号、测试总数／失败／跳过、工作区和后台状态。Codex 此会话 Git 元数据只读，因此本轮由你负责提交。
+1. 审阅本轮资料及清单，尤其确认：
+   - Amex 是从匿名原始 HTML 的 __INITIAL_STATE__ 读到 21 项报价，已经取得原页内容，不再只是搜索索引；Hilton 1:2、最低／最高／递增、预计时间一致。Iberia 官方文章冲突及其他缺口仍保留，不批量改 ok。
+   - Wells Fargo AU 限制来自一般协议 TC001 第 3 节，可以在共用计划；不能恢复已移回 Autograph 的专属转点／不过期条款。
+   - Apple Savings 当前两处原页及独立原始 HTML 都为 3.50%；未来日期营销摘要没有用作当前利率或未来自动变更。只更新官方参考，不改个人 APY。
+   - Reserve $300 复用 statementYear，继续显示“约…重置”，AU 共用说明和汇总不重复。
+   - Citi AA Executive Avis $120 按自然年，2023 原版公告已有依据；不将 World Legend 新版其他权益／费率套到旧账户。
+   - Explorer 两张通行证开户后及每 12 个月发，首年应显示预计，不给 AU 新的一批，实际有效期仍按券面。
+   - Venture X $300 保留卡年，结账抵扣和退款恢复说明准确。所有 key、金额、用量保留。
+2. 只用编造数据验收 390px 三语言的 Reserve 周期／AU、Explorer 首年券、Citi 自然年及来源、Apple Savings 个人 APY 保留。不得因自动计算使用近似锚点就说已经掌握真实账单日。
+3. 运行 prepare-release 及完整测试，确认两项 launcher／书签测试在本机通过；保留全部测试及断言。Codex 最终结果见 CATALOG_LOG，不重复旧轮测试结论。
+4. 修复审阅发现的问题，通过后明确文件范围暂存、中文本地提交，不 push、不 reset 或覆盖其他修改。报告提交号、测试总数及跳过数、工作区／后台状态。
 
-完成后继续负责界面、文案和产品功能。跨 App 的同步、备份、恢复文案仍需单独统一处理，不改其他仓库。官网证据、资料纠错、真实定时运行结果由 Codex 继续负责；后台是否真正跑通须以实际运行记录确认，不能用假执行器测试代替。真机验收还需要用户在更新后的 iPhone／iPad PWA 中操作，不能以桌面截图声称完成。
+其余官网证据仍由 Codex 负责；Michaels 付款、旧 Preferred／Altitude Reserve 周期、完整保障与产品迁移未确认的不要猜。没有实际修复就不要另造无意义提交；但本轮有未提交的资料修改，需要审阅后收尾提交。完成后继续负责界面、文案和产品功能。

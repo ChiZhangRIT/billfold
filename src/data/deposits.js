@@ -52,7 +52,7 @@ export const DEPOSITS = Object.freeze([
   {
     id: 'apple-savings', name: 'Savings', formerly: ['Apple Card Savings'], brand: 'Apple', bank: 'Goldman Sachs Bank USA, Salt Lake City Branch', kind: 'savings',
     match: ['Apple', 'Goldman Sachs', 'Goldman'], aka: ['Apple Savings', 'Savings with Apple Card'],
-    apy: { value: 3.5, seen: '2026-12-11', uniform: true, src: 'https://learn.applecard.apple/benefits',
+    apy: { value: 3.5, seen: '2026-12-14', uniform: true, src: 'https://learn.applecard.apple/savings',
       cond: L('Variable APY; a maximum balance and account eligibility requirements apply.', '浮动 APY；有余额上限和开户资格要求。', '浮動 APY；有餘額上限及開戶資格要求。') },
     sources: ['https://learn.applecard.apple/benefits', 'https://support.apple.com/en-us/102163', 'https://learn.applecard.apple/savings', 'https://learn.applecard.apple/transition'], asOf: '2026-12',
     note: L('In 2026, Apple and Chase announced that Chase will become the issuer of Apple Card; arrangements for Savings are subject to Apple\'s notices.',

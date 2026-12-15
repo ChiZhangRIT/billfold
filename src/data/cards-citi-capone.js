@@ -277,10 +277,11 @@ export const CARDS = Object.freeze([
           '一個日曆月內用這張卡在 Lyft 叫車滿 3 次，給 $10 的 Lyft 額度。'),
       },
       {
-        key: 'avis', name: L('Avis / Budget credit', 'Avis / Budget 租车额度', 'Avis / Budget 租車額度'), value: 120, period: 'cardYear',
-        note: L('Up to $120 back each card membership year on eligible Avis or Budget car rentals.',
-          '每个卡年最多 $120：在 Avis 或 Budget 租车返还。',
-          '每個持卡年度最多 $120：在 Avis 或 Budget 租車回饋。'),
+        key: 'avis', name: L('Avis / Budget credit', 'Avis / Budget 租车额度', 'Avis / Budget 租車額度'), value: 120, period: 'year',
+        note: L('Up to $120 in statement credits per calendar year on eligible Avis or Budget car rentals.',
+          '每个自然年最多返还 $120：合格的 Avis 或 Budget 租车消费。',
+          '每個日曆年最多回饋 $120：合格的 Avis 或 Budget 租車消費。'),
+        src: ['https://www.citigroup.com/global/news/press-release/2023/american-airlines-and-citi-enhance-the-citi_aadvantage-executive-world-elite-mastercard-with-more-benefits', 'https://www.citi.com/credit-cards/citi-aadvantage-executive-credit-card'],
       },
       { key: 'ge', name: GE_NAME, value: 120, period: '4y', note: GE_NOTE },
     ],
@@ -416,9 +417,10 @@ export const CARDS = Object.freeze([
     benefits: [
       {
         key: 'travel', name: L('Capital One Travel credit', 'Capital One Travel 额度', 'Capital One Travel 額度'), value: 300, period: 'cardYear',
-        note: L('Up to $300 back each card year on bookings through Capital One Travel.',
-          '每个卡年最多 $300：在 Capital One Travel 订机票、酒店、租车返还。',
-          '每個持卡年度最多 $300：在 Capital One Travel 訂機票、飯店、租車回饋。'),
+        note: L('Eligible primary account holders receive $300 each card year to apply at Capital One Travel checkout. Unused credit expires on the next account-opening anniversary. Credited amounts earn no rewards; cancellation restores credit only while it remains unexpired.',
+          '合格主卡账户每个卡年有 $300，可在 Capital One Travel 结账时抵扣；未用额度于下一开户周年日到期。抵扣部分不赚奖励，取消预订仅恢复尚未过期的额度。',
+          '合格正卡帳戶每個持卡年度有 $300，可在 Capital One Travel 結帳時折抵；未用額度於下一開戶週年日到期。折抵部分不累積獎勵，取消訂房僅恢復尚未到期的額度。'),
+        src: ['https://www.capitalone.com/help-center/credit-cards/manage-your-rewards/', 'https://www.capitalone.com/learn-grow/money-management/credit-cards-rewards-benefits/'],
       },
       // 周年里程不是钱：按张数记（到账了记「用掉一张」），worth 按官方说的「抵 $100 旅行消费」算
       {

@@ -20,6 +20,18 @@ const DISCLOSURE = L("Disclosure in the benefit terms, not a credit or earning r
 /** @type {Readonly<Record<string, Coverage>>} */
 // 2026-12-07，运行 20261207-70232-2d8e3f：指定卡及两个共用实体；未读到的细项保留为待确认。
 export const COVERAGE = Object.freeze({
+  'card:capone-venture-x': { at: '2026-12-14', items: [
+    {"name":"Annual $300 Capital One Travel checkout credit and expiry","src":"https://www.capitalone.com/learn-grow/money-management/credit-cards-rewards-benefits/","kind":"credit","local":"benefit:travel","status":"mapped"},
+    {"name":"Remaining card benefits, anniversary bonus and full conditions","src":"https://www.capitalone.com/credit-cards/venture-x/","kind":"unknown","local":"","status":"unconfirmed"},
+  ] },
+  'card:citi-aa-executive': { at: '2026-12-14', items: [
+    {"name":"Avis/Budget $120 per calendar year; 2023 and current product disclosures","src":"https://www.citigroup.com/global/news/press-release/2023/american-airlines-and-citi-enhance-the-citi_aadvantage-executive-world-elite-mastercard-with-more-benefits","kind":"credit","local":"benefit:avis","status":"mapped"},
+    {"name":"Full current terms and World Elite/World Legend existing-account transition","src":"https://www.citi.com/credit-cards/citi-aadvantage-executive-credit-card","kind":"unknown","local":"","status":"unconfirmed"},
+  ] },
+  'card:chase-sapphire-reserve': { at: '2026-12-14', items: [
+    {"name":"Account-shared $300 travel credit; statement anniversary year","src":"https://www.chase.com/sapphirereserve/rewardsagreement","kind":"credit","local":"benefit:travel","status":"mapped"},
+    {"name":"Remaining card benefits and historical effective dates","src":"https://www.chase.com/sapphirereserve/rewardsagreement","kind":"unknown","local":"","status":"unconfirmed"},
+  ] },
   'card:chase-sapphire-preferred': { at: '2026-12-13', items: [
     {"name":"Chase Sapphire Preferred Card","src":"https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred","kind":"info","local":"name","status":"mapped"},
     {"name":"$95 annual fee","src":"https://www.chase.com/sapphire-cards/personal/preferred","kind":"info","local":"fee","status":"mapped"},
@@ -81,7 +93,8 @@ export const COVERAGE = Object.freeze({
     {"name":"Remaining product item not rechecked in this partner-benefit follow-up: perk:2","src":"https://creditcards.chase.com/travel-credit-cards/world-of-hyatt-credit-card","kind":"unknown","local":"perk:2","status":"unconfirmed"},
     {"name":"Remaining product item not rechecked in this partner-benefit follow-up: perk:3","src":"https://creditcards.chase.com/travel-credit-cards/world-of-hyatt-credit-card","kind":"unknown","local":"perk:3","status":"unconfirmed"},
   ] },
-  'card:chase-united-explorer': { at: '2026-12-12', items: [
+  'card:chase-united-explorer': { at: '2026-12-14', items: [
+    {"name":"United Club passes after account opening and each 12 months; primary/AU share issued passes","src":"https://creditcards.chase.com/travel-credit-cards/united/united-explorer","kind":"credit","local":"benefit:clubPass","status":"mapped"},
     {"name":"DoorDash quarterly non-restaurant promo","src":"https://help.doordash.com/en-us/consumers/article/chase-partnership","kind":"credit","local":"benefit:doordash","status":"mapped"},
     {"name":"DoorDash monthly non-restaurant promo","src":"https://help.doordash.com/en-us/consumers/article/chase-partnership","kind":"credit","local":"benefit:doordashMonthly","status":"mapped"},
     {"name":"Current published terms: fee","src":"https://creditcards.chase.com/travel-credit-cards/united/united-explorer","kind":"info","local":"fee","status":"mapped"},
@@ -197,7 +210,7 @@ export const COVERAGE = Object.freeze({
     {"name":"Customized Cash online shopping: merchant-reported online payment, excluding store payment and non-retail services","src":"https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/cash-back-category-choices/","kind":"info","local":"channel:online","status":"mapped"},
     {"name":"Third-party, services, gift cards and installment purchase scope","src":"https://www.target.com/help/articles/payment-options/accepted-payment-options","kind":"info","local":"channel:special","status":"info","note":{"en":"Excluded from this ordinary-goods comparison; no universal merchant category is claimed.","zh-Hans":"不参与普通商品比较，不推断这些交易的统一类别。","zh-Hant-TW":"不參與一般商品比較，不推斷這些交易的統一類別。"}},
   ] },
-  'merchant:michaels': { at: '2026-12-13', items: [
+  'merchant:michaels': { at: '2026-12-14', items: [
     {"name":"U.S. checkout card-entry copy lists Visa, Mastercard, American Express and Discover","src":"https://www.michaels.com/checkout","kind":"info","local":"channel:online","status":"mapped"},
     {"name":"U.S. store card-network acceptance and issuer category","src":"https://www.michaels.com/customer-care/misc-faq-questions/in-store-faq","kind":"unknown","local":"channel:store","status":"unconfirmed"},
     {"name":"Ordinary-card Apple Pay support","src":"https://www.michaels.com/affirm","kind":"unknown","local":"channel:online","status":"unconfirmed","note":{"en":"Affirm virtual-card wallet instructions do not establish ordinary-card Apple Pay acceptance.","zh-Hans":"Affirm 虚拟卡的钱包说明不能证明普通卡的 Apple Pay 受理。","zh-Hant-TW":"Affirm 虛擬卡的錢包說明不能證明一般卡片的 Apple Pay 受理。"}},
@@ -767,9 +780,9 @@ export const COVERAGE = Object.freeze({
       { name: "Transfer Points", src: "https://www.hilton.com/en/hilton-honors/points/", kind: 'info', local: '', status: 'untracked', note: L("Program account operation; no points balance or transaction ledger is maintained by Billfold.", "积分账户的操作，钱夹不维护积分余额或转移流水。", "點數帳戶的操作，錢夾不維護點數餘額或轉移明細。") },
       { name: "Meetings & Events", src: "https://www.hilton.com/en/hilton-honors/points/", kind: 'info', local: '', status: 'untracked', note: L("Program account operation; no points balance or transaction ledger is maintained by Billfold.", "积分账户的操作，钱夹不维护积分余额或转移流水。", "點數帳戶的操作，錢夾不維護點數餘額或轉移明細。") },
       { name: "Illustrative room reward points range", src: "https://www.hilton.com/en/hilton-honors/terms/", kind: 'unknown', local: 'redeem:0', status: 'unconfirmed', note: L("The prior illustrative range is retained. Current terms confirm dynamic pricing and the FAQ says rewards start at 5,000 points; no fixed upper limit was established in this review.", "保留此前的示例点数范围；现行条款确认动态定价，FAQ 写低至 5,000 点，本轮未查明固定上限。", "保留先前的示例點數範圍；現行條款確認動態定價，FAQ 寫低至 5,000 點，本輪未查明固定上限。") },
-      { name: "Complete partner ratios and current inbound MR transfer quote", src: "https://www.hilton.com/en/hilton-honors/support-faq/", kind: 'unknown', local: '', status: 'unconfirmed', note: L("Overview and exchange rules were read again. The Hilton exchange endpoint and U.S. Amex transfer page returned tool errors; the November 2026 Amex terms do not specify the Hilton ratio. Complete partner ratios and the inbound MR quote remain unconfirmed.", "本轮重读总览及转换规则；Hilton 转换入口和美国 Amex 转点页返回工具错误，2026 年 11 月 Amex 条款未列 Hilton 比例；各伙伴完整比例及 MR 转入报价仍待确认。", "本輪重讀總覽及轉換規則；Hilton 轉換入口和美國 Amex 轉點頁傳回工具錯誤，2026 年 11 月 Amex 條款未列 Hilton 比例；各夥伴完整比例及 MR 轉入報價仍待確認。") },
-      { name: 'Convert Points', src: 'https://www.hilton.com/en/hilton-honors/points/', kind: 'unknown', local: '', status: 'unconfirmed', note: L('Inbound conversions are listed, but the complete partner list and ratios were not obtained; retain the existing unconfirmed MR tip.', '官网列有转入方式，但未取得完整伙伴清单及比例，保留现有 MR 比例待确认提示。', '官網列有轉入方式，但未取得完整夥伴清單及比例，保留現有 MR 比例待確認提示。') },
-      { name: 'Current dated transfer promotions', src: 'https://www.hilton.com/en/p/hilton-honors/partners/', kind: 'unknown', local: '', status: 'unconfirmed', note: L('No complete dated transfer-promotion terms were obtained. The exchange and Amex quote endpoints returned tool errors; no promotion was inferred from public-page omissions or search snippets.', '未取得完整且写明期限的转点活动条款；转换及 Amex 报价入口返回工具错误，不从公开页未提或搜索摘要推定活动。', '未取得完整且寫明期限的轉點活動條款；轉換及 Amex 報價入口傳回工具錯誤，不從公開頁未提或搜尋摘要推定活動。') },
+      { name: 'Inbound U.S. Amex MR 1:2 quote, minimum, maximum, increments and estimated time', src: "https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f", kind: 'info', local: 'name', status: 'mapped' },
+      { name: 'Complete other partner conversion ratios', src: 'https://www.hilton.com/en/hilton-honors/support-faq/', kind: 'unknown', local: '', status: 'unconfirmed' },
+      { name: 'Current dated transfer promotions', src: 'https://www.hilton.com/en/p/hilton-honors/partners/', kind: 'unknown', local: '', status: 'unconfirmed', note: L('No complete dated transfer-promotion terms were obtained. No promotion was inferred from the base public quote, public-page omissions or search snippets.', '未取得完整且写明期限的转点活动条款；不从公开基础报价、公开页未提或搜索摘要推定活动。', '未取得完整且寫明期限的轉點活動條款；不從公開基礎報價、公開頁未提或搜尋摘要推定活動。') },
   ] },
   'issuer:amex': { at: '2026-12-14', items: [
       { name: 'American Express', src: ASPIRE_PAGE, kind: 'info', local: 'name', status: 'mapped' },
@@ -777,10 +790,10 @@ export const COVERAGE = Object.freeze({
       { name: 'Community application timing datapoints', src: 'https://www.americanexpress.com/en-us/credit-cards/credit-intel/how-often-can-i-apply-for-a-credit-card/', kind: 'unknown', local: 'rule:1', status: 'unconfirmed', note: L('Retained as experience. The official application-frequency article returned a tool error; the product page does not confirm these limits.', '保留为经验。官方申卡频率说明页返回工具错误；产品页不能证实这些限制。', '保留為經驗。官方申卡頻率說明頁回傳工具錯誤；產品頁不能證實這些限制。') },
       { name: 'Community simultaneous card-count datapoints', src: 'https://www.americanexpress.com/en-us/credit-cards/credit-intel/can-you-have-two-credit-cards-from-the-same-company/', kind: 'unknown', local: 'rule:2', status: 'unconfirmed', note: L('Retained as experience. The official multiple-card article returned a tool error; the product page does not confirm a five-card limit or charge-card exceptions.', '保留为经验。官方多卡说明页返回工具错误；产品页不能证实五张上限及签账卡例外。', '保留為經驗。官方多卡說明頁回傳工具錯誤；產品頁不能證實五張上限及簽帳卡例外。') },
   ] },
-  'deposit:apple-savings': { at: '2026-12-13', items: [
-    {"name":"Savings","src":"https://learn.applecard.apple/benefits","kind":"info","local":"name","status":"mapped"},
-    {"name":"Goldman Sachs Bank USA, Salt Lake City Branch","src":"https://learn.applecard.apple/transition","kind":"info","local":"bank","status":"mapped"},
-    {"name":"3.50% variable APY; eligibility and balance limits","src":"https://learn.applecard.apple/benefits","kind":"info","local":"apy","status":"unconfirmed","note":{"en":"The benefits page states 3.50%; the Savings landing page states 3.75% dated December 16, after this check. Current-rate conflict remains unresolved.","zh-Hans":"权益页写 3.50%；储蓄首页写 3.75%，但日期为本次核对之后的 12 月 16 日，现行利率冲突待确认。","zh-Hant-TW":"權益頁寫 3.50%；儲蓄首頁寫 3.75%，但日期為本次核對之後的 12 月 16 日，目前利率衝突待確認。"}},
+  'deposit:apple-savings': { at: '2026-12-14', items: [
+    {"name":"Savings","src":"https://learn.applecard.apple/savings","kind":"info","local":"name","status":"mapped"},
+    {"name":"Goldman Sachs Bank USA, Salt Lake City Branch","src":"https://learn.applecard.apple/savings","kind":"info","local":"bank","status":"mapped"},
+    {"name":"Current 3.50% variable APY; eligibility and balance limits; both primary pages agree","src":"https://learn.applecard.apple/savings","kind":"info","local":"apy","status":"mapped"},
   ] },
   'deposit:ally-savings': { at: '2026-12-06', items: [
       { name: "Ally Bank Savings Account", src: "https://www.ally.com/bank/online-savings-account/", kind: 'info', local: 'name', status: 'mapped' },
@@ -852,35 +865,34 @@ export const COVERAGE = Object.freeze({
     {"name":"Complete partner list, individual conversion ratios and remaining redemption terms","src":"https://www.ihg.com/onerewards/content/us/en/earn-rewards/partnerrewards","local":"","kind":"unknown","status":"unconfirmed"},
     {"name":"United and Atmos: 10,000 IHG points to 2,000 miles or points; contact customer care","src":"https://www.ihg.com/onerewards/content/us/en/earn-rewards/miles/unitedairlines","kind":"info","local":"redeem:3","status":"mapped"},
   ] },
-  'program:mr': { at: '2026-12-13', items: [
+  'program:mr': { at: '2026-12-14', items: [
     {"name":"Membership Rewards and eligible linked products","src":"https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf","kind":"info","local":"name","status":"mapped"},
-    {"name":"Air Canada Aeroplan 1:1 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:0","status":"unconfirmed"},
-    {"name":"Air France-KLM Flying Blue 1:1 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:1","status":"unconfirmed"},
-    {"name":"ANA Mileage Club 1:1 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:2","status":"unconfirmed"},
-    {"name":"Avianca LifeMiles 1:1 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:3","status":"unconfirmed"},
-    {"name":"The British Airways Club 1:1 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:4","status":"unconfirmed"},
-    {"name":"Aer Lingus AerClub 1:1 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:5","status":"unconfirmed"},
-    {"name":"Iberia Club 1:1 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:6","status":"unconfirmed"},
-    {"name":"Cathay Pacific Asia Miles 5:4","src":"https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-updates-final-december-2025-v2.pdf","kind":"info","local":"partner:7","status":"mapped"},
-    {"name":"Delta SkyMiles 1:1 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:8","status":"unconfirmed"},
-    {"name":"Qantas Frequent Flyer 1:1 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:9","status":"unconfirmed"},
-    {"name":"Singapore KrisFlyer 1:1 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:10","status":"unconfirmed"},
-    {"name":"Virgin Atlantic Flying Club 1:1 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:11","status":"unconfirmed"},
-    {"name":"Emirates Skywards 5:4 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:12","status":"unconfirmed"},
-    {"name":"JetBlue TrueBlue 5:4 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:13","status":"unconfirmed"},
-    {"name":"Aeromexico Rewards 1:1.6 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:14","status":"unconfirmed"},
-    {"name":"Hilton Honors 1:2 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:15","status":"unconfirmed"},
-    {"name":"Marriott Bonvoy 1:1 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:16","status":"unconfirmed"},
-    {"name":"Choice Privileges 1:1 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:17","status":"unconfirmed"},
-    {"name":"Qatar Airways Privilege Club 1:1 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:18","status":"unconfirmed"},
-    {"name":"The Leading Hotels of the World Leaders Club 4:1 (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:19","status":"unconfirmed"},
-    {"name":"Fanatics: 1,000 MR = 10 FanCash (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"partner:20","status":"unconfirmed"},
+    {"name":"Air Canada Aeroplan 1:1","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:0","status":"mapped"},
+    {"name":"Air France-KLM Flying Blue 1:1","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:1","status":"mapped"},
+    {"name":"ANA Mileage Club 1:1","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:2","status":"mapped"},
+    {"name":"Avianca LifeMiles 1:1","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:3","status":"mapped"},
+    {"name":"The British Airways Club 1:1","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:4","status":"mapped"},
+    {"name":"Aer Lingus AerClub 1:1","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:5","status":"mapped"},
+    {"name":"Iberia Club 1:1","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:6","status":"unconfirmed"},
+    {"name":"Cathay Pacific Asia Miles 5:4","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:7","status":"mapped"},
+    {"name":"Delta SkyMiles 1:1","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:8","status":"mapped"},
+    {"name":"Qantas Frequent Flyer 1:1","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:9","status":"mapped"},
+    {"name":"Singapore KrisFlyer 1:1","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:10","status":"mapped"},
+    {"name":"Virgin Atlantic Flying Club 1:1","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:11","status":"mapped"},
+    {"name":"Emirates Skywards 5:4","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:12","status":"mapped"},
+    {"name":"JetBlue TrueBlue 5:4","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:13","status":"mapped"},
+    {"name":"Aeromexico Rewards 1:1.6","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:14","status":"mapped"},
+    {"name":"Hilton Honors 1:2","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:15","status":"mapped"},
+    {"name":"Marriott Bonvoy 1:1","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:16","status":"mapped"},
+    {"name":"Choice Privileges 1:1","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:17","status":"mapped"},
+    {"name":"Qatar Airways Privilege Club 1:1","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:18","status":"mapped"},
+    {"name":"The Leading Hotels of the World Leaders Club 4:1","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:19","status":"mapped"},
+    {"name":"Fanatics: 1,000 MR = 10 FanCash","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"partner:20","status":"mapped"},
     {"name":"U.S. airline transfer tax offset fee","src":"https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf","kind":"info","local":"redeem:0","status":"mapped"},
-    {"name":"Current hotel transfer ratios (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"redeem:3","status":"unconfirmed"},
+    {"name":"Current hotel transfer ratios from anonymous page data","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"redeem:3","status":"mapped"},
     {"name":"Other redemption values, Schwab limits, point forfeiture exceptions, partner-specific limits, Iberia quote conflict and FanCash use restrictions","src":"https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf","kind":"unknown","local":"","status":"unconfirmed"},
   ] },
-
-  'program:marriott': { at: '2026-12-13', items: [
+  'program:marriott': { at: '2026-12-14', items: [
     {"name":"Marriott Bonvoy and point expiry: section 1.4","src":"https://www.marriott.com/loyalty/terms/default.mi","kind":"info","local":"name","status":"mapped"},
     {"name":"24-month qualifying activity; member transfers excluded; Lifetime Elite exception","src":"https://www.marriott.com/loyalty/terms/default.mi","kind":"info","local":"expiry","status":"mapped"},
     {"name":"Award nights","src":"https://www.marriott.com/loyalty/terms/default.mi","kind":"info","local":"redeem:0","status":"mapped"},
@@ -926,10 +938,11 @@ export const COVERAGE = Object.freeze({
     {"name":"Virgin Australia Velocity 3:1","src":"https://www.marriott.com/loyalty/redeem/travel/points-to-miles.mi","kind":"info","local":"partner:35","status":"mapped"},
     {"name":"Vueling Club 3:1","src":"https://www.marriott.com/loyalty/redeem/travel/points-to-miles.mi","kind":"info","local":"partner:36","status":"mapped"},
     {"name":"United 3:1 with 10,000 bonus miles per 60,000 points","src":"https://travel-partner.marriott.com/united/en-us","kind":"info","local":"redeem:3","status":"mapped"},
-    {"name":"Incoming U.S. Amex MR: 1:1 quote and general transfer eligibility/processing terms (seen only in the search index; page not opened)","src":"https://global.americanexpress.com/rewards/transfer","kind":"info","local":"name","status":"unconfirmed"},
+    {"name":"Incoming U.S. Amex MR 1:1 quote from anonymous original page data","src":"https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f","kind":"info","local":"name","status":"mapped"},
     {"name":"Other redemption routes and partner-specific incoming transfer limits","src":"https://www.marriott.com/loyalty/terms/default.mi","kind":"unknown","local":"","status":"unconfirmed"},
   ] },
-  'program:wf': { at: '2026-12-13', items: [
+  'program:wf': { at: '2026-12-14', items: [
+    {"name":"General Rewards Program agreement, section 3.1: AU redemption limited to PWR","src":"https://consumercard.wellsfargorewards.com/#/tnc","kind":"info","local":"name","status":"mapped"},
     {"name":"Wells Fargo Rewards points","src":"https://www.wellsfargo.com/rewards/","kind":"info","local":"name","status":"mapped"},
     {"name":"Transfer to airlines and hotels","src":"https://www.wellsfargo.com/rewards/","kind":"info","local":"redeem:0","status":"unconfirmed"},
     {"name":"Cash account credit and Redeem for Purchases requirements","src":"https://consumercard.wellsfargorewards.com/#/tnc","kind":"info","local":"redeem:1","status":"mapped"},

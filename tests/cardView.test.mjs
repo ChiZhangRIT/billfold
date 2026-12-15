@@ -557,6 +557,28 @@ test('按账单年度重置的福利：那一行写「每个账单年度 · 约�
   } finally { useCatalog(catalog); env.done(); }
 });
 
+test('券：AU 卡不另算一批（不写「预计还有几张」）；账户共用的写明用同一批、记在主卡上，没写的照条款确认；主卡照旧预计', () => {
+  const ex = { ...catalog.find(p => p.id === 'amex-marriott-brilliant'), id: 't-pass', name: 'Example Pass Card', short: 'Example Pass', benefits: [
+    { key: 'pass', name: L('Example lounge passes', '示例通行证', '示例通行證'), count: 2, voucher: true, period: 'cardYear', holder: 'account' },
+    { key: 'night', name: L('Example free night', '示例房晚券', '示例住宿券'), count: 1, voucher: true, period: 'cardYear' }] };
+  useCatalog([...catalog, ex]);
+  const rec = { status: 'active', updatedAt: 1, createdAt: 1, openDate: '2025-07-14', name: '', issuer: '' };
+  const env = setup({ seed: seedDemo(s => {
+    s.data.cards.c_ps = { id: 'c_ps', product: 't-pass', ...rec, ending: '7901' };
+    s.data.cards.c_ps_au = { id: 'c_ps_au', product: 't-pass', ...rec, ending: '7902', au: true };
+  }) });
+  try {
+    let main = env.mount('c_ps_au');
+    assert.doesNotMatch(text(fid(main, 'ben-pass')), /预计/);
+    assert.match(text(fid(main, 'ben-pass')), /与主卡共用同一批券，券记在主卡上/);
+    assert.doesNotMatch(text(fid(main, 'ben-night')), /预计/);
+    assert.match(text(fid(main, 'ben-night')), /AU 是否可单独获券、是否与主卡共用，需按条款确认/);
+    main = env.mount('c_ps');
+    assert.match(text(fid(main, 'ben-pass')), /这一期预计还有 2 张未记录收到/);
+    assert.equal(allCls(fid(main, 'ben-pass'), 'cd-ben-au').length, 0, '主卡上不写 AU 的说明');
+  } finally { useCatalog(catalog); env.done(); }
+});
+
 test('AU 卡上已确定和主卡共用的福利：写明是同一份、主卡的用量不在此扣减；主卡专属的照旧；没写的不加；主卡上不写', () => {
   const ex = { ...catalog.find(p => p.id === 'amex-marriott-brilliant'), id: 't-shared', name: 'Example Shared Card', short: 'Example Shared', benefits: [
     { key: 'acct', name: L('Example shared credit', '示例共用额度', '示例共用額度'), value: 7, period: 'month', holder: 'account' },

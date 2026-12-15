@@ -109,7 +109,7 @@ export const PROGRAMS = Object.freeze({
 
   mr: {
     name: L('Amex Membership Rewards', 'Amex 积分（MR）', 'Amex 點數（MR）'), unit: 'pt', cpp: 1.6,
-    sources: ['https://global.americanexpress.com/rewards/transfer',
+    sources: ['https://global.americanexpress.com/rewards/transfer', 'https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f',
       'https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf',
       'https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-updates-final-december-2025-v2.pdf',
       'https://www.americanexpress.com/en-us/credit-cards/credit-intel/transfer-amex-points-to-airline-partners/'],
@@ -297,9 +297,11 @@ export const PROGRAMS = Object.freeze({
     ],
     tips: [
       L('Pooling points with family and friends is free.', '可以免费和亲友合并积分（Points Pooling）。', '可以免費和親友合併點數（Points Pooling）。'),
-      L('Amex MR may transfer into Hilton at 1:2 (ratio to be confirmed); check Amex’s current ratio and any promotion before transferring.', 'Amex MR 可以按 1:2 转入 Hilton（比例待确认）；转之前看 Amex 当前的比例和活动。', 'Amex MR 可以按 1:2 轉入 Hilton（比例待確認）；轉之前看 Amex 目前的比例和活動。'),
+      L('Eligible U.S. Amex MR accounts transfer 1,000 points into 2,000 Hilton Honors points. The public quote requires 1,000-point increments, from 1,000 to 3,000,000 MR points, and estimates 24 hours. Eligibility and any promotional bonus depend on the current account offer; transfers cannot be reversed.',
+        '合格美国 Amex MR 账户每 1,000 点可转入 2,000 Hilton Honors 积分。公开报价为最低 1,000、最高 3,000,000 MR 点，按 1,000 点递增，预计 24 小时到账。资格及转点加成以当前账户报价为准；转出不可撤销。',
+        '合格美國 Amex MR 帳戶每 1,000 點可轉入 2,000 Hilton Honors 點數。公開報價為最低 1,000、最高 3,000,000 MR 點，以 1,000 點遞增，預計 24 小時入帳。資格及轉點加碼依目前帳戶報價；轉出不能撤銷。'),
     ],
-    sources: ['https://www.hilton.com/en/hilton-honors/terms/', 'https://www.hilton.com/en/hilton-honors/support-faq/', 'https://www.hilton.com/en/hilton-honors/points/', 'https://www.hilton.com/en/p/hilton-honors/partners/'],
+    sources: ['https://www.hilton.com/en/hilton-honors/terms/', 'https://www.hilton.com/en/hilton-honors/support-faq/', 'https://www.hilton.com/en/hilton-honors/points/', 'https://www.hilton.com/en/p/hilton-honors/partners/', 'https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f'],
   },
 
   marriott: {
