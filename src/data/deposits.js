@@ -128,7 +128,7 @@ export const DEPOSITS = Object.freeze([
     match: ['Marcus', 'Goldman Sachs', 'Goldman'], aka: ['Marcus Savings', 'Marcus HYSA'], apy: null, asOf: '2026-06',
   },
   {
-    id: 'sofi-checking-savings', name: 'SoFi Checking and Savings', brand: 'SoFi', bank: 'SoFi Bank, N.A.', kind: 'savings', match: ['SoFi'], aka: ['SoFi Checking', 'SoFi Savings'], apy: { value: 3.3, seen: '2026-12-11', uniform: false, src: 'https://www.sofi.com/legal/banking-rate-sheet/',
+    id: 'sofi-checking-savings', name: 'SoFi Checking and Savings', brand: 'SoFi', bank: 'SoFi Bank, N.A.', kind: 'savings', match: ['SoFi'], aka: ['SoFi Checking', 'SoFi Savings'], apy: { value: 3.3, seen: '2026-12-17', uniform: false, src: 'https://www.sofi.com/legal/banking-rate-sheet/',
       cond: L('Savings: 3.30% APY with eligible direct deposit or $5,000 in qualifying deposits every 31 days; otherwise 0.80%. Checking: 0.50%. Paid Plus members may earn 4.70% on limited savings balances; individual and joint account rules apply. Variable rates; interest credited monthly.',
         '储蓄：每 31 天有合格直接存款或合计 $5,000 合格入金时 APY 为 3.30%，否则 0.80%；支票为 0.50%。付费 Plus 会员部分储蓄余额可获 4.70%，适用个人及联名账户规则。浮动利率，每月计息入账。',
         '儲蓄：每 31 天有合格薪資轉帳或合計 $5,000 合格存入款項時 APY 為 3.30%，否則 0.80%；支票為 0.50%。付費 Plus 會員部分儲蓄餘額可獲 4.70%，適用個人及聯名帳戶規則。浮動利率，每月計息入帳。') },
@@ -142,7 +142,7 @@ export const DEPOSITS = Object.freeze([
     // 产品页、PDF 写的「有效日期」不一样（2025-11-24、2026-10-31），数一样：都不是利率第一次变成这个数的日子，不写 from、不编调息记录
     id: 'usbank-smartly-checking', name: 'U.S. Bank Smartly Checking', brand: 'U.S. Bank', bank: 'U.S. Bank National Association', kind: 'checking',
     match: ['U.S. Bank', 'US Bank', 'USBank'], aka: ['Smartly Checking'],
-    apy: { value: 0.001, seen: '2026-12-11', uniform: false, tiers: [{ value: 0.001, min: 0, max: 25000 }, { value: 0.005, min: 25000 }],
+    apy: { value: 0.001, seen: '2026-12-17', uniform: false, tiers: [{ value: 0.001, min: 0, max: 25000 }, { value: 0.005, min: 25000 }],
       src: 'https://www.usbank.com/bank-accounts/checking-accounts/bank-smartly-checking.html',
       cond: L('Variable APY, tiered by balance', '浮动 APY，按余额分档', '浮動 APY，依餘額分級') },
     sources: ['https://www.usbank.com/bank-accounts/checking-accounts/bank-smartly-checking.html', 'https://www.usbank.com/content/dam/usbank/en/documents/pdfs/offers/ntb-checking-offer-terms.pdf'],

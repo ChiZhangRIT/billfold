@@ -849,10 +849,18 @@ export const COVERAGE = Object.freeze({
     { name: 'Deposit bank', src: 'https://www.wellsfargo.com/fetch-pdf?formNumber=CNS2013&subProductCode=ANY', kind: 'info', local: 'bank', status: 'mapped' },
     { name: 'Non-interest-bearing checking', src: 'https://www.wellsfargo.com/fetch-pdf?formNumber=CNS2013&subProductCode=ANY', kind: 'info', local: 'apy', status: 'mapped' },
   ] },
-  'deposit:sofi-checking-savings': { at: '2026-12-11', items: [
+  'deposit:sofi-checking-savings': { at: '2026-12-17', items: [
     { name: 'SoFi Checking and Savings', src: 'https://www.sofi.com/legal/banking-rate-sheet/', kind: 'info', local: 'name', status: 'mapped' },
     { name: 'Deposit bank', src: 'https://www.sofi.com/legal/banking-rate-sheet/', kind: 'info', local: 'bank', status: 'mapped' },
     { name: 'Savings and checking rates; eligibility, Plus balance limits and joint-account conditions', src: 'https://www.sofi.com/legal/banking-rate-sheet/', kind: 'info', local: 'apy', status: 'mapped' },
+    { name: 'Table 1. A SoFi Plus member with only an individual account or only a joint account', src: 'https://www.sofi.com/legal/banking-rate-sheet/', kind: 'info', local: 'apy', status: 'mapped' },
+    { name: 'Table 2. A SoFi Plus member with both an individual and joint account; Exception 2', src: 'https://www.sofi.com/legal/banking-rate-sheet/', kind: 'info', local: 'apy', status: 'mapped' },
+    { name: 'Table 3. SoFi Plus members where both members only have a joint account', src: 'https://www.sofi.com/legal/banking-rate-sheet/', kind: 'info', local: 'apy', status: 'mapped' },
+    { name: 'Table 4. Rates for Account Holders with Eligible Direct Deposit or $5,000 in Qualifying Deposits', src: 'https://www.sofi.com/legal/banking-rate-sheet/', kind: 'info', local: 'apy', status: 'mapped' },
+    { name: 'Table 5. Standard Rates for Account Holders Who Do Not Have Eligible Direct Deposit, $5,000 in Qualifying Deposits, or a SoFi Plus membership', src: 'https://www.sofi.com/legal/banking-rate-sheet/', kind: 'info', local: 'apy', status: 'mapped' },
+    { name: 'Eligible Direct Deposit; Qualifying Deposit; timing requirements', src: 'https://www.sofi.com/legal/banking-rate-sheet/', kind: 'info', local: 'apy', status: 'mapped' },
+    { name: 'Rates Effective as of: October 20, 2026; variable rates; monthly compounding and crediting', src: 'https://www.sofi.com/legal/banking-rate-sheet/', kind: 'info', local: 'apy', status: 'mapped' },
+    { name: 'Important Account Terms', src: 'https://www.sofi.com/legal/banking-rate-sheet/', kind: 'info', local: '', status: 'untracked', note: L('Interest calculation, returned deposits, account closure and insured-deposit allocation are account administration terms, not separately tracked deposit fields.', '利息计算、退回存款、销户及保险存款分配属于账户管理条款，存款资料不单独追踪。', '利息計算、退回存款、銷戶及保險存款分配屬於帳戶管理條款，存款資料不單獨追蹤。') },
   ] },
   'deposit:boa-advantage-banking': { at: '2026-12-12', items: [
     {"name":"Bank of America Advantage Banking","src":"https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/","kind":"info","local":"name","status":"mapped"},
@@ -983,10 +991,12 @@ export const COVERAGE = Object.freeze({
     {"name":"Cathay Pacific Asia Miles 1:1","src":"https://newsroom.wf.com/news-releases/news-details/2026/Wells-Fargo-Adds-Cathay-Pacific-as-New-Rewards-Points-Transfer-Partner/default.aspx","kind":"info","local":"partner:9","status":"mapped"},
     {"name":"Current full partner availability, cash/ATM availability and conversion quotes","src":"https://consumercard.wellsfargorewards.com/#/tnc","kind":"unknown","local":"","status":"unconfirmed"},
   ] },
-  'deposit:usbank-smartly-checking': { at: '2026-12-11', items: [
+  'deposit:usbank-smartly-checking': { at: '2026-12-17', items: [
     {"name": "U.S. Bank Smartly Checking", "local": "name", "src": "https://www.usbank.com/bank-accounts/checking-accounts/bank-smartly-checking.html", "kind": "info", "status": "mapped"},
     {"name": "U.S. Bank National Association", "local": "bank", "src": "https://www.usbank.com/bank-accounts/checking-accounts/bank-smartly-checking.html", "kind": "info", "status": "mapped"},
     {"name": "Variable APY: 0.001% below $25,000; 0.005% from $25,000", "local": "apy", "src": "https://www.usbank.com/bank-accounts/checking-accounts/bank-smartly-checking.html", "kind": "info", "status": "mapped"},
+    { name: 'Variable rate account; advertised rates effective as of 11/24/2025; $25 minimum opening deposit; fees could reduce earnings', src: 'https://www.usbank.com/bank-accounts/checking-accounts/bank-smartly-checking.html', kind: 'info', local: 'apy', status: 'mapped' },
+    { name: 'Account benefits and basics', src: 'https://www.usbank.com/bank-accounts/checking-accounts/bank-smartly-checking.html', kind: 'info', local: '', status: 'untracked', note: L('Maintenance-fee waivers, overdraft services, Smart Rewards, ATMs, fraud protection, FDIC insurance, Zelle, digital tools, Greenlight and youth account features are not separately tracked deposit fields.', '月费减免、透支服务、Smart Rewards、ATM、欺诈保障、FDIC 保险、Zelle、数字工具、Greenlight 及青少年账户功能不在存款资料中单独追踪。', '月費減免、透支服務、Smart Rewards、ATM、詐欺保障、FDIC 保險、Zelle、數位工具、Greenlight 及青少年帳戶功能不在存款資料中單獨追蹤。') },
   ] },
   'issuer:apple': { at: '2026-12-11', items: [
     {"name": "Apple", "local": "name", "src": "https://www.apple.com/newsroom/2026/01/chase-to-become-new-issuer-of-apple-card/", "kind": "info", "status": "mapped"},

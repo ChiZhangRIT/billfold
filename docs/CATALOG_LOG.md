@@ -2,6 +2,13 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-17（运行 20261217-1519-7f534f）
+
+本批 0 张卡、2 个共用实体：成功 2、部分 0、失败 0。按存款实体范围双向对照官方名称、存款银行、公开 APY 及条件；两项 APY seen 和核对清单 at 由 2026-12-11 更新至 2026-12-17，补列官方利率表及条件的去处，资料版本已为 2026-12-17。政策数值未变，无打不开的网页；未查阅开户奖励条款 PDF。
+
+- deposit:sofi-checking-savings：[官方完整利率表](https://www.sofi.com/legal/banking-rate-sheet/)（官网转至官方 PDF）和[产品页](https://www.sofi.com/banking/)确认名称、SoFi Bank, N.A.、储蓄 3.30%／0.80%、支票 0.50% 和付费 Plus 部分储蓄余额 4.70%，均维持原值；已逐项对照五张表、个人及联名账户条件、合格存款和滚动 31 天要求。表载生效日为 2026-10-20，核对日期不代替政策生效日期。
+- deposit:usbank-smartly-checking：[官方产品页及利率披露](https://www.usbank.com/bank-accounts/checking-accounts/bank-smartly-checking.html)确认名称、U.S. Bank National Association、余额低于 $25,000 的 0.001% 和自 $25,000 起的 0.005%，均维持原值；两档均浮动、适用于开户前后，页面载利率自 2025-11-24 生效，最低开户存款 $25、费用可能降低收益。
+
 
 ## 2026-12-17（运行 20261217-90747-d3e9a7）
 
