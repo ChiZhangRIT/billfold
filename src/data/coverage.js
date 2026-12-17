@@ -824,7 +824,7 @@ export const COVERAGE = Object.freeze({
       { name: "Deposit bank", src: "https://www.ally.com/bank/online-savings-account/", kind: 'info', local: 'bank', status: 'mapped' },
       { name: "Public variable APY and conditions", src: "https://www.ally.com/bank/online-savings-account/", kind: 'info', local: 'apy', status: 'mapped' },
   ] },
-  'deposit:amex-rewards-checking': { at: '2026-12-11', items: [
+  'deposit:amex-rewards-checking': { at: '2026-12-17', items: [
       { name: "American Express Rewards Checking", src: "https://www.americanexpress.com/en-us/banking/checking-account/", kind: 'info', local: 'name', status: 'mapped' },
       { name: "Deposit bank", src: "https://www.americanexpress.com/content/dam/amex/en-us/banking/online-checking/Checking-Schedule.pdf?extlink=US-Web-null-checkingschedule", kind: 'info', local: 'bank', status: 'mapped' },
       { name: "Public variable APY and conditions", src: "https://www.americanexpress.com/en-us/banking/checking-account/", kind: 'info', local: 'apy', status: 'mapped' },
@@ -839,7 +839,7 @@ export const COVERAGE = Object.freeze({
       { name: "Deposit bank", src: "https://www.capitalone.com/bank/savings-accounts/online-performance-savings-account/", kind: 'info', local: 'bank', status: 'unconfirmed' },
       { name: "Public variable APY and conditions", src: "https://www.capitalone.com/bank/savings-accounts/online-performance-savings-account/", kind: 'info', local: 'apy', status: 'unconfirmed' },
   ] },
-  'deposit:chase-total-checking': { at: '2026-12-11', items: [
+  'deposit:chase-total-checking': { at: '2026-12-17', items: [
     { name: 'Chase Total Checking', src: 'https://www.chase.com/content/dam/chase-ux/documents/personal/checking/how-your-transaction-will-work.pdf', kind: 'info', local: 'name', status: 'mapped' },
     { name: 'Deposit bank', src: 'https://www.chase.com/content/dam/chase-ux/documents/personal/checking/how-your-transaction-will-work.pdf', kind: 'info', local: 'bank', status: 'mapped' },
     { name: 'Non-interest-bearing checking', src: 'https://www.chase.com/content/dam/chase-ux/documents/personal/checking/how-your-transaction-will-work.pdf', kind: 'info', local: 'apy', status: 'mapped' },

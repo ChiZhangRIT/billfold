@@ -80,7 +80,7 @@ export const CHECKS = Object.freeze({
 /** 共用的实体（每一轮只核对一次）：积分计划 'program:<键>'、发卡行 'issuer:<键>'、存款产品 'deposit:<id>'、商家 'merchant:<key>'；没有的 = 还没核对过 @type {Readonly<Record<string, Check>>} */
 export const SHARED_CHECKS = Object.freeze({
   'deposit:ally-savings': { ok: '2026-12-06', at: '2026-12-06', result: 'ok', open: [] },
-  'deposit:amex-rewards-checking': { ok: '2026-12-11', at: '2026-12-11', result: 'ok', open: [] },
+  'deposit:amex-rewards-checking': { ok: '2026-12-17', at: '2026-12-17', result: 'ok', open: [] },
   'deposit:amex-savings': { ok: '', at: '2026-12-06', result: 'partial', open: [{ what: 'apy', why: 'unclear' }] },
   'deposit:apple-savings': { ok: '2026-12-14', at: '2026-12-14', result: 'ok', open: [] },
   'deposit:boa-advantage-banking': { ok: '2026-12-12', at: '2026-12-12', result: 'ok', open: [] },
@@ -89,7 +89,7 @@ export const SHARED_CHECKS = Object.freeze({
   'deposit:boa-advantage-safebalance': { ok: '2026-12-12', at: '2026-12-12', result: 'ok', open: [] },
   'deposit:boa-advantage-savings': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'deposit:capone-360-savings': { ok: '', at: '2026-12-06', result: 'partial', open: [{ what: 'apy', why: 'unclear' }, { what: 'bank', why: 'partial' }] },
-  'deposit:chase-total-checking': { ok: '2026-12-11', at: '2026-12-11', result: 'ok', open: [] },
+  'deposit:chase-total-checking': { ok: '2026-12-17', at: '2026-12-17', result: 'ok', open: [] },
   'deposit:sofi-checking-savings': { ok: '2026-12-11', at: '2026-12-11', result: 'ok', open: [] },
   'deposit:usbank-smartly-checking': { ok: '2026-12-11', at: '2026-12-11', result: 'ok', open: [] },
   'deposit:wf-everyday-checking': { ok: '2026-12-11', at: '2026-12-11', result: 'ok', open: [] },

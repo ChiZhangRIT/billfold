@@ -38,7 +38,7 @@ export const DEPOSITS = Object.freeze([
   {
     id: 'amex-rewards-checking', name: 'American Express Rewards Checking', brand: 'American Express', bank: 'American Express National Bank', kind: 'checking',
     match: ['American Express', 'Amex'], aka: ['Amex Rewards Checking'],
-    apy: { value: 1, seen: '2026-12-11', uniform: true, src: 'https://www.americanexpress.com/en-us/banking/checking-account/',
+    apy: { value: 1, seen: '2026-12-17', uniform: true, src: 'https://www.americanexpress.com/en-us/banking/checking-account/',
       cond: L('Variable APY for new and existing accounts; no minimum balance to earn interest. Compounded daily, credited monthly; transaction fees may reduce APY. Account-opening eligibility applies.', '新老账户均为浮动 APY；计息无最低余额要求。每日复利、每月入账；交易费用可能降低 APY。开户须符合资格。', '新舊帳戶均為浮動 APY；計息無最低餘額要求。每日複利、每月入帳；交易費用可能降低 APY。開戶須符合資格。') },
     sources: ['https://www.americanexpress.com/en-us/banking/checking-account/', 'https://www.americanexpress.com/content/dam/amex/en-us/banking/online-checking/Checking-Schedule.pdf?extlink=US-Web-null-checkingschedule'], asOf: '2026-12',
   },
@@ -116,7 +116,7 @@ export const DEPOSITS = Object.freeze([
     id: 'chase-savings', name: 'Chase Savings', brand: 'Chase', bank: 'JPMorgan Chase Bank, N.A.', kind: 'savings', match: ['Chase', 'JPMorgan Chase'], apy: null, asOf: '2026-06',
   },
   {
-    id: 'chase-total-checking', name: 'Chase Total Checking', brand: 'Chase', bank: 'JPMorgan Chase Bank, N.A.', kind: 'checking', match: ['Chase', 'JPMorgan Chase'], apy: { value: 0, seen: '2026-12-11', uniform: true, src: 'https://www.chase.com/content/dam/chase-ux/documents/personal/checking/how-your-transaction-will-work.pdf',
+    id: 'chase-total-checking', name: 'Chase Total Checking', brand: 'Chase', bank: 'JPMorgan Chase Bank, N.A.', kind: 'checking', match: ['Chase', 'JPMorgan Chase'], apy: { value: 0, seen: '2026-12-17', uniform: true, src: 'https://www.chase.com/content/dam/chase-ux/documents/personal/checking/how-your-transaction-will-work.pdf',
       cond: L('This account does not earn interest.', '此账户不计息。', '此帳戶不計息。') },
     sources: ['https://www.chase.com/content/dam/chase-ux/documents/personal/checking/how-your-transaction-will-work.pdf'], asOf: '2026-12',
   },

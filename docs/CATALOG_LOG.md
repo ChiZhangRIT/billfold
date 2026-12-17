@@ -3,6 +3,13 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-17（运行 20261217-90747-d3e9a7）
+
+本批 2 个共用实体：成功 2、部分 0、失败 0。按存款实体范围逐项双向对照官方名称、存款银行、公开 APY 及条件；更新两项 APY 的 seen 和核对清单 at 至 2026-12-17，资料版本由 2026-12-15 改为 2026-12-17，政策数值未变。核对日期不作政策生效日期；本轮无打不开的网页。
+
+- deposit:amex-rewards-checking：已读[产品完整页面](https://www.americanexpress.com/en-us/banking/checking-account/)与[Rewards Checking Schedule](https://www.americanexpress.com/content/dam/amex/en-us/banking/online-checking/Checking-Schedule.pdf?extlink=US-Web-null-checkingschedule)，名称及 American Express National Bank 对上；APY 维持 1.00%（原 1.00%），新老账户均浮动、无最低计息余额、每日复利及每月入账、交易费用可能降低 APY 等条件一致。产品页标示 APY 准确截至 2026-12-17，未据此补造政策生效日。
+- deposit:chase-total-checking：已读[官方存款协议附表](https://www.chase.com/content/dam/chase-ux/documents/personal/checking/how-your-transaction-will-work.pdf)的 Chase Total Checking 产品完整条目；名称、JPMorgan Chase Bank, N.A. 及不计息均对上，APY 维持 0%（原 0%）。附表标示 2026-11-15 生效，不据此推定不计息政策始于该日。
+
 ## 2026-12-17（运行 20261217-79573-59c37c）
 
 本批 2 张卡：成功 0、部分 1、失败 1。只更新两张卡的本轮覆盖清单，未改政策数值，也未推进资料版本或完整成功日期。
