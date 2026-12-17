@@ -3,6 +3,13 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-17（运行 20261217-79573-59c37c）
+
+本批 2 张卡：成功 0、部分 1、失败 1。只更新两张卡的本轮覆盖清单，未改政策数值，也未推进资料版本或完整成功日期。
+
+- chase-ink-unlimited：已读[产品及活动条款](https://creditcards.chase.com/business-credit-cards/ink/unlimited)、[奖励协议](https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0516_Web.pdf)、[保险指南](https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11375_v2.pdf)、[Lyft 公告](https://www.lyft.com/blog/posts/lyft-deepens-its-partnership-with-chase)及[费用条款](https://sites.chase.com/services/creatives/pricingandterms.html/content/dam/pricingandterms/LGC63749.html)；$0 年费、1.5% 基础回馈、Lyft 合计 5%、Instacart 每月 $20 与 3 个月会员均与原资料一致，未作数值改动。发卡银行的清单出处改用已读奖励协议。[现有客户页](https://creditcards.chase.com/ink-business-credit-cards/customers)和[备用入口](https://creditcards.chase.com/ink-business-credit-cards/customers?view=d)均无可读正文（empty），不再重试；5 项账户功能由 untracked 标为 unconfirmed，保留 page（blocked）及 coverage（partial），按页面失败记 failed。
+- citi-macys-amex：已读[Citi 产品页](https://www.citi.com/credit-cards/citi-macys-credit-card)、[完整权益页](https://www.macys.com/p/credit-service/benefits/)、[Star Rewards 条款](https://www.macys.com/customer-service/articles/macys-star-rewards-terms-conditions?lid=BENEFITS_OTHER-STARREWARDSTERMSCONDITIONS)及[本季餐饮活动条款](https://www.macys.com/s/promotional-details/accelerator-q4-26/)；$0 年费、常规 3/2/1 点、Macy’s 2/3/5 点及激活餐饮合计 10 点（2026-10-01 至 12-31）、配送与兑换条件均与原资料一致，未作数值改动。当前条款确认 Citibank, N.A. 发卡；[OCC 评估](https://www.occ.gov/static/cra/craeval/May25/1461.pdf)再次确认 2022-07-01 合并生效，但未载原始公告日期，官方搜索亦未找到该公告；保留 bank（unclear）和 coverage（partial），不补造日期。本卡已读网址均有正文。
+
 ## 2026-12-15（Codex 新取得的公开证据，Claude 审阅后合并）
 
 本轮 4 张卡：成功 0、部分 4、失败 0。证据、产品对应和 PDF 校验值见 [本轮研究](research/official-gaps-followup-2026-12-15.md)与[证据索引](research/public-evidence-2026-12-15.json)；结果经 `tools/catalog-checks.mjs apply` 写入，不推进完整成功日期。
