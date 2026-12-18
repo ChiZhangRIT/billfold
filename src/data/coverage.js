@@ -946,10 +946,13 @@ export const COVERAGE = Object.freeze({
     { name: 'Deposit bank', src: 'https://www.chase.com/content/dam/chase-ux/documents/personal/checking/how-your-transaction-will-work.pdf', kind: 'info', local: 'bank', status: 'mapped' },
     { name: 'Non-interest-bearing checking', src: 'https://www.chase.com/content/dam/chase-ux/documents/personal/checking/how-your-transaction-will-work.pdf', kind: 'info', local: 'apy', status: 'mapped' },
   ] },
-  'deposit:wf-everyday-checking': { at: '2026-12-11', items: [
+  'deposit:wf-everyday-checking': { at: '2026-12-18', items: [
     { name: 'Everyday Checking', src: 'https://www.wellsfargo.com/fetch-pdf?formNumber=CNS2013&subProductCode=ANY', kind: 'info', local: 'name', status: 'mapped' },
     { name: 'Deposit bank', src: 'https://www.wellsfargo.com/fetch-pdf?formNumber=CNS2013&subProductCode=ANY', kind: 'info', local: 'bank', status: 'mapped' },
     { name: 'Non-interest-bearing checking', src: 'https://www.wellsfargo.com/fetch-pdf?formNumber=CNS2013&subProductCode=ANY', kind: 'info', local: 'apy', status: 'mapped' },
+    { name: "Monthly service fee; fee period; qualifying deposits and balances; minimum opening deposit; check-writing", src: "https://www.wellsfargo.com/fetch-pdf?formNumber=CNS2013&subProductCode=ANY", kind: 'info', local: '', status: 'untracked', note: L("Account fees, waivers and transaction features are not separately tracked deposit fields.", "账户费用、减免和交易功能不在存款资料中单独追踪。", "帳戶費用、減免和交易功能不在存款資料中單獨追蹤。") },
+    { name: "Worldwide Military Banking program", src: "https://www.wellsfargo.com/fetch-pdf?formNumber=CNS2013&subProductCode=ANY", kind: 'info', local: '', status: 'untracked', note: L("Military eligibility and fee waivers are not separately tracked deposit fields.", "军人资格和费用减免不在存款资料中单独追踪。", "軍人資格和費用減免不在存款資料中單獨追蹤。") },
+    { name: "Overdraft Services; Service Fees", src: "https://www.wellsfargo.com/fetch-pdf?formNumber=CNS2013&subProductCode=ANY", kind: 'info', local: '', status: 'untracked', note: L("Overdraft, ATM, debit, checks, collections, foreign services, legal process, money orders, stop payments and wires are account services, not separately tracked deposit fields.", "透支、ATM、借记卡、支票、托收、外汇服务、法律程序、汇票、止付和电汇属于账户服务，存款资料不单独追踪。", "透支、ATM、簽帳金融卡、支票、託收、外匯服務、法律程序、匯票、止付和電匯屬於帳戶服務，存款資料不單獨追蹤。") },
   ] },
   'deposit:sofi-checking-savings': { at: '2026-12-17', items: [
     { name: 'SoFi Checking and Savings', src: 'https://www.sofi.com/legal/banking-rate-sheet/', kind: 'info', local: 'name', status: 'mapped' },
@@ -1100,10 +1103,12 @@ export const COVERAGE = Object.freeze({
     { name: 'Variable rate account; advertised rates effective as of 11/24/2025; $25 minimum opening deposit; fees could reduce earnings', src: 'https://www.usbank.com/bank-accounts/checking-accounts/bank-smartly-checking.html', kind: 'info', local: 'apy', status: 'mapped' },
     { name: 'Account benefits and basics', src: 'https://www.usbank.com/bank-accounts/checking-accounts/bank-smartly-checking.html', kind: 'info', local: '', status: 'untracked', note: L('Maintenance-fee waivers, overdraft services, Smart Rewards, ATMs, fraud protection, FDIC insurance, Zelle, digital tools, Greenlight and youth account features are not separately tracked deposit fields.', '月费减免、透支服务、Smart Rewards、ATM、欺诈保障、FDIC 保险、Zelle、数字工具、Greenlight 及青少年账户功能不在存款资料中单独追踪。', '月費減免、透支服務、Smart Rewards、ATM、詐欺保障、FDIC 保險、Zelle、數位工具、Greenlight 及青少年帳戶功能不在存款資料中單獨追蹤。') },
   ] },
-  'issuer:apple': { at: '2026-12-11', items: [
+  'issuer:apple': { at: '2026-12-18', items: [
     {"name": "Apple", "local": "name", "src": "https://www.apple.com/newsroom/2026/01/chase-to-become-new-issuer-of-apple-card/", "kind": "info", "status": "mapped"},
     {"name": "Application channels, U.S. device region and acceptance triggers credit inquiry", "local": "rule:0", "src": "https://support.apple.com/en-us/104952", "kind": "info", "status": "mapped"},
     {"name": "Announced Chase transition; current Goldman Sachs issuer", "local": "rule:1", "src": "https://learn.applecard.apple/transition", "kind": "info", "status": "mapped"},
+    { name: "See if you’re eligible; approved, declined or unable to apply; Apple Card Family", src: "https://support.apple.com/en-us/104952", kind: 'info', local: '', status: 'untracked', note: L("Age, residency, devices, identity checks, credit freezes, acceptance window, sharing and troubleshooting are application or account administration details, not separate issuer rules.", "年龄、居住身份、设备、身份验证、征信冻结、接受期限、共享和故障处理属于申请或账户管理细节，不单列发卡行规则。", "年齡、居住身分、裝置、身分驗證、信用報告凍結、接受期限、共享和疑難排解屬於申請或帳戶管理細節，不單列發卡機構規則。") },
+    { name: "Using Apple Card during the transition; closing conditions and regulatory approvals", src: "https://learn.applecard.apple/transition", kind: 'info', local: '', status: 'untracked', note: L("Reapplication, account management, balances, physical cards, Daily Cash, Savings, installments, fees, Mastercard, support, credit reporting, privacy and migration details are product or account administration topics, not separate issuer rules.", "重新申请、账户管理、余额、实体卡、Daily Cash、储蓄、分期、费用、Mastercard、客服、信用报告、隐私及迁移细节属于产品或账户管理事项，不单列发卡行规则。", "重新申請、帳戶管理、餘額、實體卡、Daily Cash、儲蓄、分期、費用、Mastercard、客服、信用報告、隱私及移轉細節屬於產品或帳戶管理事項，不單列發卡機構規則。") },
   ] },
 
   "issuer:wf": { at: '2026-12-11', items: [

@@ -2,6 +2,10 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-18（20261218-90409-5d12c1）
+
+本批 2 个共用实体：成功 2、部分 0、失败 0。deposit:wf-everyday-checking 与 issuer:apple 已按本轮官方正文双向对照，核对清单由 2026-12-11 更新为 2026-12-18，补列不单独追踪的账户服务、申请资格及过渡说明；产品资料和政策数值无变化，不推 CATALOG_VERSION。Everyday Checking 名称、Wells Fargo Bank, N.A. 及不计息与[费用表](https://www.wellsfargo.com/fetch-pdf?formNumber=CNS2013&subProductCode=ANY)一致；Apple 申请规则与[支持页](https://support.apple.com/en-us/104952)一致，换发卡银行公告和现行过渡安排与[正式公告](https://www.apple.com/newsroom/2026/01/chase-to-become-new-issuer-of-apple-card/)及[过渡 FAQ](https://learn.applecard.apple/transition)一致，未把预计时间写成生效日。本轮四个出处均读到正文，无打不开的网页。
+
 ## 2026-12-18（受限网站交接 manual-20261218-network-handoff）
 
 本轮 9 张卡：成功 0、部分 9、失败 0，经 `catalog-checks apply` 写入，保留本轮没有解决的原有待确认。Chase、Business Wire 的原文由 Codex 读取（[交接](research/network-handoff-2026-12-18.md)、[补充](research/evidence-closeout-2026-12-18.md)）；Claude 本机只连 www.americanexpress.com，没有重试受限网址、没有扩大域名权限，没有启动或追加自动核查，没有改预算、日程或进度 JSON。逐项结论、仍缺的证据和校验值见 [本轮记录](research/handoff-applied-2026-12-18.md)。
