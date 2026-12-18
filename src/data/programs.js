@@ -843,9 +843,9 @@ export const PROGRAMS = Object.freeze({
       },
       {
         name: L('Spend it in the warehouse', '在店里抵购物', '在賣場折抵購物'), value: '1¢',
-        note: L('Use it toward anything in the warehouse; if it is worth more than your purchase, you get the rest in cash.',
-          '店里买什么都能抵；券比买的东西多时，差额给现金。',
-          '賣場裡買什麼都能折抵；券比買的東西多時，差額給現金。'),
+        note: L('Use it toward merchandise in a U.S. warehouse; any balance is paid in cash. Not valid on Costco.com, Costco Travel, the Costco app or as a card payment.',
+          '可抵美国门店商品，差额给现金；不可用于 Costco.com、Costco Travel、Costco App 或还卡款。',
+          '可折抵美國賣場商品，差額給現金；不可用於 Costco.com、Costco Travel、Costco App 或繳卡款。'),
       },
       {
         name: L('Letting it expire', '过期作废', '過期作廢'), value: '0¢',
@@ -858,6 +858,9 @@ export const PROGRAMS = Object.freeze({
       L('The Executive membership 2% reward is a separate certificate from Costco, not part of the card rewards.',
         'Executive 会员的 2% 返现是 Costco 另外给的券，和信用卡返现不是一回事。',
         'Executive 會員的 2% 回饋是 Costco 另外給的券，和信用卡回饋不是同一件事。'),
+      L('Cancelling Costco membership forfeits rewards not yet issued, unless prohibited by law. Citi’s FAQ permits cash redemption of an issued certificate after membership ends, while its educational article requires membership; this conflict remains unresolved.',
+        '取消 Costco 会员会失去尚未签发的奖励，法律禁止的除外。Citi FAQ 允许会员失效后兑已签发的券，但科普页要求维持会员；这项冲突尚未解决。',
+        '取消 Costco 會員會失去尚未核發的獎勵，法律禁止的除外。Citi FAQ 允許會員失效後兌換已核發的券，但說明頁要求維持會員；這項衝突尚未解決。'),
     ],
   },
 
@@ -873,7 +876,7 @@ export const PROGRAMS = Object.freeze({
       },
       {
         name: L('On macys.com and the app', '在 macys.com、App 上用', '在 macys.com、App 上用'), value: '1¢',
-        note: L("Redeem for eligible Macy's, Backstage or macys.com purchases; no cash, gift cards, services or card payments. In-store virtual wallets other than Macy's Pay or self-checkout are excluded.", "可抵 Macy's、Backstage、macys.com 合格消费，不可换现金、礼品卡、服务或还卡款；门店不支持除 Macy's Pay 或自助结账以外的电子钱包。", "可折抵 Macy's、Backstage、macys.com 合格消費，不可換現金、禮物卡、服務或繳卡款；門市不支援除 Macy's Pay 或自助結帳以外的電子錢包。"),
+        note: L("Redeem for eligible Macy's, Backstage or macys.com purchases; no cash, gift cards, services or card payments. In-store virtual wallets other than Macy's Pay or self-checkout are excluded. No shipments outside the U.S. or departments without a Macy’s register; online furniture and mattress redemptions require Customer Care.", "可抵 Macy's、Backstage、macys.com 合格消费，不可换现金、礼品卡、服务或还卡款；门店不支持除 Macy's Pay 或自助结账以外的电子钱包。不可用于寄往美国以外的订单或不使用 Macy’s 收银系统的部门；网上家具、床垫订单兑换须联系客户服务。", "可折抵 Macy's、Backstage、macys.com 合格消費，不可換現金、禮物卡、服務或繳卡款；門市不支援除 Macy's Pay 或自助結帳以外的電子錢包。不可用於寄往美國以外的訂單或不使用 Macy’s 收銀系統的部門；網路家具、床墊訂單兌換須聯絡客服。"),
       },
       {
         name: L('Letting it expire', '过期作废', '過期作廢'), value: '0¢',
@@ -887,6 +890,9 @@ export const PROGRAMS = Object.freeze({
       L("Rewards from spending elsewhere on the Macy's card also turn into Star Money that only works at Macy's; for everyday spending a regular cash back card is usually better.",
         "Macy's 卡在别处刷攒的也变成只能在 Macy's 用的 Star Money；日常消费一般用普通返现卡更好。",
         "Macy's 卡在別處刷累積的也變成只能在 Macy's 用的 Star Money；日常消費通常用一般現金回饋卡更好。"),
+      L("Any cardholder or authorized user on the account may redeem its Star Money. Returns may be refunded as replacement Star Money, a Happy Returns Card or a merchandise certificate; rewards cannot be combined across accounts or transferred, except as provided by law.",
+        "账户的持卡人及授权用户均可兑换 Star Money。退货可能退为替代 Star Money、Happy Returns Card 或商品券；除法律规定外，奖励不可跨账户合并或转让。",
+        "帳戶的持卡人及附卡人均可兌換 Star Money。退貨可能退為替代 Star Money、Happy Returns Card 或商品券；除法律規定外，獎勵不可跨帳戶合併或轉讓。"),
     ],
   },
 });
