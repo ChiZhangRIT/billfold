@@ -639,7 +639,7 @@ test('只写了附带的权益（没有奖励记录）：开户奖励这一节�
   } finally { env.done(); }
 });
 
-test('选单里的「无开户奖励」：先问（danger），确认了清空这份开户奖励、这一节和关户提醒那一句都没了，等待奖励入账的改成正常持有，带撤销；不清就放回原来那一步', async () => {
+test('选单里的「无开户奖励」：先问（danger），确认了清空这份开户奖励，这一节留着写「无开户奖励」、能改回去，关户提醒那一句没了，等待奖励入账的改成正常持有，带撤销；不清就放回原来那一步', async () => {
   const state = demoState();
   const base = { ...state.data.accounts.a_demo_chase_chk, reminders: [] };
   state.data.accounts.a_t_nb = { ...base, id: 'a_t_nb', name: '编的账户 D', status: 'pending', bonus: { amount: null, req: '编的：只是导入时那一栏写了字', months: null, days: null, by: '', payBy: '', payDays: null, paid: 'no', got: '', promo: 'MADEUP' } };
@@ -662,8 +662,31 @@ test('选单里的「无开户奖励」：先问（danger），确认了清空�
     const a = env.state.data.accounts.a_t_nb;
     assert.deepEqual([a.status, a.bonus.none, a.bonus.req, a.bonus.promo, a.bonus.paid], ['open', true, '', undefined, '']);
     main = env.mount();
-    assert.equal(secOf(main, 'acct-bonus'), null, '这一节没了');
+    const sec = secOf(main, 'acct-bonus');
+    assert.ok(sec, '这一节留着');
+    assert.equal(byCls(sec, 'group-h').textContent, '开户奖励');
+    const st = byCls(sec, 'acct-bonus-state');
+    assert.deepEqual([st.textContent, cls(st, 'none'), st.dataset.fid], ['无开户奖励', true, 'acct-bonus-state'], '照实写没有，不是待确认');
+    assert.ok(!byCls(sec, 'acct-bonus-amt') && !byCls(sec, 'acct-promo') && !byCls(sec, 'req-block'), '清空的奖励不再列');
+    assert.equal(fid(sec, 'acct-bonus-done'), null, '没有下一步');
+    const whole = byCls(sec, 'split');
+    assert.ok(cls(whole, 'whole'), '整块是下拉框');
+    const sel2 = fid(whole, 'acct-bonus-progress');
+    assert.deepEqual(sel2.children.filter(o => o.selected).map(o => o.attrs.value ?? o.value), ['none'], '选单里选中的是「无开户奖励」');
     assert.equal(closeLine(main, 'bonus'), null, '关户提醒不再说奖励');
+    // 再选一次「无开户奖励」：已经是了，不再问、不改
+    const n = env.muts.length;
+    sel2.value = 'none';
+    await sel2.fire('change');
+    assert.deepEqual([env.confirms.length, env.muts.length], [2, n]);
+    // 改回在追踪的一步：none 去掉，照普通的奖励显示
+    sel2.value = 'unmet';
+    await sel2.fire('change');
+    const back = env.state.data.accounts.a_t_nb;
+    assert.ok(!('none' in back.bonus) && back.bonus.met === 'no', '选了进度：在追踪这份奖励');
+    main = env.mount();
+    assert.equal(byCls(secOf(main, 'acct-bonus'), 'acct-bonus-state').textContent, '未达标');
+    assert.ok(fid(main, 'acct-bonus-done'), '又有下一步');
   } finally { env.done(); }
 });
 

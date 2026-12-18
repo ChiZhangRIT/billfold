@@ -83,6 +83,8 @@
 .acct-bonus-state.wait .ic { color: var(--muted); }
 .acct-bonus-state.done { color: var(--ok); font-weight: 550; }
 .acct-bonus-state.late { color: var(--warn); font-weight: 550; }
+.acct-bonus-state.none { color: var(--ink-2); }
+.acct-bonus-state.none .ic { color: var(--muted); }
 .acct-bonus-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 
 /* 月费、策略与笔记：原样（保留换行），长的网址、尾号能断开 */

@@ -212,7 +212,7 @@ export function render(main, params, ctx) {
     [t('acct.f.safe'), closeEl(), { cls: 'acct-safe' }],
   ]), { id: 'acct-facts' });
 
-  // ---------- 开户奖励（有奖励记录——core/accounts.js 的 hasBonus——或者写了依据、附带的权益才有）：和一张卡的开卡奖励同一个样子——金额（大字）、要求、期限、依据、附带的权益、一句状态、按钮 ----------
+  // ---------- 开户奖励（有奖励记录——core/accounts.js 的 hasBonus——、写了依据或附带的权益、自己选过「无开户奖励」才有）：和一张卡的开卡奖励同一个样子——金额（大字）、要求、期限、依据、附带的权益、一句状态、按钮 ----------
   /**
    * 达标截止是怎么来的：按开户日期 + 90 天 / 3 个月估的（照条款的单位说，以银行为准）；起算日不清楚要自己填。写明的截止不用另说（状态那一句写着日子）
    * @param {ReturnType<typeof bonusInfo>} b
@@ -225,12 +225,14 @@ export function render(main, params, ctx) {
   function bonusSec() {
     const b = bonusInfo(acc, today);
     const extra = offerView(acc.bonus, { openDate: str(acc.openDate), today, lang, hold: false });
+    // 自己选了「无开户奖励」的留着这一节、照实写没有：一眼看得出是确认过的，不是漏填；▾ 照样能改回在追踪的那几步
+    const marked = acc.bonus.none === true;
     // 等待奖励入账、没写金额的也画：不然概览、列表说「等奖励」，这里却没有「标记为已到账」
-    if (b.state === 'none' && b.amount == null && !b.req && !str(acc.bonus.promo) && !extra.length) return null;
+    if (b.state === 'none' && !marked && b.amount == null && !b.req && !str(acc.bonus.promo) && !extra.length) return null;
     // 只写了依据、附带的权益（没有奖励记录）：照样列出来，但不写状态、不给进度按钮——关户提醒、复核也都不说，没有要确认的，不猜成在等入账
     const none = b.state === 'none';
     const done = b.state === 'done', qualified = b.state === 'qualified';
-    const stage = bonusStage(acc);
+    const stage = marked ? 'none' : bonusStage(acc);
     // 没确认达标才看截止；确认以后只等实际到账，旧的预计到账日期不参与。
     const late = !done && !qualified && b.daysLeft != null && b.daysLeft < 0;
     // 到账了写日期；已达标写待到账；还没标达标时才数截止日。
@@ -261,8 +263,13 @@ export function render(main, params, ctx) {
         h('button.btn.small', { type: 'button', dataset: { fid: 'acct-promo-copy' }, onclick: async () => ctx.toast(t(await copyText(acc.bonus.promo) ? 'acct.promoCopied' : 'sync.copyFail')) }, t('acct.copyPromo'))) : null,
       ...extra,
       // 状态那一句带 tabindex：标记到账以后按钮没了，焦点先挪到这里，重画后 app 按 data-fid 放回同一句，读屏接着念「哪天到账」
-      none ? null : h('p.acct-bonus-state.' + cls, { tabindex: -1, dataset: { fid: 'acct-bonus-state' } },
+      marked ? h('p.acct-bonus-state.none', { tabindex: -1, dataset: { fid: 'acct-bonus-state' } }, icon('minus'), h('span', null, t('acct.stage.none')))
+      : none ? null : h('p.acct-bonus-state.' + cls, { tabindex: -1, dataset: { fid: 'acct-bonus-state' } },
         icon(cls === 'done' ? 'check' : cls === 'late' ? 'alert' : 'clock'), h('span', null, text)),
+      // 没有下一步：和已到账一样整块是下拉框，左边写「修改状态」（状态已经写在上面那一句）
+      marked ? h('div.acct-bonus-acts', null, h('div.split.whole', null,
+        h('span.btn.small.split-main', { 'aria-hidden': 'true' }, t('acct.changeProgress')),
+        h('span.btn.small.split-more', null, icon('chevDown', { cls: 'split-chev' })), progress)) : null,
       // 左边一点就是下一步（按钮上的字跟着现在的状态变）。到账以后没有下一步：样子不变（左边字、右边 ▾），换成绿色写「已到账」，
       // 下拉框盖住整块（点哪里都弹出选单，改回上一步）；读屏念下拉框的「修改状态」和选中的「已到账」，左边的字不重复念
       none ? null : h('div.acct-bonus-acts', null, done
@@ -283,7 +290,7 @@ export function render(main, params, ctx) {
     if (st && main.contains(document.activeElement)) st.focus({ preventScroll: true });
   }
   function changeStage(stage) {
-    if (stage === 'none') { noBonus(); return; }
+    if (stage === 'none') { if (acc.bonus.none !== true) noBonus(); return; }
     focusState();
     ctx.mutate(s2 => setBonusStage(s2, id, stage, ctx.today(), Date.now()), { undoLabel: t('acct.progressChanged', { name }) });
   }
@@ -293,9 +300,8 @@ export function render(main, params, ctx) {
     const status = acc.status === 'pending' ? t('acct.noBonusStatus', { from: t('acct.status.pending'), to: t('acct.status.open') }) : '';
     const ok = await ctx.confirm({ title: t('acct.noBonusQ'), message: [t('acct.noBonusMsg'), status].filter(Boolean).join(' '), confirmLabel: t('acct.noBonusOk'), danger: true });
     if (!ok) { if (sel) sel.value = bonusStage(acc); return; }
-    // 这一节没了：焦点给「编辑」
-    const edit = main.querySelector('[data-fid="acct-edit"]');
-    if (edit && main.contains(document.activeElement)) edit.focus({ preventScroll: true });
+    // 这一节留着、按钮换了：焦点先给状态那一句，重画后读屏接着念「无开户奖励」
+    focusState();
     ctx.mutate(s2 => clearBonus(s2, id, Date.now()), { undoLabel: t('acct.noBonusDone') });
   }
 
