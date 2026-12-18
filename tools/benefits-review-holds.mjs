@@ -21,6 +21,8 @@ export function holdProblems(rows) {
     const allowedWhat = String(h.entity).startsWith('card:') ? /^(coverage|fee|name|bank|earn|redeem|(?:benefit|who):[A-Za-z0-9_-]+)$/ : /^(coverage|name|bank|apy|terms|redeem|partners|expiry|promo|accept|rule:\d+|channel:[A-Za-z0-9_-]+)$/;
     if (!allowedWhat.test(what) || !['unclear', 'partial', 'conflict'].includes(h.open?.why)) bad.push(`${i} open 不合法`);
     if (!Array.isArray(h.coverageNames) || h.coverageNames.some(x => typeof x !== 'string' || !x.trim())) bad.push(`${i} coverageNames 不合法`);
+    // 没绑定的暂停项拦不住自动批次删改相关事实；实体第一次建清单时还会卡在结构测试，而批次又不能改 tools/，只能人工解开
+    else if (!h.coverageNames.length) bad.push(`${i} coverageNames 不能为空：先在核对清单里写好对应的未确认事实再登记暂停`);
     if (!Array.isArray(h.sources) || !h.sources.length || h.sources.some(x => typeof x !== 'string' || !x.startsWith('https://'))) bad.push(`${i} sources 不合法`);
     if (h.released && (!isDay(h.released.at) || h.released.at < h.since || !/^https:\/\//.test(h.released.url || '') || typeof h.released.note !== 'string' || !h.released.note.trim())) bad.push(`${i} 解除暂停必须有日期、公开证据网址和说明`);
     return bad;
@@ -48,7 +50,7 @@ export function reviewHoldBrief(ids, day, holds = REVIEW_HOLDS) {
   return ['## 已暂停重复取证的具体缺口',
     '以下仅暂停指定事实。不要为这些缺口搜索、重试旧页、登录或索取私人通知；同一实体的其他持续政策仍正常核对，同一来源可为其他事实正常读取。暂停没有按天自动到期。',
     '保留现有资料限制、未确认清单和 open，不把暂停写成核实成功。若正常核对其他政策时顺带发现新证据，只在 CATALOG_LOG 报告，交人工审阅证据并解除配置后才关闭缺口。',
-    ...selected.map(h => `- ${h.entity} / ${h.id}：${h.topic}。原因：${h.reason}。恢复条件：${h.resume}。结果须保留 ${h.open.what}（${h.open.why}）。`)].join('\n');
+    ...selected.map(h => `- ${h.entity} / ${h.id}：${h.topic}。原因：${h.reason}。恢复条件：${h.resume}。结果须保留 ${h.open.what}（${h.open.why}）；核对清单里「${h.coverageNames.join('」「')}」整条原样保留（不删、不改名、不改状态，备注、出处等字段也不改；重写整份清单时也一样）。`)].join('\n');
 }
 
 /** status 只读配置，不改排班，也不把「暂停」算成功。@param {string[]} ids @param {string} day @param {readonly ReviewHold[]} [holds] */

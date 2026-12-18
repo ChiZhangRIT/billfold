@@ -2,7 +2,7 @@
 // 内置资料：Chase 的卡（格式见 docs/CATALOG.md）。
 // 凭 2026 年 6 月以前的知识写，都还没联网核对（verified: ''）。拿不准额度或重置方式的（United 2024 年改版加的几项额度、Southwest 2025 年的改版、
 // IHG Premier 的 United TravelBank）不进 benefits，写在那张卡的 tips 里等核对：少一项可以先自己加自定义福利，多一项不存在的会让人白等一笔返还。
-// 只在一家商户的加倍（Sapphire Reserve 的 Lyft 10x）和每季度轮换的 5x（Freedom Flex）没有对应的类别，写进 earn 会让「用哪张卡」整类排错，也放在 tips。
+// 只在一家商户的加倍（Sapphire Reserve 的 Lyft 5x）和每季度轮换的 5x（Freedom Flex）没有对应的类别，写进 earn 会让「用哪张卡」整类排错，也放在 tips。
 import { L } from './l.js';
 
 /** @typedef {import('./catalog.js').BenefitDef} BenefitDef */
@@ -17,6 +17,19 @@ const STREAMING = L('Select streaming services', '指定的流媒体服务', '�
 const DRUGSTORES = L('Drugstores', '药店', '藥局');
 const CHASE_TRAVEL = L('Travel booked through Chase Travel', '通过 Chase Travel 订的旅行', '透過 Chase Travel 訂的旅遊');
 const DASHPASS = L('Complimentary DashPass (activate by Dec 31, 2027)', '送 DoorDash 的 DashPass 会员（2027 年底前激活）', '送 DoorDash 的 DashPass 會員（2027 年底前啟用）');
+// Sapphire Reserve 2025 改版新加的几项：此前申请的持卡人 2025-10-26 起有，这天以前只有 2025-06-23 起申请的一批有（前面另起一条 cohort）。
+// 公告只写每项的年度总额，现在的分配（半年、每月、每笔）、截止日和登记要求照现行产品页写，推出时是否相同没有原文（核对清单记着），不当成 2025 年已核实的条款。
+// 引擎的版本规则：交界那一期拆成两段、各算一份额度，历史页也不分持卡人列出 cohort 那一段；只影响 2025 年的历史期
+const CSR_2025 = 'https://media.chase.com/news/the-most-rewarding-cards-are-here';
+const CSR_PAGE = 'https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve';
+const CSR_EARLY = L('Applications from June 23, 2025; cardmembers who applied earlier have this benefit from October 26, 2025.',
+  '2025 年 6 月 23 日起申请的账户；此前申请的持卡人自 2025 年 10 月 26 日起享有。',
+  '2025 年 6 月 23 日起申請的帳戶；先前申請的持卡人自 2025 年 10 月 26 日起享有。');
+/** @param {BenefitDef} b @returns {BenefitDef[]} */
+const csr2025 = b => [
+  { ...b, from: '2025-06-23', until: '2025-10-25', who: 'cohort', opened: { from: '2025-06-23' }, cond: CSR_EARLY, src: [CSR_2025, CSR_PAGE] },
+  { ...b, from: '2025-10-26', src: [CSR_2025, CSR_PAGE] },
+];
 const SAPPHIRE_RULE = L('Since mid-2025 you can hold both Sapphire cards; the welcome bonus is generally once per card (Chase shows a pop-up during the application if you are not eligible).',
   '2025 年年中起两张 Sapphire 可以同时持有；开卡奖励基本上每张卡一辈子一次（不符合条件时，申请过程中 Chase 会弹窗提示）。',
   '2025 年年中起兩張 Sapphire 可以同時持有；首刷禮基本上每張卡一輩子一次（不符合資格時，申請過程中 Chase 會跳出提示）。');
@@ -116,12 +129,12 @@ export const CARDS = Object.freeze([
         src: ['https://www.chase.com/sapphirereserve/rewardsagreement'],
       },
       // 拿不准是「一个自然年里随时两笔」还是「上下半年各一笔」：先按自然年 $500 记，tips 里写了待核对
-      {
+      ...csr2025({
         key: 'edit', name: L('The Edit hotel credit', 'The Edit 酒店额度', 'The Edit 飯店額度'), value: 500, period: 'year',
         note: L('Prepaid stays of 2+ nights at The Edit hotels booked through Chase Travel: up to $250 back per booking, two bookings a calendar year.',
           '通过 Chase Travel 预付订 The Edit 的酒店（至少住 2 晚）：每笔最多返还 $250，每个自然年两笔。',
           '透過 Chase Travel 預付訂 The Edit 的飯店（至少住 2 晚）：每筆最多回饋 $250，每個日曆年兩筆。'),
-      },
+      }),
       // 只有 2026 年：from / until 卡住这一年，2027 年起福利页自动不再列
       {
         key: 'selectHotel', name: L('2026 select hotel credit', '2026 年指定酒店额度', '2026 年指定飯店額度'), value: 250, period: 'year', from: '2026-01-01', until: '2026-12-31',
@@ -129,41 +142,41 @@ export const CARDS = Object.freeze([
           '只有 2026 年：通过 Chase Travel 预付订 IHG、Montage、Pendry、Omni、Virgin、Minor、Pan Pacific 旗下的酒店（住 2 晚以上）返还。',
           '只有 2026 年：透過 Chase Travel 預付訂 IHG、Montage、Pendry、Omni、Virgin、Minor、Pan Pacific 旗下的飯店（住 2 晚以上）回饋。'),
       },
-      {
+      ...csr2025({
         key: 'dining', name: L('Exclusive Tables dining credit', 'Exclusive Tables 餐厅额度', 'Exclusive Tables 餐廳額度'), value: 150, period: 'half',
         note: L('Up to $150 Jan–Jun and again Jul–Dec at restaurants in the Sapphire Reserve Exclusive Tables program (listed on OpenTable).',
           '1–6 月、7–12 月各最多 $150：在 Sapphire Reserve Exclusive Tables 的餐厅吃饭返还（餐厅名单在 OpenTable 上）。',
           '1–6 月、7–12 月各最多 $150：在 Sapphire Reserve Exclusive Tables 的餐廳用餐回饋（餐廳名單在 OpenTable 上）。'),
-      },
-      {
+      }),
+      ...csr2025({
         key: 'stubhub', name: L('StubHub credit', 'StubHub 额度', 'StubHub 額度'), value: 150, period: 'half', enroll: true, until: '2027-12-31',
         note: L('Up to $150 Jan–Jun and again Jul–Dec on tickets from StubHub or viagogo; activate in your Chase account first. Through 2027.',
           '1–6 月、7–12 月各最多 $150：在 StubHub 或 viagogo 买票返还；要先在 Chase 账户里激活。到 2027 年底。',
           '1–6 月、7–12 月各最多 $150：在 StubHub 或 viagogo 買票回饋；要先在 Chase 帳戶裡啟用。到 2027 年底。'),
-      },
-      {
+      }),
+      ...csr2025({
         key: 'lyft', name: L('Lyft credit', 'Lyft 额度', 'Lyft 額度'), value: 10, period: 'month', until: '2027-09-30',
         note: L('$10 of Lyft in-app credit each month while this card is your Lyft payment method. Through Sep 2027.',
           '每月 $10 的 Lyft App 内额度：要把这张卡设成 Lyft 的付款方式。到 2027 年 9 月。',
           '每月 $10 的 Lyft App 內額度：要把這張卡設成 Lyft 的付款方式。到 2027 年 9 月。'),
-      },
-      {
+      }),
+      ...csr2025({
         key: 'peloton', name: L('Peloton credit', 'Peloton 额度', 'Peloton 額度'), value: 10, period: 'month', enroll: true, until: '2027-12-31',
         note: L('Up to $10 back each month on a Peloton membership; activate first. Through 2027.',
           '每月最多 $10：付 Peloton 会员费返还；要先激活。到 2027 年底。',
           '每月最多 $10：付 Peloton 會員費回饋；要先啟用。到 2027 年底。'),
+      }),
+      {
+        key: 'doordash', name: L('DoorDash monthly promo', 'DoorDash 每月订单优惠', 'DoorDash 每月訂單優惠'), value: 15, period: 'month', until: '2029-12-31',
+        note: L('$15 off one eligible DoorDash order each month with the DashPass that comes with the card; pay with this card. Excludes taxes, fees and tips; unused value does not roll over. Through 2029.',
+          '每月一张 $15 的 DoorDash 合格订单优惠（要用卡送的 DashPass，用本卡付款）；不含税费、小费，当月没用完不累积。到 2029 年底。',
+          '每月一張 $15 的 DoorDash 合格訂單優惠（要用卡片送的 DashPass，以本卡付款）；不含稅費、小費，當月沒用完不累積。到 2029 年底。'),
       },
       {
-        key: 'doordash', name: L('DoorDash restaurant promo', 'DoorDash 餐厅优惠', 'DoorDash 餐廳優惠'), value: 5, period: 'month',
-        note: L('$5 off one restaurant order each month, with the DashPass that comes with the card.',
-          '每月一张 $5 的 DoorDash 餐厅订单优惠（要用卡送的 DashPass）。',
-          '每月一張 $5 的 DoorDash 餐廳訂單優惠（要用卡片送的 DashPass）。'),
-      },
-      {
-        key: 'doordashRetail', name: L('DoorDash grocery & retail promos', 'DoorDash 超市和零售优惠', 'DoorDash 超市和零售優惠'), value: 20, period: 'month',
-        note: L('Two $10-off promos each month for non-restaurant orders (grocery, convenience, retail), with DashPass.',
-          '每月两张 $10 的优惠，用在非餐厅的订单（超市、便利店、零售），要有 DashPass。',
-          '每月兩張 $10 的優惠，用在非餐廳的訂單（超市、便利商店、零售），要有 DashPass。'),
+        key: 'doordashRetail', name: L('DoorDash grocery & retail promos', 'DoorDash 超市和零售优惠', 'DoorDash 超市和零售優惠'), value: 20, period: 'month', until: '2029-12-31',
+        note: L('Two $10-off promos each month for non-restaurant orders (grocery, convenience, retail), with DashPass. Through 2029.',
+          '每月两张 $10 的优惠，用在非餐厅的订单（超市、便利店、零售），要有 DashPass。到 2029 年底。',
+          '每月兩張 $10 的優惠，用在非餐廳的訂單（超市、便利商店、零售），要有 DashPass。到 2029 年底。'),
       },
       ge(120),
     ],
@@ -184,7 +197,7 @@ export const CARDS = Object.freeze([
       { text: L('Cards opened before Jun 23, 2025: points earned before Oct 26, 2025 still get 1.5¢ in Chase Travel until Oct 26, 2027; points earned later use Points Boost.',
           '2025 年 6 月 23 日前开的卡：2025 年 10 月 26 日前攒的点，到 2027 年 10 月 26 日前在 Chase Travel 照样每点 1.5¢；之后攒的点改用 Points Boost。',
           '2025 年 6 月 23 日前開的卡：2025 年 10 月 26 日前累積的點數，到 2027 年 10 月 26 日前在 Chase Travel 照樣每點 1.5¢；之後累積的點數改用 Points Boost。'), until: '2027-10-26' },
-      { text: L('Lyft rides earn 10x through Sep 30, 2027.', 'Lyft 打车到 2027 年 9 月 30 日都是 10x。', 'Lyft 叫車到 2027 年 9 月 30 日都是 10x。'), until: '2027-09-30' },
+      { text: L('Eligible Lyft rides earn 5x through Sep 30, 2027.', '合格的 Lyft 打车到 2027 年 9 月 30 日都是 5x。', '合格的 Lyft 叫車到 2027 年 9 月 30 日都是 5x。'), until: '2027-09-30' },
     ],
     tips: [
       SAPPHIRE_RULE,
@@ -193,13 +206,21 @@ export const CARDS = Object.freeze([
         '不想付 $795 年费：降级成 Sapphire Preferred 或 Freedom，不要直接关卡（点数和信用记录都留着）。',
         '不想付 $795 年費：降級成 Sapphire Preferred 或 Freedom，不要直接停卡（點數和信用紀錄都留著）。'),
     ],
+    changes: [
+      { date: '2025-06-23', what: L('Refresh: new applications pay a $795 annual fee; accounts that applied earlier move to $795 at the first account anniversary after October 26, 2025. Added The Edit, Exclusive Tables dining, StubHub, Lyft and Peloton credits; cardmembers who applied earlier have them from October 26, 2025.',
+        '改版：新申请年费为 $795；此前申请的账户于 2025 年 10 月 26 日之后的第一个开户周年日起改为 $795。新增 The Edit、Exclusive Tables 餐厅、StubHub、Lyft、Peloton 额度，此前申请的持卡人自 2025 年 10 月 26 日起享有。',
+        '改版：新申請年費為 $795；先前申請的帳戶於 2025 年 10 月 26 日之後的第一個開戶週年日起改為 $795。新增 The Edit、Exclusive Tables 餐廳、StubHub、Lyft、Peloton 額度，先前申請的持卡人自 2025 年 10 月 26 日起享有。') },
+    ],
     // 待确认：会影响现在怎么用的缺口，卡片页写在对应项目旁边
     pending: [
       { on: 'benefit:edit', text: L("whether it is two uses any time in the year or one per half-year",
         "一年里随时用两笔，还是上下半年各一笔",
         "一年裡隨時用兩筆，還是上下半年各一筆") },
+      { on: 'benefit:doordash', text: L("the effective date of the $15 monthly promo",
+        "每月 $15 优惠的生效日期",
+        "每月 $15 優惠的生效日期") },
     ],
-    sources: ['https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve'],
+    sources: ['https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve', CSR_2025],
     asOf: '2026-06',
   },
   {

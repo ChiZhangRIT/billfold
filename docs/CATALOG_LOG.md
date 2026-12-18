@@ -2,6 +2,18 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-18（受限网站交接 manual-20261218-network-handoff）
+
+本轮 9 张卡：成功 0、部分 9、失败 0，经 `catalog-checks apply` 写入，保留本轮没有解决的原有待确认。Chase、Business Wire 的原文由 Codex 读取（[交接](research/network-handoff-2026-12-18.md)、[补充](research/evidence-closeout-2026-12-18.md)）；Claude 本机只连 www.americanexpress.com，没有重试受限网址、没有扩大域名权限，没有启动或追加自动核查，没有改预算、日程或进度 JSON。逐项结论、仍缺的证据和校验值见 [本轮记录](research/handoff-applied-2026-12-18.md)。
+
+- 暂停机制：每一项暂停都必须绑定清单事实（读配置时就查，结构测试对每一项都查，原有检查没删）；Platinum 第一次建清单并绑定 CLEAR 调额日；IHG 只绑定旧户年费通知，历史福利转换日期单独一项、照常补证；新增首次建清单和 IHG 范围的端到端回归，测试不钉死真实清单内容。
+- Sapphire Reserve：edit、dining、stubhub、lyft、peloton 写 2025 两批版本（2025-06-23 起新申请的一批 cohort；2025-10-26 起所有持卡人），年费变动写进资料变动。DoorDash 由「每月 $5 餐厅订单优惠」（第一版旧值，未经核实）改为每月 $15 合格订单，与两笔 $10 非餐厅优惠都到 2029-12-31，$15 起日待确认。Lyft 由 10x（没有出处）改为公告写的 5x，截止日待确认。
+- Delta Gold／Platinum／Reserve：stays、resy、rideshare 补 2024-02-01 起日，年费变动写进资料变动；现行产品页只写「每年」，Delta Stays 说明去掉「自然年」、待确认重置方式；Gold 新列续卡后每月 $10 网约车额度（只列权益，起日待确认）；核对记录由「没成功（网页打不开）」改为部分核对，三张卡第一次建核对清单。
+- Platinum：hotel、digital 补 2021-07-01 旧版（每年 $200、每月 $20），prior 挪到旧版；2021、2025 两次改版写进资料变动（2025 那条原在提示里）。FAQ：酒店额度整个账户每半年合计、按订单处理日归属，Airbnb Luxe 也算（起日待确认）；CLEAR+ 按账户算；2027 两晚要求按哪一天判断待确认。
+- Business Gold：补手机、延误、购物、延保、行李、租车六类保障（列表页按卡名对应的各自指南）；完整团体保单和 2020 年以前的版本记成待确认。
+- Aspire：行程延误（TD500）、手机保险（CPP）读到完整指南，卡片页去掉「完整保单条件待确认」。BCE、Hilton Honors、Aspire、Business Gold 的租车车损险统一写成「每次租车最多保连续 30 天」（指南：每份租车合同最多保连续 30 天）。
+- 验证：发布清单 billfold-v131；本机完整测试 935 项全过、0 跳过；launcher／书签测试 10 项通过；390px 三种语言编造数据验收 Sapphire Reserve、Platinum、Delta 三张、Business Gold、Aspire、BCE。本地提交，未 push。
+
 ## 2026-12-18（Claude 本机收尾 manual-20261218-amex-guides）
 
 本轮 4 张卡：成功 0、部分 4、失败 0，经 `catalog-checks apply` 写入，保留本轮没有解决的原有待确认。本机网络只放行 www.americanexpress.com，只读匿名访问，没有启动或追加自动核查，没有改预算、日程或进度 JSON。证据、校验值和各历史包的结论见 [本轮记录](research/official-gaps-followup-2026-12-18.md)与[证据索引](research/public-evidence-2026-12-18.json)。

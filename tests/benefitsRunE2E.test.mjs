@@ -15,6 +15,7 @@ import { CARDS, PROGRAMS, ISSUERS, DEPOSITS, MERCHANTS } from '../src/data/catal
 import { neededUrls, sourcesOf } from '../tools/benefits-run.mjs';
 import { entitiesOf } from '../tools/catalog-checks.mjs';
 import { CHECKS } from '../src/data/checks.js';
+import { COVERAGE as REAL_COVERAGE } from '../src/data/coverage.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'billfold-e2e-'));
@@ -59,6 +60,8 @@ const sharedIds = list(/shared 里）：([^。]*)。/.exec(line)[1]);
 const mode = process.env.FAKE_MODE || 'complete';
 if (process.env.FAKE_PROMPT_COPY) fs.writeFileSync(process.env.FAKE_PROMPT_COPY, prompt);
 if (mode === 'drop-held-coverage') fs.writeFileSync('src/data/coverage.js', 'export const COVERAGE = {};\\n');
+// 要改核对清单的测试：照给的文件整个重写（第一次建完整清单、补历史福利日期……）
+if (process.env.FAKE_COVERAGE) fs.copyFileSync(process.env.FAKE_COVERAGE, 'src/data/coverage.js');
 if (mode === 'quota') {
   process.stderr.write('trace'.repeat(26000));
   console.error("ERROR: You’ve hit your usage limit. Try again at 7:40 PM.");
@@ -412,6 +415,113 @@ test('真实执行器在两种模式传入暂停规则、强制保留 open，并
     assert.equal(rejected.code, 4, rejected.out);
     assert.match(rejected.last.reason, /暂停事实 fake-old-terms 被改动/);
     assert.equal(git('rev-parse', 'HEAD'), head, '越过暂停边界的批次没有提交');
+  } finally {
+    execFileSync('git', ['reset', '-q', '--hard', original], { cwd: REPO });
+    clean();
+  }
+});
+
+// 下面两个测试在临时仓库里保留真实的暂停配置和核对清单，只加编造的部分：真实配置的结构测试照样要过。
+// 不钉死真实清单写了什么（以后补证会改），清单整个由测试按真实内容加编造项重新生成
+const covSource = (/** @type {any} */ cov) => `export const COVERAGE = ${JSON.stringify(cov)};\n`;
+const commitAll = (/** @type {string} */ msg) => { execFileSync('git', ['add', '-A'], { cwd: REPO }); execFileSync('git', ['commit', '-qm', msg], { cwd: REPO, env: { ...process.env, ...GIT_ENV } }); };
+
+test('有暂停项的实体第一次建完整清单：原样保留绑定事实就提交（执行器提交前真的跑结构测试），漏掉就拒绝；没绑定的暂停配置在开始前报错，不白跑一轮（仅临时仓库和假助手）', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  clean();
+  const original = git('rev-parse', 'HEAD');
+  const holdsFile = path.join(REPO, 'tools/benefits-review-holds.json'), covFile = path.join(REPO, 'src/data/coverage.js');
+  const realHolds = fs.readFileSync(holdsFile, 'utf8');
+  // Green 以后有了真实清单也照样跑：真实的项目原样留着，只多加编造的
+  const realGreen = REAL_COVERAGE['card:amex-green']?.items || [];
+  const bound = { name: 'Fake old terms', src: 'https://example.com/fake-terms', kind: 'unknown', local: '', status: 'unconfirmed' };
+  const hold = { id: 'fake-first-list', entity: 'card:amex-green', since: '2000-01-01', topic: '编造的历史缺口', reason: '未公开', resume: '编造的公开文件经审阅',
+    open: { what: 'coverage', why: 'partial' }, coverageNames: [bound.name], sources: ['https://example.com/fake-terms'] };
+  const holdsWith = (/** @type {any} */ h) => JSON.stringify([...JSON.parse(realHolds), h], null, 2) + '\n';
+  const covWith = (/** @type {any[]} */ items, at = '2000-01-01') => covSource({ ...REAL_COVERAGE, 'card:amex-green': { at, items: [...realGreen, ...items] } });
+  // 助手第一次照官网写的完整清单（编造）：现行的几项加上原样保留的绑定事实；另一份漏掉了绑定事实
+  const current = [{ name: 'Fake card name', src: 'https://example.com/green', kind: 'info', local: 'name', status: 'mapped' },
+    { name: 'Fake annual fee', src: 'https://example.com/green', kind: 'info', local: 'fee', status: 'mapped' }];
+  const full = path.join(T, 'first-full.js'), lost = path.join(T, 'first-lost.js');
+  fs.writeFileSync(full, covWith([...current, bound], '2000-01-02'));
+  fs.writeFileSync(lost, covWith(current, '2000-01-02'));
+  const calls = path.join(T, 'first-calls.txt'), briefCopy = path.join(T, 'first-brief.txt');
+  const keepTests = ['benefitsReviewHolds.test.mjs', 'coverage.test.mjs'];
+  try {
+    // 修好以前的样子：暂停项没绑定、实体还没有清单。现在配置一读进来就报错，不开助手、不提交
+    fs.writeFileSync(holdsFile, holdsWith({ ...hold, coverageNames: [] }));
+    commitAll('编造：没绑定的暂停项');
+    const stuckHead = git('rev-parse', 'HEAD');
+    fs.rmSync(calls, { force: true });
+    // 这一段在开助手之前就该停下，不跑测试（tests/ 还没裁剪，万一退化也不会在临时仓库里套娃）
+    const stuck = runner(['--economy', '--only', 'amex-green'], { FAKE_CALL_LOG: calls, FAKE_COVERAGE: full });
+    assert.notEqual(stuck.code, 0, stuck.out);
+    assert.match(stuck.out, /coverageNames 不能为空/);
+    assert.ok(!fs.existsSync(calls), '配置错误时不开助手');
+    assert.equal(git('rev-parse', 'HEAD'), stuckHead);
+    // 修好以后：人工先建只有这一项的清单并绑定；临时仓库只留结构和清单测试，执行器提交前真的跑它们（不跑这份测试自己，免得套娃）
+    execFileSync('git', ['reset', '-q', '--hard', original], { cwd: REPO });
+    fs.writeFileSync(holdsFile, holdsWith(hold));
+    fs.writeFileSync(covFile, covWith([bound]));
+    for (const f of fs.readdirSync(path.join(REPO, 'tests'))) if (f.endsWith('.test.mjs') && !keepTests.includes(f)) fs.rmSync(path.join(REPO, 'tests', f));
+    commitAll('编造：绑定的暂停项和最小清单');
+    const head = git('rev-parse', 'HEAD');
+    const ok = runner(['--economy', '--only', 'amex-green'], { FAKE_COVERAGE: full, FAKE_BRIEF_COPY: briefCopy, BILLFOLD_SKIP_TESTS: '0' });
+    assert.equal(ok.code, 3, ok.out);
+    assert.equal(ok.last.testsPassed, true, '结构测试真的跑过并通过');
+    assert.match(fs.readFileSync(briefCopy, 'utf8'), /核对清单里「Fake old terms」整条原样保留/);
+    assert.notEqual(git('rev-parse', 'HEAD'), head, '第一次建完整清单照常提交');
+    const committed = git('show', 'HEAD:src/data/coverage.js');
+    assert.ok(committed.includes('Fake card name') && committed.includes(JSON.stringify(bound)) && realGreen.every(x => committed.includes(JSON.stringify(x))));
+    assert.match(git('show', 'HEAD:src/data/checks.js'), /'amex-green': .*result: 'partial'.*what: 'coverage', why: 'partial'/);
+    // 同一个起点，助手重写清单时漏掉了绑定事实：拒绝、不提交
+    execFileSync('git', ['reset', '-q', '--hard', head], { cwd: REPO });
+    clean();
+    const rejected = runner(['--economy', '--only', 'amex-green'], { FAKE_COVERAGE: lost, BILLFOLD_SKIP_TESTS: '0' });
+    assert.equal(rejected.code, 4, rejected.out);
+    assert.match(rejected.last.reason, /暂停事实 fake-first-list 被改动/);
+    assert.equal(git('rev-parse', 'HEAD'), head);
+  } finally {
+    execFileSync('git', ['reset', '-q', '--hard', original], { cwd: REPO });
+    clean();
+  }
+});
+
+test('IHG 只暂停个人年费通知：同一清单的历史福利日期照常补证提交，改年费通知那一项仍被拒绝（真实暂停配置，仅临时仓库和假助手）', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  clean();
+  const original = git('rev-parse', 'HEAD');
+  const holdsFile = path.join(REPO, 'tools/benefits-review-holds.json'), covFile = path.join(REPO, 'src/data/coverage.js');
+  const holds = JSON.parse(fs.readFileSync(holdsFile, 'utf8'));
+  const ihg = holds.find((/** @type {any} */ h) => h.id === 'ihg-legacy-fee-notice');
+  assert.ok(ihg && ihg.coverageNames.length > 0);
+  const key = ihg.entity;
+  // 真实清单的 IHG 项目原样留着，加一条编造的历史日期项；假助手改它（普通补证）或改绑定的年费通知
+  const fake = { name: 'Fake historical benefit transition dates', src: 'https://example.com/ihg', kind: 'unknown', local: '', status: 'unconfirmed' };
+  const items = [...REAL_COVERAGE[key].items, fake];
+  const covWith = (/** @type {any[]} */ next) => covSource({ ...REAL_COVERAGE, [key]: { at: '2000-01-01', items: next } });
+  const history = path.join(T, 'ihg-history.js'), feeNotice = path.join(T, 'ihg-fee.js');
+  fs.writeFileSync(history, covWith(items.map(x => (x === fake ? { ...x, kind: 'info', local: 'name', status: 'mapped' } : x))));
+  fs.writeFileSync(feeNotice, covWith(items.map(x => (ihg.coverageNames.includes(x.name) ? { ...x, kind: 'info', local: 'fee', status: 'mapped' } : x))));
+  try {
+    // 暂停的起日改早、去掉解除记录：测试不随真实日期和以后的解除变化
+    ihg.since = '2000-01-01';
+    delete ihg.released;
+    fs.writeFileSync(holdsFile, JSON.stringify(holds, null, 2) + '\n');
+    fs.writeFileSync(covFile, covWith(items));
+    commitAll('编造：IHG 暂停的起日改早、清单多一条历史日期项');
+    const head = git('rev-parse', 'HEAD');
+    const ok = runner(['--economy', '--only', 'chase-ihg-premier'], { FAKE_COVERAGE: history });
+    assert.equal(ok.code, 3, ok.out);
+    assert.notEqual(git('rev-parse', 'HEAD'), head, '历史福利日期的补证没有被暂停挡住');
+    assert.ok(git('show', 'HEAD:src/data/coverage.js').includes(JSON.stringify({ ...fake, kind: 'info', local: 'name', status: 'mapped' })));
+    assert.match(git('show', 'HEAD:src/data/checks.js'), /'chase-ihg-premier': .*result: 'partial'.*what: 'fee', why: 'unclear'/);
+    execFileSync('git', ['reset', '-q', '--hard', head], { cwd: REPO });
+    clean();
+    const rejected = runner(['--economy', '--only', 'chase-ihg-premier'], { FAKE_COVERAGE: feeNotice });
+    assert.equal(rejected.code, 4, rejected.out);
+    assert.match(rejected.last.reason, /暂停事实 ihg-legacy-fee-notice 被改动/);
+    assert.equal(git('rev-parse', 'HEAD'), head);
   } finally {
     execFileSync('git', ['reset', '-q', '--hard', original], { cwd: REPO });
     clean();

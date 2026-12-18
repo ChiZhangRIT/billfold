@@ -67,6 +67,13 @@ const TXT = {
 
 // 出处（docs/research/benefit-baseline-evidence-2026-12-10.md）：个人 Platinum 2025-09-18 改版公告（改版福利当天起提供）、现行产品页；Gold 现行产品页
 const PLAT_PAGE = 'https://www.americanexpress.com/us/credit-cards/card/platinum/';
+// Amex Travel 的福利 FAQ：酒店额度整个账户每半年合计、按订单处理日归属；CLEAR+ 按账户算
+const PLAT_FAQ = 'https://www.americanexpress.com/en-us/travel/faq/travel-benefits/';
+// 2021-07-01 改版的发行方公告（Codex 读到正文；原始 HTML 本机下载被拒）：只用来补酒店、数字娱乐的旧版金额和起日
+const PLAT_2021 = 'https://www.businesswire.com/news/home/20210701005486/en/';
+// Delta 2024-02-01 改版的发行方公告和附表：Stays、Resy、网约车当天起所有持卡人都有
+const DELTA_2024 = 'https://www.businesswire.com/news/home/20240201716869/en/';
+const DELTA_2024_TABLE = 'https://mms.businesswire.com/media/20240201716869/en/2017151/1/Delta_SkyMiles_American_Express_Card_Updates.pdf?download=1';
 const PLAT_2025 = 'https://ir.americanexpress.com/news/investor-relations-news/investor-relations-news-details/2025/Theres-Nothing-Like-Platinum-American-Express-Unveils-Updated-U-S--Consumer-and-Business-Platinum-Cards-Each-with-Over-3500-in-Annual-Value/default.aspx';
 const GOLD_PAGE = 'https://www.americanexpress.com/us/credit-cards/card/gold-card/';
 const GOLD_2024 = 'https://www.americanexpress.com/en-us/newsroom/articles/products-and-services/american-express--updates-u-s--consumer-gold-card-with-new-benef.html';
@@ -107,19 +114,26 @@ export const CARDS = Object.freeze([
           '用這張卡付自動續訂的 Uber One 會員費，每個日曆年最多回饋 $120。'),
       },
       { key: 'airline', name: L('Airline fee credit', '航空杂费额度', '航空雜費額度'), value: 200, period: 'year', enroll: true, note: TXT.airline },
-      // 每半年 $300 是 2025-09-18 改版起的（以前也有酒店额度：prior，旧条款没核实，不倒填）；2027-01-01 起 FHR 也要至少住两晚才算这个额度：同一个 key 另起一条。
+      // 2021-07-01 起每年 $200（公告只写年度金额和预订渠道；完整资格、最少晚数、按自然年还是卡年重置没有原文，这里照「每年」写成自然年，缺口记在核对清单里）。
+      // 2021-07-01 以前有没有旧版没核实，prior 挪到这一条。每半年 $300 是 2025-09-18 改版起的；2027-01-01 起 FHR 也要至少住两晚才算这个额度：同一个 key 另起一条。
       // 这条限制只说额度的资格；FHR 的其他住宿待遇变不变没核实，不据此推断
       {
-        key: 'hotel', name: L('Hotel credit (FHR / THC)', '酒店额度（FHR / THC）', '飯店額度（FHR / THC）'), value: 300, period: 'half', from: '2025-09-18', until: '2026-12-31', prior: true, src: [PLAT_2025, PLAT_PAGE],
-        note: L('Up to $300 Jan–Jun and again Jul–Dec on prepaid Fine Hotels + Resorts or The Hotel Collection bookings through American Express Travel (The Hotel Collection needs 2+ nights). From January 1, 2027, Fine Hotels + Resorts bookings also need 2+ nights to count toward the credit.',
-          '1–6 月、7–12 月各最多 $300：通过 Amex Travel 预付订 Fine Hotels + Resorts 或 The Hotel Collection（THC 至少住两晚）。2027 年 1 月 1 日起，FHR 也要至少住两晚才算这个额度。',
-          '1–6 月、7–12 月各最多 $300：透過 Amex Travel 預付訂 Fine Hotels + Resorts 或 The Hotel Collection（THC 至少住兩晚）。2027 年 1 月 1 日起，FHR 也要至少住兩晚才算這個額度。'),
+        key: 'hotel', name: L('Hotel credit (FHR / THC)', '酒店额度（FHR / THC）', '飯店額度（FHR / THC）'), value: 200, period: 'year', from: '2021-07-01', until: '2025-09-17', prior: true, src: [PLAT_2021],
+        note: L('Up to $200 a year on prepaid Fine Hotels + Resorts or The Hotel Collection bookings through American Express Travel.',
+          '每年最多 $200：通过 Amex Travel 预付订 Fine Hotels + Resorts 或 The Hotel Collection。',
+          '每年最多 $200：透過 Amex Travel 預付訂 Fine Hotels + Resorts 或 The Hotel Collection。'),
       },
       {
-        key: 'hotel', name: L('Hotel credit (FHR / THC)', '酒店额度（FHR / THC）', '飯店額度（FHR / THC）'), value: 300, period: 'half', from: '2027-01-01', src: [PLAT_PAGE],
-        note: L('Up to $300 Jan–Jun and again Jul–Dec on prepaid Fine Hotels + Resorts or The Hotel Collection bookings of 2+ nights through American Express Travel.',
-          '1–6 月、7–12 月各最多 $300：通过 Amex Travel 预付订 Fine Hotels + Resorts 或 The Hotel Collection，都要至少住两晚。',
-          '1–6 月、7–12 月各最多 $300：透過 Amex Travel 預付訂 Fine Hotels + Resorts 或 The Hotel Collection，都要至少住兩晚。'),
+        key: 'hotel', name: L('Hotel credit (FHR / THC)', '酒店额度（FHR / THC）', '飯店額度（FHR / THC）'), value: 300, period: 'half', from: '2025-09-18', until: '2026-12-31', holder: 'account', src: [PLAT_2025, PLAT_PAGE, PLAT_FAQ],
+        note: L('Up to $300 Jan–Jun and again Jul–Dec on prepaid Fine Hotels + Resorts or The Hotel Collection bookings through American Express Travel (The Hotel Collection needs 2+ nights). From January 1, 2027, Fine Hotels + Resorts bookings also need 2+ nights to count toward the credit. Shared across all cards on the account. A booking counts toward the half in which it is processed (before 11:59 PM Central Time on June 30 or December 31); the stay can be later. Eligible Airbnb Luxe bookings of 2+ nights also count.',
+          '1–6 月、7–12 月各最多 $300：通过 Amex Travel 预付订 Fine Hotels + Resorts 或 The Hotel Collection（THC 至少住两晚）。2027 年 1 月 1 日起，FHR 也要至少住两晚才算这个额度。整个账户所有卡合计；订单在哪个半年处理（6 月 30 日或 12 月 31 日美国中部时间 23:59 前）就算哪个半年，入住可以在之后。符合条件的 Airbnb Luxe（至少住两晚）也算。',
+          '1–6 月、7–12 月各最多 $300：透過 Amex Travel 預付訂 Fine Hotels + Resorts 或 The Hotel Collection（THC 至少住兩晚）。2027 年 1 月 1 日起，FHR 也要至少住兩晚才算這個額度。整個帳戶所有卡片合計；訂單在哪個半年處理（6 月 30 日或 12 月 31 日美國中部時間 23:59 前）就算哪個半年，入住可以在之後。符合資格的 Airbnb Luxe（至少住兩晚）也算。'),
+      },
+      {
+        key: 'hotel', name: L('Hotel credit (FHR / THC)', '酒店额度（FHR / THC）', '飯店額度（FHR / THC）'), value: 300, period: 'half', from: '2027-01-01', holder: 'account', src: [PLAT_PAGE, PLAT_FAQ],
+        note: L('Up to $300 Jan–Jun and again Jul–Dec on prepaid Fine Hotels + Resorts or The Hotel Collection bookings of 2+ nights through American Express Travel. Shared across all cards on the account. A booking counts toward the half in which it is processed (before 11:59 PM Central Time on June 30 or December 31); the stay can be later. Eligible Airbnb Luxe bookings of 2+ nights also count.',
+          '1–6 月、7–12 月各最多 $300：通过 Amex Travel 预付订 Fine Hotels + Resorts 或 The Hotel Collection，都要至少住两晚。整个账户所有卡合计；订单在哪个半年处理（6 月 30 日或 12 月 31 日美国中部时间 23:59 前）就算哪个半年，入住可以在之后。符合条件的 Airbnb Luxe（至少住两晚）也算。',
+          '1–6 月、7–12 月各最多 $300：透過 Amex Travel 預付訂 Fine Hotels + Resorts 或 The Hotel Collection，都要至少住兩晚。整個帳戶所有卡片合計；訂單在哪個半年處理（6 月 30 日或 12 月 31 日美國中部時間 23:59 前）就算哪個半年，入住可以在之後。符合資格的 Airbnb Luxe（至少住兩晚）也算。'),
       },
       { key: 'resy', name: L('Resy credit', 'Resy 餐厅额度', 'Resy 餐廳額度'), value: 100, period: 'quarter', enroll: true, from: '2025-09-18', src: [PLAT_2025], note: TXT.resyQuarterly },
       {
@@ -128,8 +142,15 @@ export const CARDS = Object.freeze([
           '每季度最多 $75：美国的 lululemon 门店（奥特莱斯店不算）和 lululemon.com。',
           '每季最多 $75：美國的 lululemon 門市（Outlet 不算）和 lululemon.com。'),
       },
+      // 2021-07-01 起每月 $20：公告只列推出时的商家，之后的增减另要出处，不把这份名单铺满 2021–2025；更早有没有旧版没核实，prior 挪到这一条
       {
-        key: 'digital', name: L('Digital entertainment credit', '数字娱乐额度', '數位娛樂額度'), value: 25, period: 'month', enroll: true, from: '2025-09-18', prior: true, src: [PLAT_2025],
+        key: 'digital', name: L('Digital entertainment credit', '数字娱乐额度', '數位娛樂額度'), value: 20, period: 'month', from: '2021-07-01', until: '2025-09-17', prior: true, src: [PLAT_2021],
+        note: L('Up to $20 a month on eligible digital subscriptions; the merchants listed at launch were Peacock, Audible, SiriusXM and The New York Times.',
+          '每月最多 $20：合格的数字订阅；推出时列的商家是 Peacock、Audible、SiriusXM、纽约时报。',
+          '每月最多 $20：合格的數位訂閱；推出時列的商家是 Peacock、Audible、SiriusXM、紐約時報。'),
+      },
+      {
+        key: 'digital', name: L('Digital entertainment credit', '数字娱乐额度', '數位娛樂額度'), value: 25, period: 'month', enroll: true, from: '2025-09-18', src: [PLAT_2025],
         note: L('Up to $25 each month on Disney+, Hulu, ESPN streaming, Peacock, Paramount+, YouTube Premium, YouTube TV, The New York Times or The Wall Street Journal.',
           '每月最多 $25：Disney+、Hulu、ESPN、Peacock、Paramount+、YouTube Premium、YouTube TV、纽约时报、华尔街日报的订阅。',
           '每月最多 $25：Disney+、Hulu、ESPN、Peacock、Paramount+、YouTube Premium、YouTube TV、紐約時報、華爾街日報的訂閱。'),
@@ -142,7 +163,7 @@ export const CARDS = Object.freeze([
       },
       { key: 'walmart', name: L('Walmart+ credit', 'Walmart+ 会员额度', 'Walmart+ 會員額度'), value: 12.95, period: 'month', note: TXT.walmart },
       {
-        key: 'clear', name: L('CLEAR Plus credit', 'CLEAR Plus 额度', 'CLEAR Plus 額度'), value: 219, period: 'year', src: [PLAT_PAGE],
+        key: 'clear', name: L('CLEAR Plus credit', 'CLEAR Plus 额度', 'CLEAR Plus 額度'), value: 219, period: 'year', holder: 'account', src: [PLAT_PAGE, PLAT_FAQ],
         note: L('Up to $219 per calendar year toward a CLEAR+ membership, excluding taxes and fees.', '每个自然年最多 $219，用来付 CLEAR+ 会员费，不含税费。', '每個日曆年最多 $219，用來付 CLEAR+ 會員費，不含稅費。'),
       },
       { key: 'ge', name: L('Global Entry / TSA PreCheck credit', 'Global Entry / TSA PreCheck 额度', 'Global Entry / TSA PreCheck 額度'), value: 120, period: '4y', note: TXT.ge },
@@ -166,24 +187,25 @@ export const CARDS = Object.freeze([
       L('Credits reset on calendar dates (month, quarter, Jan–Jun / Jul–Dec, calendar year), not on your card anniversary. Enroll in the Resy, lululemon, digital entertainment, Oura and Saks credits in your Amex account before using them.',
         '额度按自然月、季度、半年、自然年重置，不按开卡周年；Resy、lululemon、数字娱乐、Oura、Saks 要先在 Amex 账户里登记再刷。',
         '額度按月、季、半年、日曆年重置，不按開卡週年；Resy、lululemon、數位娛樂、Oura、Saks 要先在 Amex 帳戶裡登錄再刷。'),
-      L('The September 2025 refresh raised the annual fee from $695 to $895 (for existing members from renewals on or after January 2, 2026) and added the Resy, lululemon, Oura and Uber One credits.',
-        '2025 年 9 月改版：年费从 $695 涨到 $895（老用户从 2026 年 1 月 2 日以后的续卡起算），新加了 Resy、lululemon、Oura、Uber One 额度。',
-        '2025 年 9 月改版：年費從 $695 漲到 $895（舊卡友從 2026 年 1 月 2 日以後的續卡起算），新增 Resy、lululemon、Oura、Uber One 額度。'),
       L("There may also be an Equinox credit (up to $300 a year, enrollment required), and the Saks credit could change; both to be confirmed.",
         "可能还有 Equinox 额度（每年最多 $300，要登记），Saks 额度以后也可能调整，都待确认。",
         "可能還有 Equinox 額度（每年最多 $300，要登錄），Saks 額度之後也可能調整，都待確認。"),
     ],
     pending: [
-      { on: 'benefit:clear', text: L("$219 is the current amount on the product page (checked 2026-12-10); when it changed from $209 hasn't been found, so earlier years show $219 too.",
-        '$219 是现行产品页的额度（2026-12-10 查阅）；从 $209 改成 $219 是哪天生效的没找到，以前的年份也按 $219 显示。',
-        '$219 是現行產品頁的額度（2026-12-10 查閱）；從 $209 改成 $219 是哪天生效的沒找到，以前的年份也按 $219 顯示。') },
-      { on: 'benefit:hotel', text: L("For the 2+ night requirement from 2027, whether the booking, payment or stay date decides which year applies is to be confirmed. The older hotel credit before September 18, 2025 (amount, period, dates) is to be confirmed.",
-        '2027 年起的两晚要求：跨年的订单按预订、付款还是入住的日子算，待确认。2025-09-18 以前的旧版酒店额度（金额、周期、起止）待确认。',
-        '2027 年起的兩晚要求：跨年的訂單依預訂、付款還是入住的日子算，待確認。2025-09-18 以前的舊版飯店額度（金額、週期、起訖）待確認。') },
-      { on: 'benefit:digital', text: L("The older digital entertainment credit before September 18, 2025 (amount, period, dates) is to be confirmed.",
-        '2025-09-18 以前的旧版数字娱乐额度（金额、周期、起止）待确认。', '2025-09-18 以前的舊版數位娛樂額度（金額、週期、起訖）待確認。') },
+      { on: 'benefit:clear', text: L('the effective date of the earlier change from $209 to $219', '此前由 $209 调至 $219 的生效日期', '先前由 $209 調至 $219 的生效日期') },
+      { on: 'benefit:hotel', text: L("which date (booking, payment or stay) decides whether the 2027 two-night rule applies; since when Airbnb Luxe bookings count",
+        '2027 年两晚要求按预订、付款还是入住日期判断；Airbnb Luxe 从哪天起适用',
+        '2027 年兩晚要求依訂房、付款還是入住日期判斷；Airbnb Luxe 從哪天起適用') },
     ],
-    sources: [PLAT_PAGE, PLAT_2025],
+    changes: [
+      { date: '2021-07-01', what: L('Refresh: hotel credit up to $200 a year on prepaid Fine Hotels + Resorts or The Hotel Collection bookings through American Express Travel, and digital entertainment credit up to $20 a month. The annual fee for new applications became $695; existing accounts pay it from the first renewal on or after January 1, 2022.',
+        '改版：通过 Amex Travel 预付订 Fine Hotels + Resorts 或 The Hotel Collection 每年最多返还 $200，数字娱乐每月最多 $20。新申请年费改为 $695；已有账户自 2022 年 1 月 1 日起的第一次续卡开始适用。',
+        '改版：透過 Amex Travel 預付訂 Fine Hotels + Resorts 或 The Hotel Collection 每年最多回饋 $200，數位娛樂每月最多 $20。新申請年費改為 $695；既有帳戶自 2022 年 1 月 1 日起的第一次續卡開始適用。') },
+      { date: '2025-09-18', what: L('Refresh: the annual fee rose from $695 to $895 (existing accounts from renewals on or after January 2, 2026). Added the Resy, lululemon, Oura and Uber One credits; the hotel credit became up to $300 each half-year and the digital entertainment credit up to $25 a month.',
+        '改版：年费由 $695 调至 $895（已有账户自 2026 年 1 月 2 日起的续卡适用）。新增 Resy、lululemon、Oura、Uber One 额度；酒店额度改为每半年最多 $300，数字娱乐改为每月最多 $25。',
+        '改版：年費由 $695 調至 $895（既有帳戶自 2026 年 1 月 2 日起的續卡適用）。新增 Resy、lululemon、Oura、Uber One 額度；飯店額度改為每半年最多 $300，數位娛樂改為每月最多 $25。') },
+    ],
+    sources: [PLAT_PAGE, PLAT_2025, PLAT_2021, PLAT_FAQ],
     asOf: '2026-01',
   },
   // 2024 年 7 月改版后的样子（年费 $325，加了 Resy、Dunkin'）
@@ -367,9 +389,9 @@ export const CARDS = Object.freeze([
       L('Purchase Protection for eligible theft or accidental damage within 90 days, up to $1,000 per purchase and $50,000 per eligible card per calendar year. Simple loss is excluded; eligible payment and guide exclusions apply.',
         '合格购物被盗或意外损坏保障为购买后 90 天，每笔最高 $1,000、每张合格卡每自然年最高 $50,000。不含单纯遗失，须符合付款条件及指南排除项目。',
         '合格購物遭竊或意外損壞保障為購買後 90 天，每筆最高 $1,000、每張合格卡每曆年最高 $50,000。不含單純遺失，須符合付款條件及指南排除項目。'),
-      L('Car Rental Loss and Damage Insurance (secondary): up to $50,000 per rental agreement, rentals of up to 30 consecutive days; reserve and pay the entire rental with this card and decline the rental company’s CDW. No liability cover; vehicles rented in Australia, Italy, New Zealand or OFAC-sanctioned countries are excluded.',
-        '租车车损险（次要保障）：每份租车合同最高 $50,000，单次租期最长连续 30 天；须用本卡预订并付清全部租金，并拒绝租车公司的 CDW。不含责任险；在澳大利亚、意大利、新西兰及 OFAC 制裁国家租的车不保。',
-        '租車車損險（次要保障）：每份租車合約最高 $50,000，單次租期最長連續 30 天；須用本卡預訂並付清全部租金，並拒絕租車公司的 CDW。不含責任險；在澳洲、義大利、紐西蘭及 OFAC 制裁國家租的車不保。'),
+      L('Car Rental Loss and Damage Insurance (secondary): up to $50,000 per rental agreement, covering up to 30 consecutive days per rental; reserve and pay the entire rental with this card and decline the rental company’s CDW. No liability cover; vehicles rented in Australia, Italy, New Zealand or OFAC-sanctioned countries are excluded.',
+        '租车车损险（次要保障）：每份租车合同最高 $50,000，每次租车最多保连续 30 天；须用本卡预订并付清全部租金，并拒绝租车公司的 CDW。不含责任险；在澳大利亚、意大利、新西兰及 OFAC 制裁国家租的车不保。',
+        '租車車損險（次要保障）：每份租車合約最高 $50,000，每次租車最多保連續 30 天；須用本卡預訂並付清全部租金，並拒絕租車公司的 CDW。不含責任險；在澳洲、義大利、紐西蘭及 OFAC 制裁國家租的車不保。'),
       L('Global Assist Hotline: 24/7 emergency assistance and coordination when you are more than 100 miles from your U.S. billing address on a trip that began within the past 90 days; third-party service costs are yours.',
         'Global Assist 热线：离开美国账单地址超过 100 英里、且行程在 90 天内出发时，提供全天紧急协助与协调；第三方服务费用自付。',
         'Global Assist 熱線：離開美國帳單地址超過 100 英里、且行程在 90 天內出發時，提供全天緊急協助與協調；第三方服務費用自付。'),
@@ -407,9 +429,9 @@ export const CARDS = Object.freeze([
       L('Basic member gets Silver while holding the card; Gold after $20,000 eligible calendar-year spend including additional cards, effective in 10–12 weeks and valid through the next calendar year.', '主卡持有期间享银卡；含附属卡的自然年合格消费满 $20,000 可升金卡，约 10–12 周生效，有效至下一自然年年底。', '正卡持有期間享銀卡；含附卡的曆年合格消費滿 $20,000 可升金卡，約 10–12 週生效，有效至下一曆年年底。'),
       TXT.noFtf,
       L('Access to select presale and reserved event tickets; pay with Amex, subject to availability and seller terms.', '可购指定活动预售票及保留票，须用 Amex 付款，受余票及售票方条款限制。', '可購指定活動預售票及保留票，須用 Amex 付款，受餘票及售票方條款限制。'),
-      L('Car Rental Loss and Damage Insurance (secondary): up to $50,000 per rental agreement, rentals of up to 30 consecutive days; reserve and pay the entire rental with this card and decline the rental company’s CDW. No liability cover; vehicles rented in Australia, Italy, New Zealand or OFAC-sanctioned countries are excluded.',
-        '租车车损险（次要保障）：每份租车合同最高 $50,000，单次租期最长连续 30 天；须用本卡预订并付清全部租金，并拒绝租车公司的 CDW。不含责任险；在澳大利亚、意大利、新西兰及 OFAC 制裁国家租的车不保。',
-        '租車車損險（次要保障）：每份租車合約最高 $50,000，單次租期最長連續 30 天；須用本卡預訂並付清全部租金，並拒絕租車公司的 CDW。不含責任險；在澳洲、義大利、紐西蘭及 OFAC 制裁國家租的車不保。'),
+      L('Car Rental Loss and Damage Insurance (secondary): up to $50,000 per rental agreement, covering up to 30 consecutive days per rental; reserve and pay the entire rental with this card and decline the rental company’s CDW. No liability cover; vehicles rented in Australia, Italy, New Zealand or OFAC-sanctioned countries are excluded.',
+        '租车车损险（次要保障）：每份租车合同最高 $50,000，每次租车最多保连续 30 天；须用本卡预订并付清全部租金，并拒绝租车公司的 CDW。不含责任险；在澳大利亚、意大利、新西兰及 OFAC 制裁国家租的车不保。',
+        '租車車損險（次要保障）：每份租車合約最高 $50,000，每次租車最多保連續 30 天；須用本卡預訂並付清全部租金，並拒絕租車公司的 CDW。不含責任險；在澳洲、義大利、紐西蘭及 OFAC 制裁國家租的車不保。'),
       L('Global Assist Hotline: 24/7 emergency assistance and coordination when you are more than 100 miles from your U.S. billing address on a trip that began within the past 90 days; third-party service costs are yours.',
         'Global Assist 热线：离开美国账单地址超过 100 英里、且行程在 90 天内出发时，提供全天紧急协助与协调；第三方服务费用自付。',
         'Global Assist 熱線：離開美國帳單地址超過 100 英里、且行程在 90 天內出發時，提供全天緊急協助與協調；第三方服務費用自付。'),
@@ -535,22 +557,22 @@ export const CARDS = Object.freeze([
       L('Complimentary Hilton Honors Diamond status for the Basic Card Member, applied to the Hilton Honors account within up to 12 weeks of account opening; canceled if this card is canceled.', '主卡人免费享希尔顿钻石会籍，开户后最长 12 周内记入 Hilton Honors 账户；停卡后取消此会籍。', '正卡持卡人免費享希爾頓鑽石會籍，開戶後最長 12 週內記入 Hilton Honors 帳戶；停卡後取消此會籍。'),
       L('Another Free Night Reward after $30,000 in purchases in a calendar year, and another after $60,000', '一个自然年消费满 $30,000 再给一张免费房晚，满 $60,000 再给一张', '一個日曆年消費滿 $30,000 再給一張免費住宿券，滿 $60,000 再給一張'),
       L('National Car Rental Emerald Club Executive status (enrollment through Amex required)', 'National 租车 Emerald Club Executive 会籍（须通过 Amex 登记）', 'National 租車 Emerald Club Executive 會籍（須透過 Amex 登錄）'),
-      L('Cell Phone Protection: reimburses the lesser of repair or replacement cost after damage or theft, up to $800 per claim and 2 approved claims per 12 months, with a $50 deductible per claim; the line must be on a wireless bill whose prior month was paid with an eligible card account.',
-        '手机保险：损坏或被盗后，按维修或更换费用中较低者报销，每次最高 $800，每 12 个月最多 2 次核准理赔，每次自付 $50；手机号须列在通信账单上，且前一个月的账单由合格卡账户支付。',
-        '手機保險：損壞或遭竊後，依維修或更換費用較低者理賠，每次最高 $800，每 12 個月最多 2 次核准理賠，每次自負額 $50；門號須列在電信帳單上，且前一個月的帳單由合格卡帳戶支付。'),
+      L('Cell Phone Protection: reimburses the lesser of repair or replacement cost after damage or theft, up to $800 per claim and 2 claims per 12 months, with a $50 deductible per claim; the line must be on a wireless bill whose prior month was paid with an eligible card account. Loss, mysterious disappearance and cosmetic damage are not covered; theft needs a police report within 48 hours.',
+        '手机保险：损坏或被盗后，按维修或更换费用中较低者报销，每次最高 $800，每 12 个月最多 2 次，每次自付 $50；手机号须列在通信账单上，且前一个月的账单由合格卡账户支付。遗失、不明原因消失及外观损伤不保，被盗须在 48 小时内报警。',
+        '手機保險：損壞或遭竊後，依維修或更換費用較低者理賠，每次最高 $800，每 12 個月最多 2 次，每次自負額 $50；門號須列在電信帳單上，且前一個月的帳單由合格卡帳戶支付。遺失、不明原因消失及外觀損傷不保，遭竊須於 48 小時內報案。'),
       TXT.noFtf,
-      L('Car Rental Loss and Damage Insurance (secondary): up to $75,000 per rental agreement, rentals of up to 30 consecutive days; reserve and pay the entire rental with this card and decline the rental company’s CDW. The same guide adds accidental death or dismemberment, accidental injury and rental personal property cover when the counter’s equivalents are also declined. No liability cover; Australia, Italy, New Zealand and OFAC-sanctioned countries are excluded.',
-        '租车车损险（次要保障）：每份租车合同最高 $75,000，单次租期最长连续 30 天；须用本卡预订并付清全部租金，并拒绝租车公司的 CDW。同一份指南另含意外身故伤残、意外受伤及车内个人物品保障（须同时拒绝柜台的同类保险）。不含责任险；澳大利亚、意大利、新西兰及 OFAC 制裁国家不保。',
-        '租車車損險（次要保障）：每份租車合約最高 $75,000，單次租期最長連續 30 天；須用本卡預訂並付清全部租金，並拒絕租車公司的 CDW。同一份指南另含意外身故殘廢、意外受傷及車內個人財物保障（須同時拒絕櫃台的同類保險）。不含責任險；澳洲、義大利、紐西蘭及 OFAC 制裁國家不保。'),
+      L('Car Rental Loss and Damage Insurance (secondary): up to $75,000 per rental agreement, covering up to 30 consecutive days per rental; reserve and pay the entire rental with this card and decline the rental company’s CDW. The same guide adds accidental death or dismemberment, accidental injury and rental personal property cover when the counter’s equivalents are also declined. No liability cover; Australia, Italy, New Zealand and OFAC-sanctioned countries are excluded.',
+        '租车车损险（次要保障）：每份租车合同最高 $75,000，每次租车最多保连续 30 天；须用本卡预订并付清全部租金，并拒绝租车公司的 CDW。同一份指南另含意外身故伤残、意外受伤及车内个人物品保障（须同时拒绝柜台的同类保险）。不含责任险；澳大利亚、意大利、新西兰及 OFAC 制裁国家不保。',
+        '租車車損險（次要保障）：每份租車合約最高 $75,000，每次租車最多保連續 30 天；須用本卡預訂並付清全部租金，並拒絕租車公司的 CDW。同一份指南另含意外身故殘廢、意外受傷及車內個人財物保障（須同時拒絕櫃台的同類保險）。不含責任險；澳洲、義大利、紐西蘭及 OFAC 制裁國家不保。'),
       L('Premium Global Assist Hotline: 24/7 assistance when you are more than 100 miles from your U.S. billing address on a trip that began within the past 90 days. Emergency medical transportation may be provided at no cost when PGA determines it is medically needed and arranges it; transport you arrange yourself is not reimbursed. Medical bills are not paid, and other third-party costs may be yours.',
         'Premium Global Assist 热线：离开美国账单地址超过 100 英里、且行程在 90 天内出发时，全天提供协助。经 PGA 判断有医疗需要并由其安排的紧急医疗转运可免费，自行安排的不报销；不支付医疗费，其他第三方费用可能自付。',
         'Premium Global Assist 熱線：離開美國帳單地址超過 100 英里、且行程在 90 天內出發時，全天提供協助。經 PGA 判斷有醫療需要並由其安排的緊急醫療轉送可免費，自行安排的不予理賠；不支付醫療費用，其他第三方費用可能自付。'),
       L('Baggage Insurance Plan (in excess of the carrier’s coverage): pay the entire common-carrier fare with this card. Per covered person per trip: carry-on up to $3,000, checked up to $2,000, high-risk items up to $1,000, all baggage combined up to $3,000; New York residents have different limits. Trips of up to 365 days.',
         '行李保险（在承运人赔付之外）：须用本卡支付公共交通全额票款。每位受保人每次行程：随身行李最高 $3,000、托运行李最高 $2,000、高风险物品最高 $1,000，所有行李合计最高 $3,000；纽约州居民限额不同。行程最长 365 天。',
         '行李保險（於承運人理賠之外）：須用本卡支付大眾運輸全額票款。每位被保險人每趟行程：隨身行李最高 $3,000、託運行李最高 $2,000、高風險物品最高 $1,000，所有行李合計最高 $3,000；紐約州居民限額不同。行程最長 365 天。'),
-      L('Trip Delay Insurance: if a round trip is paid entirely with this card and a covered reason delays it more than 6 hours, certain additional expenses charged to the same card are reimbursed, up to $500 per trip and 2 claims per card per 12 consecutive months.',
-        '行程延误险：往返行程全额用本卡支付，因承保原因延误超过 6 小时，用同一张卡付的部分额外费用可报销，每次行程最高 $500，每张卡每连续 12 个月最多 2 次。',
-        '行程延誤險：來回行程全額用本卡支付，因承保原因延誤超過 6 小時，以同一張卡支付的部分額外費用可理賠，每趟最高 $500，每張卡每連續 12 個月最多 2 次。'),
+      L('Trip Delay Insurance: if a round trip is paid entirely with this card and a covered reason delays it more than 6 hours, certain additional expenses charged to the same card are reimbursed, up to $500 per trip and 2 claims per card per 12 consecutive months. Covered reasons are inclement weather, terrorist action or hijacking, carrier equipment failure, and lost or stolen passports or travel documents; report the claim within 60 days.',
+        '行程延误险：往返行程全额用本卡支付，因承保原因延误超过 6 小时，用同一张卡付的部分额外费用可报销，每次行程最高 $500，每张卡每连续 12 个月最多 2 次。承保原因为恶劣天气、恐怖行动或劫持、承运人设备故障、护照或旅行证件遗失或被盗；须在 60 天内通知理赔。',
+        '行程延誤險：來回行程全額以本卡支付，因承保原因延誤超過 6 小時，以同一張卡支付的部分額外費用可理賠，每趟最高 $500，每張卡每連續 12 個月最多 2 次。承保原因為惡劣天候、恐怖行動或劫持、承運人設備故障、護照或旅行證件遺失或遭竊；須於 60 天內通知理賠。'),
       L('Trip Cancellation and Interruption Insurance (secondary): for trips charged in full to this card (points or award certificates may be combined), non-refundable amounts are covered for covered reasons, up to $10,000 per trip and $20,000 per card per 12 consecutive months, for cancellation and for interruption each. Pre-existing conditions and other guide exclusions apply.',
         '行程取消／中断保险（次要保障）：行程费用全额用本卡支付（可与积分或奖励券合并），因承保原因产生的不可退金额可理赔；取消与中断各自为每次行程最高 $10,000、每张卡每连续 12 个月最高 $20,000。既往病症等指南除外项目适用。',
         '行程取消／中斷保險（次要保障）：行程費用全額用本卡支付（可與點數或獎勵券合併），因承保原因產生的不可退金額可理賠；取消與中斷各自為每趟最高 $10,000、每張卡每連續 12 個月最高 $20,000。既往病症等指南除外項目適用。'),
@@ -597,11 +619,8 @@ export const CARDS = Object.freeze([
         "哪些租車公司算在內") },
       { on: 'benefit:clear', text: L('the effective date of the earlier change from $209 to $219', '此前由 $209 调至 $219 的生效日期', '先前由 $209 調至 $219 的生效日期') },
       { on: 'perk:16', text: L('the offer start date', '活动起始日期', '活動起始日期') },
-      { on: 'perks', text: L("the full policy terms and exclusions for Trip Delay Insurance and Cell Phone Protection",
-        "行程延误险和手机保险的完整保单条件及除外条款",
-        "行程延誤險和手機保險的完整保單條件及除外條款") },
     ],
-    sources: ["https://www.americanexpress.com/us/credit-cards/features-benefits/policies/purchase-protection-terms.html", "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PP-Benefit-Guide_316-404_EDT_10.20_REV_4.24_a11y.pdf", "https://www.americanexpress.com/us/credit-cards/features-benefits/policies/extended-warranty-terms.html", "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/EW-Benefit-Guide_314-399_EDT-10.20_REV_4.24_a11y2.pdf", 'https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/', 'https://www.hilton.com/en/hilton-honors/credit-cards/', 'https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-aspire-credit-card/ep-hil-28891?print=false', 'https://www.americanexpress.com/us/credit-cards/features-benefits/policies/car-rental-loss-and-damage-insurance-terms.html', 'https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/CRLDI_Benefit_Guide_371-397_EDT_2.20_REV_4.24_a11y3_04022026.pdf', 'https://www.americanexpress.com/us/credit-cards/features-benefits/policies/global-assist-terms.html', 'https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PGA_Benefit_Guide_Rev_09-17-final.pdf', 'https://www.americanexpress.com/us/credit-cards/features-benefits/policies/baggage-insurance-plan-terms.html', 'https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/BIP-Benefit-Guide_311-329_EDT_10.20_REV_4.24_a11y.pdf', 'https://www.americanexpress.com/us/credit-cards/features-benefits/policies/trip-cancellation-terms.html', 'https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/TCI_f7502_a11y.pdf', 'https://www.americanexpress.com/us/credit-cards/features-benefits/policies/return-protection-terms.html', 'https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/RP_Benefit_Guide_Rev_10-20_10.09.23-final.pdf'],
+    sources: ["https://www.americanexpress.com/us/credit-cards/features-benefits/policies/purchase-protection-terms.html", "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PP-Benefit-Guide_316-404_EDT_10.20_REV_4.24_a11y.pdf", "https://www.americanexpress.com/us/credit-cards/features-benefits/policies/extended-warranty-terms.html", "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/EW-Benefit-Guide_314-399_EDT-10.20_REV_4.24_a11y2.pdf", 'https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/', 'https://www.hilton.com/en/hilton-honors/credit-cards/', 'https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/hil/hilton-honors-aspire-credit-card/ep-hil-28891?print=false', 'https://www.americanexpress.com/us/credit-cards/features-benefits/policies/car-rental-loss-and-damage-insurance-terms.html', 'https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/CRLDI_Benefit_Guide_371-397_EDT_2.20_REV_4.24_a11y3_04022026.pdf', 'https://www.americanexpress.com/us/credit-cards/features-benefits/policies/global-assist-terms.html', 'https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PGA_Benefit_Guide_Rev_09-17-final.pdf', 'https://www.americanexpress.com/us/credit-cards/features-benefits/policies/baggage-insurance-plan-terms.html', 'https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/BIP-Benefit-Guide_311-329_EDT_10.20_REV_4.24_a11y.pdf', 'https://www.americanexpress.com/us/credit-cards/features-benefits/policies/trip-cancellation-terms.html', 'https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/TCI_f7502_a11y.pdf', 'https://www.americanexpress.com/us/credit-cards/features-benefits/policies/return-protection-terms.html', 'https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/RP_Benefit_Guide_Rev_10-20_10.09.23-final.pdf', "https://www.americanexpress.com/us/credit-cards/features-benefits/policies/cell-phone-protection.html", "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/CPP_GTB_3f1bed_a11y.pdf", "https://www.americanexpress.com/us/credit-cards/features-benefits/policies/trip-delay.html", "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/TD500_846bff_a11y.pdf"],
     asOf: '2026-12',
   },
 
@@ -685,6 +704,7 @@ export const CARDS = Object.freeze([
   },
 
   // ---------- 个人卡：Delta ----------
+  // 2024-02-01 改版：Stays、Resy、网约车当天起所有持卡人都有（from）。旧户年费按各自 2024-05-01 起的下一次续卡调整，没有统一的日子，不写 fees（关卡时按 until 取年费会错），写在 changes
   {
     id: 'amex-delta-gold',
     issuer: 'amex',
@@ -705,10 +725,10 @@ export const CARDS = Object.freeze([
     ],
     benefits: [
       {
-        key: 'stays', name: L('Delta Stays credit', 'Delta Stays 酒店额度', 'Delta Stays 飯店額度'), value: 100, period: 'year',
-        note: L('Up to $100 per calendar year on prepaid hotels or vacation rentals booked through Delta Stays on delta.com.',
-          '每个自然年最多 $100：在 delta.com 的 Delta Stays 预付订酒店或度假屋。',
-          '每個日曆年最多 $100：在 delta.com 的 Delta Stays 預付訂飯店或度假屋。'),
+        key: 'stays', name: L('Delta Stays credit', 'Delta Stays 酒店额度', 'Delta Stays 飯店額度'), value: 100, period: 'year', from: '2024-02-01', src: [DELTA_2024_TABLE, DELTA_2024],
+        note: L('Up to $100 a year on prepaid hotels or vacation rentals booked through Delta Stays on delta.com.',
+          '每年最多 $100：在 delta.com 的 Delta Stays 预付订酒店或度假屋。',
+          '每年最多 $100：在 delta.com 的 Delta Stays 預付訂飯店或度假屋。'),
       },
     ],
     perks: [
@@ -717,12 +737,23 @@ export const CARDS = Object.freeze([
       TXT.deltaInflight,
       TXT.takeoff15,
       TXT.noFtf,
+      L('After the first card renewal: up to $10 in statement credits each month on U.S. rideshare purchases with select providers; enrollment required.', '第一次续卡后：在指定网约车平台的美国消费每月最多返还 $10，须登记。', '第一次續卡後：在指定叫車平台的美國消費每月最多回饋 $10，須登錄。'),
     ],
     tips: [
       L('Often has a $0 intro annual fee for the first year, then $150.', '常有第一年免年费的开卡优惠，之后 $150。', '常有首年免年費的優惠，之後 $150。'),
       TXT.deltaFamily,
     ],
-    sources: ['https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-gold-american-express-card/'],
+    // 待确认：会影响现在怎么用的缺口，卡片页写在对应项目旁边
+    pending: [
+      { on: 'benefit:stays', text: L('whether the credit resets by calendar year or card year', '按自然年还是持卡年度重置', '依曆年還是持卡年度重置') },
+      { on: 'perk:5', text: L('the date this credit was added', '这项额度推出的日期', '這項額度推出的日期') },
+    ],
+    changes: [
+      { date: '2024-02-01', what: L('Refresh: the annual fee for new applications became $150 (was $99); existing accounts pay it from the first renewal on or after May 1, 2024. Added the Delta Stays credit, up to $100 a year.',
+        '改版：新申请年费改为 $150（原 $99）；已有账户自 2024 年 5 月 1 日起的第一次续卡开始适用。新增 Delta Stays 额度，每年最多 $100。',
+        '改版：新申請年費改為 $150（原 $99）；既有帳戶自 2024 年 5 月 1 日起的第一次續卡開始適用。新增 Delta Stays 額度，每年最多 $100。') },
+    ],
+    sources: ['https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-gold-american-express-card/', DELTA_2024, DELTA_2024_TABLE],
     asOf: '2026-06',
   },
   {
@@ -752,16 +783,16 @@ export const CARDS = Object.freeze([
           '每年續卡後給一張：同行一人的經濟艙（Main Cabin）來回機票，美國本土 48 州以及墨西哥、加勒比海、中美洲的部分目的地；稅費自付。'),
       },
       {
-        key: 'stays', name: L('Delta Stays credit', 'Delta Stays 酒店额度', 'Delta Stays 飯店額度'), value: 150, period: 'year',
-        note: L('Up to $150 per calendar year on prepaid hotels or vacation rentals booked through Delta Stays on delta.com.',
-          '每个自然年最多 $150：在 delta.com 的 Delta Stays 预付订酒店或度假屋。',
-          '每個日曆年最多 $150：在 delta.com 的 Delta Stays 預付訂飯店或度假屋。'),
+        key: 'stays', name: L('Delta Stays credit', 'Delta Stays 酒店额度', 'Delta Stays 飯店額度'), value: 150, period: 'year', from: '2024-02-01', src: [DELTA_2024_TABLE, DELTA_2024],
+        note: L('Up to $150 a year on prepaid hotels or vacation rentals booked through Delta Stays on delta.com.',
+          '每年最多 $150：在 delta.com 的 Delta Stays 预付订酒店或度假屋。',
+          '每年最多 $150：在 delta.com 的 Delta Stays 預付訂飯店或度假屋。'),
       },
       {
-        key: 'resy', name: L('Resy credit', 'Resy 餐厅额度', 'Resy 餐廳額度'), value: 10, period: 'month', enroll: true,
+        key: 'resy', name: L('Resy credit', 'Resy 餐厅额度', 'Resy 餐廳額度'), value: 10, period: 'month', from: '2024-02-01', src: [DELTA_2024_TABLE, DELTA_2024], enroll: true,
         note: L('Up to $10 each month at U.S. restaurants on Resy.', '每月最多 $10：在 Resy 上有的美国餐厅。', '每月最多 $10：在 Resy 上有的美國餐廳。'),
       },
-      { key: 'rideshare', name: L('Rideshare credit', '网约车额度', '叫車額度'), value: 10, period: 'month', enroll: true, note: TXT.rideshare },
+      { key: 'rideshare', name: L('Rideshare credit', '网约车额度', '叫車額度'), value: 10, period: 'month', from: '2024-02-01', src: [DELTA_2024_TABLE, DELTA_2024], enroll: true, note: TXT.rideshare },
       { key: 'ge', name: L('Global Entry / TSA PreCheck credit', 'Global Entry / TSA PreCheck 额度', 'Global Entry / TSA PreCheck 額度'), value: 120, period: '4y', note: TXT.ge },
     ],
     perks: [
@@ -775,7 +806,16 @@ export const CARDS = Object.freeze([
       L("The Companion Certificate arrives after each renewal (not in the first year) and expires about a year after it's issued.", '同伴票每次续卡后才给（第一年没有），发了以后大约一年内要用。', '同伴機票每次續卡後才給（第一年沒有），發了之後大約一年內要用。'),
       TXT.deltaFamily,
     ],
-    sources: ['https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-platinum-american-express-card/'],
+    // 待确认：会影响现在怎么用的缺口，卡片页写在对应项目旁边
+    pending: [
+      { on: 'benefit:stays', text: L('whether the credit resets by calendar year or card year', '按自然年还是持卡年度重置', '依曆年還是持卡年度重置') },
+    ],
+    changes: [
+      { date: '2024-02-01', what: L('Refresh: the annual fee for new applications became $350 (was $250); existing accounts pay it from the first renewal on or after May 1, 2024. Added the Delta Stays credit (up to $150 a year), the Resy credit (up to $10 a month) and the rideshare credit (up to $10 a month).',
+        '改版：新申请年费改为 $350（原 $250）；已有账户自 2024 年 5 月 1 日起的第一次续卡开始适用。新增 Delta Stays 额度（每年最多 $150）、Resy 额度（每月最多 $10）、网约车额度（每月最多 $10）。',
+        '改版：新申請年費改為 $350（原 $250）；既有帳戶自 2024 年 5 月 1 日起的第一次續卡開始適用。新增 Delta Stays 額度（每年最多 $150）、Resy 額度（每月最多 $10）、叫車額度（每月最多 $10）。') },
+    ],
+    sources: ['https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-platinum-american-express-card/', DELTA_2024, DELTA_2024_TABLE],
     asOf: '2026-06',
   },
   {
@@ -802,16 +842,16 @@ export const CARDS = Object.freeze([
           '每年續卡後給一張：同行一人的頭等艙、Comfort 或經濟艙來回機票，美國本土 48 州以及墨西哥、加勒比海、中美洲的部分目的地；稅費自付。'),
       },
       {
-        key: 'stays', name: L('Delta Stays credit', 'Delta Stays 酒店额度', 'Delta Stays 飯店額度'), value: 200, period: 'year',
-        note: L('Up to $200 per calendar year on prepaid hotels or vacation rentals booked through Delta Stays on delta.com.',
-          '每个自然年最多 $200：在 delta.com 的 Delta Stays 预付订酒店或度假屋。',
-          '每個日曆年最多 $200：在 delta.com 的 Delta Stays 預付訂飯店或度假屋。'),
+        key: 'stays', name: L('Delta Stays credit', 'Delta Stays 酒店额度', 'Delta Stays 飯店額度'), value: 200, period: 'year', from: '2024-02-01', src: [DELTA_2024_TABLE, DELTA_2024],
+        note: L('Up to $200 a year on prepaid hotels or vacation rentals booked through Delta Stays on delta.com.',
+          '每年最多 $200：在 delta.com 的 Delta Stays 预付订酒店或度假屋。',
+          '每年最多 $200：在 delta.com 的 Delta Stays 預付訂飯店或度假屋。'),
       },
       {
-        key: 'resy', name: L('Resy credit', 'Resy 餐厅额度', 'Resy 餐廳額度'), value: 20, period: 'month', enroll: true,
+        key: 'resy', name: L('Resy credit', 'Resy 餐厅额度', 'Resy 餐廳額度'), value: 20, period: 'month', from: '2024-02-01', src: [DELTA_2024_TABLE, DELTA_2024], enroll: true,
         note: L('Up to $20 each month at U.S. restaurants on Resy.', '每月最多 $20：在 Resy 上有的美国餐厅。', '每月最多 $20：在 Resy 上有的美國餐廳。'),
       },
-      { key: 'rideshare', name: L('Rideshare credit', '网约车额度', '叫車額度'), value: 10, period: 'month', enroll: true, note: TXT.rideshare },
+      { key: 'rideshare', name: L('Rideshare credit', '网约车额度', '叫車額度'), value: 10, period: 'month', from: '2024-02-01', src: [DELTA_2024_TABLE, DELTA_2024], enroll: true, note: TXT.rideshare },
       { key: 'ge', name: L('Global Entry / TSA PreCheck credit', 'Global Entry / TSA PreCheck 额度', 'Global Entry / TSA PreCheck 額度'), value: 120, period: '4y', note: TXT.ge },
     ],
     perks: [
@@ -826,7 +866,16 @@ export const CARDS = Object.freeze([
       L("The Companion Certificate arrives after each renewal (not in the first year); it's worth the most on a First Class seat.", '同伴票每次续卡后才给（第一年没有），用来订头等舱最划算。', '同伴機票每次續卡後才給（第一年沒有），用來訂頭等艙最划算。'),
       TXT.deltaFamily,
     ],
-    sources: ['https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-reserve-american-express-card/'],
+    // 待确认：会影响现在怎么用的缺口，卡片页写在对应项目旁边
+    pending: [
+      { on: 'benefit:stays', text: L('whether the credit resets by calendar year or card year', '按自然年还是持卡年度重置', '依曆年還是持卡年度重置') },
+    ],
+    changes: [
+      { date: '2024-02-01', what: L('Refresh: the annual fee for new applications became $650 (was $550); existing accounts pay it from the first renewal on or after May 1, 2024. Added the Delta Stays credit (up to $200 a year), the Resy credit (up to $20 a month) and the rideshare credit (up to $10 a month).',
+        '改版：新申请年费改为 $650（原 $550）；已有账户自 2024 年 5 月 1 日起的第一次续卡开始适用。新增 Delta Stays 额度（每年最多 $200）、Resy 额度（每月最多 $20）、网约车额度（每月最多 $10）。',
+        '改版：新申請年費改為 $650（原 $550）；既有帳戶自 2024 年 5 月 1 日起的第一次續卡開始適用。新增 Delta Stays 額度（每年最多 $200）、Resy 額度（每月最多 $20）、叫車額度（每月最多 $10）。') },
+    ],
+    sources: ['https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-reserve-american-express-card/', DELTA_2024, DELTA_2024_TABLE],
     asOf: '2026-06',
   },
 
@@ -928,6 +977,23 @@ export const CARDS = Object.freeze([
       L('Enroll and use this card for eligible U.S. ChatGPT Business subscriptions to receive up to $300 in statement credits per calendar year; subscriptions auto-renew.',
         '登记后，用本卡支付合格的美国 ChatGPT Business 订阅，每个自然年最多返还 $300；订阅会自动续订。',
         '登錄後，用本卡支付合格的美國 ChatGPT Business 訂閱，每個曆年最多回饋 $300；訂閱會自動續訂。'),
+      // 保障各自以列表页上写着 Business Gold Card 的那份指南为准（不套用 Aspire、Hilton 的版本）
+      L('Cell Phone Protection: reimburses the lesser of repair or replacement cost after damage or theft, up to $800 per claim and 2 claims per 12 months, with a $50 deductible per claim; the line must be on a wireless bill whose prior month was paid with an eligible card account. Loss, mysterious disappearance and cosmetic damage are not covered; theft needs a police report within 48 hours.',
+        '手机保险：损坏或被盗后，按维修或更换费用中较低者报销，每次最高 $800，每 12 个月最多 2 次，每次自付 $50；手机号须列在通信账单上，且前一个月的账单由合格卡账户支付。遗失、不明原因消失及外观损伤不保，被盗须在 48 小时内报警。',
+        '手機保險：損壞或遭竊後，依維修或更換費用較低者理賠，每次最高 $800，每 12 個月最多 2 次，每次自負額 $50；門號須列在電信帳單上，且前一個月的帳單由合格卡帳戶支付。遺失、不明原因消失及外觀損傷不保，遭竊須於 48 小時內報案。'),
+      L('Trip Delay Insurance: if a round trip is paid entirely with this card and a covered reason delays it more than 12 hours, certain additional expenses charged to the same card are reimbursed, up to $300 per trip and 2 claims per card per 12 consecutive months. Covered reasons are inclement weather, terrorist action or hijacking, carrier equipment failure, and lost or stolen passports or travel documents; report the claim within 60 days.',
+        '行程延误险：往返行程全额用本卡支付，因承保原因延误超过 12 小时，用同一张卡付的部分额外费用可报销，每次行程最高 $300，每张卡每连续 12 个月最多 2 次。承保原因为恶劣天气、恐怖行动或劫持、承运人设备故障、护照或旅行证件遗失或被盗；须在 60 天内通知理赔。',
+        '行程延誤險：來回行程全額以本卡支付，因承保原因延誤超過 12 小時，以同一張卡支付的部分額外費用可理賠，每趟最高 $300，每張卡每連續 12 個月最多 2 次。承保原因為惡劣天候、恐怖行動或劫持、承運人設備故障、護照或旅行證件遺失或遭竊；須於 60 天內通知理賠。'),
+      L('Purchase Protection for eligible theft or accidental damage within 90 days, up to $1,000 per purchase and $50,000 per eligible card per calendar year; natural disasters have a $500 per-event cap. Simple loss is excluded; eligible payment and guide exclusions apply.',
+        '合格购物被盗或意外损坏保障为购买后 90 天，每笔最高 $1,000、每张合格卡每自然年最高 $50,000；自然灾害每次事故最高 $500。不含单纯遗失，须符合付款条件及指南排除项目。',
+        '合格購物遭竊或意外損壞保障為購買後 90 天，每筆最高 $1,000、每張合格卡每曆年最高 $50,000；天災每次事故最高 $500。不含單純遺失，須符合付款條件及指南排除項目。'),
+      L("Extended Warranty adds up to one year after an eligible U.S.-valid original warranty or service contract ends; their combined duration must not exceed five years. Up to $10,000 per covered purchase and $50,000 per eligible card per calendar year, subject to eligible payment and exclusions.", "合格原厂保修须在美国有效，与服务合同合计不超过五年，期满后按原厂条款延长最多一年。每笔最高 $10,000、每张合格卡每自然年最高 $50,000，须符合付款条件及排除项目。", "合格原廠保固須在美國有效，與服務合約合計不超過五年，期滿後依原廠條款延長最多一年。每筆最高 $10,000、每張合格卡每曆年最高 $50,000，須符合付款條件及排除項目。"),
+      L('Baggage Insurance Plan (in excess of the carrier’s coverage): pay the entire common-carrier fare with this card (Amex points may be combined). Per covered person per trip: carry-on up to $1,250, checked baggage while on the carrier up to $500, high-risk items up to $250; New York State cardmembers have a $10,000 per-trip cap for all covered persons.',
+        '行李保险（在承运人赔付之外）：须用本卡支付公共交通全额票款（可合并 Amex 积分）。每位受保人每次行程：随身行李最高 $1,250，托运行李在交通工具上最高 $500，高风险物品最高 $250；纽约州持卡人每次行程所有受保人合计最高 $10,000。',
+        '行李保險（於承運人理賠之外）：須以本卡支付大眾運輸全額票款（可合併 Amex 點數）。每位被保險人每趟行程：隨身行李最高 $1,250，託運行李在交通工具上最高 $500，高風險物品最高 $250；紐約州持卡人每趟行程所有被保險人合計最高 $10,000。'),
+      L('Car Rental Loss and Damage Insurance (secondary): up to $50,000 per rental agreement, covering up to 30 consecutive days per rental; reserve and pay the entire rental with this card and decline the rental company’s CDW. No liability cover; vehicles rented in Australia, Italy, New Zealand or OFAC-sanctioned countries are excluded.',
+        '租车车损险（次要保障）：每份租车合同最高 $50,000，每次租车最多保连续 30 天；须用本卡预订并付清全部租金，并拒绝租车公司的 CDW。不含责任险；在澳大利亚、意大利、新西兰及 OFAC 制裁国家租的车不保。',
+        '租車車損險（次要保障）：每份租車合約最高 $50,000，每次租車最多保連續 30 天；須用本卡預訂並付清全部租金，並拒絕租車公司的 CDW。不含責任險；在澳洲、義大利、紐西蘭及 OFAC 制裁國家租的車不保。'),
     ],
     tips: [
       L("You don't pick the 4x categories: each billing cycle, Amex automatically gives 4x to the two where you spent the most.", '4x 的两类不用自己选：每个账单周期 Amex 自动给花得最多的两类 4x。', '4x 的兩類不用自己選：每個帳單週期 Amex 自動給花最多的兩類 4x。'),
@@ -939,7 +1005,7 @@ export const CARDS = Object.freeze([
       { on: 'benefit:flex', text: L('The effective date of UPS.com eligibility', 'UPS.com 消费开始适用的日期', 'UPS.com 消費開始適用的日期') },
       { on: 'perk:3', text: L('The eligibility start date for the ChatGPT Business credit', 'ChatGPT Business 额度的资格起日', 'ChatGPT Business 額度的資格起日') },
     ],
-    sources: ['https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-gold-card-amex/', BUSINESS_GOLD_2023, 'https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf'],
+    sources: ['https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-gold-card-amex/', BUSINESS_GOLD_2023, 'https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf', 'https://www.americanexpress.com/us/credit-cards/features-benefits/policies/cell-phone-protection.html', 'https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/CPP_GTB_3f1bed_a11y.pdf', 'https://www.americanexpress.com/us/credit-cards/features-benefits/policies/trip-delay.html', 'https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/TD300_648455_a11y.pdf', 'https://www.americanexpress.com/us/credit-cards/features-benefits/policies/purchase-protection-terms.html', 'https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PP-Benefit-Guide_316-402_EDT_10.20_REV_4.24_a11y.pdf', 'https://www.americanexpress.com/us/credit-cards/features-benefits/policies/extended-warranty-terms.html', 'https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/EW-Benefit-Guide_314-400_EDT_10.20_REV_4.24_a11y.pdf', 'https://www.americanexpress.com/us/credit-cards/features-benefits/policies/baggage-insurance-plan-terms.html', 'https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/BIP-Benefit-Guide_311-328_EDT_10.20_REV_4.24_a11y.pdf', 'https://www.americanexpress.com/us/credit-cards/features-benefits/policies/car-rental-loss-and-damage-insurance-terms.html', 'https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/CRLDI-Benefit-Guide_371-396_EDT_2.20_REV_4.24_a11y3_040226.pdf'],
     asOf: '2026-12',
   },
   {

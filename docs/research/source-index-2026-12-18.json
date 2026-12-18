@@ -1,0 +1,315 @@
+{
+  "date": "2026-12-18",
+  "timezone": "America/Los_Angeles",
+  "scope": "Public source collection only; not applied catalog results, not a complete-card success report.",
+  "method": "Anonymous public GET. No personal account, holdings, credentials, notifications or tokens read. No scheduled verification initiated.",
+  "report": "evidence-closeout-2026-12-18.md",
+  "historicalReport": "network-handoff-2026-12-18.md",
+  "guides": [
+    {
+      "id": "cpp-current",
+      "sourceKind": "issuer-original-pdf",
+      "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/CPP_GTB_3f1bed_a11y.pdf",
+      "cardIds": [
+        "amex-business-gold",
+        "amex-hilton-aspire"
+      ],
+      "pages": 4,
+      "pdf": {
+        "file": "cpp-current.pdf",
+        "bytes": 268830,
+        "sha256": "c7b8f9ecae6ce69e41507949ce85fb4cf5ac7f9bf4d2e6d5d0c25499f02c32ec"
+      },
+      "listing": {
+        "url": "https://www.americanexpress.com/us/credit-cards/features-benefits/policies/cell-phone-protection.html",
+        "artifact": {
+          "file": "cell-phone-list.html",
+          "bytes": 689910,
+          "sha256": "fe399a036b46d76096d93832503f3820c3546caf7b8d0650cceb1eb78da57de5"
+        },
+        "matchedLinks": [
+          {
+            "label": "View Guide to Benefits for the American Express Business Gold Card",
+            "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/CPP_GTB_3f1bed_a11y.pdf"
+          },
+          {
+            "label": "View Guide to Benefits for the Hilton Honors American Express Aspire Card",
+            "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/CPP_GTB_3f1bed_a11y.pdf"
+          }
+        ]
+      },
+      "scratchDirectory": "/tmp/billfold-research-20261218",
+      "fullTextCommitted": false
+    },
+    {
+      "id": "trip-delay-500",
+      "sourceKind": "issuer-original-pdf",
+      "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/TD500_846bff_a11y.pdf",
+      "cardIds": [
+        "amex-hilton-aspire"
+      ],
+      "pages": 5,
+      "pdf": {
+        "file": "trip-delay-500.pdf",
+        "bytes": 250473,
+        "sha256": "d03e108978f39df590a8ccb10f4f95d2010fd117a55ea330f1a0ee6220d71b23"
+      },
+      "listing": {
+        "url": "https://www.americanexpress.com/us/credit-cards/features-benefits/policies/trip-delay.html",
+        "artifact": {
+          "file": "trip-delay-list.html",
+          "bytes": 705494,
+          "sha256": "301a2f7ad725e1b30197a6d6dce30bbc1ec1dee207cf3072cb192e8f7b9f4e91"
+        },
+        "matchedLinks": [
+          {
+            "label": "View Benefit Guide for the Hilton Honors American Express Aspire Card opens in new window",
+            "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/TD500_846bff_a11y.pdf"
+          }
+        ]
+      },
+      "scratchDirectory": "/tmp/billfold-research-20261218",
+      "fullTextCommitted": false
+    },
+    {
+      "id": "trip-delay-300",
+      "sourceKind": "issuer-original-pdf",
+      "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/TD300_648455_a11y.pdf",
+      "cardIds": [
+        "amex-business-gold"
+      ],
+      "pages": 5,
+      "pdf": {
+        "file": "trip-delay-300.pdf",
+        "bytes": 253963,
+        "sha256": "bc16d2ca894fab9487c35974df2dad8d79e0a17f9f9b54f191893e45d119c9c6"
+      },
+      "listing": {
+        "url": "https://www.americanexpress.com/us/credit-cards/features-benefits/policies/trip-delay.html",
+        "artifact": {
+          "file": "trip-delay-list.html",
+          "bytes": 705494,
+          "sha256": "301a2f7ad725e1b30197a6d6dce30bbc1ec1dee207cf3072cb192e8f7b9f4e91"
+        },
+        "matchedLinks": [
+          {
+            "label": "View Benefit Guide for the American Express Business Gold Card opens in new window",
+            "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/TD300_648455_a11y.pdf"
+          }
+        ]
+      },
+      "scratchDirectory": "/tmp/billfold-research-20261218",
+      "fullTextCommitted": false
+    },
+    {
+      "id": "purchase-bg",
+      "sourceKind": "issuer-original-pdf",
+      "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PP-Benefit-Guide_316-402_EDT_10.20_REV_4.24_a11y.pdf",
+      "cardIds": [
+        "amex-business-gold"
+      ],
+      "pages": 9,
+      "pdf": {
+        "file": "purchase-bg.pdf",
+        "bytes": 337322,
+        "sha256": "9555cf8d3dcf1bacf06384fc8142b732015ef956e16981887bd5a89e98449908"
+      },
+      "listing": {
+        "url": "https://www.americanexpress.com/us/credit-cards/features-benefits/policies/purchase-protection-terms.html",
+        "artifact": {
+          "file": "purchase-protection-terms.html",
+          "bytes": 811151,
+          "sha256": "c65f55390c5e918b88a98b5c7420e61c33037d6be25d8dcd205a5888b18821c2"
+        },
+        "matchedLinks": [
+          {
+            "label": "View Benefit Guide for the American Express Business Gold Card opens in new window",
+            "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PP-Benefit-Guide_316-402_EDT_10.20_REV_4.24_a11y.pdf"
+          }
+        ]
+      },
+      "scratchDirectory": "/tmp/billfold-research-20261218",
+      "fullTextCommitted": false
+    },
+    {
+      "id": "warranty-bg",
+      "sourceKind": "issuer-original-pdf",
+      "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/EW-Benefit-Guide_314-400_EDT_10.20_REV_4.24_a11y.pdf",
+      "cardIds": [
+        "amex-business-gold"
+      ],
+      "pages": 9,
+      "pdf": {
+        "file": "warranty-bg.pdf",
+        "bytes": 253246,
+        "sha256": "5890684f48da483834fd9d5080010dc1732fab7ded1cbdc666b65abcb325d4fc"
+      },
+      "listing": {
+        "url": "https://www.americanexpress.com/us/credit-cards/features-benefits/policies/extended-warranty-terms.html",
+        "artifact": {
+          "file": "extended-warranty-terms.html",
+          "bytes": 801052,
+          "sha256": "681610db3bb978835093d1a8d1cb143dab1b244bd6c64b85ab3fd132dd01636f"
+        },
+        "matchedLinks": [
+          {
+            "label": "View Benefit Guide for the American Express Business Gold Card opens in new window",
+            "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/EW-Benefit-Guide_314-400_EDT_10.20_REV_4.24_a11y.pdf"
+          }
+        ]
+      },
+      "scratchDirectory": "/tmp/billfold-research-20261218",
+      "fullTextCommitted": false
+    },
+    {
+      "id": "baggage-bg",
+      "sourceKind": "issuer-original-pdf",
+      "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/BIP-Benefit-Guide_311-328_EDT_10.20_REV_4.24_a11y.pdf",
+      "cardIds": [
+        "amex-business-gold"
+      ],
+      "pages": 9,
+      "pdf": {
+        "file": "baggage-bg.pdf",
+        "bytes": 1039144,
+        "sha256": "ca4a70039c736ef5bdd35c921ad0d2043c4406a3f995259949ccaee61f9b4d75"
+      },
+      "listing": {
+        "url": "https://www.americanexpress.com/us/credit-cards/features-benefits/policies/baggage-insurance-plan-terms.html",
+        "artifact": {
+          "file": "baggage-insurance-plan-terms.html",
+          "bytes": 759855,
+          "sha256": "bfbcee60970e6c93e705c397f4a62651b10bbcbafdab11d389d686402dd85b89"
+        },
+        "matchedLinks": [
+          {
+            "label": "View Benefit Guide for the American Express Business Gold Card opens new window",
+            "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/BIP-Benefit-Guide_311-328_EDT_10.20_REV_4.24_a11y.pdf"
+          }
+        ]
+      },
+      "scratchDirectory": "/tmp/billfold-research-20261218",
+      "fullTextCommitted": false
+    },
+    {
+      "id": "rental-bg",
+      "sourceKind": "issuer-original-pdf",
+      "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/CRLDI-Benefit-Guide_371-396_EDT_2.20_REV_4.24_a11y3_040226.pdf",
+      "cardIds": [
+        "amex-business-gold"
+      ],
+      "pages": 18,
+      "pdf": {
+        "file": "rental-bg.pdf",
+        "bytes": 556350,
+        "sha256": "d70faddf4e7a1aa09ac5c186681fa510cfb786222c4550ec89af0f86290a5d04"
+      },
+      "listing": {
+        "url": "https://www.americanexpress.com/us/credit-cards/features-benefits/policies/car-rental-loss-and-damage-insurance-terms.html",
+        "artifact": {
+          "file": "car-rental-loss-and-damage-insurance-terms.html",
+          "bytes": 821537,
+          "sha256": "3295f3e43154b5f19fd363411ec7cf110338af9f76d8000034d0061bebaf0c86"
+        },
+        "matchedLinks": [
+          {
+            "label": "View Benefit Guide for the American Express Business Gold Card opens in new window",
+            "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/CRLDI-Benefit-Guide_371-396_EDT_2.20_REV_4.24_a11y3_040226.pdf"
+          }
+        ]
+      },
+      "scratchDirectory": "/tmp/billfold-research-20261218",
+      "fullTextCommitted": false
+    }
+  ],
+  "webPages": [
+    {
+      "id": "reserve-current",
+      "url": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+      "sourceKind": "issuer-original-html-visible-body-read",
+      "artifact": {
+        "file": "reserve-current.html",
+        "bytes": 4441636,
+        "sha256": "ed7fae6a630a2c6a4a589946782c77f5a5bcd62c171bb7f471a8347dec49361e"
+      },
+      "scratchDirectory": "/tmp/billfold-research-20261218",
+      "fullTextCommitted": false
+    },
+    {
+      "id": "travel-faq",
+      "url": "https://www.americanexpress.com/en-us/travel/faq/travel-benefits/",
+      "sourceKind": "issuer-original-html-visible-body-read",
+      "artifact": {
+        "file": "travel-faq.html",
+        "bytes": 922250,
+        "sha256": "ad221f8f3647eebc1a5f45db401f8c4b327cee510182f170cc01c262f822bd48"
+      },
+      "scratchDirectory": "/tmp/billfold-research-20261218",
+      "fullTextCommitted": false
+    },
+    {
+      "id": "amex-chatgpt-announcement",
+      "url": "https://www.americanexpress.com/en-us/newsroom/amex-for-business/american-express-launches-new-graphite-business-cash-unlimited-c/",
+      "sourceKind": "issuer-or-partner-original-html-visible-body-read",
+      "artifact": {
+        "file": "amex-chatgpt-announcement.html",
+        "bytes": 686358,
+        "sha256": "c9301b9a9613a4362590f878d42f38aad371b1ce165227786d26b0e2dcf5f835"
+      },
+      "scratchDirectory": "/tmp/billfold-research-20261218",
+      "fullTextCommitted": false
+    },
+    {
+      "id": "openai-amex-credit",
+      "url": "https://openai.com/business/amex-chatgpt-business-credit/",
+      "sourceKind": "issuer-or-partner-original-html-visible-body-read",
+      "artifact": {
+        "file": "openai-amex-credit.html",
+        "bytes": 317176,
+        "sha256": "1b95e937ed05a82f8bbee9f08cfd90c8b1c7895e54f4facfb02fd58b4f9bb795"
+      },
+      "scratchDirectory": "/tmp/billfold-research-20261218",
+      "fullTextCommitted": false
+    }
+  ],
+  "rejectedAsProof": [
+    {
+      "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/policies/NAC-Benefit-Guides/CPP-Guide_To_Benefits_10.03.2023_FINAL.pdf",
+      "reason": "Older eligible-account list lacks Aspire; use current card-list mapping instead."
+    },
+    {
+      "url": "https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-09.22.2023.pdf",
+      "reason": "2024-01-31 cutoff found in 4X earn categories, not evidence of the old 25% airline rebate termination. Local download was denied, not a valid PDF."
+    }
+  ],
+  "unresolved": [
+    {
+      "topic": "Business Gold UPS.com start date",
+      "status": "not-established-by-official-source-read"
+    },
+    {
+      "topic": "Business Gold ChatGPT start date",
+      "status": "not-established-by-official-source-read"
+    },
+    {
+      "topic": "Business Gold Squarespace start date",
+      "status": "not-established-by-official-source-read"
+    },
+    {
+      "topic": "Business Gold 25% airline rebate termination date",
+      "status": "not-established-by-official-source-read"
+    },
+    {
+      "topic": "Reserve DoorDash $15 promotion start date",
+      "status": "not-established-by-current-page"
+    },
+    {
+      "topic": "FHR 2026 booking / 2027 stay one-night grandfathering",
+      "status": "not-explicit-in-FAQ"
+    },
+    {
+      "topic": "Business Wire Delta 2024 and Platinum 2021 original HTML",
+      "status": "download-denied; web-reader-body-marked-rewritten-summary; see historical report"
+    }
+  ]
+}

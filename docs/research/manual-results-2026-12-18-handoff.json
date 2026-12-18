@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-18",
+  "run": "manual-20261218-network-handoff",
+  "summary": "按 Codex 交接的发行方原文写入 Sapphire Reserve 2025 两批日期与现行 DoorDash 额度、Delta 2024 起日、Platinum 2021 旧版；本机从 www.americanexpress.com 重读并复核 Business Gold 六类保障、Aspire 延误和手机保险指南、Platinum 旅行福利 FAQ 与三张 Delta 现行产品页，租车车损险的 30 天按指南改写。全部为部分核对，保留本轮没有解决的原有待确认。",
+  "cards": [
+    { "id": "chase-sapphire-reserve", "result": "partial", "open": [
+      { "what": "benefit:doordash", "why": "unclear" },
+      { "what": "coverage", "why": "partial" } ] },
+    { "id": "amex-platinum", "result": "partial", "open": [
+      { "what": "benefit:clear", "why": "unclear" },
+      { "what": "benefit:hotel", "why": "unclear" },
+      { "what": "benefit:digital", "why": "unclear" },
+      { "what": "coverage", "why": "partial" } ] },
+    { "id": "amex-delta-gold", "result": "partial", "open": [
+      { "what": "benefit:stays", "why": "unclear" },
+      { "what": "coverage", "why": "partial" } ] },
+    { "id": "amex-delta-platinum", "result": "partial", "open": [
+      { "what": "benefit:stays", "why": "unclear" },
+      { "what": "coverage", "why": "partial" } ] },
+    { "id": "amex-delta-reserve", "result": "partial", "open": [
+      { "what": "benefit:stays", "why": "unclear" },
+      { "what": "coverage", "why": "partial" } ] },
+    { "id": "amex-business-gold", "result": "partial", "open": [
+      { "what": "benefit:flex", "why": "unclear" },
+      { "what": "redeem", "why": "unclear" },
+      { "what": "coverage", "why": "partial" } ] },
+    { "id": "amex-hilton-aspire", "result": "partial", "open": [
+      { "what": "page", "why": "blocked" },
+      { "what": "benefit:clear", "why": "unclear" },
+      { "what": "earn", "why": "blocked" },
+      { "what": "coverage", "why": "partial" } ] },
+    { "id": "amex-blue-cash-everyday", "result": "partial", "open": [
+      { "what": "coverage", "why": "partial" } ] },
+    { "id": "amex-hilton-honors", "result": "partial", "open": [
+      { "what": "page", "why": "blocked" },
+      { "what": "earn", "why": "unclear" },
+      { "what": "coverage", "why": "partial" } ] }
+  ],
+  "shared": []
+}

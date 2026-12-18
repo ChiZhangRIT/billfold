@@ -101,7 +101,7 @@
       "why": "unclear"
     },
     "coverageNames": [
-      "Legacy-account fee renewal and historical benefit transition dates"
+      "Existing-account annual fee change: effective date in the issuer notice"
     ],
     "sources": [
       "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier"
@@ -137,7 +137,9 @@
       "what": "benefit:clear",
       "why": "unclear"
     },
-    "coverageNames": [],
+    "coverageNames": [
+      "Historical CLEAR+ $209 to $219 effective date"
+    ],
     "sources": [
       "https://www.americanexpress.com/en-us/travel/benefits/clear/",
       "https://d1io3yog0oux5.cloudfront.net/_052ea6ff62ac87aec18a9a3aaa6c0c37/clearme/db/2013/18983/webcast_transcript/CLEAR_Transcript_26Q2_vSEND.pdf"
