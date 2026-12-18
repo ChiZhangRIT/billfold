@@ -1,0 +1,303 @@
+{
+  "date": "2026-12-18",
+  "timezone": "America/Los_Angeles",
+  "baseHead": "aa99224",
+  "reviewedCommit": "165867b",
+  "scope": "Research and review only. No catalog result application or new financial verification process.",
+  "report": "review-followup-2026-12-18.md",
+  "prompt": "../CLAUDE_FINISH_2026-12-18_FOLLOWUP.md",
+  "sources": [
+    {
+      "id": "doordash-chase",
+      "url": "https://help.doordash.com/en-us/consumers/article/chase-partnership",
+      "method": "anonymous-original-html-download-and-visible-body-read",
+      "artifact": {
+        "file": "doordash-chase.html",
+        "bytes": 497520,
+        "sha256": "9fb641a0287d170ac94cffe07be348cd8b86386eea40b18a180055d18d3c9dc4",
+        "directory": "/tmp/billfold-followup-20261218"
+      },
+      "fullPageCommitted": false
+    },
+    {
+      "id": "doordash-2024",
+      "url": "https://about.doordash.com/en-us/news/doordash-and-chase-announce-expansion-of-partnership",
+      "method": "anonymous-original-html-download-and-visible-body-read",
+      "artifact": {
+        "file": "doordash-2024.html",
+        "bytes": 405090,
+        "sha256": "0bbb58632dc6a568cae698eebae953816c9ea518ec5f1629044903f768711e8d",
+        "directory": "/tmp/billfold-followup-20261218"
+      },
+      "fullPageCommitted": false
+    },
+    {
+      "id": "reserve-current",
+      "url": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+      "method": "anonymous-original-html-download-and-visible-body-read",
+      "artifact": {
+        "file": "reserve-current.html",
+        "bytes": 249644,
+        "sha256": "f09311b8728b006d79182edcf7b1f59a982a8329223a0d7d2eaff5eedaf9dc7b",
+        "directory": "/tmp/billfold-followup-20261218"
+      },
+      "fullPageCommitted": false
+    },
+    {
+      "id": "airbnb-amex",
+      "url": "https://www.americanexpress.com/en-us/newsroom/travel-dining-experiences/amex-travel-airbnb-partnership/",
+      "method": "anonymous-original-html-download-and-visible-body-read",
+      "artifact": {
+        "file": "airbnb-amex.html",
+        "bytes": 678753,
+        "sha256": "d464bb68829061146cfcc3950189e7df2df92d20f13de0474276deb71bd6fc93",
+        "directory": "/tmp/billfold-followup-20261218"
+      },
+      "fullPageCommitted": false
+    },
+    {
+      "id": "airbnb-partner",
+      "url": "https://news.airbnb.com/introducing-a-new-way-to-book-stays-through-american-express-travel",
+      "method": "anonymous-original-html-download-and-visible-body-read",
+      "artifact": {
+        "file": "airbnb-partner.html",
+        "bytes": 177104,
+        "sha256": "d56fca313947c8f97bfb4cd73d238bcbc81e1af22e4f6ebfb2610d957590fa9a",
+        "directory": "/tmp/billfold-followup-20261218"
+      },
+      "fullPageCommitted": false
+    },
+    {
+      "id": "travel-program-terms",
+      "url": "https://www.americanexpress.com/en-us/travel/programs-and-benefits/terms-and-conditions/",
+      "method": "anonymous-original-html-download-and-visible-body-read",
+      "artifact": {
+        "file": "travel-program-terms.html",
+        "bytes": 1382272,
+        "sha256": "d49dadc0a1875a4d4d46bf7414b4d59200897194c5213f13a068cde3bc2b3d2e",
+        "directory": "/tmp/billfold-followup-20261218"
+      },
+      "fullPageCommitted": false
+    },
+    {
+      "id": "delta-2026-announcement",
+      "url": "https://www.americanexpress.com/en-us/newsroom/products-services/delta-and-american-express-add-more-travel-value-to-delta-skymil/",
+      "method": "anonymous-original-html-download-and-visible-body-read",
+      "artifact": {
+        "file": "delta-2026-announcement.html",
+        "bytes": 678388,
+        "sha256": "26a2cf6bce94fcac380014def5b9c9d122c7d96c9fb9826c2d1c586c709d77a9",
+        "directory": "/tmp/billfold-followup-20261218"
+      },
+      "fullPageCommitted": false
+    },
+    {
+      "id": "delta-gold-product",
+      "url": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-gold-american-express-card/",
+      "method": "anonymous-original-html-download-and-visible-body-read",
+      "artifact": {
+        "file": "delta-gold-product.html",
+        "bytes": 4266827,
+        "sha256": "d10052575664466934daf923cc3163e2e0850bd7a130204de53385e243adc0dc",
+        "directory": "/tmp/billfold-followup-20261218"
+      },
+      "fullPageCommitted": false
+    },
+    {
+      "id": "delta-gold-guide",
+      "url": "https://www.americanexpress.com/en-us/account/get-started/deltagold/uncover-your-benefits",
+      "method": "anonymous-original-html-download-and-visible-body-read",
+      "artifact": {
+        "file": "delta-gold-guide.html",
+        "bytes": 47722,
+        "sha256": "e7b2f2b8cc1feae55bfae3a318de0f2df291f9db50021a53180f90b44255ff38",
+        "directory": "/tmp/billfold-followup-20261218"
+      },
+      "fullPageCommitted": false
+    },
+    {
+      "id": "squarespace-amex",
+      "url": "https://www.squarespace.com/amex",
+      "method": "anonymous-original-html-download-and-visible-body-read",
+      "artifact": {
+        "file": "squarespace-amex.html",
+        "bytes": 386234,
+        "sha256": "1b83b4a42b3e9830fedca7a7e99ac738d1cd9ffbe2d8d4b6982b508c15ddbb83",
+        "directory": "/tmp/billfold-followup-20261218"
+      },
+      "fullPageCommitted": false
+    },
+    {
+      "id": "delta-stays",
+      "url": "https://carsandstays.delta.com/lp/b/amex-benefits",
+      "method": "web-reader-opened-official-full-terms-body",
+      "sections": [
+        "3. Reserve Delta Stays Credit",
+        "5. Platinum Delta Stays Credit",
+        "7. Gold Delta Stays Credit"
+      ],
+      "rawDownload": "redirect-loop; no raw HTML artifact claimed"
+    },
+    {
+      "id": "delta-2026-partner",
+      "url": "https://news.delta.com/more-travel-value-added-delta-skymiles-cards-no-increase-annual-fees",
+      "method": "web-reader-opened-official-body",
+      "publicationDate": "2026-06-04"
+    },
+    {
+      "id": "squarespace-amex-web",
+      "url": "https://www.squarespace.com/amex",
+      "method": "web-reader-opened-official-body",
+      "finding": "Current benefit confirmed; exact launch date not present."
+    }
+  ],
+  "facts": [
+    {
+      "id": "csr-dd15-start",
+      "sourceIds": [
+        "doordash-chase"
+      ],
+      "effective": "2026-10-01",
+      "cardIds": [
+        "chase-sapphire-reserve"
+      ],
+      "finding": "15 USD monthly promo replaces 5 USD restaurant promo; keep stable benefit key and usage."
+    },
+    {
+      "id": "csr-dd2025-split",
+      "sourceIds": [
+        "doordash-2024"
+      ],
+      "finding": "Two 10 USD non-restaurant promos each calendar month from 2024-08-01; 5 USD restaurant promo from 2025-02-01."
+    },
+    {
+      "id": "csr-lyft5-end",
+      "sourceIds": [
+        "reserve-current"
+      ],
+      "end": "2027-09-30",
+      "finding": "5X Points Offer on Lyft Purchases explicitly states this end date, separate from the monthly ride-credit clause."
+    },
+    {
+      "id": "delta-stays-year",
+      "sourceIds": [
+        "delta-stays"
+      ],
+      "cardIds": [
+        "amex-delta-gold",
+        "amex-delta-platinum",
+        "amex-delta-reserve"
+      ],
+      "period": "year",
+      "holder": "account",
+      "consumerAmountsUsd": {
+        "amex-delta-gold": 100,
+        "amex-delta-platinum": 150,
+        "amex-delta-reserve": 200
+      },
+      "finding": "Calendar-year cap shared by Basic and Additional purchases; eligible new prepaid hotels/vacation rentals through Delta Stays, not Delta Vacations."
+    },
+    {
+      "id": "platinum-luxe-start",
+      "sourceIds": [
+        "airbnb-amex",
+        "airbnb-partner",
+        "travel-program-terms"
+      ],
+      "effective": "2026-10-22",
+      "finding": "Same Lodging Credit expanded to eligible prepaid Airbnb Luxe 2+ nights via Amex Travel; not another 600 USD allowance."
+    },
+    {
+      "id": "platinum-experiences-credit",
+      "sourceIds": [
+        "airbnb-amex",
+        "airbnb-partner",
+        "travel-program-terms"
+      ],
+      "effective": "2026-10-22",
+      "usd": 250,
+      "period": "year",
+      "holder": "account",
+      "requiresAnnualQualification": true,
+      "finding": "Qualified Luxe booking must be confirmed each year to unlock eligible direct Airbnb Experiences purchases; cancellation and third-party exclusions remain material."
+    },
+    {
+      "id": "delta-2026-gold-rideshare",
+      "sourceIds": [
+        "delta-2026-announcement",
+        "delta-2026-partner",
+        "delta-gold-product",
+        "delta-gold-guide"
+      ],
+      "announcementDate": "2026-06-04",
+      "usdPerMonth": 10,
+      "qualification": "Enrollment and card renewal required; publication date is not personal eligibility date. Full rideshare terms not obtained."
+    },
+    {
+      "id": "delta-2026-second-bag",
+      "sourceIds": [
+        "delta-2026-announcement",
+        "delta-2026-partner"
+      ],
+      "effective": "2026-06-04",
+      "cardIds": [
+        "amex-delta-gold",
+        "amex-delta-platinum",
+        "amex-delta-reserve"
+      ],
+      "qualification": "Basic cardmember, domestic Delta-operated flight; do not extend second-bag allowance to every companion or AU."
+    }
+  ],
+  "failedOrUnusableAttempts": [
+    {
+      "id": "delta-stays",
+      "url": "https://carsandstays.delta.com/lp/b/amex-benefits",
+      "downloaded": false,
+      "error": "HTTP Error 302: The HTTP server returned a redirect error that would lead to an infinite loop.\nThe last 30x error message was:\nMoved Temporarily"
+    },
+    {
+      "id": "platinum-2021-release",
+      "url": "https://s24.q4cdn.com/622300748/files/doc_news/American-Express-Enhances-the-U.S.-Platinum-Card-with-New-Suite-of-Travel-and-Everyday-Benefits-2021.pdf",
+      "downloaded": false,
+      "error": "HTTP Error 404: Not Found"
+    },
+    {
+      "id": "delta-2024-release",
+      "url": "https://s24.q4cdn.com/622300748/files/doc_news/Enhanced-Delta-SkyMiles-American-Express-Cards-Offer-More-Rewards--Benefits-2024.pdf",
+      "downloaded": false,
+      "error": "HTTP Error 404: Not Found"
+    },
+    {
+      "id": "delta-gold-benefit-terms",
+      "url": "https://www.delta.com/goldbenefitterms",
+      "downloaded": false,
+      "error": "HTTP 403"
+    },
+    {
+      "id": "delta-gold-terms-shell",
+      "url": "https://global.americanexpress.com/card-benefits/terms/delta-gold",
+      "downloaded": true,
+      "usableBody": false,
+      "finding": "HTML download produced only an application shell; not claimed as terms read."
+    }
+  ],
+  "verification": {
+    "targetedTests": {
+      "total": 21,
+      "pass": 21,
+      "fail": 0,
+      "skip": 0
+    },
+    "releasedHoldRegression": "Legal synthetic release and mapped fact failed structural test in isolated git archive copy.",
+    "periodRegression": "Synthetic account and in-memory usage reproduced two caps in one unchanged half-year across eligibility expansion.",
+    "fullSuiteRerunByCodex": false
+  },
+  "unresolvedTopics": [
+    "CSR 2025 non-DoorDash launch allocation",
+    "Platinum historical hotel qualification and digital partner change dates",
+    "2027 one-night FHR cross-year booking transition",
+    "Business Gold UPS, ChatGPT, Squarespace exact launch dates and 25% airline rebate termination",
+    "Delta Gold personal renewal eligibility details and complete rideshare terms",
+    "Previously held private-notice and unavailable-policy facts"
+  ]
+}

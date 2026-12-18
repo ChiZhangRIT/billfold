@@ -4,6 +4,7 @@
 //
 // 一项福利是同一个 key 的几条规则（资料库改了额度、换了周期写成两条：前一条 until、后一条 from），每一条有自己的生效区间 [from, until]：
 //   - 一期 = 那一条的周期（月、季、半年、年、卡年）里包含那天的那一段，再和它的生效区间取交集：规则在期中间开始 / 结束时，这一期就在那天开始 / 结束；
+//     前后紧挨着的两条只是资格、说明、渠道变了（额度、周期、谁共用都一样，同一张卡，这张卡两条都有资格）时连成一段：同一期还是一份额度，换了说明那天不重新给；
 //   - 今天这一期只用今天生效的那一条：以后才生效的规则不因为和这个季度重叠就提前用；
 //   - 这一条在这一期结束、后面也没有接着的规则时，这一期没有「下一次重置」（resets 是 null，ends 是结束的那天）；
 //   - 以前每一期按当时生效的那一条算（换了周期、额度的也是），以前记的每一笔按它的日期落在当时的那一期里。
@@ -79,6 +80,8 @@ function feeOf(card) {
 const byCard = (a, b) => nameOf(a).localeCompare(nameOf(b), 'en') || cmpDay(a.openDate, b.openDate) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 // ---------- 一条规则的生效区间 ----------
+/** 每一条是这张卡用过的哪一段产品（productSpans 的 from）：产品变更前后同一个 key 也是两份额度，不连成一期 @type {WeakMap<object, string>} */
+const spanOf = new WeakMap();
 /** 一条从哪天起、到哪天为止（没写 = 一直） @param {Version} v */
 const fromOf = v => (isDay(v.from) ? v.from : FIRST);
 /** @param {Version} v */
@@ -147,6 +150,7 @@ function allDefs(card) {
     for (const d of productBenefitDefs(product(span.product))) {
       const vs = d.versions.flatMap(v => [clampTo(v, span.from, span.until), priorStub(v, span.from, span.until)]).filter(Boolean);
       if (!vs.length) continue;
+      for (const v of vs) spanOf.set(/** @type {object} */ (v), span.from);
       const cur = byKey.get(d.key);
       if (cur) cur.versions.push(...vs); else byKey.set(d.key, { key: d.key, source: 'catalog', versions: vs });
     }
@@ -204,9 +208,45 @@ function nearestVersion(def, day) {
   return versionOn(def, day) || vs.filter(v => fromOf(v) <= day).pop() || vs[0] || null;
 }
 
+/** 按周期重置的几种：这几种前后两条额度一样时能连成一期（一次性的、按次的、4 年一次的照各自的规矩） */
+const JOINABLE = new Set(['month', 'quarter', 'half', 'year', 'cardYear', 'statementYear']);
+/** 月份额度（values）一样：键、数都一样 @param {any} a @param {any} b */
+const sameValues = (a, b) => {
+  const ka = isObj(a) ? Object.keys(a).sort() : [], kb = isObj(b) ? Object.keys(b).sort() : [];
+  return ka.length === kb.length && ka.every((k, i) => k === kb[i] && a[k] === b[k]);
+};
+/** 两条是同一份额度：周期、金额 / 张数、按月份给的、谁共用、是不是券、续卡后才发都一样（真调额、换周期的不是） @param {Version} a @param {Version} b */
+const sameAllowance = (a, b) => periodOf(a) === periodOf(b) && a.value === b.value && a.count === b.count && sameValues(a.values, b.values)
+  && str(/** @type {any} */ (a).holder) === str(/** @type {any} */ (b).holder) && !!(/** @type {any} */ (a).voucher) === !!(/** @type {any} */ (b).voucher) && !!a.afterAnniv === !!b.afterAnniv;
+/** 这张卡有没有这一条的资格：所有人都有的；只有部分持卡人才有的要确认过这张卡有（card.opt[key] === true） @param {Card} card @param {Def} def @param {Version} v */
+const eligibleFor = (card, def, v) => !partial(v) || (!!card.opt && own(card.opt, def.key) === true);
 /**
- * day 那天按 v 这一条的一期：周期的那一段和 v 的生效区间取交集（规则在期中间开始 / 结束，这一期就在那天开始 / 结束）。
- * 一次性的是 from–until 整段；4 年一次的、没有周年日的卡年 → null
+ * 和 v 连成同一份额度的那几条的整段：往前、往后一条条接（紧挨着、同一份额度、同一段产品、这张卡两条都有资格）。
+ * 较早那一批已经有资格的跨过换说明那天还是同一期；那天才第一次有资格的（没确认过前一条）从那天起算，不把以前不适用的用量算进来
+ * @param {Card} card @param {Def} def @param {Version} v @returns {{ from: string, end: string }}
+ */
+function joinedSpan(card, def, v) {
+  let from = fromOf(v), end = endOf(def, v);
+  if (def.source !== 'catalog' || !JOINABLE.has(periodOf(v))) return { from, end };
+  /** @param {Version} a @param {Version} b */
+  const joins = (a, b) => sameAllowance(a, b) && spanOf.get(a) === spanOf.get(b) && eligibleFor(card, def, a) && eligibleFor(card, def, b);
+  // 最多接 50 条：资料写错了也不会一直找下去
+  for (let cur = v, i = 0; from !== FIRST && i < 50; i++) {
+    const prev = versionOn(def, addDays(from, -1));
+    if (!prev || prev === cur || endOf(def, prev) !== addDays(from, -1) || !joins(prev, cur)) break;
+    from = fromOf(prev); cur = prev;
+  }
+  for (let cur = v, i = 0; end !== LAST && i < 50; i++) {
+    const next = versionOn(def, addDays(end, 1));
+    if (!next || next === cur || fromOf(next) !== addDays(end, 1) || !joins(cur, next)) break;
+    end = endOf(def, next); cur = next;
+  }
+  return { from, end };
+}
+
+/**
+ * day 那天按 v 这一条的一期：周期的那一段和 v 的生效区间取交集（规则在期中间开始 / 结束，这一期就在那天开始 / 结束）；
+ * 只是资格、说明、渠道换了的前后几条连成一段再取交集（joinedSpan）。一次性的是 from–until 整段；4 年一次的、没有周年日的卡年 → null
  * @param {Card} card @param {Def} def @param {Version} v @param {string} day @returns {Win | null}
  */
 function winOf(card, def, v, day) {
@@ -216,7 +256,8 @@ function winOf(card, def, v, day) {
   if (p === '4y') return null;
   const w = windowOf(p, day, { anchor: anchorOf(card) });
   if (!w) return null;
-  return { start: maxDay(w.start, fromOf(v)), end: minDay(w.end, end) };
+  const j = joinedSpan(card, def, v);
+  return { start: maxDay(w.start, j.from), end: minDay(w.end, j.end) };
 }
 /**
  * 这一期结束以后：下一天还有规则（这一条的下一期、或者换了的新规则）→ 那天重置；没有了 → 这个福利在这一期的最后一天结束（ends）。
@@ -229,7 +270,7 @@ function afterWin(def, v, win) {
   const next = addDays(win.end, 1);
   if (periodOf(v) === 'once') return versionOn(def, next) ? { resets: next, ends: '' } : { resets: null, ends: win.end };
   if (periodOf(v) === 'perUse') return { resets: null, ends: versionOn(def, next) ? '' : win.end };
-  if (win.end !== endOf(def, v)) return { resets: next || null, ends: '' };
+  // 这一期可能连着后面换了说明的几条（joinedSpan）：看下一天还有没有规则，不看 v 自己到哪天
   return versionOn(def, next) ? { resets: next, ends: '' } : { resets: null, ends: win.end };
 }
 

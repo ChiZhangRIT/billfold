@@ -37,6 +37,20 @@ if (problems.length) throw new Error(problems.join('；'));
 for (const h of REVIEW_HOLDS) { Object.freeze(h.open); Object.freeze(h.coverageNames); Object.freeze(h.sources); if (h.released) Object.freeze(h.released); Object.freeze(h); }
 Object.freeze(REVIEW_HOLDS);
 
+/** 合法的解除记录、而且 day 那天已经生效（解除日当天起）：解除日期、公开网址、说明缺一样都不算解除 @param {ReviewHold} h @param {string} day */
+export const releasedOn = (h, day) => !!h.released && isDay(h.released.at) && h.released.at >= h.since && h.released.at <= day
+  && /^https:\/\//.test(h.released.url || '') && typeof h.released.note === 'string' && !!h.released.note.trim();
+
+/**
+ * 暂停配置和核对清单对得上（day 那天）：没解除的（含还没开始、以后才解除的）绑定的每一项都要在清单里、还是 unconfirmed；
+ * 合法解除以后不再拦——执行器那天起也不保护这一项，正常补证把它确认、改写都行，解除记录留在配置里备查
+ * @param {any} coverage @param {string} day @param {readonly ReviewHold[]} [holds] @returns {string[]}
+ */
+export function bindingProblems(coverage, day, holds = REVIEW_HOLDS) {
+  return holds.flatMap(h => (releasedOn(h, day) ? [] : h.coverageNames.flatMap(name => (coverage?.[h.entity]?.items || []).some((/** @type {any} */ x) => x.name === name && x.status === 'unconfirmed')
+    ? [] : [`${h.id}：暂停配置须绑定实际存在的未确认事实（${name}）`])));
+}
+
 /** @param {string} entity @param {string} day @param {readonly ReviewHold[]} [holds] */
 export function holdsFor(entity, day, holds = REVIEW_HOLDS) {
   const key = entity.includes(':') ? entity : 'card:' + entity;

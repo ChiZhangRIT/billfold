@@ -19,7 +19,7 @@ const CHASE_TRAVEL = L('Travel booked through Chase Travel', '通过 Chase Trave
 const DASHPASS = L('Complimentary DashPass (activate by Dec 31, 2027)', '送 DoorDash 的 DashPass 会员（2027 年底前激活）', '送 DoorDash 的 DashPass 會員（2027 年底前啟用）');
 // Sapphire Reserve 2025 改版新加的几项：此前申请的持卡人 2025-10-26 起有，这天以前只有 2025-06-23 起申请的一批有（前面另起一条 cohort）。
 // 公告只写每项的年度总额，现在的分配（半年、每月、每笔）、截止日和登记要求照现行产品页写，推出时是否相同没有原文（核对清单记着），不当成 2025 年已核实的条款。
-// 引擎的版本规则：交界那一期拆成两段、各算一份额度，历史页也不分持卡人列出 cohort 那一段；只影响 2025 年的历史期
+// 额度、周期一样，确认过这一批资格的跨过 2025-10-26 还是同一期、一份额度（core/benefits.js 的 joinedSpan）；没确认的从 2025-10-26 起算
 const CSR_2025 = 'https://media.chase.com/news/the-most-rewarding-cards-are-here';
 const CSR_PAGE = 'https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve';
 const CSR_EARLY = L('Applications from June 23, 2025; cardmembers who applied earlier have this benefit from October 26, 2025.',

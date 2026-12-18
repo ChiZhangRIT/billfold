@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { holdProblems, holdsFor, reviewHoldBrief, reviewHoldLines, heldCoverageProblems, REVIEW_HOLDS } from '../tools/benefits-review-holds.mjs';
+import { holdProblems, holdsFor, reviewHoldBrief, reviewHoldLines, heldCoverageProblems, bindingProblems, releasedOn, REVIEW_HOLDS } from '../tools/benefits-review-holds.mjs';
 import { applyResults } from '../tools/catalog-checks.mjs';
 import { resultProblems, entitiesOf } from '../tools/catalog-checks.mjs';
-import { CARDS, PROGRAMS, ISSUERS, DEPOSITS, MERCHANTS, COVERAGE } from '../src/data/catalog.js';
+import { CARDS, PROGRAMS, ISSUERS, DEPOSITS, MERCHANTS, COVERAGE, SHARED_CHECKS, CATALOG_VERSION } from '../src/data/catalog.js';
+import { CHECKS } from '../src/data/checks.js';
 
 const DAY = '2026-12-17';
 const hold = { id: 'old-policy', entity: 'card:example-card', since: '2026-12-01', topic: '旧条款版本', reason: '未公开', resume: '有公开文件经审阅后解除',
@@ -44,10 +45,45 @@ test('暂停配置只指向公开资料库存在的实体和字段，不会写�
     const isCard = h.entity.startsWith('card:');
     r[isCard ? 'cards' : 'shared'].push({ id: isCard ? h.entity.slice(5) : h.entity, result: 'partial', open: [h.open] });
     assert.deepEqual(resultProblems(r, CARDS, entities), [], h.id);
-    for (const name of h.coverageNames) assert.ok(COVERAGE[h.entity]?.items.some(x => x.name === name && x.status === 'unconfirmed'), h.id + '：暂停配置须绑定实际存在的未确认事实');
+    // 按仓库自己记的这个实体最近一次核对的日子判断（核对记录、核对清单、资料版本取最晚的）：执行器写结果时核对记录就是那一天，
+    // 合法解除以后的那一轮补证不会被这里挡住；也不看机器今天是哪天
+    const id = isCard ? h.entity.slice(5) : h.entity;
+    const asOf = [CHECKS[id]?.at, SHARED_CHECKS[id]?.at, COVERAGE[h.entity]?.at, CATALOG_VERSION].filter(Boolean).sort().pop();
+    assert.deepEqual(bindingProblems(COVERAGE, asOf, [h]), [], h.id);
     // 每一项都要绑定，实体也就一定已有清单：没绑定时执行器拦不住自动批次删改相关事实，第一次建清单时还会卡死在这条测试
     assert.ok(h.coverageNames.length > 0, h.id + '：暂停项须绑定核对清单里具体的未确认事实');
   }
+});
+
+test('解除暂停：合法解除当天起绑定事实可以照常补证；解除前、以后才解除、解除记录不完整的照样要求保持未确认', () => {
+  const item = { name: 'Old terms', status: 'unconfirmed', src: 'https://example.com/terms', local: '' };
+  const cov = status => ({ 'card:example-card': { at: DAY, items: [{ ...item, status }] } });
+  const rel = { ...hold, released: { at: '2027-01-05', url: 'https://example.com/archive', note: '编造：旧版条款已公开' } };
+  // 还没解除：确认了就报
+  assert.deepEqual(bindingProblems(cov('unconfirmed'), '2027-01-04', [rel]), []);
+  assert.match(bindingProblems(cov('mapped'), '2027-01-04', [rel]).join('；'), /old-policy：暂停配置须绑定实际存在的未确认事实/);
+  assert.equal(bindingProblems({}, '2027-01-04', [rel]).length, 1, '绑定的事实不在清单里也报');
+  // 解除当天、以后：确认、删掉都行，解除记录留在配置里
+  for (const day of ['2027-01-05', '2027-03-01']) {
+    assert.ok(releasedOn(rel, day));
+    assert.deepEqual(bindingProblems(cov('mapped'), day, [rel]), [], day);
+    assert.deepEqual(bindingProblems({}, day, [rel]), [], day);
+  }
+  assert.deepEqual(holdProblems([rel]), [], '解除记录合法');
+  // 以后才解除（还在暂停中）
+  const future = { ...hold, released: { at: '2999-01-01', url: 'https://example.com/archive', note: '编造' } };
+  assert.equal(bindingProblems(cov('mapped'), DAY, [future]).length, 1);
+  // 解除记录不完整：配置本身报错，也不当成解除
+  for (const bad of [{ at: '2027-01-05' }, { at: '2027-01-05', url: 'http://example.com/a', note: '说明' }, { at: '2027-01-05', url: 'https://example.com/a', note: ' ' }, { at: '2026-11-30', url: 'https://example.com/a', note: '早于暂停开始' }]) {
+    const h = { ...hold, released: bad };
+    assert.ok(holdProblems([h]).length, JSON.stringify(bad));
+    assert.ok(!releasedOn(h, '2027-03-01'), JSON.stringify(bad));
+    assert.equal(bindingProblems(cov('mapped'), '2027-03-01', [h]).length, 1, JSON.stringify(bad));
+  }
+  // 解除以后执行器也不再保护：同一份清单改了不拦
+  const before = cov('unconfirmed'), after = cov('mapped');
+  assert.deepEqual(heldCoverageProblems(before, after, ['example-card'], '2027-01-05', [rel]), []);
+  assert.equal(heldCoverageProblems(before, after, ['example-card'], '2027-01-04', [rel]).length, 1);
 });
 
 test('真实配置：Platinum 已有清单并绑定 CLEAR 调额日，重写整份清单时只要原样保留这一项就不拦（只查结构）', () => {

@@ -527,3 +527,47 @@ test('IHG 只暂停个人年费通知：同一清单的历史福利日期照常�
     clean();
   }
 });
+
+test('合法解除暂停以后：助手把原来绑定的事实确认了，执行器提交前跑结构测试照样通过并提交；以后才解除的照样拒绝（仅临时仓库和假助手）', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  clean();
+  const original = git('rev-parse', 'HEAD');
+  const holdsFile = path.join(REPO, 'tools/benefits-review-holds.json'), covFile = path.join(REPO, 'src/data/coverage.js');
+  const realHolds = JSON.parse(fs.readFileSync(holdsFile, 'utf8'));
+  const realGreen = REAL_COVERAGE['card:amex-green']?.items || [];
+  const bound = { name: 'Fake released terms', src: 'https://example.com/fake-terms', kind: 'unknown', local: '', status: 'unconfirmed' };
+  const hold = { id: 'fake-released', entity: 'card:amex-green', since: '2000-01-01', topic: '编造的历史缺口', reason: '未公开', resume: '编造的公开文件经审阅',
+    open: { what: 'coverage', why: 'partial' }, coverageNames: [bound.name], sources: ['https://example.com/fake-terms'] };
+  const covWith = (/** @type {any} */ item, at = '2000-01-01') => covSource({ ...REAL_COVERAGE, 'card:amex-green': { at, items: [...realGreen, item] } });
+  const mapped = path.join(T, 'released-mapped.js');
+  fs.writeFileSync(mapped, covWith({ ...bound, kind: 'info', local: 'name', status: 'mapped' }, '2000-01-02'));
+  const keepTests = ['benefitsReviewHolds.test.mjs', 'coverage.test.mjs'];
+  const setupWith = (/** @type {any} */ released, /** @type {string} */ msg) => {
+    execFileSync('git', ['reset', '-q', '--hard', original], { cwd: REPO });
+    clean();
+    fs.writeFileSync(holdsFile, JSON.stringify([...realHolds, { ...hold, released }], null, 2) + '\n');
+    fs.writeFileSync(covFile, covWith(bound));
+    for (const f of fs.readdirSync(path.join(REPO, 'tests'))) if (f.endsWith('.test.mjs') && !keepTests.includes(f)) fs.rmSync(path.join(REPO, 'tests', f));
+    commitAll(msg);
+    return git('rev-parse', 'HEAD');
+  };
+  try {
+    // 2000-06-01 解除（有公开网址和说明）：以后的批次不再受这条暂停约束，确认绑定事实是正常补证
+    let head = setupWith({ at: '2000-06-01', url: 'https://example.com/fake-archive', note: '编造：旧版条款已公开，经人工审阅' }, '编造：已解除的暂停');
+    const ok = runner(['--economy', '--only', 'amex-green'], { FAKE_COVERAGE: mapped, BILLFOLD_SKIP_TESTS: '0' });
+    assert.equal(ok.code, 3, ok.out);
+    assert.equal(ok.last.testsPassed, true, '结构测试真的跑过并通过');
+    assert.notEqual(git('rev-parse', 'HEAD'), head, '解除后的补证照常提交');
+    assert.ok(git('show', 'HEAD:src/data/coverage.js').includes('"name":"Fake released terms","src":"https://example.com/fake-terms","kind":"info","local":"name","status":"mapped"'));
+    assert.match(git('show', 'HEAD:tools/benefits-review-holds.json'), /"fake-released"[\s\S]*"released"/, '解除记录留在配置里');
+    // 以后才解除：今天还在暂停中，同样的改动被拒绝、不提交
+    head = setupWith({ at: '2999-01-01', url: 'https://example.com/fake-archive', note: '编造：以后才解除' }, '编造：以后才解除的暂停');
+    const rejected = runner(['--economy', '--only', 'amex-green'], { FAKE_COVERAGE: mapped, BILLFOLD_SKIP_TESTS: '0' });
+    assert.equal(rejected.code, 4, rejected.out);
+    assert.match(rejected.last.reason, /暂停事实 fake-released 被改动/);
+    assert.equal(git('rev-parse', 'HEAD'), head);
+  } finally {
+    execFileSync('git', ['reset', '-q', '--hard', original], { cwd: REPO });
+    clean();
+  }
+});
