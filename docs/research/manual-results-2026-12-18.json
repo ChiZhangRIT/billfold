@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-18",
+  "run": "manual-20261218-amex-guides",
+  "summary": "只用本机从 www.americanexpress.com 读到的原文：BCE、Hilton Honors、Aspire 的租车、Global Assist／Premium Global Assist、行李、行程取消、退货指南逐卡对上（行程延误、手机保险只有产品页摘要）；Business Gold 现行六类与 2027-02-17 商家限制按 MR 协议原文拆成两条，补 Squarespace 额度。四项仍为部分核对，保留本轮没有解决的原有待确认。",
+  "cards": [
+    {
+      "id": "amex-business-gold",
+      "result": "partial",
+      "open": [
+        { "what": "benefit:flex", "why": "unclear" },
+        { "what": "redeem", "why": "unclear" },
+        { "what": "coverage", "why": "partial" }
+      ]
+    },
+    {
+      "id": "amex-blue-cash-everyday",
+      "result": "partial",
+      "open": [
+        { "what": "coverage", "why": "partial" }
+      ]
+    },
+    {
+      "id": "amex-hilton-honors",
+      "result": "partial",
+      "open": [
+        { "what": "page", "why": "blocked" },
+        { "what": "earn", "why": "unclear" },
+        { "what": "coverage", "why": "partial" }
+      ]
+    },
+    {
+      "id": "amex-hilton-aspire",
+      "result": "partial",
+      "open": [
+        { "what": "page", "why": "blocked" },
+        { "what": "benefit:clear", "why": "unclear" },
+        { "what": "earn", "why": "blocked" },
+        { "what": "coverage", "why": "partial" }
+      ]
+    }
+  ],
+  "shared": []
+}

@@ -24,7 +24,14 @@
 - [x] 其余 `cardYear` 福利逐项复查：2026-12-14 检查剩余 16 条，修正 Reserve、Citi、Explorer；原页或完整定义不足的照实保留，详见当日研究
 - [x] Preferred 旧版 $50 酒店额度的重置规则（2026-12-15）：旧版奖励协议 RPA0551 原文明确首期至开户周年后的首张账单、之后每 12 个账单周期，改 `statementYear`；key、$50、截至 2026-06-14 和历史用量不变，只关闭这一项的周期依据，不等于 Preferred 历史政策全部确认
 - [x] Amex 保障指南（2026-12-15）：BCE、Hilton Honors 购物保障按 316-401，Aspire 按 316-404，Hilton Honors、Aspire 延保按 314-399，逐卡对上产品列表；只写指南的期限、额度和主要排除，不当成保险主合同，四张卡仍是部分核对
-- [ ] Altitude Reserve $325 的精确重置规则：仍缺适用版本的完整官方依据
+- [x] Altitude Reserve $325 当前精确重置规则（2026-12-17）：匿名官方福利组件明确以开户日计算的持卡年度，当前限 Travel Center，账户共用。保留 `travel` key、$325、周期及历史用量；旧用途切换日期仍是独立限制，见同日补查记录
+- [x] 逐缺口暂停实现（2026-12-17）：11 条具体配置，两种模式传递规则，结果保留 open／不推进完整成功，清单绑定与删除保护，status 列恢复条件；不改实体排班和预算。尚未本机提交或真实后台验收
+- [x] 2026-12-17 本机收尾（Claude，2026-12-18）：暂停机制审阅并补清单绑定；Business Gold 类别与 2027 商家限制、Squarespace；BCE／Hilton Honors／Aspire 保障按各自指南；Altitude Reserve、GE 当前额度审阅通过。全套 931 项全过、两项书签测试通过，本地提交
+- [ ] Sapphire Reserve 2025 两批历史版本：逐项确认哪些福利是新增或调额、旧户年费生效方式后，按「新申请 2025-06-23（cohort）／此前申请者 2025-10-26」写版本。原文在 media.chase.com，Claude 本机网络连不上；须在能访问的环境读原文，或把原文另存进 `docs/research`
+- [ ] Delta Gold／Platinum／Reserve 2024：读 Business Wire 发布页与附表原文，核实适用范围后给 `stays`、`resy`、`rideshare` 补起日、三张卡写旧户 `fees` 历史（同上，本机连不上）
+- [ ] Platinum 2021：读 Business Wire 原文确认 $200 酒店、$20 数字娱乐的旧规则后补同 key 旧版本（同上）
+- [ ] Business Gold 官网列出的手机、延误、购物、延保、行李、租车保障尚未写进资料；UPS.com、ChatGPT、Squarespace 起日及旧版航空返还终止日待确认
+- [ ] Aspire 行程延误、手机保险的完整指南：列表页没找到、短链接跳 go.amex 本机连不上（普通待查）
 - [ ] 2020-10-01 以前的 Amex 保障版本：指南写明旧版须向保险方索取，没有公开版本可引用；不发消息索取，保持待确认
 - [x] Hilton／MR 1:2 说明统一：2026-12-14 已从匿名原始页面数据读到公开报价，非搜索摘要；完整其他兑换及 Iberia 冲突仍列在 coverage 中
 

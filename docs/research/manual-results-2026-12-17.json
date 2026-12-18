@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-17",
+  "run": "manual-20261217-review-holds",
+  "summary": "Altitude Reserve 公开动态条款确认 $325 按开户日持卡年度且限 Travel Center；修正当前渠道倍数与未经证实的固定兑换说法；Business Gold 补 2023 新福利起日和现行类别；Iberia 冲突保留。",
+  "cards": [
+    {
+      "id": "usbank-altitude-reserve",
+      "result": "partial",
+      "open": [
+        {
+          "what": "benefit:ge",
+          "why": "unclear"
+        },
+        {
+          "what": "redeem",
+          "why": "unclear"
+        },
+        {
+          "what": "coverage",
+          "why": "partial"
+        }
+      ]
+    },
+    {
+      "id": "amex-business-gold",
+      "result": "partial",
+      "open": [
+        {
+          "what": "benefit:flex",
+          "why": "unclear"
+        },
+        {
+          "what": "redeem",
+          "why": "unclear"
+        },
+        {
+          "what": "earn",
+          "why": "partial"
+        },
+        {
+          "what": "coverage",
+          "why": "partial"
+        }
+      ]
+    }
+  ],
+  "shared": [
+    {
+      "id": "program:mr",
+      "result": "partial",
+      "open": [
+        {
+          "what": "coverage",
+          "why": "partial"
+        },
+        {
+          "what": "partners",
+          "why": "conflict"
+        }
+      ]
+    },
+    {
+      "id": "program:usb",
+      "result": "partial",
+      "open": [
+        {
+          "what": "redeem",
+          "why": "unclear"
+        },
+        {
+          "what": "partners",
+          "why": "unclear"
+        },
+        {
+          "what": "coverage",
+          "why": "partial"
+        }
+      ]
+    }
+  ]
+}

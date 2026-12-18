@@ -559,18 +559,20 @@ export const CARDS = Object.freeze([
     program: 'usb',
     face: ['#3b3e44', '#0f1013'],
     earn: [
-      { rate: 5, cats: ['portal'], portal: true, note: USB_PORTAL },
+      { rate: 10, cats: ['portal'], portal: true, portalFor: ['hotels', 'carRental'], note: USB_PORTAL, src: ['https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules'] },
+      { rate: 5, cats: ['portal'], portal: true, portalFor: ['flights'], note: L('Prepaid flights in the U.S. Bank Travel Center', '在 U.S. Bank Travel Center 预付订机票', '在 U.S. Bank Travel Center 預付訂機票'), src: ['https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules'] },
       { rate: 3, cats: ['travel'], note: L('Travel', '旅行', '旅遊') },
       { rate: 1, cats: ['other'] },
     ],
     benefits: [
       {
-        key: 'travel', name: L('Annual travel credit', '每年旅行额度', '年度旅遊額度'), value: 325, period: 'cardYear',
-        note: L('Up to $325 back each cardmember year, applied automatically to travel and dining purchases (including takeout and delivery).',
-          '每个卡年最多 $325：旅行和餐饮（含外带、外卖）消费自动返还，不用登记。',
-          '每個持卡年度最多 $325：旅遊和餐飲（含外帶、外送）消費自動回饋，不用登錄。'),
+        key: 'travel', name: L('Annual travel credit', '每年旅行额度', '年度旅遊額度'), value: 325, period: 'cardYear', holder: 'account',
+        note: L('Up to $325 per account each cardmember year, based on the account opening date, for travel purchased in the U.S. Bank Travel Center. Credits usually post 2–3 business days after the purchase posts; allow 1–2 statement cycles.',
+          '以开户日期计算的每个持卡年度，账户在 U.S. Bank Travel Center 购买旅行最多自动返还 $325。通常在消费入账后 2–3 个工作日返还，账单显示可能需 1–2 个周期。',
+          '以開戶日期計算的每個持卡年度，帳戶在 U.S. Bank Travel Center 購買旅遊最多自動回饋 $325。通常在消費入帳後 2–3 個工作日回饋，帳單顯示可能需 1–2 個週期。'),
+        src: ['https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits'],
       },
-      { key: 'ge', name: GE_NAME, value: 100, period: '4y', note: GE_NOTE },
+      { key: 'ge', name: GE_NAME, value: 120, period: '4y', note: GE_NOTE, src: ['https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits'] },
     ],
     perks: [
       L('Priority Pass Select airport lounge membership (a limited number of free visits each year)', 'Priority Pass Select 机场休息室会籍（每年免费次数有限）', 'Priority Pass Select 機場貴賓室會籍（每年免費次數有限）'),
@@ -579,22 +581,15 @@ export const CARDS = Object.freeze([
     ],
     tips: [
       L('U.S. Bank stopped taking new applications for this card; existing cardholders can keep it.', 'U.S. Bank 已经不接受这张卡的新申请；已经有卡的可以继续用。', 'U.S. Bank 已經不接受這張卡的新申請；已經有卡的可以繼續使用。'),
-      // 积分的默认估值跟着 usb 走（1¢），这张卡订旅行其实值 1.5¢：提醒用户在积分估值里自己调
-      L('Points are worth 1.5¢ each toward travel: book in the Altitude Rewards Center, or use Real-Time Rewards to cover a travel purchase with points right after you make it. The default value for U.S. Bank points here is 1¢; raise it in point values if this is your main U.S. Bank card.',
-        '积分订旅行每点 1.5 美分：在 Altitude Rewards Center 订，或者刷完旅行消费后用 Real-Time Rewards 拿积分抵。这里 U.S. Bank 积分默认按 1 美分算，这是你主要的 U.S. Bank 卡的话，在积分估值里调高。',
-        '點數訂旅遊每點 1.5 美分：在 Altitude Rewards Center 訂，或刷完旅遊消費後用 Real-Time Rewards 拿點數折抵。這裡 U.S. Bank 點數預設按 1 美分算，這是你主要的 U.S. Bank 卡的話，在點數估值裡調高。'),
-      L("3x on mobile wallet purchases (Apple Pay, Google Pay, Samsung Pay), about 4.5% toward travel; whether this is still offered is to be confirmed.",
-        "用手机钱包（Apple Pay、Google Pay、Samsung Pay）付的消费 3x，订旅行约合 4.5%；现在还有没有待确认。",
-        "用行動支付（Apple Pay、Google Pay、Samsung Pay）付的消費 3x，訂旅遊約合 4.5%；現在還有沒有待確認。"),
+      L('Travel and Real-Time Rewards redemptions use the quote shown in the Rewards Center. The reference point value in settings is an estimate.',
+        '旅行和 Real-Time Rewards 兑换以 Rewards Center 当次报价为准；设置里的积分估值是参考值。',
+        '旅遊和 Real-Time Rewards 兌換以 Rewards Center 當次報價為準；設定裡的點數估值是參考值。'),
+      L('Mobile wallet purchases earn 3X on the first $5,000 each billing cycle, then 1X. Apple Pay, Google Wallet and Samsung Pay qualify; Google Pay depends on how the payment is processed. Travel and mobile-wallet bonuses do not stack.',
+        '每个账单周期手机钱包消费前 $5,000 为 3 倍，之后 1 倍。Apple Pay、Google Wallet、Samsung Pay 符合条件；Google Pay 取决于交易处理方式。旅行和钱包加倍不叠加。',
+        '每個帳單週期行動支付消費前 $5,000 為 3 倍，之後 1 倍。Apple Pay、Google Wallet、Samsung Pay 符合條件；Google Pay 取決於交易處理方式。旅遊與錢包加倍不疊加。'),
     ],
-    // 待确认：会影响现在怎么用的缺口，卡片页写在对应项目旁边
-    pending: [
-      { on: 'benefit:ge', text: L("Global Entry now costs $120; whether this card’s credit rose too",
-        "Global Entry 申请费现在是 $120，这张卡的报销是否也调到 $120",
-        "Global Entry 申請費現在是 $120，這張卡的報銷是否也調到 $120") },
-    ],
-    sources: ['https://www.usbank.com/credit-cards/altitude-reserve-visa-infinite-credit-card.html'],
-    asOf: '2025-12',
+    sources: ['https://www.usbank.com/credit-cards/benefits.html', 'https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits', 'https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules'],
+    asOf: '2026-12',
   },
   {
     id: 'usbank-cash-plus',

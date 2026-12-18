@@ -698,27 +698,33 @@ export const PROGRAMS = Object.freeze({
     name: L('U.S. Bank Altitude points', 'U.S. Bank 积分', 'U.S. Bank 點數'), unit: 'pt', cpp: 1,
     redeem: [
       {
-        name: L('Real-Time Rewards', '实时抵扣（Real-Time Rewards）', '即時折抵（Real-Time Rewards）'), value: '1–1.5¢',
-        note: L('After an eligible purchase you get a text and can reply to pay it with points; Altitude Reserve gets 1.5¢ a point on travel, other cards about 1¢.',
-          '刷完符合条件的消费会收到短信，回复就用积分抵掉；Altitude Reserve 抵旅行每点 1.5¢，别的卡大约 1¢。',
-          '刷完符合條件的消費會收到簡訊，回覆就用點數折抵；Altitude Reserve 折抵旅遊每點 1.5¢，其他卡大約 1¢。'),
+        name: L('Real-Time Rewards', '实时抵扣（Real-Time Rewards）', '即時折抵（Real-Time Rewards）'), value: '—',
+        note: L('Enroll and reply to an eligible purchase message within 24 hours to redeem points. Eligible purchases, minimum amounts and point values depend on the card and the redemption quote.',
+          '登记后，可在合格消费短信发出后 24 小时内回复兑换。可抵消费、最低金额和所需积分以对应卡种及当次报价为准。',
+          '登錄後，可在合格消費簡訊發出後 24 小時內回覆兌換。可折抵消費、最低金額與所需點數以對應卡種及當次報價為準。'),
       },
       {
-        name: L('Travel through U.S. Bank', '在 U.S. Bank 的旅行网站订', '在 U.S. Bank 的旅遊網站訂'), value: '1–1.5¢',
-        note: L('Altitude Reserve gets 1.5¢ a point; other cards 1¢.', 'Altitude Reserve 每点 1.5¢，别的卡 1¢。', 'Altitude Reserve 每點 1.5¢，其他卡 1¢。'),
+        name: L('Travel through U.S. Bank', '在 U.S. Bank 的旅行网站订', '在 U.S. Bank 的旅遊網站訂'), value: '—',
+        note: L('Book through the Travel Center or by phone; use the price and point amount shown for the reservation.', '通过 Travel Center 或电话预订，以该笔预订显示的金额和所需积分为准。', '透過 Travel Center 或電話預訂，以該筆預訂顯示的金額與所需點數為準。'),
       },
       {
-        name: L('Cash back or statement credit', '换现金 / 抵账单', '換現金／折抵帳單'), value: '1¢',
-        note: L('1¢ a point into a U.S. Bank account or as a statement credit.', '每点 1¢，存进 U.S. Bank 账户或者抵账单。', '每點 1¢，存入 U.S. Bank 帳戶或折抵帳單。'),
+        name: L('Cash back or statement credit', '换现金 / 抵账单', '換現金／折抵帳單'), value: '—',
+        note: L('Redeem for a deposit to an eligible U.S. Bank account or a statement credit, at the quoted point amount. Statement credits do not count as the minimum payment.', '可按报价兑换至合格 U.S. Bank 账户或抵账单；账单返还不算最低还款。', '可依報價兌換至合格 U.S. Bank 帳戶或折抵帳單；帳單回饋不計入最低應繳款。'),
       },
       {
-        name: L('Gift cards and merchandise', '礼品卡、商品', '禮物卡、商品'), value: '≤1¢',
-        note: L('Usually 1¢ or a little less.', '一般 1¢ 或略低。', '通常 1¢ 或略低。'),
+        name: L('Gift cards and merchandise', '礼品卡、商品', '禮物卡、商品'), value: '—',
+        note: L('Available items and required points are listed in the Rewards Center and may change.', '可兑换商品、礼品卡及所需积分以 Rewards Center 当时提供的内容为准。', '可兌換商品、禮物卡與所需點數以 Rewards Center 當時提供的內容為準。'),
       },
     ],
     tips: [
-      L("U.S. Bank points currently can't be transferred to airline or hotel programs.", 'U.S. Bank 的积分目前不能转航空、酒店。', 'U.S. Bank 的點數目前不能轉航空、飯店。'),
+      L('Eligible accounts may have travel-partner transfers in the Rewards Center. Available partners, ratios and product eligibility depend on the program; check them before transferring.', '符合条件的账户可能在 Rewards Center 提供旅行伙伴转点；可用伙伴、比例和卡种资格依计划而定，转出前确认。', '符合條件的帳戶可能在 Rewards Center 提供旅遊夥伴轉點；可用夥伴、比例與卡種資格依計畫而定，轉出前確認。'),
     ],
+    pending: [
+      { on: 'redeem:0', text: L('Current redemption quote and product eligibility', '当前兑换报价及卡种资格', '目前兌換報價與卡種資格') },
+      { on: 'redeem:1', text: L('Current travel redemption quote', '当前旅行兑换报价', '目前旅遊兌換報價') },
+      { on: 'partners', text: L('Available partners, transfer ratios and product eligibility', '可用伙伴、转点比例及卡种资格', '可用夥伴、轉點比例與卡種資格') },
+    ],
+    sources: ['https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules'],
   },
 
   bilt: {

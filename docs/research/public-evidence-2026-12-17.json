@@ -1,0 +1,126 @@
+{
+  "date": "2026-12-17",
+  "method": "仅匿名公开 GET；未登录、未读取个人账户、令牌或通知。US Bank 组件为公开网页自身声明的 authType=unauth 入口。",
+  "artifacts": [
+    {
+      "file": "amex-transfer.html",
+      "bytes": 1171103,
+      "sha256": "c09f6762eefd8e9b2f93c9fdf273599c7b2defad25cc3073eb510ccda7baeba0"
+    },
+    {
+      "file": "amex-article.html",
+      "bytes": 743310,
+      "sha256": "8a3f6172f9dbfe511a33f66bb475e389c14b112760a986d214a7fa7400210eb0"
+    },
+    {
+      "file": "usbank-benefits.html",
+      "bytes": 50009,
+      "sha256": "37d13058ad08989e5e2224b53209ddee078509ce835c108f2be5fed9e3aba9cf"
+    },
+    {
+      "file": "usbank-public.js",
+      "bytes": 340030,
+      "sha256": "e00fe5ebfad87ac70164ead1021794e043bb7ddedb31bb161191f32ed22dddaa"
+    },
+    {
+      "file": "usbank-public-benefits.html",
+      "bytes": 243861,
+      "sha256": "114edb9d54c1069b13e70aa7e8bd6a6e473916ce984a465825e6354bf398cc16"
+    },
+    {
+      "file": "usbank-program-rules.html",
+      "bytes": 79681,
+      "sha256": "af71aba5c2f84c03b9f717402b32197d6a8d95416282aac079087679a909f117"
+    },
+    {
+      "file": "business-gold-2023.pdf",
+      "bytes": 163816,
+      "sha256": "fc9211f789367cb3e6305bf8168d82ccd9a104ec2ae8db616ed36fff3227159c"
+    },
+    {
+      "file": "business-gold-current.html",
+      "bytes": 2655576,
+      "sha256": "b4e1b995454e5b2df0af5947de02c908a3cdee99cca18e9b09dc6767bca7f72b"
+    },
+    {
+      "file": "mr-2026.pdf",
+      "bytes": 337254,
+      "sha256": "d3bcb8db8e4145362a689b97ef889f55c4ab7f2f0b20302a2fc74cf248c54233"
+    },
+    {
+      "file": "chase-2025.html",
+      "bytes": 54864,
+      "sha256": "571ceca356b2e6583a8e8ae52d3487efb45ceea90f969d7ce78eeab3e2fbe579"
+    }
+  ],
+  "iberia": {
+    "transferUrl": "https://global.americanexpress.com/rewards/transfer?partner=5629f224e4b0b3d3bd79cd1e",
+    "identifier": "5629f224e4b0b3d3bd79cd1e",
+    "inputPoints": 1000,
+    "outputAvios": 1000,
+    "min": 1000,
+    "max": 999000,
+    "increment": 1000,
+    "hasOfferPricing": false,
+    "estimatedHours": 48,
+    "articleUrl": "https://www.americanexpress.com/en-us/credit-cards/credit-intel/transfer-amex-points-to-airline-partners/",
+    "articleRatio": "1:0.8",
+    "decision": "保留公开转点页 1:1 参考值和冲突警示，不宣称已获官方裁定；有新证据再人工解除暂停。"
+  },
+  "altitudeReserve": {
+    "publicLanding": "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits",
+    "publicComponent": "https://rewards.usbank.com/altmidprem/en_us/home/public-benefits/_jcr_content/root/responsivegrid/benefitslistingcompo.benefitslist.html?categories=&authType=unauth&productUrl=AltitudeReserveBenefits",
+    "benefitCode": "BC325CRD",
+    "amount": 325,
+    "period": "cardYear",
+    "anchor": "account opening date",
+    "eligibleChannel": "Travel Center",
+    "creditTiming": "typically 2–3 business days after posting; allow 1–2 statements",
+    "historicalTransitionDate": null,
+    "currentGeReference": 120,
+    "geHistoricalIncreaseDate": null,
+    "programRules": "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules",
+    "currentEarn": {
+      "prepaidPortalHotelsCars": 10,
+      "prepaidPortalFlights": 5,
+      "directTravel": 3,
+      "mobileWallet": {
+        "rate": 3,
+        "firstUsdPerStatementCycle": 5000,
+        "thenRate": 1
+      },
+      "base": 1
+    },
+    "fixedRedemptionQuoteConfirmed": false,
+    "priorCatalogGeValueUnverified": 100,
+    "currentCatalogGeValue": 120
+  },
+  "businessGold": {
+    "announcement": "https://s24.q4cdn.com/622300748/files/doc_news/American-Express-Introduces-Refreshed-U.S.-Business-Gold-Card-With-Enhanced-Benefits-and-Rewards-Built-for-Business-2023.pdf",
+    "flexAndWalmartLaunch": "2023-10-03",
+    "advertisedFee375From": "2024-02-01",
+    "currentProduct": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-gold-card-amex/65156/",
+    "fedexEligibleThrough": "2026-10-01",
+    "upsCurrent": true,
+    "upsStart": null,
+    "chatgptBusinessCurrentAnnualCredit": 300,
+    "chatgptStart": null,
+    "mrTerms": "https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf",
+    "futureAdvertisingWirelessRestriction": "2027-02-17",
+    "legacy25PercentEndConfirmed": false
+  },
+  "reserveCohorts": {
+    "source": "https://media.chase.com/news/the-most-rewarding-cards-are-here",
+    "newApplicationsFrom": "2025-06-23",
+    "priorApplicantsNewBenefitsFrom": "2025-10-26",
+    "oldPointsEarnedBefore": "2025-10-26",
+    "oldPointsTravel1_5ValidThrough": "2027-10-26",
+    "decision": "公开日期证据已取得；交 Claude 按新旧申请批次补历史版本，不把单一日期套给全部人。"
+  },
+  "clear": {
+    "vendorPriceSource": "https://d1io3yog0oux5.cloudfront.net/_052ea6ff62ac87aec18a9a3aaa6c0c37/clearme/db/2013/18983/webcast_transcript/CLEAR_Transcript_26Q2_vSEND.pdf",
+    "vendorPrice219From": "2026-07-01",
+    "amexCreditIncreaseDateConfirmed": false,
+    "decision": "不把 CLEAR 自身调价日期当成 Amex 返还额度生效日。"
+  }
+}
