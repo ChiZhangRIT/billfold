@@ -1412,7 +1412,7 @@ test('商店卡、年费和怎么攒点没确认：年费写「待确认」和�
   } finally { env.done(); useCatalog(catalog); }
 });
 
-test('开卡奖励的「无开卡奖励」：先问（danger），确认了清空这份开卡奖励、这一节没了，刚开卡消费中的改成正常持卡，带撤销；取消什么也不改', async () => {
+test('开卡奖励的「无开卡奖励」：先问（danger），确认了清空这份开卡奖励，这一节留着写「无开卡奖励」、能去编辑里重写，刚开卡消费中的改成正常持卡，带撤销；取消什么也不改', async () => {
   const env = setup({ seed: seedDemo(s => { s.data.cards.c_demo_hyatt.status = 'spending'; }) });
   try {
     const main = env.mount('c_demo_hyatt');
@@ -1429,7 +1429,14 @@ test('开卡奖励的「无开卡奖励」：先问（danger），确认了清�
     const c = env.ctx.state.data.cards.c_demo_hyatt;
     assert.deepEqual([c.status, c.sub.none, c.sub.offer, c.sub.spend, c.sub.perks.length], ['active', true, '', null, 0]);
     assert.equal(env.main.querySelector('[data-fid="cd-no-sub"]'), null);
-    assert.equal(secOf(env.main, 'sub'), null, '这一节没了');
+    const sec = secOf(env.main, 'sub');
+    assert.ok(sec, '这一节留着');
+    const st = byCls(sec, 'cd-state');
+    assert.deepEqual([text(st), cls(st, 'none'), st.dataset.fid], ['无开卡奖励', true, 'cd-sub-state'], '照实写没有，不是待确认');
+    assert.ok(!byCls(sec, 'cd-offer') && !byCls(sec, 'req-block') && !byCls(sec, 'cd-spent'), '清空的奖励不再列');
+    assert.ok(!sec.querySelector('[data-fid="cd-got"]') && !sec.querySelector('[data-fid="cd-spent"]'), '没有进度按钮');
+    const edit = sec.querySelector('[data-fid="cd-sub-edit"]');
+    assert.deepEqual([edit.tag, text(edit), edit.attrs.href], ['a', '编辑开卡奖励', '#/c/c_demo_hyatt/edit']);
   } finally { env.done(); }
 });
 

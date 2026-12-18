@@ -119,6 +119,8 @@
 .cd-state.active .ic { color: var(--muted); }
 .cd-state.done { color: var(--ok); font-weight: 550; }
 .cd-state.missed { color: var(--warn); font-weight: 550; }
+.cd-state.none { color: var(--ink-2); }
+.cd-state.none .ic { color: var(--muted); }
 .cd-sub-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 
 /* 福利：名字、右边还剩多少；下面多久重置 · 哪天重置；再下面进度条 */

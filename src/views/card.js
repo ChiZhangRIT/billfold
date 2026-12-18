@@ -219,6 +219,10 @@ export function render(main, params, ctx, deps = {}) {
   /** 状态那一句：和福利页共用 ui/offer.js 的 subStateText @param {any} s */
   const stateText = s => subStateText(s, { day, soon });
   function subSec(c) {
+    // 自己选了「无开卡奖励」的留着这一节、照实写没有：一眼看得出是确认过的，不是漏填；又有了奖励就去编辑里写（保存时去掉 none）
+    if (c.sub && c.sub.none === true) return sec(t('card.h.sub'), h('div.card.cd-bonus', null,
+      h('p.cd-state.none', { tabindex: -1, dataset: { fid: 'cd-sub-state' } }, icon('minus'), h('span', null, t('card.noSub'))),
+      h('div.cd-sub-acts', null, h('a.btn.small', { href: '#' + path + '/edit', onclick: linkTo(ctx, path + '/edit'), dataset: { fid: 'cd-sub-edit' } }, t('card.subNoneEdit')))), { id: 'sub' });
     const s = subInfo(c, today());
     const extra = offerView(c.sub, { openDate: String(c.openDate || ''), today: today(), lang });
     if (!s.offer.trim() && s.spend == null && !reqBody(s.req) && !extra.length) return null;
@@ -292,14 +296,14 @@ export function render(main, params, ctx, deps = {}) {
     input.focus();
     if (typeof input.select === 'function') input.select();
   }
-  /** 「无开卡奖励」：先问（会清掉自己写的奖励），10 秒内能撤销；这一节没了，焦点给「编辑」 */
+  /** 「无开卡奖励」：先问（会清掉自己写的奖励），10 秒内能撤销；这一节留着、换成「无开卡奖励」，焦点给状态那一句 */
   async function noSub() {
     const c = card();
     if (!c) return;
     const status = c.status === 'spending' ? t('card.noSubStatus', { from: t('card.status.spending'), to: t('card.status.active') }) : '';
     const ok = await ctx.confirm({ title: t('card.noSubQ'), message: [t('card.noSubMsg'), status].filter(Boolean).join(' '), confirmLabel: t('card.noSubOk'), danger: true });
     if (!ok || leaving) return;
-    act('cd-edit', () => ctx.mutate(st => clearSub(st, id, Date.now()), { undoLabel: t('card.noSubDone') }));
+    act('cd-sub-state', () => ctx.mutate(st => clearSub(st, id, Date.now()), { undoLabel: t('card.noSubDone') }));
   }
   function markGot() {
     // 两个按钮马上就没了：焦点先挪到状态那一句（重画后放回同一句，读屏念「今天到账」）
