@@ -2,6 +2,10 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-18（20261218-1329-d3c258）
+
+本批 0 张卡、2 个共用实体：成功 2、部分 0、失败 0。issuer:wf 与 program:apple 的官方清单已双向对照，清单日期由 2026-12-11 更新为 2026-12-18。Wells Fargo 的 4 个月及 48 个月资格规则与[官方条款](https://creditcards.wellsfargo.com/autograph-visa-credit-card/)一致，不改资料。Apple Daily Cash 原先未列的条件现补入：Savings 仅限所有者及共同所有者、Daily Cash 不可拆分去处、未成年参与者须设置 Apple Cash、退货扣回返现（[Apple 支持](https://support.apple.com/en-us/119575)）；Apple Cash 银行转账限额由未列补为每笔 $10,000 / 七天 $20,000，Family 转至银行或借记卡每笔 $2,000 / 七天 $4,000（[转账说明](https://support.apple.com/en-us/120401)）。原有即时转账费率 1.7%（最低 $0.25、最高 $25）、兑换比例及不过期规则均不变；[Savings 转出说明](https://support.apple.com/en-us/108334)确认原有 1–3 个工作日及转账限制。[Daily Cash 页面](https://learn.applecard.apple/unlimited-daily-cash)与[权益页](https://learn.applecard.apple/benefits)已对照；过渡事实复用简报指定的本轮 issuer:apple 已读证据，不重复打开过渡 FAQ。CATALOG_VERSION 已为今天，无须改值。六个本轮打开的官方出处均读到正文，无打不开的网页；指定四个测试文件共 49 项通过。
+
 ## 2026-12-18（20261218-90409-5d12c1）
 
 本批 2 个共用实体：成功 2、部分 0、失败 0。deposit:wf-everyday-checking 与 issuer:apple 已按本轮官方正文双向对照，核对清单由 2026-12-11 更新为 2026-12-18，补列不单独追踪的账户服务、申请资格及过渡说明；产品资料和政策数值无变化，不推 CATALOG_VERSION。Everyday Checking 名称、Wells Fargo Bank, N.A. 及不计息与[费用表](https://www.wellsfargo.com/fetch-pdf?formNumber=CNS2013&subProductCode=ANY)一致；Apple 申请规则与[支持页](https://support.apple.com/en-us/104952)一致，换发卡银行公告和现行过渡安排与[正式公告](https://www.apple.com/newsroom/2026/01/chase-to-become-new-issuer-of-apple-card/)及[过渡 FAQ](https://learn.applecard.apple/transition)一致，未把预计时间写成生效日。本轮四个出处均读到正文，无打不开的网页。

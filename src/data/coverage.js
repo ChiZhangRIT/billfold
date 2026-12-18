@@ -972,12 +972,19 @@ export const COVERAGE = Object.freeze({
     {"name":"Bank of America, N.A.","src":"https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/","kind":"info","local":"bank","status":"mapped"},
     {"name":"Product family, no single reference rate","src":"https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/","kind":"info","local":"apy","status":"mapped"},
   ] },
- 'program:apple': { at: '2026-12-11', items: [
-    {"name": "Apple Daily Cash", "src": "https://learn.applecard.apple/unlimited-daily-cash", "kind": "info", "local": "name", "status": "mapped"},
-    {"name": "expiry", "src": "https://learn.applecard.apple/unlimited-daily-cash", "kind": "info", "local": "expiry", "status": "mapped"},
-    {"name": "Deposit into Apple Card Savings", "src": "https://learn.applecard.apple/benefits", "kind": "info", "local": "redeem:0", "status": "mapped"},
-    {"name": "Apple Cash balance", "src": "https://support.apple.com/en-us/120401", "kind": "info", "local": "redeem:1", "status": "mapped"},
-    {"name": "Pay down Apple Card", "src": "https://learn.applecard.apple/unlimited-daily-cash", "kind": "info", "local": "redeem:2", "status": "mapped"},
+ 'program:apple': { at: '2026-12-18', items: [
+    { name: "Daily Cash: real cash that never expires or loses value", src: "https://learn.applecard.apple/unlimited-daily-cash", kind: "info", local: "name", status: "mapped" },
+    { name: "Daily Cash never expires", src: "https://learn.applecard.apple/unlimited-daily-cash", kind: "info", local: "expiry", status: "mapped" },
+    { name: "Grow your Daily Cash: Savings; no fees, minimum deposit or balance", src: "https://learn.applecard.apple/benefits", kind: "info", local: "redeem:0", status: "mapped" },
+    { name: "Savings withdrawals: external bank 1–3 business days; Apple Cash typically instant, subject to review and limits", src: "https://support.apple.com/en-us/108334", kind: "info", local: "redeem:0", status: "mapped" },
+    { name: "Choose one Daily Cash Election; Owners and Co-Owners only for Savings; Family eligibility", src: "https://support.apple.com/en-us/119575", kind: "info", local: "redeem:0", status: "mapped" },
+    { name: "Use Apple Pay or send to friends with Apple Cash", src: "https://learn.applecard.apple/benefits", kind: "info", local: "redeem:1", status: "mapped" },
+    { name: "Apple Cash bank and debit-card transfers: fees, times and limits, including Family", src: "https://support.apple.com/en-us/120401", kind: "info", local: "redeem:1", status: "mapped" },
+    { name: "Accumulated Daily Cash can be applied as Apple Card statement credit", src: "https://support.apple.com/en-us/119575", kind: "info", local: "redeem:2", status: "mapped" },
+    { name: "Returns charge Daily Cash back to Apple Card", src: "https://support.apple.com/en-us/119575", kind: "info", local: "redeem:2", status: "mapped" },
+    { name: "Daily Cash arrives every day", src: "https://learn.applecard.apple/unlimited-daily-cash", kind: "info", local: "name", status: "mapped" },
+    { name: "Wallet activity views, device setup, identity checks, regional availability and account legal disclosures", src: "https://support.apple.com/en-us/119575", kind: "info", local: "", status: "untracked", note: L("Account administration and access requirements; no separate redemption method or periodic allowance.", "账户管理和访问要求，不另列兑换方式或定期额度。", "帳戶管理和存取要求，不另列兌換方式或定期額度。") },
+    { name: "Apple Card earning tiers, merchant benefits, partner programs, installments and Mastercard benefits", src: "https://learn.applecard.apple/benefits", kind: "info", local: "", status: "untracked", note: L("Card earning and partner benefits belong to the card; partner programs are explicitly unaffiliated with Daily Cash. This batch checks the shared redemption program.", "卡的攒点及合作伙伴权益属于卡片；官方明确合作伙伴计划与 Daily Cash 无关，本批核对共用兑换计划。", "卡片累點及合作夥伴權益屬於卡片；官方明確合作夥伴計畫與 Daily Cash 無關，本批核對共用兌換計畫。") },
   ] },
   'program:costco': { at: '2026-12-11', items: [
     {"name": "Costco Reward Certificate", "src": "https://www.citi.com/CRD/PDF/faqs.pdf", "kind": "info", "local": "name", "status": "mapped"},
@@ -1111,10 +1118,11 @@ export const COVERAGE = Object.freeze({
     { name: "Using Apple Card during the transition; closing conditions and regulatory approvals", src: "https://learn.applecard.apple/transition", kind: 'info', local: '', status: 'untracked', note: L("Reapplication, account management, balances, physical cards, Daily Cash, Savings, installments, fees, Mastercard, support, credit reporting, privacy and migration details are product or account administration topics, not separate issuer rules.", "重新申请、账户管理、余额、实体卡、Daily Cash、储蓄、分期、费用、Mastercard、客服、信用报告、隐私及迁移细节属于产品或账户管理事项，不单列发卡行规则。", "重新申請、帳戶管理、餘額、實體卡、Daily Cash、儲蓄、分期、費用、Mastercard、客服、信用報告、隱私及移轉細節屬於產品或帳戶管理事項，不單列發卡機構規則。") },
   ] },
 
-  "issuer:wf": { at: '2026-12-11', items: [
-    {"name":"Wells Fargo","src":"https://creditcards.wellsfargo.com/autograph-visa-credit-card/","kind":"info","local":"name","status":"mapped"},
-    {"name":"rule:0","src":"https://creditcards.wellsfargo.com/autograph-visa-credit-card/","kind":"info","local":"rule:0","status":"mapped"},
-    {"name":"rule:1","src":"https://creditcards.wellsfargo.com/autograph-visa-credit-card/","kind":"info","local":"rule:1","status":"mapped"},
+  "issuer:wf": { at: '2026-12-18', items: [
+    { name: "Wells Fargo", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "name", status: "mapped" },
+    { name: "Additional Wells Fargo-branded consumer card: may not qualify within 4 months", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "rule:0", status: "mapped" },
+    { name: "Same-product eligibility lookback: 48 months, including closed zero-balance accounts", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "rule:1", status: "mapped" },
+    { name: "Credit qualification; product rewards, rates, fees, benefits, redemption and account disclosures", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "", status: "untracked", note: L("Credit qualification is not guaranteed. Product and account disclosures are outside these shared application rules.", "须符合信用资格，并不保证批准；产品和账户说明不另列共用申卡规则。", "須符合信用資格，並不保證核准；產品和帳戶說明不另列共用申卡規則。") },
   ] },
   'issuer:citi': { at: '2026-12-12', items: [
     {"name":"Citi","src":"https://www.citi.com/credit-cards/citi-double-cash-credit-card","kind":"info","local":"name","status":"mapped"},

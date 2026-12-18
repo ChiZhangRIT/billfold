@@ -798,19 +798,19 @@ export const PROGRAMS = Object.freeze({
 
   apple: {
     name: L('Apple Daily Cash', 'Apple 每日返现（Daily Cash）', 'Apple 每日現金回饋（Daily Cash）'), unit: 'cash', cpp: 1,
-    sources: ['https://learn.applecard.apple/unlimited-daily-cash', 'https://learn.applecard.apple/benefits', 'https://support.apple.com/en-us/120401', 'https://learn.applecard.apple/transition'],
+    sources: ['https://learn.applecard.apple/unlimited-daily-cash', 'https://learn.applecard.apple/benefits', 'https://support.apple.com/en-us/120401', 'https://learn.applecard.apple/transition', 'https://support.apple.com/en-us/119575', 'https://support.apple.com/en-us/108334'],
     redeem: [
       {
         name: L('Deposit into Apple Card Savings', '存进 Apple Card 储蓄账户', '存入 Apple Card 儲蓄帳戶'), value: L('1¢ + interest', '1¢（还能赚利息）', '1¢（還能賺利息）'),
-        note: L('Daily Cash can go straight into the high-yield Savings account (set it up in Wallet) and earn interest. No fees, minimum deposit or balance requirement; transfers out to a bank usually take 1–3 business days (transfer limits apply).',
-          'Daily Cash 可以自动存进高息储蓄账户（Savings，在钱包 App 里设置），赚利息；没有费用、没有最低存款和余额要求，转出到银行一般要 1–3 个工作日（有转账限额）。',
-          'Daily Cash 可以自動存入高利儲蓄帳戶（Savings，在「錢包」App 裡設定），賺利息；沒有費用、沒有最低存款和餘額要求，轉出到銀行一般要 1–3 個工作天（有轉帳限額）。'),
+        note: L('Daily Cash can go straight into the high-yield Savings account (set it up in Wallet) and earn interest. No fees, minimum deposit or balance requirement; transfers out to a bank usually take 1–3 business days (transfer limits apply). Only Owners and Co-Owners can open Savings; Family Participants can direct Daily Cash to Apple Cash, not Savings.',
+          'Daily Cash 可以自动存进高息储蓄账户（Savings，在钱包 App 里设置），赚利息；没有费用、没有最低存款和余额要求，转出到银行一般要 1–3 个工作日（有转账限额）；只有账户所有者和共同所有者能开 Savings，Family 参与者可将 Daily Cash 转入 Apple Cash，不能转入 Savings。',
+          'Daily Cash 可以自動存入高利儲蓄帳戶（Savings，在「錢包」App 裡設定），賺利息；沒有費用、沒有最低存款和餘額要求，轉出到銀行一般要 1–3 個工作天（有轉帳限額）；只有帳戶所有人和共同所有人能開立 Savings，Family 參與者可將 Daily Cash 轉入 Apple Cash，不能轉入 Savings。'),
       },
       {
         name: L('Apple Cash balance', 'Apple Cash 余额', 'Apple Cash 餘額'), value: '1¢',
-        note: L('Spend it with Apple Pay, send it in Messages, or transfer it to a bank (free in 1–3 business days; Instant Transfer to a debit card costs 1.7%, min $0.25, max $25).',
-          '用 Apple Pay 花、在信息 App 里发给别人，或者转到银行（1–3 个工作日免费；即时转到借记卡收 1.7%，最少 $0.25、最多 $25）。',
-          '用 Apple Pay 消費、在「訊息」App 裡傳給別人，或轉到銀行（1–3 個工作天免費；即時轉到簽帳金融卡收 1.7%，最低 $0.25、最高 $25）。'),
+        note: L('Spend it with Apple Pay, send it in Messages, or transfer it to a bank (free in 1–3 business days; Instant Transfer to a debit card costs 1.7%, min $0.25, max $25). Transfers to a U.S. bank are limited to $10,000 per transfer and $20,000 in seven days; Apple Cash Family transfers to a bank or debit card are limited to $2,000 per transfer and $4,000 in seven days.',
+          '用 Apple Pay 花、在信息 App 里发给别人，或者转到银行（1–3 个工作日免费；即时转到借记卡收 1.7%，最少 $0.25、最多 $25）。转至美国银行每笔最多 $10,000、七天内 $20,000；Apple Cash Family 转至银行或借记卡每笔最多 $2,000、七天内 $4,000。',
+          '用 Apple Pay 消費、在「訊息」App 裡傳給別人，或轉到銀行（1–3 個工作天免費；即時轉到簽帳金融卡收 1.7%，最低 $0.25、最高 $25）。轉至美國銀行每筆最多 $10,000、七天內 $20,000；Apple Cash Family 轉至銀行或簽帳金融卡每筆最多 $2,000、七天內 $4,000。'),
       },
       {
         name: L('Pay down Apple Card', '还 Apple Card 的欠款', '繳 Apple Card 的帳款'), value: '1¢',
@@ -821,6 +821,9 @@ export const PROGRAMS = Object.freeze({
     ],
     expiry: L("Daily Cash doesn't expire.", 'Daily Cash 不会过期。', 'Daily Cash 不會過期。'),
     tips: [
+      L('Choose one Daily Cash destination at a time; it cannot be split between Savings and Apple Cash. Returns charge the Daily Cash back to Apple Card. Participants under 18 need the family organizer to set up Apple Cash.',
+        'Daily Cash 一次只能选一个去处，不能拆分到 Savings 和 Apple Cash；退货时对应返现会扣回 Apple Card。未满 18 岁的参与者须由家庭组织者设置 Apple Cash。',
+        'Daily Cash 一次只能選一個去處，不能拆分到 Savings 和 Apple Cash；退貨時對應現金回饋會扣回 Apple Card。未滿 18 歲的參與者須由家庭組織者設定 Apple Cash。'),
       L('Daily Cash arrives every day, not monthly.', 'Daily Cash 每天到账（不是每月）。', 'Daily Cash 每天入帳（不是每月）。'),
       L("Apple and Chase officially announced on January 7, 2026 that Chase will become the new Apple Card issuer (transition expected in about 24 months). Until then Goldman Sachs Bank USA is the issuer and provides Savings; watch Apple's notices for what changes, including Savings.",
         '2026 年 1 月 7 日 Apple 和 Chase 正式宣布 Chase 将成为 Apple Card 的新发卡行（预计过渡大约 24 个月）。在那以前发卡行和储蓄账户的提供方仍是 Goldman Sachs Bank USA；储蓄账户等会怎么变，以 Apple 的通知为准。',
