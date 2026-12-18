@@ -18,6 +18,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { isDay, cmpDay } from '../src/core/days.js';
+import { holdsFor, REVIEW_HOLDS } from './benefits-review-holds.mjs';
 
 const CHECKS_FILE = fileURLToPath(new URL('../src/data/checks.js', import.meta.url));
 const RESULTS = ['ok', 'partial', 'failed'];
@@ -123,11 +124,12 @@ export function resultProblems(r, cards, entities = null) {
  * 把一次核对的结果合进原来的：ok → ok、at 都是这一天，open 清空；partial / failed → 只改 at、result、open（ok 不动）。
  * complete(id)：这一项的官方清单逐项对照完了没有（卡传卡的 id，共用的实体传 'program:ur' 这种；不给 = 不查，旧的用法）；
  * 结果写 ok 但没对照完的，当成 partial、open 记 coverage。shared：共用实体原来的核对记录（src/data/checks.js 的 SHARED_CHECKS）。
- * 没在结果里的不动。返回新的两份（不改传进来的）和这一次的小结（卡和共用的实体一起算）；downgraded 是因为清单没对照完被降成部分的几项
- * @param {Readonly<Record<string, Check>>} checks @param {Results} r @param {{ complete?: (id: string) => boolean, shared?: Readonly<Record<string, Check>> }} [opts]
+ * holds：已确认取证边界的具体缺口。暂停不推进 ok、不清空该缺口；failed 仍是 failed，其余政策照常。
+ * 没在结果里的不动。返回新的两份（不改传进来的）和这一次的小结；downgraded 是清单或暂停缺口未完成而被降为部分的项目。
+ * @param {Readonly<Record<string, Check>>} checks @param {Results} r @param {{ complete?: (id: string) => boolean, shared?: Readonly<Record<string, Check>>, holds?: readonly import('./benefits-review-holds.mjs').ReviewHold[] }} [opts]
  * @returns {{ checks: Record<string, Check>, shared: Record<string, Check>, summary: { ok: number, partial: number, failed: number }, status: 'success' | 'partial' | 'failed', downgraded: string[] }}
  */
-export function applyResults(checks, r, { complete, shared = {} } = {}) {
+export function applyResults(checks, r, { complete, shared = {}, holds = REVIEW_HOLDS } = {}) {
   const summary = { ok: 0, partial: 0, failed: 0 };
   /** @type {string[]} */
   const downgraded = [];
@@ -137,8 +139,13 @@ export function applyResults(checks, r, { complete, shared = {} } = {}) {
     const next = { ...before };
     for (const c0 of rows) {
       // 现有资料核实了、但官方清单没逐项对照完：不能算完整成功
-      const c = c0.result === 'ok' && complete && !complete(c0.id) ? { ...c0, result: 'partial', open: [{ what: 'coverage', why: 'partial' }] } : c0;
-      if (c !== c0) downgraded.push(c0.id);
+      const held = holdsFor(c0.id, r.date, holds);
+      const needsCoverage = c0.result === 'ok' && complete && !complete(c0.id);
+      const resultAfterHold = c0.result === 'ok' && (needsCoverage || held.length) ? 'partial' : c0.result;
+      const open = [...(c0.open || []), ...(needsCoverage ? [{ what: 'coverage', why: 'partial' }] : []), ...held.map(h => h.open)]
+        .filter((o, i, all) => all.findIndex(x => x.what === o.what && x.why === o.why) === i);
+      const c = { ...c0, result: resultAfterHold, open };
+      if (c.result !== c0.result) downgraded.push(c0.id);
       const prev = next[c.id] || { ok: '', at: '', result: 'failed', open: [] };
       const result = /** @type {Check['result']} */ (c.result);
       summary[result]++;

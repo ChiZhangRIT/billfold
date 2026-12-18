@@ -17,6 +17,7 @@ import { readHeldPlan, WEEKLY_FILE, weekOf, readBudget } from './benefits-weekly
 import { WHY_OVERDUE, dayOf, coverageOf, overdueOf, gapsOf } from './benefits-schedule.mjs';
 import { denies } from './background-check.mjs';
 import { WORKSPACES_FILE, workspaceLines } from './benefits-workspace.mjs';
+import { reviewHoldLines } from './benefits-review-holds.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const LABEL = 'com.billfold.benefits';
@@ -183,6 +184,7 @@ export function scheduleLines(w, today, budgetNow = null) {
   }
   out.push(`预算：每批 ${p.batchSize ?? '?'} 项；每天最多调用 ${p.callsPerDay ?? '?'} 次${p.paused ? '（暂停）' : p.callsSet ? '' : '（没设，默认）'}${p.tokensPerDay ? `、累计 ${big(p.tokensPerDay)} tokens` : '，用量不设上限'}。每批开始之前看，到了就停、保存进度；单次调用可能超出，不是精确的硬上限`);
   if (p.conflict) out.push(`  预算和七天覆盖冲突：${p.conflict}`);
+  out.push(...reviewHoldLines(Object.keys(w.items || {}), today));
   return out;
 }
 /** 退出码是什么意思（启动失败那几种；77、78、64 是专用启动程序自己的） @param {number | null | undefined} code */

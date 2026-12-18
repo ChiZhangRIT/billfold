@@ -31,6 +31,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { selectedEngine, agentBinary, agentName, agentChannel, agentArgs, promptFor, usageFailure, agentUsage, agentText } from './benefits-agent.mjs';
 import { resultProblems, applyResults, checksSource, entitiesOf, linkedShared, linkedMerchants } from './catalog-checks.mjs';
+import { reviewHoldBrief, holdsFor, heldCoverageProblems } from './benefits-review-holds.mjs';
 import { addUsage, blankUsage, diffDays, isDay, CYCLE_DAYS } from './benefits-schedule.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -501,6 +502,8 @@ export function batchBrief({ ids, cat, checks, shared, coverage, failures, reads
   // 同一个网址这一批里几项都用：只打开一次，读到的正文给这几项共用
   const both = [...owners].filter(([u, xs]) => xs.length > 1 && !seenBad.has(u));
   if (both.length) out.push('', '## 这一批共用的出处（每个最多打开一次，读到的正文给写着它的几项共用）', ...both.map(([u, xs]) => `- ${u}：${xs.join('、')}`));
+  const held = reviewHoldBrief(ids, day);
+  if (held) out.push('', held);
   return out.join('\n') + '\n';
 }
 
@@ -608,6 +611,13 @@ export function coverageDone(day) {
     + 'const more = { programs: m.PROGRAMS, issuers: m.ISSUERS, deposits: m.DEPOSITS || [], merchants: m.MERCHANTS || [] }; const f = await cc.completeOn(m.CARDS, m.COVERAGE, day, more); '
     + 'const ids = [...m.CARDS.map(c => c.id), ...Object.keys(cc.entitiesOf(more))]; console.log(JSON.stringify(Object.fromEntries(ids.map(id => [id, f(id)])))); })';
   const out = run('node', ['--input-type=module', '-e', code]);
+  if (out.status !== 0) return null;
+  try { return JSON.parse(out.stdout); } catch (e) { return null; }
+}
+
+/** 不复用助手写入前的模块缓存。读不到时不能宣称暂停事实得到保留。 */
+export function coverageSnapshot() {
+  const out = run('node', ['--input-type=module', '-e', "import('./src/data/coverage.js').then(m => console.log(JSON.stringify(m.COVERAGE)))"]);
   if (out.status !== 0) return null;
   try { return JSON.parse(out.stdout); } catch (e) { return null; }
 }
@@ -787,6 +797,13 @@ async function main(argv) {
     let urlCache = null;
     try { urlCache = JSON.parse(fs.readFileSync(urlFile, 'utf8')); } catch (e) { urlCache = null; }
     const brief = path.join(os.tmpdir(), `billfold-brief-${runId}.md`);
+    const reviewIds = [...plan.expected, ...plan.shared];
+    const heldBrief = reviewHoldBrief(reviewIds, day);
+    const heldBefore = heldBrief ? coverageSnapshot() : {};
+    if (!heldBefore) return finish({ status: 'failed', reason: '暂停事实的核对清单读不出来，没有开始', exit: EXIT.setup });
+    const heldSetupProblems = heldCoverageProblems(heldBefore, heldBefore, reviewIds, day);
+    if (heldSetupProblems.length) return finish({ status: 'failed', reason: heldSetupProblems.join('；'), exit: EXIT.setup });
+    facts.reviewHolds = reviewIds.flatMap(id => holdsFor(id, day).map(h => ({ id: h.id, entity: h.entity, topic: h.topic, resume: h.resume })));
     if (compact) {
       const { CHECKS: C0, SHARED_CHECKS: S0 } = await import(pathToFileURL(path.join(ROOT, 'src/data/checks.js')).href);
       const { COVERAGE } = await import(pathToFileURL(path.join(ROOT, 'src/data/coverage.js')).href);
@@ -798,6 +815,8 @@ async function main(argv) {
       fs.writeFileSync(brief, batchBrief({ ids: [...plan.expected, ...plan.shared], cat, checks: C0, shared: S0 || {}, coverage: COVERAGE || {}, failures, reads, files, day }), { mode: 0o600 });
     }
     const prompt = buildPrompt(promptFor(engine, template), { ...promptVars({ plan, held, day, runId, results }), ...(compact ? { BRIEF: brief } : {}) });
+    // 非精简模式也必须有同一份暂停规则，不能从另一入口绕过。
+    if (!compact && heldBrief) prompt.text += '\n\n' + heldBrief;
     if (prompt.left.length) { fs.rmSync(brief, { force: true }); return finish({ status: 'failed', reason: `提示词里还有没替换的占位符：${prompt.left.join('、')}，没有开始`, exit: EXIT.setup }); }
     const minutes = Number(process.env.BILLFOLD_TIMEOUT_MIN) || 180;
     say(`开 ${who} 核对（最多 ${minutes} 分钟），结果写到 ${results}`);
@@ -822,6 +841,11 @@ async function main(argv) {
     const chk = checkResults(r, { day, runId, expected: plan.expected, cards: fresh, shared: plan.shared, entities: freshShared });
     Object.assign(facts, { missing: chk.missing, dupes: chk.dupes, extra: chk.extra });
     if (chk.problems.length) return finish(decideFor({ claudeExit: 0, results: true, problems: chk.problems }));
+    if (heldBrief) {
+      const heldAfter = coverageSnapshot();
+      const problems = heldAfter ? heldCoverageProblems(heldBefore, heldAfter, reviewIds, day) : ['暂停事实的核对清单读不出来'];
+      if (problems.length) return finish(decideFor({ claudeExit: 0, results: true, problems }));
+    }
     const changed = dirtyFiles(git('status', '--porcelain').stdout);
     const outside = changedOutside(changed);
     if (changed.includes('src/data/checks.js')) outside.push('src/data/checks.js（核对结果由执行器写）');
@@ -831,7 +855,7 @@ async function main(argv) {
     // 两个方向都对照过才算完整成功：官方清单没逐项对照完的（读不出来也一样）降成部分成功
     const done = coverageDone(day);
     const applied = applyResults(CHECKS, r, { complete: id => !!(done && done[id]), shared: SHARED_CHECKS || {} });
-    if (applied.downgraded.length) { facts.downgraded = applied.downgraded; say(`官方清单还没逐项对照完，只算部分成功：${applied.downgraded.join('、')}`); }
+    if (applied.downgraded.length) { facts.downgraded = applied.downgraded; say(`官方清单或已暂停的具体缺口仍未完成，只算部分成功：${applied.downgraded.join('、')}`); }
     fs.writeFileSync(path.join(ROOT, 'src/data/checks.js'), checksSource(applied.checks, applied.shared));
     // 每一项这一次的结果（排班记「最近一次尝试」「最近一次完整成功」用；清单没对照完被降成部分的照降了的记）
     facts.items = Object.fromEntries([...plan.expected.map(id => [id, applied.checks[id]]), ...plan.shared.map(id => [id, applied.shared[id]])]

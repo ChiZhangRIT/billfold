@@ -57,6 +57,8 @@ const list = s => (s.startsWith('（') ? [] : s.split('、'));
 const ids = list(/卡：([^。]*)。/.exec(line)[1]);
 const sharedIds = list(/shared 里）：([^。]*)。/.exec(line)[1]);
 const mode = process.env.FAKE_MODE || 'complete';
+if (process.env.FAKE_PROMPT_COPY) fs.writeFileSync(process.env.FAKE_PROMPT_COPY, prompt);
+if (mode === 'drop-held-coverage') fs.writeFileSync('src/data/coverage.js', 'export const COVERAGE = {};\\n');
 if (mode === 'quota') {
   process.stderr.write('trace'.repeat(26000));
   console.error("ERROR: You’ve hit your usage limit. Try again at 7:40 PM.");
@@ -379,4 +381,39 @@ test('持有范围协调器与真实执行器衔接：假助手试跑跳过测�
   assert.equal(last.testsSkipped, true);
   assert.equal(last.resultsComplete, true);
   clean();
+});
+
+test('真实执行器在两种模式传入暂停规则、强制保留 open，并拒绝助手删掉暂停事实（仅临时仓库和假助手）', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  clean();
+  const original = git('rev-parse', 'HEAD');
+  const hold = { id: 'fake-old-terms', entity: 'card:amex-green', since: '2000-01-01', topic: '编造的旧条款缺口', reason: '未公开', resume: '编造的公开文件经审阅',
+    open: { what: 'coverage', why: 'partial' }, coverageNames: ['Fake old terms'], sources: ['https://example.com/fake-terms'] };
+  const promptCopy = path.join(T, 'held-prompt.txt');
+  try {
+    fs.writeFileSync(path.join(REPO, 'tools/benefits-review-holds.json'), JSON.stringify([hold]));
+    fs.writeFileSync(path.join(REPO, 'src/data/coverage.js'), "export const COVERAGE = { 'card:amex-green': { at: '2000-01-01', items: [{ name: 'Fake old terms', src: 'https://example.com/fake-terms', kind: 'unknown', local: '', status: 'unconfirmed' }] } };\n");
+    execFileSync('git', ['add', '-A'], { cwd: REPO });
+    execFileSync('git', ['commit', '-qm', '编造的暂停配置'], { cwd: REPO, env: { ...process.env, ...GIT_ENV } });
+    for (const economy of [false, true]) {
+      clean();
+      const briefCopy = path.join(T, 'held-brief.txt');
+      const r = runner([...(economy ? ['--economy'] : []), '--only', 'amex-green'], { FAKE_PROMPT_COPY: promptCopy, FAKE_BRIEF_COPY: briefCopy });
+      assert.equal(r.code, 3, r.out);
+      const task = fs.readFileSync(economy ? briefCopy : promptCopy, 'utf8');
+      assert.match(task, /编造的旧条款缺口/);
+      assert.match(task, /不要为这些缺口搜索/);
+      assert.equal(r.last.reviewHolds[0].id, hold.id);
+      assert.match(git('show', 'HEAD:src/data/checks.js'), /'amex-green': .*result: 'partial'.*what: 'coverage', why: 'partial'/);
+    }
+    clean();
+    const head = git('rev-parse', 'HEAD');
+    const rejected = runner(['--economy', '--only', 'amex-green'], { FAKE_MODE: 'drop-held-coverage' });
+    assert.equal(rejected.code, 4, rejected.out);
+    assert.match(rejected.last.reason, /暂停事实 fake-old-terms 被改动/);
+    assert.equal(git('rev-parse', 'HEAD'), head, '越过暂停边界的批次没有提交');
+  } finally {
+    execFileSync('git', ['reset', '-q', '--hard', original], { cwd: REPO });
+    clean();
+  }
 });

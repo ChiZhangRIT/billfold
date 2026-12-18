@@ -1,0 +1,201 @@
+[
+  {
+    "id": "michaels-store-acceptance",
+    "entity": "merchant:michaels",
+    "since": "2026-12-17",
+    "topic": "美国门店完整收卡清单（不暂停其他发卡行类别研究）",
+    "reason": "已读取公开门店 FAQ，未披露完整受理清单；不能从网站收卡推定门店",
+    "resume": "取得美国门店官方付款清单或公开书面说明，经人工审阅解除",
+    "open": {
+      "what": "accept",
+      "why": "unclear"
+    },
+    "coverageNames": [
+      "U.S. store card-network acceptance"
+    ],
+    "sources": [
+      "https://www.michaels.com/customer-care/misc-faq-questions/in-store-faq"
+    ]
+  },
+  {
+    "id": "michaels-ordinary-card-wallet",
+    "entity": "merchant:michaels",
+    "since": "2026-12-17",
+    "topic": "普通信用卡 Apple Pay 受理范围",
+    "reason": "Affirm 虚拟卡的钱包说明不能证明普通信用卡受理",
+    "resume": "取得适用美国渠道的普通卡钱包官方说明，经人工审阅解除",
+    "open": {
+      "what": "accept",
+      "why": "unclear"
+    },
+    "coverageNames": [
+      "Ordinary-card Apple Pay support"
+    ],
+    "sources": [
+      "https://www.michaels.com/affirm"
+    ]
+  },
+  {
+    "id": "bce-pre2020-insurance",
+    "entity": "card:amex-blue-cash-everyday",
+    "since": "2026-12-17",
+    "topic": "2020-10-01 前消费的保障版本",
+    "reason": "现行指南明确要求向保险方索取更早版本；本轮不发送索取请求",
+    "resume": "取得可公开引用的适用历史文件，经人工审阅解除；当前保障仍正常核对",
+    "open": {
+      "what": "coverage",
+      "why": "partial"
+    },
+    "coverageNames": [
+      "Protection guide versions for purchases before 2020-10-01"
+    ],
+    "sources": [
+      "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PP-Benefit-Guide_316-401_EDT_10.20_REV_4.24_a11y.pdf"
+    ]
+  },
+  {
+    "id": "hilton-pre2020-insurance",
+    "entity": "card:amex-hilton-honors",
+    "since": "2026-12-17",
+    "topic": "2020-10-01 前消费的保障版本",
+    "reason": "现行指南明确要求向保险方索取更早版本；本轮不发送索取请求",
+    "resume": "取得可公开引用的适用历史文件，经人工审阅解除；当前保障仍正常核对",
+    "open": {
+      "what": "coverage",
+      "why": "partial"
+    },
+    "coverageNames": [
+      "Protection guide versions for purchases before 2020-10-01"
+    ],
+    "sources": [
+      "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PP-Benefit-Guide_316-401_EDT_10.20_REV_4.24_a11y.pdf"
+    ]
+  },
+  {
+    "id": "aspire-pre2020-insurance",
+    "entity": "card:amex-hilton-aspire",
+    "since": "2026-12-17",
+    "topic": "2020-10-01 前消费的保障版本",
+    "reason": "现行指南明确要求向保险方索取更早版本；本轮不发送索取请求",
+    "resume": "取得可公开引用的适用历史文件，经人工审阅解除；当前保障仍正常核对",
+    "open": {
+      "what": "coverage",
+      "why": "partial"
+    },
+    "coverageNames": [
+      "Protection guide versions for purchases before 2020-10-01"
+    ],
+    "sources": [
+      "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PP-Benefit-Guide_316-404_EDT_10.20_REV_4.24_a11y.pdf"
+    ]
+  },
+  {
+    "id": "ihg-legacy-fee-notice",
+    "entity": "card:chase-ihg-premier",
+    "since": "2026-12-17",
+    "topic": "旧户 2027 年年费调整的个人适用日",
+    "reason": "公开说明要求以银行通知为准，不能从新申请页面推断所有旧户的统一日期",
+    "resume": "银行公布统一旧户适用日期后人工审阅；个人通知只能由用户自行确认，不读取邮件或账户",
+    "open": {
+      "what": "fee",
+      "why": "unclear"
+    },
+    "coverageNames": [
+      "Legacy-account fee renewal and historical benefit transition dates"
+    ],
+    "sources": [
+      "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier"
+    ]
+  },
+  {
+    "id": "mr-iberia-source-conflict",
+    "entity": "program:mr",
+    "since": "2026-12-17",
+    "topic": "Iberia 公开转点页 1:1 与介绍文章 1:0.8 的冲突",
+    "reason": "匿名原页再次确认两个报价并存；没有正式更正说明，重复打开同两页不能裁定冲突",
+    "resume": "正常核查其他伙伴时发现报价或文章更正后，提交公开证据人工审阅；实际转点前用户自行确认报价，不登录读取账户",
+    "open": {
+      "what": "partners",
+      "why": "conflict"
+    },
+    "coverageNames": [
+      "Iberia Club 1:1"
+    ],
+    "sources": [
+      "https://global.americanexpress.com/rewards/transfer?partner=5629f224e4b0b3d3bd79cd1e",
+      "https://www.americanexpress.com/en-us/credit-cards/credit-intel/transfer-amex-points-to-airline-partners/"
+    ]
+  },
+  {
+    "id": "amex-platinum-clear-history",
+    "entity": "card:amex-platinum",
+    "since": "2026-12-17",
+    "topic": "CLEAR 返还额度从 $209 升至 $219 的历史生效日",
+    "reason": "已取得 CLEAR 自身会员价格 2026-07-01 变动说明，但它不是银行返还条款的生效证明，不能将两者日期等同",
+    "resume": "取得明确适用于这张卡的 Amex 历史调额公告，经人工审阅解除；当前额度仍正常核对",
+    "open": {
+      "what": "benefit:clear",
+      "why": "unclear"
+    },
+    "coverageNames": [],
+    "sources": [
+      "https://www.americanexpress.com/en-us/travel/benefits/clear/",
+      "https://d1io3yog0oux5.cloudfront.net/_052ea6ff62ac87aec18a9a3aaa6c0c37/clearme/db/2013/18983/webcast_transcript/CLEAR_Transcript_26Q2_vSEND.pdf"
+    ]
+  },
+  {
+    "id": "amex-hilton-aspire-clear-history",
+    "entity": "card:amex-hilton-aspire",
+    "since": "2026-12-17",
+    "topic": "CLEAR 返还额度从 $209 升至 $219 的历史生效日",
+    "reason": "已取得 CLEAR 自身会员价格 2026-07-01 变动说明，但它不是银行返还条款的生效证明，不能将两者日期等同",
+    "resume": "取得明确适用于这张卡的 Amex 历史调额公告，经人工审阅解除；当前额度仍正常核对",
+    "open": {
+      "what": "benefit:clear",
+      "why": "unclear"
+    },
+    "coverageNames": [
+      "Historical CLEAR+ $209 to $219 effective date"
+    ],
+    "sources": [
+      "https://www.americanexpress.com/en-us/travel/benefits/clear/",
+      "https://d1io3yog0oux5.cloudfront.net/_052ea6ff62ac87aec18a9a3aaa6c0c37/clearme/db/2013/18983/webcast_transcript/CLEAR_Transcript_26Q2_vSEND.pdf"
+    ]
+  },
+  {
+    "id": "altitude-legacy-credit-transition",
+    "entity": "card:usbank-altitude-reserve",
+    "since": "2026-12-17",
+    "topic": "旧版旅行／餐饮额度切换为 Travel Center 额度的历史适用日（当前 $325 周期已确认，不暂停）",
+    "reason": "已取得当前完整额度条款，但其中没有历史切换日期，不能用查阅日期或 2017 年公告补齐",
+    "resume": "取得银行公开的适用版本或正式变更日期，经人工审阅解除",
+    "open": {
+      "what": "benefit:travel",
+      "why": "unclear"
+    },
+    "coverageNames": [
+      "Travel Center credit historical transition date"
+    ],
+    "sources": [
+      "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits"
+    ]
+  },
+  {
+    "id": "usb-private-redemption-quotes",
+    "entity": "program:usb",
+    "since": "2026-12-17",
+    "topic": "登录后才显示的实际兑换报价及个人资格（公开兑换规则仍正常核对）",
+    "reason": "公开条款要求按 Rewards Center 报价，不能由参考估值推定个人固定兑换比例",
+    "resume": "银行公开明确产品报价表后人工审阅；个人当次报价由用户自行查看，不读取账户",
+    "open": {
+      "what": "redeem",
+      "why": "unclear"
+    },
+    "coverageNames": [
+      "Account-specific redemption quotes and personal eligibility"
+    ],
+    "sources": [
+      "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules"
+    ]
+  }
+]
