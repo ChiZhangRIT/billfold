@@ -341,6 +341,9 @@ export const CARDS = Object.freeze([
       L('Cash back comes once a year: a reward certificate arrives with the February statement. Redeem it at a U.S. Costco warehouse for cash or merchandise by December 31.',
         '返现一年给一次：2 月的账单附带年度返现券，拿到美国的 Costco 门店换现金或者买东西，当年 12 月 31 日前要用掉。',
         '回饋一年給一次：2 月的帳單附上年度回饋券，拿到美國的 Costco 賣場換現金或購物，當年 12 月 31 日前要用掉。'),
+      L('If Costco membership lapses, Citi notifies you that the card will close; undistributed rewards are forfeited unless prohibited by law. An already-issued certificate remains redeemable through December 31 of its issuance year; no active membership is required for cash redemption at the U.S. warehouse member services desk.',
+        'Costco 会员失效时，Citi 会通知停卡；未发放的奖励会被没收（法律禁止的除外）。已发券仍可在发行年 12 月 31 日前兑换；在美国卖场会员服务柜台兑现金无须有效会员。',
+        'Costco 會員失效時，Citi 會通知停卡；未發放的獎勵會被沒收（法律禁止的除外）。已發券仍可於發行年 12 月 31 日前兌換；在美國賣場會員服務櫃台兌現金無須有效會員。'),
       L('No annual fee with an active paid Costco membership; a lapsed membership may lead to card closure. A conversion alternative is unconfirmed.',
         '有效付费 Costco 会员免年费；会员失效可能导致停卡。能否转成其他卡仍待确认。',
         '有效付費 Costco 會員免年費；會員失效可能導致停卡。能否轉成其他卡仍待確認。'),
@@ -353,7 +356,7 @@ export const CARDS = Object.freeze([
       { on: 'fee', text: L('Whether a lapsed Costco membership can result in conversion rather than closure needs confirmation.', 'Costco 会员失效后能否转成其他卡而非停卡，仍待确认。', 'Costco 會員失效後能否轉成其他卡而非停卡，仍待確認。') },
     ],
     changes: [{ date: '2025-01-19', what: L('Costco gas earns 5% instead of 4%; eligible EV charging remains 4%, sharing the $7,000 annual spending cap.', 'Costco 加油由 4% 提高到 5%；合格充电仍为 4%，共用每年 $7,000 消费上限。', 'Costco 加油由 4% 提高到 5%；合格充電仍為 4%，共用每年 $7,000 消費上限。') }],
-    sources: ['https://www.citi.com/credit-cards/citi-costco-anywhere-visa-credit-card', 'https://www.citi.com/content/dam/cfs/mobile/assets/CRD/PDF/faqs.pdf', 'https://www.cardbenefits.citi.com/-/media/CPP/Files/LegalDocs/SOAPI/CostcoCon.PDF', 'https://www.sec.gov/Archives/edgar/data/909832/000090983225000015/costex10210q21625.htm', 'https://www.citi.com/Costco_Exclusions'],
+    sources: ['https://www.citi.com/credit-cards/citi-costco-anywhere-visa-credit-card', 'https://www.citi.com/content/dam/cfs/mobile/assets/CRD/PDF/faqs.pdf', 'https://www.cardbenefits.citi.com/-/media/CPP/Files/LegalDocs/SOAPI/CostcoCon.PDF', 'https://www.sec.gov/Archives/edgar/data/909832/000090983225000015/costex10210q21625.htm', 'https://www.citi.com/Costco_Exclusions', 'https://www.citi.com/CRD/PDF/faqs.pdf', 'https://www.citi.com/CRD/PDF/CMA/cardAgreement/CMA_Costco-SBJ-1_Internet.pdf'],
     asOf: '2026-12',
   },
   // 在 Macy's 本店按 Star Rewards 等级攒；没有 Macy's 类别，等级及限制写在 tips。

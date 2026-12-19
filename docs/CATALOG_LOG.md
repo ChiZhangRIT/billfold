@@ -2,6 +2,15 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-19（20261219-84482-48187d）
+
+本批 2 项：成功 0、部分 1、失败 1。两张卡的核对清单更新至今日；年费、攒点倍数和已有定期额度未改，资料版本已是 2026-12-19。
+
+- chase-marriott-boundless（部分）：按[官方万豪指南入口](https://www.chasebenefits.com/marriott)链接的 [BGC11398 指南](https://www.chasebenefits.com/K113-003/pdf/BGC11398_v2.pdf)补充租车保障，由未列出金额／期限补为最高 $60,000、最长连续 31 天，允许本卡及／或合格奖励付全额；境外适用地区为主要保障。未新增定期额度或推定历史生效日。其余保险除外条件、理赔条件仍未全部对照；[房券页](https://www.marriott.com/offers/free-night-award-OFF-206324)确认当前可补 25,000 积分，但未写调额日；DoorDash 季度优惠历史起始日仍无证据。合作优惠同一事实按简报指定的 IHG 已核对资料复用，未重复打开 DoorDash／Instacart 出处。
+- citi-costco（失败）：主要产品、保险及 FAQ 正文可读，但完整奖励条款入口无正文。按[新版官方 FAQ](https://www.citi.com/CRD/PDF/faqs.pdf)由未列出补充会员失效时未发放奖励的没收及法律例外、已发券到发行年 12 月 31 日前仍可兑换、美国卖场会员柜台兑现金无须有效会员。[持卡人协议](https://www.citi.com/CRD/PDF/CMA/cardAgreement/CMA_Costco-SBJ-1_Internet.pdf)确认无年费及未维持会员会停卡；“能否转卡”仍未确认。[SEC 正式协议](https://www.sec.gov/Archives/edgar/data/909832/000090983225000015/costex10210q21625.htm)写从 1 月开始的 12 个账单期，新版 FAQ 按 1–12 月账单计算；精确历史过渡未明确，保留原值及 pending，类别除外条件未完整核对。
+- 未读到正文：https://online.citi.com/US/nga/cards/displayterms?HKOP=2933fd1cd2aecd774995a225f9ae8397b9674af3a9f9be267747225d4024a993&app=UNSOL（empty）。其他本轮打开的官方出处均可读；Citi 产品页、商家除外 PDF 和 Chase 指南入口重定向后仍为对应官方正文，未作地区跳转失败处理。
+- 验证：指定四个测试文件 49 项全过；没有新增卡、福利 key 或攒点规则，未运行 catalog-keys。结果另存本轮 JSON，交执行器检查和后续处理；未运行 apply、发布脚本或全套测试，未提交、未 push。
+
 ## 2026-12-19（20261219-72537-550125）
 
 本批 2 项：成功 0、部分 2、失败 0。两张卡的核对清单更新至今日；年费、攒点倍数及已有额度未改。
