@@ -2,6 +2,15 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-19（20261219-72537-550125）
+
+本批 2 项：成功 0、部分 2、失败 0。两张卡的核对清单更新至今日；年费、攒点倍数及已有额度未改。
+
+- chase-ihg-traveler：由未列出补为美国／加拿大全天按次付费道路援助，无须预先登记，服务及额外里程费用自付（[官方保险指南](https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11364_v2.pdf)，第 16–17 页）；未新增报销额度。公开现行为每自然年 $15,000 获 10,000 积分，但原每卡年 $10,000 条件对老持卡人的过渡日期、首次 5 个定级房晚年度仍未确认，保留原值及 pending；[正式公告](https://media.chase.com/news/ihg-premier-select-card-portfolio-updates)仍说另行通知适用日期。
+- wf-autograph：按[官方奖励条款](https://www.wellsfargo.com/credit-cards/autograph-visa/terms/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF)补列慈善捐赠兑换；[流媒体页](https://www.wellsfargo.com/credit-cards/autograph-visa/streaming/)只有类别定义，具体服务名单仍未确认；奖励网站仅返回 JavaScript 空壳，转点细则及停卡例外保留原说明，新增对应 pending，清单标未确认。
+- 读取限制：Wells Fargo 原 documents 的 benefits／terms／agreement 带参数入口首次报 error，后经产品页的 guide-to-benefits／terms／agreements 链接读到正文；这三个不带参数的 documents 入口仍报 error，带参数 streaming 入口报 error；https://consumercard.wellsfargorewards.com/#/tnc 未返回条款正文（empty）。其余本次打开的官方出处读到正文。
+- 验证：指定四个测试文件 49 项全过；catalog-keys 无新增 key。不运行 apply、发布脚本或全套测试，不提交、不 push。
+
 ## 2026-12-18（后续补证 manual-20261218-followup）
 
 本轮 5 张卡：成功 0、部分 5、失败 0，经 `catalog-checks apply` 写入，只关闭这次证据解决的具体事实，其余原有待确认保留。证据由 Codex 读取（[后续复核](research/review-followup-2026-12-18.md)、[补证索引](research/review-followup-sources-2026-12-18.json)）；Claude 没有重试受限域名、没有扩大域名权限，没有启动或追加自动核查，没有改预算、日程或进度 JSON。逐项结论和仍缺的证据见 [本轮记录](research/followup-applied-2026-12-18.md)。

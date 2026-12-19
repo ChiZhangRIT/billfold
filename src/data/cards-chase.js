@@ -785,6 +785,7 @@ export const CARDS = Object.freeze([
       L('No foreign transaction fees', '无海外交易手续费', '無海外交易手續費'),
       L('Trip cancellation/interruption, travel accident, baggage delay and lost luggage insurance; travel emergency referrals at your expense; rental coverage is secondary in the U.S. Coverage conditions apply.', '行程取消或中断、旅行意外、行李延误和遗失保障；旅行紧急转介费用自付；美国租车险是 secondary，须符合承保条件。', '行程取消或中斷、旅行意外、行李延誤和遺失保障；旅行緊急轉介費用自付；美國租車險為 secondary，須符合承保條件。'),
       PROTECT,
+      L('Roadside Assistance: pay per use, 24/7 in the U.S. and Canada; no membership or pre-enrollment required. Service charges and extra mileage apply.', '道路援助：美国和加拿大全天按次收费，无须会员或预先登记；服务费及额外里程费自付。', '道路援助：美國和加拿大全天按次收費，無須會員或預先登錄；服務費及額外里程費自付。'),
     ],
     tips: [
       L('No annual fee; from 2027 fourth-night-free eligibility also requires annual spending.', '免年费；2027 年起第 4 晚免费还须满足年度消费要求。', '免年費；2027 年起第 4 晚免費還須符合年度消費要求。'),
@@ -794,7 +795,7 @@ export const CARDS = Object.freeze([
       { on: 'perk:3', text: L('The first annual 5 Elite Night Credits award for existing cardmembers needs confirmation; public terms specify annual posting by Feb 1 but not the first applicable year.', '老持卡人首次获每年 5 个定级房晚的年度待确认；公开条款列每年 2 月 1 日前发放，未明确首次适用年度。', '既有持卡人首次獲每年 5 晚會籍房晚的年度待確認；公開條款列每年 2 月 1 日前發放，未明確列出首次適用年度。') },
     ],
     changes: [{ date: '2026-10-01', what: L('Renamed from IHG One Rewards Traveler; grocery earns 3X, bill-category 3X ends Dec 31, 2026; fourth-night-free requires $5,000 calendar-year spend from 2027. Annual bonus transition remains unconfirmed.', '由 IHG One Rewards Traveler 改名；超市新增 3 倍，账单类 3 倍至 2026 年底；2027 年起第 4 晚免费须每个自然年消费 $5,000。年度奖励积分过渡待确认。', '由 IHG One Rewards Traveler 更名；超市新增 3 倍，帳單類 3 倍至 2026 年底；2027 年起第 4 晚免費須每個曆年消費 $5,000。年度獎勵點數過渡待確認。') }],
-    sources: ['https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards', 'https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/traveler', 'https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0306_Web.pdf', 'https://www.chase.com/personal/credit-cards/ihg/onerewards', 'https://media.chase.com/news/ihg-premier-select-card-portfolio-updates', 'https://www.instacart.com/p/chase-cobrands'],
+    sources: ['https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards', 'https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/traveler', 'https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0306_Web.pdf', 'https://www.chase.com/personal/credit-cards/ihg/onerewards', 'https://media.chase.com/news/ihg-premier-select-card-portfolio-updates', 'https://www.instacart.com/p/chase-cobrands', 'https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11364_v2.pdf'],
     asOf: '2026-12',
   },
   {

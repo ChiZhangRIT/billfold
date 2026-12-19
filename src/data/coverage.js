@@ -369,7 +369,7 @@ export const COVERAGE = Object.freeze({
     {"name":"Home Chef: subscription, enrollment, exclusions, processing month and shared account cap","src":"https://www.homechef.com/blue-cash-everyday","kind":"credit","local":"benefit:homeChef","status":"mapped"},
     {"name":"Remaining current card benefits, rates, caps and complete checklist","src":"https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/","kind":"unknown","local":"","status":"unconfirmed"},
   ] },
-  'card:wf-autograph': { at: '2026-12-11', items: [
+  'card:wf-autograph': { at: '2026-12-19', items: [
     { name: "Wells Fargo Autograph Card", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "name", status: "mapped" },
     { name: "Wells Fargo Bank, N.A.", src: "https://www.wellsfargo.com/credit-cards/documents/autograph-visa-agreement/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "bank", status: "mapped" },
     { name: "No annual fee", src: "https://www.wellsfargo.com/credit-cards/documents/autograph-visa-terms/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "fee", status: "mapped" },
@@ -398,10 +398,11 @@ export const COVERAGE = Object.freeze({
     { name: "Book Travel", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "perk:12", status: "info" },
     { name: "Rewards Points Transfer", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "perk:12", status: "info" },
     { name: "Cash redemption", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "perk:12", status: "info" },
-    { name: "Autograph rewards addendum: online transfer from 1 point, identical-name loyalty account, up to 72 hours, final", src: "https://consumercard.wellsfargorewards.com/#/tnc", kind: "info", local: "perk:12", status: "info" },
+    { name: "Autograph rewards addendum: online transfer from 1 point, identical-name loyalty account, up to 72 hours, final", src: "https://consumercard.wellsfargorewards.com/#/tnc", kind: "info", local: "perk:12", status: "unconfirmed", note: L("Rewards terms site returned only a JavaScript shell; detailed transfer and closure terms were not readable this round.", "奖励条款网站仅返回 JavaScript 空壳，本轮未读到详细转点及停卡条款。", "獎勵條款網站僅傳回 JavaScript 空殼，本輪未讀到詳細轉點及停卡條款。") },
     { name: "Rewards Points do not expire while the Credit Card Account is open", src: "https://www.wellsfargo.com/credit-cards/documents/autograph-visa-terms/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "perk:12", status: "info" },
     { name: "Credit Close-Up", src: "https://creditcards.wellsfargo.com/autograph-visa-credit-card/", kind: "info", local: "", status: "untracked", note: L("Credit monitoring account service; not a periodic allowance.", "信用监测账户服务，不是定期额度。", "信用監測帳戶服務，不是定期額度。") },
-    { name: "Current eligible streaming service list", src: "https://www.wellsfargo.com/credit-cards/autograph-visa/streaming/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "earn:0", status: "unconfirmed", note: L("Only category definitions are visible; individual eligible services remain unconfirmed.", "页面仅显示类别定义，具体适用服务仍待确认。", "頁面僅顯示類別定義，具體適用服務仍待確認。") },
+    { name: "Current eligible streaming service list", src: "https://www.wellsfargo.com/credit-cards/autograph-visa/streaming/", kind: "info", local: "earn:0", status: "unconfirmed", note: L("Only category definitions are visible; individual eligible services remain unconfirmed.", "页面仅显示类别定义，具体适用服务仍待确认。", "頁面僅顯示類別定義，具體適用服務仍待確認。") },
+    { name: "Charitable donations", src: "https://www.wellsfargo.com/credit-cards/autograph-visa/terms/?FPID=012988I6P10000&cx_nm=CXNAME_CSMPD&product_code=CC&sub_channel=WEB&subproduct_code=AU&vendor_code=WF", kind: "info", local: "perk:12", status: "info" },
   ] },
   'card:citi-costco': { at: '2026-12-12', items: [
     {"name":"Costco Anywhere Visa Card by Citi","src":"https://www.citi.com/credit-cards/citi-costco-anywhere-visa-credit-card","kind":"info","local":"name","status":"mapped"},
@@ -465,7 +466,7 @@ export const COVERAGE = Object.freeze({
     { name: "Macy’s App", src: "https://www.citi.com/credit-cards/citi-macys-credit-card", kind: "info", local: "", status: "untracked", note: L("Account or payment service; no periodic allowance or spending target.", "账户或支付服务，没有定期额度或消费门槛。", "帳戶或支付服務，沒有定期額度或消費門檻。") },
     { name: "Macy’s Pay", src: "https://www.citi.com/credit-cards/citi-macys-credit-card", kind: "info", local: "", status: "untracked", note: L("Account or payment service; no periodic allowance or spending target.", "账户或支付服务，没有定期额度或消费门槛。", "帳戶或支付服務，沒有定期額度或消費門檻。") },
   ] },
-  'card:chase-ihg-traveler': { at: '2026-12-12', items: [
+  'card:chase-ihg-traveler': { at: '2026-12-19', items: [
     {"name":"IHG One Rewards Credit Card","src":"https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards","kind":"info","local":"name","status":"mapped"},
     {"name":"Issued by JPMorgan Chase Bank, N.A.","src":"https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards","kind":"info","local":"bank","status":"mapped"},
     {"name":"$0 annual fee","src":"https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards","kind":"info","local":"fee","status":"mapped"},
@@ -505,6 +506,7 @@ export const COVERAGE = Object.freeze({
     {"name":"Instacart monthly credit","src":"https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards","kind":"credit","local":"benefit:instacart","status":"mapped"},
     {"name":"DoorDash quarterly non-restaurant promo","src":"https://help.doordash.com/en-us/consumers/article/chase-partnership","kind":"credit","local":"benefit:doordash","status":"mapped"},
     {"name":"DoorDash monthly non-restaurant promo","src":"https://help.doordash.com/en-us/consumers/article/chase-partnership","kind":"credit","local":"benefit:doordashMonthly","status":"mapped"},
+    { name: "Roadside Assistance", src: "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11364_v2.pdf", kind: "info", local: "perk:11", status: "info" },
   ] },
   'card:chase-ink-unlimited': { at: '2026-12-17', items: [
     { name: "Ink Business Unlimited Credit Card", src: "https://creditcards.chase.com/business-credit-cards/ink/unlimited", kind: "info", local: "name", status: "mapped" },

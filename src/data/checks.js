@@ -43,7 +43,7 @@ export const CHECKS = Object.freeze({
   'chase-freedom-unlimited': { ok: '', at: '2026-12-15', result: 'failed', open: [{ what: 'page', why: 'blocked' }, { what: 'benefit:doordash', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
   'chase-hyatt': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'chase-ihg-premier': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'fee', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
-  'chase-ihg-traveler': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
+  'chase-ihg-traveler': { ok: '', at: '2026-12-19', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'chase-ink-cash': { ok: '', at: '2026-12-15', result: 'partial', open: [{ what: 'earn', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
   'chase-ink-preferred': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'chase-ink-unlimited': { ok: '2026-12-11', at: '2026-12-17', result: 'failed', open: [{ what: 'page', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
@@ -73,7 +73,7 @@ export const CHECKS = Object.freeze({
   'usbank-cash-plus': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'usbank-smartly': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'wf-active-cash': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
-  'wf-autograph': { ok: '', at: '2026-12-11', result: 'partial', open: [{ what: 'earn', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
+  'wf-autograph': { ok: '', at: '2026-12-19', result: 'partial', open: [{ what: 'earn', why: 'unclear' }, { what: 'redeem', why: 'blocked' }, { what: 'page', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
   'wf-autograph-journey': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
 });
 
