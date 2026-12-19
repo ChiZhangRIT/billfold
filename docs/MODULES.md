@@ -122,7 +122,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `benefitStatus(state, card, def, day)` | 这一期的样子：`{ def, version, win, resets, ends, starts, daysLeft, cap, unit: 'usd' \| 'count', used, left, full, uses, state }`。`win` 已经和那一条的生效区间取过交集（只是资格、说明、渠道换了的前后几条先连成一段，同一期一份额度，见 DATA_MODEL「期」）；最后一期 `resets` 是 `null`、`ends` 是最后一天；`notYet` 的 `starts` 是哪天开始。`state`：`'ok'`；`'needAnchor'`（卡年但没填开卡日期）；`'ended'`（已经不提供）；`'notYet'`（还没生效）；`'optIn'` / `'optOut'`（只有部分持卡人才有、还没确认 / 说了没有）；`'firstYear'`（续卡后才发的、现在是开卡那一年，`resets` 是第一个周年日）；`4y` 的 `'available'`（4 年内没用过）/ `'cooldown'`（用过了，`resets` 是能再用的日子） |
 | `cardStatuses(state, card, day, { hidden = false })` | 一张卡所有福利的 `benefitStatus`（`ended`、`notYet`、`optIn`、`optOut` 的不列） |
 | `endedStatuses(state, card, day)` | 已经结束的福利（在这张卡的时间里有过的；产品变更以前那张卡的也在这里）：卡片页「已结束的福利」 |
-| `optStatuses(state, card, day)` / `setOpt(state, cardId, key, true \| false \| null, now)` | 只有部分持卡人才有的福利（资料库 `who` 不是 all）：要确认的（`optIn`）和说了没有的（`optOut`）；确认有 / 没有 / 改回没确认 |
+| `optStatuses(state, card, day)` / `setOpt(state, cardId, key, true \| false \| null, now)` | 只有部分持卡人才有的福利（资料库 `who` 不是 all，含 `qualify` 满足条件才有）：要确认的（`optIn`）和说了没有的（`optOut`）；确认有 / 没有 / 改回没确认。`key` 用 `benefitStatus` 给的 `optKey`：一般是福利的 key，每期重新确认的（`confirm: 'period'`）是 `key@这一期本来的第一天`（`optKeyFor(def, version, win)`） |
 | `allStatuses(state, day)` | 在用的卡（`active`、`spending`、没删除；AU 副卡不算）所有没隐藏的福利里能用的和在等 4 年的：`[{ card, status }]` |
 | `benefitInventory(state, day)` | 福利页完整目录：在用卡含 AU，保留除 ended 外的全部状态和券；不按联网核对结果过滤，不等于可用额度汇总 |
 | `expiresOf(status)` | 这一期到哪天为止还能用：`resets`，或者 `ends` 的第二天；都没有 → `null` |

@@ -28,7 +28,8 @@
 - [x] 逐缺口暂停实现（2026-12-17）：11 条具体配置，两种模式传递规则，结果保留 open／不推进完整成功，清单绑定与删除保护，status 列恢复条件；不改实体排班和预算。尚未本机提交或真实后台验收
 - [x] 2026-12-17 本机收尾（Claude，2026-12-18）：暂停机制审阅并补清单绑定；Business Gold 类别与 2027 商家限制、Squarespace；BCE／Hilton Honors／Aspire 保障按各自指南；Altitude Reserve、GE 当前额度审阅通过。全套 931 项全过、两项书签测试通过，本地提交
 - [x] 受限网站交接（Codex 取证，Claude 2026-12-18 应用）：Platinum 首次建清单的暂停死结与 IHG 绑定范围修好并加端到端回归；Sapphire Reserve 2025 两批版本、DoorDash 现行额度、Lyft 5x；Delta 2024 起日（旧户年费按各自续卡调整，写在资料变动，不写 `fees`）；Platinum 2021 旧版与 FAQ；Business Gold 六类保障；Aspire 延误、手机保险完整指南。见 [本轮记录](research/handoff-applied-2026-12-18.md)
-- [ ] 仍缺的具体证据（交回 Codex 或等官方资料，详见本轮记录第三节）：Reserve 推出时各项分配、DoorDash $15 起日、Lyft 5x 截止日；Platinum 2021–2025 酒店资格与数字娱乐中途商家、Airbnb Luxe 起日、2027 两晚要求的判断日；Delta Stays 重置方式、Gold 网约车额度起日；Business Gold 的 UPS.com、ChatGPT、Squarespace 起日、旧版航空返还终止日、完整团体保单
+- [x] 后续补证（Codex 取证，Claude 2026-12-18 应用）：Reserve DoorDash 旧 $5 至 2026-09-30、$15 自 2026-10-01、两笔 $10 自 2024-08-01，Lyft 5x 截止日；Delta Stays 按自然年、账户共用，Gold 续卡后网约车额度（2026-06-04 推出、须确认资格），三张卡主卡人第二件免费行李；Platinum Lodging Credit 自 2026-10-22 加入 Airbnb Luxe、新增每年解锁的 Airbnb Experiences。见 [后续应用记录](research/followup-applied-2026-12-18.md)
+- [ ] 仍缺的具体证据（交回 Codex 或等官方资料）：Reserve 2025 推出时 The Edit、dining、StubHub、Peloton 的分配，2025-02-01 以前的 $5 DoorDash App 额度；Platinum 2021–2025 酒店资格与数字娱乐中途商家、2027 两晚要求的判断日；Delta Gold 网约车额度的完整条款（从哪一次续卡起）；Business Gold 的 UPS.com、ChatGPT、Squarespace 起日、旧版航空返还终止日；各保障的完整团体保单与更早版本
 - [x] 暂停解除时的绑定事实（Claude，2026-12-18）：合法解除当天起结构测试不再要求绑定事实未确认，解除后的补证照常提交；解除前、以后才解除、解除记录不完整的照样拦，有单元与执行器回归
 - [x] 资格切换不重复给额度（Claude，2026-12-18）：同一份额度只是资格、说明、渠道换了的前后两条连成一期；确认过较早一批资格的跨过切换日共用本期用量，切换那天才有资格的不倒计；真调额、换周期、产品变更照旧分开，编造目录回归
 - [ ] 2020-10-01 以前的 Amex 保障版本：指南写明旧版须向保险方索取，没有公开版本可引用；不发消息索取，保持待确认

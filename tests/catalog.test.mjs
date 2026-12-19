@@ -24,7 +24,7 @@ const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 /** 认得的字段：多出来的多半是拼错了（benefit / verifed），App 读不到也不报错 */
 const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'store', 'face', 'earn', 'benefits', 'perks', 'tips', 'timed', 'bank', 'transitions', 'pending', 'sources', 'verified', 'asOf'];
 const EARN_FIELDS = ['rate', 'cats', 'note', 'cap', 'portal', 'portalFor', 'from', 'until', 'cond', 'key', 'limit', 'pick', 'pay', 'src'];
-const BENEFIT_FIELDS = ['key', 'name', 'value', 'count', 'values', 'period', 'from', 'until', 'prior', 'note', 'enroll', 'worth', 'afterAnniv', 'voucher', 'who', 'cond', 'opened', 'src', 'holder', 'optGroup'];
+const BENEFIT_FIELDS = ['key', 'name', 'value', 'count', 'values', 'period', 'from', 'until', 'prior', 'note', 'enroll', 'worth', 'afterAnniv', 'voucher', 'who', 'cond', 'confirm', 'opened', 'src', 'holder', 'optGroup'];
 /** values 的键是一期开始的月份：每季度只有 1、4、7、10 月开始，半年只有 1、7 月 */
 const START_MONTHS = { month: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], quarter: [1, 4, 7, 10], half: [1, 7], year: [1] };
 const positive = v => typeof v === 'number' && Number.isFinite(v) && v > 0;
@@ -490,7 +490,14 @@ test('福利的适用范围和出处：who 是 all / cohort / promo / targeted�
   for (const c of CARDS) {
     c.benefits.forEach((b, i) => {
       const at = `${c.id}.benefits[${i}]（${b.key}）`;
-      if (b.who !== undefined) assert.ok(['all', 'cohort', 'promo', 'targeted'].includes(b.who), `${at}：who「${b.who}」`);
+      if (b.who !== undefined) assert.ok(['all', 'cohort', 'promo', 'targeted', 'qualify'].includes(b.who), `${at}：who「${b.who}」`);
+      // 每期重新确认：只给要确认资格的、按周期重置的（确认记在「key@这一期第一天」）
+      if (b.confirm !== undefined) assert.ok(b.confirm === 'period' && b.who && b.who !== 'all' && ['month', 'quarter', 'half', 'year'].includes(b.period), `${at}：confirm「${b.confirm}」`);
+      // 每期重新确认的只写一条、不进互斥组：引擎不把它和前后几条连成一期（确认按期记），setOpt 的互斥也按福利的 key 找
+      if (b.confirm === 'period') {
+        assert.equal(c.benefits.filter(x => x.key === b.key).length, 1, `${at}：每期重新确认的 key 只写一条`);
+        assert.equal(b.optGroup, undefined, `${at}：每期重新确认的不放进 optGroup`);
+      }
       if (b.who && b.who !== 'all') assert.ok(b.cond !== undefined, `${at}：只有部分持卡人才有的要写资格条件 cond（哪一批、什么活动、要不要登记）`);
       if (b.who === 'promo') assert.ok(isDay(b.until), `${at}：限时活动要写结束的日子 until`);
       if (b.holder !== undefined) assert.ok(['primary', 'account', 'each'].includes(b.holder), `${at}：holder 要说明主卡、共享账户或独立持卡人权益`);

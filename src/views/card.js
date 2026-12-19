@@ -47,10 +47,13 @@ const STATUS_TONE = { active: 'ok', spending: 'warn', closed: 'muted' };
 /** 删掉以后能撤销的时间（app.js 删除提示条的 10 秒）：这么短之内删的是自己刚删的，不另外提示 */
 const UNDO_MS = 10000;
 
-/** 待确认的一项：「福利「机票额度」（条款不明确）」 @param {any} prod @param {{ what: string, why: string }} o @param {string} lang */
-function openText(prod, o, lang) {
+/** 待确认的一项：「福利「机票额度」（条款不明确）」 @param {any} prod @param {{ what: string, why: string }} o @param {string} lang @param {string} day */
+function openText(prod, o, lang, day) {
   const [kind, key] = String(o.what).split(':');
-  const b = key && prod ? (prod.benefits || []).find((/** @type {any} */ x) => x.key === key) : null;
+  // 同一个 key 几条（改过名的）：用那天生效的那条的名字；那天都不在的用最晚开始的那条
+  const all = key && prod ? (prod.benefits || []).filter((/** @type {any} */ x) => x.key === key) : [];
+  const live = all.filter((/** @type {any} */ x) => (!x.from || x.from <= day) && (!x.until || day <= x.until));
+  const b = (live.length ? live : all).slice().sort((/** @type {any} */ x, /** @type {any} */ y) => (String(x.from || '') < String(y.from || '') ? -1 : 1)).pop() || null;
   const what = kind === 'benefit' || kind === 'who' ? t('card.chk.' + kind, { name: b ? text(b.name, lang) : key }) : t('card.chk.' + kind);
   return what + t('card.chk.why', { why: t('card.chk.why.' + o.why) });
 }
@@ -799,17 +802,20 @@ export function render(main, params, ctx, deps = {}) {
     if (!all.length) return null;
     const pending = all.filter(st => st.state === 'optIn'), no = all.filter(st => st.state === 'optOut');
     const row = (st, yes) => {
-      const v = st.version || {}, name = benName(st), key = st.def.key;
-      const who = t('card.who.' + (v.who || 'cohort')) + (v.who === 'promo' && isDay(v.until) ? ' · ' + t('card.whoUntil', { date: soon(v.until) }) : '');
+      const v = st.version || {}, name = benName(st), key = st.def.key, optKey = st.optKey || key;
+      const who = t('card.who.' + (v.who || 'cohort')) + (v.who === 'promo' && isDay(v.until) ? ' · ' + t('card.whoUntil', { date: soon(v.until) }) : '')
+        + (v.confirm === 'period' && st.win ? ' · ' + t('card.whoEach', { range: rangeText(st.win, lang, today()) }) : '');
       const cond = v.cond ? text(v.cond, lang) : '';
       const btn = (fid, label, val, undo) => h('button.btn.small' + (val ? '.primary' : ''), { type: 'button', 'aria-label': label + '：' + name, dataset: { fid },
-        onclick: () => act('lp-title', () => ctx.mutate(s => setOpt(s, id, key, val, Date.now()), { undoLabel: t(undo, { name }) })) }, label);
+        onclick: () => act('lp-title', () => ctx.mutate(s => setOpt(s, id, optKey, val, Date.now()), { undoLabel: t(undo, { name }) })) }, label);
+      // 记过用量的（每期重新确认的上一期、确认过又改口的）：留一个入口看以前的记录，不因为这一期没确认就找不到
+      const past = usesOf(ctx.state, id, key).length ? h('button.btn.small.ghost', { type: 'button', dataset: { fid: 'opt-uses-' + key }, onclick: () => openBen(id, key, 'opt-uses-' + key) }, t('card.optPastUses')) : null;
       return h('li.rv-item', null,
         h('p.rv-name', null, name),
         h('p.small.muted', null, [who, cond].filter(Boolean).join(' · ')),
         h('div.rv-acts', null, yes
-          ? [btn('opt-yes-' + key, t('card.optYes'), true, 'card.optYesDone'), btn('opt-no-' + key, t('card.optNo'), false, 'card.optNoDone')]
-          : [btn('opt-back-' + key, t('card.optUndo'), true, 'card.optYesDone')]));
+          ? [btn('opt-yes-' + key, t('card.optYes'), true, 'card.optYesDone'), btn('opt-no-' + key, t('card.optNo'), false, 'card.optNoDone'), past]
+          : [btn('opt-back-' + key, t('card.optUndo'), true, 'card.optYesDone'), past]));
     };
     return sec(t('card.h.maybe'), [
       pending.length ? h('p.cd-note', null, t('card.maybeLead')) : null,
@@ -839,7 +845,7 @@ export function render(main, params, ctx, deps = {}) {
       : tried ? (ch.result === 'partial' ? t('card.notFull') : month ? t('card.asOfTried', { month }) : '') : month ? t('card.asOf', { month }) : '';
     const shown = tried && Array.isArray(ch.open) ? ch.open.filter((/** @type {any} */ o) => o.what !== 'coverage') : [];
     const lastTry = tried ? t(ch.result === 'failed' ? 'card.checkFailed' : 'card.checkPartial', { date: day(ch.at) }) : '';
-    const open = shown.length ? t('card.chkOpen', { list: listJoin(shown.map((/** @type {any} */ o) => openText(prod, o, lang)), lang) }) : '';
+    const open = shown.length ? t('card.chkOpen', { list: listJoin(shown.map((/** @type {any} */ o) => openText(prod, o, lang, today())), lang) }) : '';
     return [when ? h('p', null, when) : null, lastTry ? h('p', null, lastTry, open ? h('span.cd-chk-open', null, ' ' + open) : null) : null];
   }
   function footSec(c, prod) {

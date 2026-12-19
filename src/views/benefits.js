@@ -82,7 +82,8 @@ export function render(main, params, ctx) {
   const cardPath = card => '/c/' + card.id;
   /** 选了「有 / 没有」：这一行可能挪到上面（开始追踪）或者被「没用完」筛掉——找不到它就给原来相邻的那一行，再不行给标题 */
   function chooseEligibility(card, key, value, name) {
-    const fid = `ben-${card.id}-${key}`, near = neighborFid(fid);
+    // 每期重新确认的键是「key@这一期本来的第一天」，这一行的 data-fid 用的是福利的 key
+    const fid = `ben-${card.id}-${key.split('@')[0]}`, near = neighborFid(fid);
     ctx.mutate(s => setOpt(s, card.id, key, value, Date.now()), { undoLabel: t(value ? 'card.optYesDone' : 'card.optNoDone', { name }) });
     redraw(fid, near);
   }
@@ -147,9 +148,9 @@ export function render(main, params, ctx) {
       // AU 上只属于主卡的：只是说明，不问 AU「我的卡有没有」（资格在主卡上确认）
       !primaryOnly && (st.state === 'optIn' || st.state === 'optOut') ? h('div.ben-opt', null,
         h('button.btn.small', { type: 'button', dataset: { fid: `ben-opt-${card.id}-${st.def.key}` },
-          onclick: () => chooseEligibility(card, st.def.key, true, name) }, t('card.optYes')),
+          onclick: () => chooseEligibility(card, st.optKey || st.def.key, true, name) }, t('card.optYes')),
         st.state === 'optIn' ? h('button.btn.small.ghost', { type: 'button', dataset: { fid: `ben-optno-${card.id}-${st.def.key}` },
-          onclick: () => chooseEligibility(card, st.def.key, false, name) }, t('card.optNo')) : null) : null);
+          onclick: () => chooseEligibility(card, st.optKey || st.def.key, false, name) }, t('card.optNo')) : null) : null);
   }
 
   /** 开卡奖励只取用户自己记的条款，不用目录的当前新客 offer 替换；状态那一句和卡片页同一套（ui/offer.js 的 subStateText） */

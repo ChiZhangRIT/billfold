@@ -23,9 +23,10 @@ export const CATALOG_VERSION = '2026-12-18';
  * 这天以前记的用量不算进哪一期（不倒填现在的额度），但页面不说「日期填错了、可以删掉」：照样留着、算进当年回报
  * @typedef {{ key: string, name: Text | string, value?: number, count?: number, values?: Readonly<Record<string, number>>,
  *   period: import('../core/store.js').Period, from?: string, until?: string, prior?: boolean, note?: Text | string, enroll?: boolean, worth?: number, afterAnniv?: boolean, voucher?: boolean,
- *   who?: 'all' | 'cohort' | 'promo' | 'targeted', cond?: Text | string, opened?: { from?: string, until?: string }, src?: readonly string[],
+ *   who?: 'all' | 'cohort' | 'promo' | 'targeted' | 'qualify', cond?: Text | string, confirm?: 'period', opened?: { from?: string, until?: string }, src?: readonly string[],
  *   holder?: 'primary' | 'account' | 'each', optGroup?: string }} BenefitDef
- * who：谁有这个福利（默认 all：所有符合条件的持卡人都有）；cohort 某一批开户 / 升级的才有；promo 限时活动；targeted 个人定向 offer。
+ * who：谁有这个福利（默认 all：所有符合条件的持卡人都有）；cohort 某一批开户 / 升级的才有；promo 限时活动；targeted 个人定向 offer；qualify 满足条件才有（续卡以后、订过合格住宿以后……，cond 写清条件）。
+ * confirm: 'period'：资格每一期重新算（每年订一次合格住宿才解锁），确认只算那一期、下一期要重新确认（core/benefits.js 的 optKeyFor）。
  * 不是 all 的要用户在卡片页确认「我的卡有」才追踪（core/benefits.js）。cond 资格条件（给人看的一句）；opened 那一批的开户日期范围（只用来提示）；
  * src 这一条的出处（官网条款优先）。voucher：按张数的福利是一张张的券（免费房晚、同伴票、休息室通行证：每张有自己的到期日，core/vouchers.js 一张张记）
  */

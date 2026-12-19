@@ -1450,3 +1450,34 @@ test('旧版推断的「已到账？」（check 里有 paid）也有「无开卡
     assert.equal(env.mount('c_demo_hyatt').querySelector('[data-fid="cd-no-sub"]'), null);
   } finally { env.done(); }
 });
+
+test('每期重新确认的额度：「可能有的福利」写明确认只算这一期，确认写进「key@这一期第一天」；上一期记过的用量能打开；待确认项用当天那条的名字', async () => {
+  const ex = { ...catalog.find(p => p.id === 'amex-marriott-brilliant'), id: 't-unlock', name: 'Example Unlock Card', short: 'Example Unlock', benefits: [
+    { key: 'exp', name: L('Example experiences credit', '示例体验额度', '示例體驗額度'), value: 250, period: 'year', from: '2025-01-01', holder: 'account', who: 'qualify', confirm: 'period',
+      cond: L('Unlocks each year after a qualifying booking (made up)', '每年订好合格住宿后解锁（编的）', '每年訂好合格住宿後解鎖（編的）') },
+    { key: 'lodge', name: L('Old lodge name', '旧名字', '舊名字'), value: 300, period: 'half', until: '2026-10-21' },
+    { key: 'lodge', name: L('New lodge name', '新名字', '新名字'), value: 300, period: 'half', from: '2026-10-22' }],
+    check: { ok: '', at: '2026-12-01', result: 'partial', open: [{ what: 'benefit:lodge', why: 'unclear' }] } };
+  useCatalog([...catalog, ex]);
+  const env = setup({ seed: seedDemo(s => {
+    s.data.cards.c_un = { id: 'c_un', product: 't-unlock', status: 'active', updatedAt: 1, createdAt: 1, openDate: '2024-03-01', name: '', issuer: '', ending: '7802', opt: { 'exp@2025-01-01': true } };
+    s.data.usage.u_un = { id: 'u_un', card: 'c_un', benefit: 'exp', date: '2025-06-01', amount: 100, note: '', createdAt: 1, updatedAt: 1 };
+  }) });
+  try {
+    let main = env.mount('c_un');
+    const sec = secOf(main, 'maybe');
+    assert.match(text(sec), /示例体验额度满足条件才有 · 确认只算这一期（1月1日 – 12月31日） · 每年订好合格住宿后解锁/, '去年确认过，今年又是要确认的');
+    // 去年记的那一笔：这一期没确认也能打开看、改、删
+    const past = fid(sec, 'opt-uses-exp');
+    assert.equal(text(past), '以前的记录');
+    await past.fire('click');
+    assert.deepEqual(env.usage.at(-1).slice(1, 3), ['c_un', 'exp']);
+    await fid(sec, 'opt-yes-exp').fire('click');
+    assert.deepEqual(env.ctx.state.data.cards.c_un.opt, { 'exp@2025-01-01': true, 'exp@2026-01-01': true }, '确认只记这一期');
+    main = env.mount('c_un');
+    assert.ok(fid(main, 'ben-exp'), '这一期确认以后开始追踪');
+    // 资料来源与核对详情：改过名的福利写当天生效那条的名字
+    assert.match(text(main), /福利「新名字」（条款不明确）/);
+    assert.doesNotMatch(text(main), /旧名字/);
+  } finally { useCatalog(catalog); env.done(); }
+});

@@ -73,6 +73,14 @@ const PLAT_FAQ = 'https://www.americanexpress.com/en-us/travel/faq/travel-benefi
 const PLAT_2021 = 'https://www.businesswire.com/news/home/20210701005486/en/';
 // Delta 2024-02-01 改版的发行方公告和附表：Stays、Resy、网约车当天起所有持卡人都有
 const DELTA_2024 = 'https://www.businesswire.com/news/home/20240201716869/en/';
+// Delta Stays 的平台条款（第 3／5／7 节：每个账户每个自然年，主卡、附属卡消费合计）；2026-06-04 Amex 和 Delta 的公告（第二件免费行李、Gold 续卡后的网约车额度）
+const DELTA_STAYS = 'https://carsandstays.delta.com/lp/b/amex-benefits';
+const DELTA_2026 = 'https://www.americanexpress.com/en-us/newsroom/products-services/delta-and-american-express-add-more-travel-value-to-delta-skymil/';
+const DELTA_2026_NEWS = 'https://news.delta.com/more-travel-value-added-delta-skymiles-cards-no-increase-annual-fees';
+// 2026-10-22 Amex Travel 与 Airbnb 的合作：酒店额度改名 Lodging Credit、加入 Airbnb Luxe，另有 Airbnb Experiences 额度（正式条款同日生效）
+const PLAT_LUXE = 'https://www.americanexpress.com/en-us/newsroom/travel-dining-experiences/amex-travel-airbnb-partnership/';
+const PLAT_LUXE_NEWS = 'https://news.airbnb.com/introducing-a-new-way-to-book-stays-through-american-express-travel';
+const AMEX_TRAVEL_TERMS = 'https://www.americanexpress.com/en-us/travel/programs-and-benefits/terms-and-conditions/';
 const DELTA_2024_TABLE = 'https://mms.businesswire.com/media/20240201716869/en/2017151/1/Delta_SkyMiles_American_Express_Card_Updates.pdf?download=1';
 const PLAT_2025 = 'https://ir.americanexpress.com/news/investor-relations-news/investor-relations-news-details/2025/Theres-Nothing-Like-Platinum-American-Express-Unveils-Updated-U-S--Consumer-and-Business-Platinum-Cards-Each-with-Over-3500-in-Annual-Value/default.aspx';
 const GOLD_PAGE = 'https://www.americanexpress.com/us/credit-cards/card/gold-card/';
@@ -124,16 +132,34 @@ export const CARDS = Object.freeze([
           '每年最多 $200：透過 Amex Travel 預付訂 Fine Hotels + Resorts 或 The Hotel Collection。'),
       },
       {
-        key: 'hotel', name: L('Hotel credit (FHR / THC)', '酒店额度（FHR / THC）', '飯店額度（FHR / THC）'), value: 300, period: 'half', from: '2025-09-18', until: '2026-12-31', holder: 'account', src: [PLAT_2025, PLAT_PAGE, PLAT_FAQ],
-        note: L('Up to $300 Jan–Jun and again Jul–Dec on prepaid Fine Hotels + Resorts or The Hotel Collection bookings through American Express Travel (The Hotel Collection needs 2+ nights). From January 1, 2027, Fine Hotels + Resorts bookings also need 2+ nights to count toward the credit. Shared across all cards on the account. A booking counts toward the half in which it is processed (before 11:59 PM Central Time on June 30 or December 31); the stay can be later. Eligible Airbnb Luxe bookings of 2+ nights also count.',
-          '1–6 月、7–12 月各最多 $300：通过 Amex Travel 预付订 Fine Hotels + Resorts 或 The Hotel Collection（THC 至少住两晚）。2027 年 1 月 1 日起，FHR 也要至少住两晚才算这个额度。整个账户所有卡合计；订单在哪个半年处理（6 月 30 日或 12 月 31 日美国中部时间 23:59 前）就算哪个半年，入住可以在之后。符合条件的 Airbnb Luxe（至少住两晚）也算。',
-          '1–6 月、7–12 月各最多 $300：透過 Amex Travel 預付訂 Fine Hotels + Resorts 或 The Hotel Collection（THC 至少住兩晚）。2027 年 1 月 1 日起，FHR 也要至少住兩晚才算這個額度。整個帳戶所有卡片合計；訂單在哪個半年處理（6 月 30 日或 12 月 31 日美國中部時間 23:59 前）就算哪個半年，入住可以在之後。符合資格的 Airbnb Luxe（至少住兩晚）也算。'),
+        key: 'hotel', name: L('Hotel credit (FHR / THC)', '酒店额度（FHR / THC）', '飯店額度（FHR / THC）'), value: 300, period: 'half', from: '2025-09-18', until: '2026-10-21', holder: 'account', src: [PLAT_2025, PLAT_PAGE, PLAT_FAQ],
+        note: L('Up to $300 Jan–Jun and again Jul–Dec on prepaid Fine Hotels + Resorts or The Hotel Collection bookings through American Express Travel (The Hotel Collection needs 2+ nights). From January 1, 2027, Fine Hotels + Resorts bookings also need 2+ nights to count toward the credit. Shared across all cards on the account. A booking counts toward the half in which it is processed (before 11:59 PM Central Time on June 30 or December 31); the stay can be later.',
+          '1–6 月、7–12 月各最多 $300：通过 Amex Travel 预付订 Fine Hotels + Resorts 或 The Hotel Collection（THC 至少住两晚）。2027 年 1 月 1 日起，FHR 也要至少住两晚才算这个额度。整个账户所有卡合计；订单在哪个半年处理（6 月 30 日或 12 月 31 日美国中部时间 23:59 前）就算哪个半年，入住可以在之后。',
+          '1–6 月、7–12 月各最多 $300：透過 Amex Travel 預付訂 Fine Hotels + Resorts 或 The Hotel Collection（THC 至少住兩晚）。2027 年 1 月 1 日起，FHR 也要至少住兩晚才算這個額度。整個帳戶所有卡片合計；訂單在哪個半年處理（6 月 30 日或 12 月 31 日美國中部時間 23:59 前）就算哪個半年，入住可以在之後。'),
+      },
+      // 2026-10-22 起改名 Lodging Credit、多了 Airbnb Luxe：额度、周期一样，同一个半年还是一份（不把 Luxe 写回 2025）
+      {
+        key: 'hotel', name: L('Lodging credit (FHR / THC / Airbnb Luxe)', '住宿额度（FHR / THC / Airbnb Luxe）', '住宿額度（FHR / THC / Airbnb Luxe）'), value: 300, period: 'half', from: '2026-10-22', until: '2026-12-31', holder: 'account', src: [PLAT_LUXE, AMEX_TRAVEL_TERMS, PLAT_LUXE_NEWS, PLAT_FAQ],
+        note: L('Up to $300 Jan–Jun and again Jul–Dec on prepaid Fine Hotels + Resorts, The Hotel Collection or Airbnb Luxe bookings through American Express Travel (The Hotel Collection and Airbnb Luxe need 2+ nights). From January 1, 2027, Fine Hotels + Resorts bookings also need 2+ nights. Shared across all cards on the account; Companion Platinum cards cannot use Fine Hotels + Resorts for this credit. A booking counts toward the half in which it is processed (before 11:59 PM Central Time on June 30 or December 31); the stay can be later.',
+          '1–6 月、7–12 月各最多 $300：通过 Amex Travel 预付订 Fine Hotels + Resorts、The Hotel Collection 或 Airbnb Luxe（THC 和 Airbnb Luxe 至少住两晚）。2027 年 1 月 1 日起，FHR 也要至少住两晚。整个账户所有卡合计；Companion Platinum 卡不能用 FHR 抵这个额度。订单在哪个半年处理（6 月 30 日或 12 月 31 日美国中部时间 23:59 前）就算哪个半年，入住可以在之后。',
+          '1–6 月、7–12 月各最多 $300：透過 Amex Travel 預付訂 Fine Hotels + Resorts、The Hotel Collection 或 Airbnb Luxe（THC 和 Airbnb Luxe 至少住兩晚）。2027 年 1 月 1 日起，FHR 也要至少住兩晚。整個帳戶所有卡片合計；Companion Platinum 卡不能用 FHR 折抵這個額度。訂單在哪個半年處理（6 月 30 日或 12 月 31 日美國中部時間 23:59 前）就算哪個半年，入住可以在之後。'),
       },
       {
-        key: 'hotel', name: L('Hotel credit (FHR / THC)', '酒店额度（FHR / THC）', '飯店額度（FHR / THC）'), value: 300, period: 'half', from: '2027-01-01', holder: 'account', src: [PLAT_PAGE, PLAT_FAQ],
-        note: L('Up to $300 Jan–Jun and again Jul–Dec on prepaid Fine Hotels + Resorts or The Hotel Collection bookings of 2+ nights through American Express Travel. Shared across all cards on the account. A booking counts toward the half in which it is processed (before 11:59 PM Central Time on June 30 or December 31); the stay can be later. Eligible Airbnb Luxe bookings of 2+ nights also count.',
-          '1–6 月、7–12 月各最多 $300：通过 Amex Travel 预付订 Fine Hotels + Resorts 或 The Hotel Collection，都要至少住两晚。整个账户所有卡合计；订单在哪个半年处理（6 月 30 日或 12 月 31 日美国中部时间 23:59 前）就算哪个半年，入住可以在之后。符合条件的 Airbnb Luxe（至少住两晚）也算。',
-          '1–6 月、7–12 月各最多 $300：透過 Amex Travel 預付訂 Fine Hotels + Resorts 或 The Hotel Collection，都要至少住兩晚。整個帳戶所有卡片合計；訂單在哪個半年處理（6 月 30 日或 12 月 31 日美國中部時間 23:59 前）就算哪個半年，入住可以在之後。符合資格的 Airbnb Luxe（至少住兩晚）也算。'),
+        key: 'hotel', name: L('Lodging credit (FHR / THC / Airbnb Luxe)', '住宿额度（FHR / THC / Airbnb Luxe）', '住宿額度（FHR / THC / Airbnb Luxe）'), value: 300, period: 'half', from: '2027-01-01', holder: 'account', src: [PLAT_PAGE, AMEX_TRAVEL_TERMS, PLAT_FAQ],
+        note: L('Up to $300 Jan–Jun and again Jul–Dec on prepaid Fine Hotels + Resorts, The Hotel Collection or Airbnb Luxe bookings of 2+ nights through American Express Travel. Shared across all cards on the account; Companion Platinum cards cannot use Fine Hotels + Resorts for this credit. A booking counts toward the half in which it is processed (before 11:59 PM Central Time on June 30 or December 31); the stay can be later.',
+          '1–6 月、7–12 月各最多 $300：通过 Amex Travel 预付订 Fine Hotels + Resorts、The Hotel Collection 或 Airbnb Luxe，都要至少住两晚。整个账户所有卡合计；Companion Platinum 卡不能用 FHR 抵这个额度。订单在哪个半年处理（6 月 30 日或 12 月 31 日美国中部时间 23:59 前）就算哪个半年，入住可以在之后。',
+          '1–6 月、7–12 月各最多 $300：透過 Amex Travel 預付訂 Fine Hotels + Resorts、The Hotel Collection 或 Airbnb Luxe，都要至少住兩晚。整個帳戶所有卡片合計；Companion Platinum 卡不能用 FHR 折抵這個額度。訂單在哪個半年處理（6 月 30 日或 12 月 31 日美國中部時間 23:59 前）就算哪個半年，入住可以在之後。'),
+      },
+      // 和住宿额度是两项、互不扣：每个自然年先订好合格的 Airbnb Luxe 住宿才解锁，确认只算那一年（confirm: 'period'），AU 和主卡共用一份
+      {
+        key: 'airbnbExperiences', name: L('Airbnb Experiences credit', 'Airbnb Experiences 额度', 'Airbnb Experiences 額度'), value: 250, period: 'year', from: '2026-10-22', holder: 'account',
+        who: 'qualify', confirm: 'period', src: [PLAT_LUXE, AMEX_TRAVEL_TERMS, PLAT_LUXE_NEWS],
+        cond: L('Unlocks each calendar year once a prepaid Airbnb Luxe stay booked with this card through American Express Travel is confirmed; cancelling all qualifying stays can reverse it.',
+          '每个自然年用本卡通过 Amex Travel 预付订好 Airbnb Luxe 住宿、订单确认后解锁；取消全部合格住宿可能撤回额度。',
+          '每個曆年以本卡透過 Amex Travel 預付訂好 Airbnb Luxe 住宿、訂單確認後解鎖；取消全部合格住宿可能撤回額度。'),
+        note: L('Up to $250 per calendar year per account on eligible Airbnb Experiences sold directly by Airbnb; experiences bought through third parties do not count. Basic and Additional Cards share one allowance.',
+          '每个账户每个自然年最多 $250，限 Airbnb 直接销售的合格 Experiences；经第三方购买的不算。主卡和附属卡共用一份。',
+          '每個帳戶每個曆年最多 $250，限 Airbnb 直接銷售的合格 Experiences；經第三方購買的不算。正卡和附卡共用一份。'),
       },
       { key: 'resy', name: L('Resy credit', 'Resy 餐厅额度', 'Resy 餐廳額度'), value: 100, period: 'quarter', enroll: true, from: '2025-09-18', src: [PLAT_2025], note: TXT.resyQuarterly },
       {
@@ -193,19 +219,22 @@ export const CARDS = Object.freeze([
     ],
     pending: [
       { on: 'benefit:clear', text: L('the effective date of the earlier change from $209 to $219', '此前由 $209 调至 $219 的生效日期', '先前由 $209 調至 $219 的生效日期') },
-      { on: 'benefit:hotel', text: L("which date (booking, payment or stay) decides whether the 2027 two-night rule applies; since when Airbnb Luxe bookings count",
-        '2027 年两晚要求按预订、付款还是入住日期判断；Airbnb Luxe 从哪天起适用',
-        '2027 年兩晚要求依訂房、付款還是入住日期判斷；Airbnb Luxe 從哪天起適用') },
+      { on: 'benefit:hotel', text: L("which date (booking, payment or stay) decides whether the 2027 two-night rule applies",
+        '2027 年两晚要求按预订、付款还是入住日期判断',
+        '2027 年兩晚要求依訂房、付款還是入住日期判斷') },
     ],
     changes: [
       { date: '2021-07-01', what: L('Refresh: hotel credit up to $200 a year on prepaid Fine Hotels + Resorts or The Hotel Collection bookings through American Express Travel, and digital entertainment credit up to $20 a month. The annual fee for new applications became $695; existing accounts pay it from the first renewal on or after January 1, 2022.',
         '改版：通过 Amex Travel 预付订 Fine Hotels + Resorts 或 The Hotel Collection 每年最多返还 $200，数字娱乐每月最多 $20。新申请年费改为 $695；已有账户自 2022 年 1 月 1 日起的第一次续卡开始适用。',
         '改版：透過 Amex Travel 預付訂 Fine Hotels + Resorts 或 The Hotel Collection 每年最多回饋 $200，數位娛樂每月最多 $20。新申請年費改為 $695；既有帳戶自 2022 年 1 月 1 日起的第一次續卡開始適用。') },
+      { date: '2026-10-22', what: L('The hotel credit became the Lodging Credit and added prepaid Airbnb Luxe stays of 2+ nights through American Express Travel. Added an Airbnb Experiences credit of up to $250 a calendar year that unlocks after a qualifying Airbnb Luxe booking.',
+        '酒店额度改名 Lodging Credit，加入通过 Amex Travel 预付、至少住两晚的 Airbnb Luxe。新增 Airbnb Experiences 额度，每个自然年最多 $250，订好合格的 Airbnb Luxe 住宿后解锁。',
+        '飯店額度改名 Lodging Credit，加入透過 Amex Travel 預付、至少住兩晚的 Airbnb Luxe。新增 Airbnb Experiences 額度，每個曆年最多 $250，訂好合格的 Airbnb Luxe 住宿後解鎖。') },
       { date: '2025-09-18', what: L('Refresh: the annual fee rose from $695 to $895 (existing accounts from renewals on or after January 2, 2026). Added the Resy, lululemon, Oura and Uber One credits; the hotel credit became up to $300 each half-year and the digital entertainment credit up to $25 a month.',
         '改版：年费由 $695 调至 $895（已有账户自 2026 年 1 月 2 日起的续卡适用）。新增 Resy、lululemon、Oura、Uber One 额度；酒店额度改为每半年最多 $300，数字娱乐改为每月最多 $25。',
         '改版：年費由 $695 調至 $895（既有帳戶自 2026 年 1 月 2 日起的續卡適用）。新增 Resy、lululemon、Oura、Uber One 額度；飯店額度改為每半年最多 $300，數位娛樂改為每月最多 $25。') },
     ],
-    sources: [PLAT_PAGE, PLAT_2025, PLAT_2021, PLAT_FAQ],
+    sources: [PLAT_PAGE, PLAT_2025, PLAT_2021, PLAT_FAQ, PLAT_LUXE, AMEX_TRAVEL_TERMS, PLAT_LUXE_NEWS],
     asOf: '2026-01',
   },
   // 2024 年 7 月改版后的样子（年费 $325，加了 Resy、Dunkin'）
@@ -725,10 +754,15 @@ export const CARDS = Object.freeze([
     ],
     benefits: [
       {
-        key: 'stays', name: L('Delta Stays credit', 'Delta Stays 酒店额度', 'Delta Stays 飯店額度'), value: 100, period: 'year', from: '2024-02-01', src: [DELTA_2024_TABLE, DELTA_2024],
-        note: L('Up to $100 a year on prepaid hotels or vacation rentals booked through Delta Stays on delta.com.',
-          '每年最多 $100：在 delta.com 的 Delta Stays 预付订酒店或度假屋。',
-          '每年最多 $100：在 delta.com 的 Delta Stays 預付訂飯店或度假屋。'),
+        key: 'stays', name: L('Delta Stays credit', 'Delta Stays 酒店额度', 'Delta Stays 飯店額度'), value: 100, period: 'year', from: '2024-02-01', holder: 'account', src: [DELTA_STAYS, DELTA_2024_TABLE, DELTA_2024],
+        note: L('Up to $100 per calendar year on new prepaid hotels or vacation rentals booked with this card through Delta Stays on delta.com (not Delta Vacations); Basic and Additional Card purchases share one allowance. Credits follow the transaction date, and refunds can reverse them.',
+          '每个自然年最多 $100：用本卡在 delta.com 的 Delta Stays 新订预付酒店或度假屋（Delta Vacations 不算）；主卡和附属卡共用一份。按交易处理日计，退款可能追回。',
+          '每個曆年最多 $100：以本卡在 delta.com 的 Delta Stays 新訂預付飯店或度假屋（Delta Vacations 不算）；正卡和附卡共用一份。依交易處理日計，退款可能追回。'),
+      },
+      {
+        key: 'rideshare', name: L('Rideshare credit', '网约车额度', '叫車額度'), value: 10, period: 'month', enroll: true, from: '2026-06-04', who: 'qualify', src: [DELTA_2026, DELTA_2026_NEWS],
+        cond: L('After the first card renewal; enrollment required.', '首次续卡以后才有，须先登记。', '首次續卡以後才有，須先登錄。'),
+        note: L('Up to $10 in statement credits each month on U.S. rideshare purchases with select providers.', '每月最多返还 $10：在指定网约车平台的美国消费。', '每月最多回饋 $10：在指定叫車平台的美國消費。'),
       },
     ],
     perks: [
@@ -737,7 +771,7 @@ export const CARDS = Object.freeze([
       TXT.deltaInflight,
       TXT.takeoff15,
       TXT.noFtf,
-      L('After the first card renewal: up to $10 in statement credits each month on U.S. rideshare purchases with select providers; enrollment required.', '第一次续卡后：在指定网约车平台的美国消费每月最多返还 $10，须登记。', '第一次續卡後：在指定叫車平台的美國消費每月最多回饋 $10，須登錄。'),
+      L('From June 4, 2026: a second checked bag is also free on Delta-operated U.S. domestic flights, for the Basic Card Member only.', '2026 年 6 月 4 日起：搭达美执飞的美国国内航班，第二件托运行李也免费，仅限主卡人本人。', '2026 年 6 月 4 日起：搭達美執飛的美國國內航班，第二件託運行李也免費，僅限正卡持卡人本人。'),
     ],
     tips: [
       L('Often has a $0 intro annual fee for the first year, then $150.', '常有第一年免年费的开卡优惠，之后 $150。', '常有首年免年費的優惠，之後 $150。'),
@@ -745,15 +779,15 @@ export const CARDS = Object.freeze([
     ],
     // 待确认：会影响现在怎么用的缺口，卡片页写在对应项目旁边
     pending: [
-      { on: 'benefit:stays', text: L('whether the credit resets by calendar year or card year', '按自然年还是持卡年度重置', '依曆年還是持卡年度重置') },
-      { on: 'perk:5', text: L('the date this credit was added', '这项额度推出的日期', '這項額度推出的日期') },
+      { on: 'benefit:rideshare', text: L('the full credit terms, including which card renewal it starts after', '完整的额度条款，包括从哪一次续卡以后开始', '完整的額度條款，包括從哪一次續卡以後開始') },
     ],
     changes: [
+      { date: '2026-06-04', what: L('Added a second free checked bag for the Basic Card Member on Delta-operated U.S. domestic flights, and a monthly rideshare credit of up to $10 after the first card renewal (enrollment required).', '新增：主卡人搭乘达美执飞的美国国内航班第二件托运行李免费；首次续卡后每月最多 $10 的网约车额度（须登记）。', '新增：正卡持卡人搭乘達美執飛的美國國內航班第二件託運行李免費；首次續卡後每月最多 $10 的叫車額度（須登錄）。') },
       { date: '2024-02-01', what: L('Refresh: the annual fee for new applications became $150 (was $99); existing accounts pay it from the first renewal on or after May 1, 2024. Added the Delta Stays credit, up to $100 a year.',
         '改版：新申请年费改为 $150（原 $99）；已有账户自 2024 年 5 月 1 日起的第一次续卡开始适用。新增 Delta Stays 额度，每年最多 $100。',
         '改版：新申請年費改為 $150（原 $99）；既有帳戶自 2024 年 5 月 1 日起的第一次續卡開始適用。新增 Delta Stays 額度，每年最多 $100。') },
     ],
-    sources: ['https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-gold-american-express-card/', DELTA_2024, DELTA_2024_TABLE],
+    sources: ['https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-gold-american-express-card/', DELTA_2024, DELTA_2024_TABLE, DELTA_STAYS, DELTA_2026, DELTA_2026_NEWS, 'https://www.americanexpress.com/en-us/account/get-started/deltagold/uncover-your-benefits'],
     asOf: '2026-06',
   },
   {
@@ -783,10 +817,10 @@ export const CARDS = Object.freeze([
           '每年續卡後給一張：同行一人的經濟艙（Main Cabin）來回機票，美國本土 48 州以及墨西哥、加勒比海、中美洲的部分目的地；稅費自付。'),
       },
       {
-        key: 'stays', name: L('Delta Stays credit', 'Delta Stays 酒店额度', 'Delta Stays 飯店額度'), value: 150, period: 'year', from: '2024-02-01', src: [DELTA_2024_TABLE, DELTA_2024],
-        note: L('Up to $150 a year on prepaid hotels or vacation rentals booked through Delta Stays on delta.com.',
-          '每年最多 $150：在 delta.com 的 Delta Stays 预付订酒店或度假屋。',
-          '每年最多 $150：在 delta.com 的 Delta Stays 預付訂飯店或度假屋。'),
+        key: 'stays', name: L('Delta Stays credit', 'Delta Stays 酒店额度', 'Delta Stays 飯店額度'), value: 150, period: 'year', from: '2024-02-01', holder: 'account', src: [DELTA_STAYS, DELTA_2024_TABLE, DELTA_2024],
+        note: L('Up to $150 per calendar year on new prepaid hotels or vacation rentals booked with this card through Delta Stays on delta.com (not Delta Vacations); Basic and Additional Card purchases share one allowance. Credits follow the transaction date, and refunds can reverse them.',
+          '每个自然年最多 $150：用本卡在 delta.com 的 Delta Stays 新订预付酒店或度假屋（Delta Vacations 不算）；主卡和附属卡共用一份。按交易处理日计，退款可能追回。',
+          '每個曆年最多 $150：以本卡在 delta.com 的 Delta Stays 新訂預付飯店或度假屋（Delta Vacations 不算）；正卡和附卡共用一份。依交易處理日計，退款可能追回。'),
       },
       {
         key: 'resy', name: L('Resy credit', 'Resy 餐厅额度', 'Resy 餐廳額度'), value: 10, period: 'month', from: '2024-02-01', src: [DELTA_2024_TABLE, DELTA_2024], enroll: true,
@@ -801,21 +835,19 @@ export const CARDS = Object.freeze([
       TXT.deltaInflight,
       TXT.takeoff15,
       TXT.noFtf,
+      L('From June 4, 2026: a second checked bag is also free on Delta-operated U.S. domestic flights, for the Basic Card Member only.', '2026 年 6 月 4 日起：搭达美执飞的美国国内航班，第二件托运行李也免费，仅限主卡人本人。', '2026 年 6 月 4 日起：搭達美執飛的美國國內航班，第二件託運行李也免費，僅限正卡持卡人本人。'),
     ],
     tips: [
       L("The Companion Certificate arrives after each renewal (not in the first year) and expires about a year after it's issued.", '同伴票每次续卡后才给（第一年没有），发了以后大约一年内要用。', '同伴機票每次續卡後才給（第一年沒有），發了之後大約一年內要用。'),
       TXT.deltaFamily,
     ],
-    // 待确认：会影响现在怎么用的缺口，卡片页写在对应项目旁边
-    pending: [
-      { on: 'benefit:stays', text: L('whether the credit resets by calendar year or card year', '按自然年还是持卡年度重置', '依曆年還是持卡年度重置') },
-    ],
     changes: [
+      { date: '2026-06-04', what: L('Added a second free checked bag for the Basic Card Member on Delta-operated U.S. domestic flights.', '新增：主卡人搭乘达美执飞的美国国内航班第二件托运行李免费。', '新增：正卡持卡人搭乘達美執飛的美國國內航班第二件託運行李免費。') },
       { date: '2024-02-01', what: L('Refresh: the annual fee for new applications became $350 (was $250); existing accounts pay it from the first renewal on or after May 1, 2024. Added the Delta Stays credit (up to $150 a year), the Resy credit (up to $10 a month) and the rideshare credit (up to $10 a month).',
         '改版：新申请年费改为 $350（原 $250）；已有账户自 2024 年 5 月 1 日起的第一次续卡开始适用。新增 Delta Stays 额度（每年最多 $150）、Resy 额度（每月最多 $10）、网约车额度（每月最多 $10）。',
         '改版：新申請年費改為 $350（原 $250）；既有帳戶自 2024 年 5 月 1 日起的第一次續卡開始適用。新增 Delta Stays 額度（每年最多 $150）、Resy 額度（每月最多 $10）、叫車額度（每月最多 $10）。') },
     ],
-    sources: ['https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-platinum-american-express-card/', DELTA_2024, DELTA_2024_TABLE],
+    sources: ['https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-platinum-american-express-card/', DELTA_2024, DELTA_2024_TABLE, DELTA_STAYS, DELTA_2026, DELTA_2026_NEWS],
     asOf: '2026-06',
   },
   {
@@ -842,10 +874,10 @@ export const CARDS = Object.freeze([
           '每年續卡後給一張：同行一人的頭等艙、Comfort 或經濟艙來回機票，美國本土 48 州以及墨西哥、加勒比海、中美洲的部分目的地；稅費自付。'),
       },
       {
-        key: 'stays', name: L('Delta Stays credit', 'Delta Stays 酒店额度', 'Delta Stays 飯店額度'), value: 200, period: 'year', from: '2024-02-01', src: [DELTA_2024_TABLE, DELTA_2024],
-        note: L('Up to $200 a year on prepaid hotels or vacation rentals booked through Delta Stays on delta.com.',
-          '每年最多 $200：在 delta.com 的 Delta Stays 预付订酒店或度假屋。',
-          '每年最多 $200：在 delta.com 的 Delta Stays 預付訂飯店或度假屋。'),
+        key: 'stays', name: L('Delta Stays credit', 'Delta Stays 酒店额度', 'Delta Stays 飯店額度'), value: 200, period: 'year', from: '2024-02-01', holder: 'account', src: [DELTA_STAYS, DELTA_2024_TABLE, DELTA_2024],
+        note: L('Up to $200 per calendar year on new prepaid hotels or vacation rentals booked with this card through Delta Stays on delta.com (not Delta Vacations); Basic and Additional Card purchases share one allowance. Credits follow the transaction date, and refunds can reverse them.',
+          '每个自然年最多 $200：用本卡在 delta.com 的 Delta Stays 新订预付酒店或度假屋（Delta Vacations 不算）；主卡和附属卡共用一份。按交易处理日计，退款可能追回。',
+          '每個曆年最多 $200：以本卡在 delta.com 的 Delta Stays 新訂預付飯店或度假屋（Delta Vacations 不算）；正卡和附卡共用一份。依交易處理日計，退款可能追回。'),
       },
       {
         key: 'resy', name: L('Resy credit', 'Resy 餐厅额度', 'Resy 餐廳額度'), value: 20, period: 'month', from: '2024-02-01', src: [DELTA_2024_TABLE, DELTA_2024], enroll: true,
@@ -861,21 +893,19 @@ export const CARDS = Object.freeze([
       TXT.deltaBags,
       TXT.takeoff15,
       TXT.noFtf,
+      L('From June 4, 2026: a second checked bag is also free on Delta-operated U.S. domestic flights, for the Basic Card Member only.', '2026 年 6 月 4 日起：搭达美执飞的美国国内航班，第二件托运行李也免费，仅限主卡人本人。', '2026 年 6 月 4 日起：搭達美執飛的美國國內航班，第二件託運行李也免費，僅限正卡持卡人本人。'),
     ],
     tips: [
       L("The Companion Certificate arrives after each renewal (not in the first year); it's worth the most on a First Class seat.", '同伴票每次续卡后才给（第一年没有），用来订头等舱最划算。', '同伴機票每次續卡後才給（第一年沒有），用來訂頭等艙最划算。'),
       TXT.deltaFamily,
     ],
-    // 待确认：会影响现在怎么用的缺口，卡片页写在对应项目旁边
-    pending: [
-      { on: 'benefit:stays', text: L('whether the credit resets by calendar year or card year', '按自然年还是持卡年度重置', '依曆年還是持卡年度重置') },
-    ],
     changes: [
+      { date: '2026-06-04', what: L('Added a second free checked bag for the Basic Card Member on Delta-operated U.S. domestic flights.', '新增：主卡人搭乘达美执飞的美国国内航班第二件托运行李免费。', '新增：正卡持卡人搭乘達美執飛的美國國內航班第二件託運行李免費。') },
       { date: '2024-02-01', what: L('Refresh: the annual fee for new applications became $650 (was $550); existing accounts pay it from the first renewal on or after May 1, 2024. Added the Delta Stays credit (up to $200 a year), the Resy credit (up to $20 a month) and the rideshare credit (up to $10 a month).',
         '改版：新申请年费改为 $650（原 $550）；已有账户自 2024 年 5 月 1 日起的第一次续卡开始适用。新增 Delta Stays 额度（每年最多 $200）、Resy 额度（每月最多 $20）、网约车额度（每月最多 $10）。',
         '改版：新申請年費改為 $650（原 $550）；既有帳戶自 2024 年 5 月 1 日起的第一次續卡開始適用。新增 Delta Stays 額度（每年最多 $200）、Resy 額度（每月最多 $20）、叫車額度（每月最多 $10）。') },
     ],
-    sources: ['https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-reserve-american-express-card/', DELTA_2024, DELTA_2024_TABLE],
+    sources: ['https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-reserve-american-express-card/', DELTA_2024, DELTA_2024_TABLE, DELTA_STAYS, DELTA_2026, DELTA_2026_NEWS],
     asOf: '2026-06',
   },
 

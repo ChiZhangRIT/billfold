@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { blankState, normalizeCard } from '../src/core/store.js';
 import { useCatalog } from '../src/core/catalog.js';
 import { L } from '../src/data/l.js';
-import { benefitDefs, benefitStatus, cardStatuses, allStatuses, historyPage, strayUses, addUse, updateUse, removeUse } from '../src/core/benefits.js';
+import { benefitDefs, benefitStatus, cardStatuses, allStatuses, historyPage, strayUses, addUse, updateUse, removeUse, setOpt, optStatuses, leftTotal } from '../src/core/benefits.js';
 
 const T0 = 1_790_000_000_000;
 let clock = T0;
@@ -38,6 +38,11 @@ useCatalog([
     { key: 'gap', name: nm('Gap'), value: 40, period: 'half', from: '2026-04-01' },
     { key: 'share', name: nm('Share'), value: 60, period: 'half', until: '2026-03-31' },
     { key: 'share', name: nm('Share'), value: 60, period: 'half', holder: 'account', from: '2026-04-01' },
+  ]),
+  // 满足条件才有：每年先订一次合格住宿才解锁（确认只算那一年），账户共用；续卡以后才有（确认一次一直算）
+  prod('test-unlock', [
+    { key: 'exp', name: nm('Experiences'), value: 250, period: 'year', from: '2026-10-22', holder: 'account', who: 'qualify', confirm: 'period', cond: nm('Unlocks each year after a qualifying booking (made up)') },
+    { key: 'ride', name: nm('Ride'), value: 10, period: 'month', from: '2026-06-04', who: 'qualify', cond: nm('After the first renewal (made up)') },
   ]),
   // 产品变更前后两张卡都有同一个 key、同样的额度：换卡那天起是另一张卡的额度
   prod('test-before', [{ key: 'perk', name: nm('Perk'), value: 100, period: 'half' }]),
@@ -130,4 +135,32 @@ test('改一笔、删一笔：跟着落到当时那一期，连起来的那一�
   assert.equal(st(s, 'c_new', 'dine', '2025-11-05').used, 150);
   assert.ok(removeUse(s, u.id, now()));
   assert.equal(st(s, 'c_new', 'dine', '2025-11-05').used, 0);
+});
+
+test('每年先满足条件才解锁的额度：默认没解锁；确认只算那一年，下一年要重新确认；附属卡不另算一份；续卡后才有的确认一次一直算', () => {
+  const s = world();
+  const put = (id, rec) => (s.data.cards[id] = normalizeCard({ createdAt: T0, updatedAt: T0, status: 'active', ...rec }, id));
+  put('c_un', { product: 'test-unlock', openDate: '2025-01-15' });
+  put('c_unau', { product: 'test-unlock', openDate: '2025-01-15', au: true });
+  const x26 = st(s, 'c_un', 'exp', '2026-11-01');
+  assert.deepEqual([x26.state, x26.optKey], ['optIn', 'exp@2026-01-01'], '没确认：不当成所有人都解锁了；键用这一年本来的第一天（资料以后更正起日，已确认的不作废）');
+  assert.ok(!allStatuses(s, '2026-11-01').some(r => r.status.def.key === 'exp'), '没解锁的不进福利页的可用额度');
+  assert.deepEqual(optStatuses(s, card(s, 'c_un'), '2026-11-01').map(x => x.def.key).sort(), ['exp', 'ride']);
+  assert.ok(setOpt(s, 'c_un', x26.optKey, true, now()));
+  use(s, 'c_un', 'exp', '2026-11-20', 120);
+  assert.deepEqual(brief(st(s, 'c_un', 'exp', '2026-12-01')), ['2026-10-22', '2026-12-31', 250, 120, 130, 'ok']);
+  // 附属卡也确认了（账户共用）：福利页、概览的合计照样只算主卡这一份
+  assert.ok(setOpt(s, 'c_unau', st(s, 'c_unau', 'exp', '2026-11-01').optKey, true, now()));
+  assert.equal(st(s, 'c_unau', 'exp', '2026-12-01').state, 'ok');
+  assert.deepEqual(leftTotal(allStatuses(s, '2026-12-01').filter(r => r.status.def.key === 'exp')), { items: 1, usd: 130 }, '附属卡不另算一份');
+  // 下一年：上一年的确认不带过来
+  const x27 = st(s, 'c_un', 'exp', '2027-02-01');
+  assert.deepEqual([x27.state, x27.optKey], ['optIn', 'exp@2027-01-01']);
+  assert.ok(setOpt(s, 'c_un', x27.optKey, false, now()));
+  assert.equal(st(s, 'c_un', 'exp', '2027-02-01').state, 'optOut', '这一年说了没有');
+  assert.equal(st(s, 'c_un', 'exp', '2026-12-01').state, 'ok', '上一年的确认还在');
+  // 续卡以后才有的：确认一次，以后每个月都算
+  assert.equal(st(s, 'c_un', 'ride', '2026-07-01').state, 'optIn');
+  assert.ok(setOpt(s, 'c_un', st(s, 'c_un', 'ride', '2026-07-01').optKey, true, now()));
+  assert.deepEqual(['2026-07-01', '2027-03-01'].map(d => st(s, 'c_un', 'ride', d).state), ['ok', 'ok']);
 });

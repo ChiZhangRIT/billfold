@@ -2,6 +2,16 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-18（后续补证 manual-20261218-followup）
+
+本轮 5 张卡：成功 0、部分 5、失败 0，经 `catalog-checks apply` 写入，只关闭这次证据解决的具体事实，其余原有待确认保留。证据由 Codex 读取（[后续复核](research/review-followup-2026-12-18.md)、[补证索引](research/review-followup-sources-2026-12-18.json)）；Claude 没有重试受限域名、没有扩大域名权限，没有启动或追加自动核查，没有改预算、日程或进度 JSON。逐项结论和仍缺的证据见 [本轮记录](research/followup-applied-2026-12-18.md)。
+
+- 先修两个已复现的问题（单独一条提交）：合法解除暂停当天起绑定事实可照常补证；同一份额度只是资格、说明、渠道换了的前后两条连成一期，不再重复给额度。
+- Sapphire Reserve：`doordash` 写两条——每月 $5 餐厅优惠 2025-02-01 至 2026-09-30（更早的 $5 App 额度是另一规则：prior），$15 合格订单优惠 2026-10-01 起；`doordashRetail` 两笔 $10 自 2024-08-01；Lyft 5x 截止 2027-09-30 有积分条款，缺口关闭。
+- Delta Gold／Platinum／Reserve：Stays 按自然年、账户共用（$100／$150／$200），补付款条件，三条周期待确认关闭；三张卡主卡人第二件免费行李（2026-06-04 起，仅限主卡人）；Gold 网约车额度改成须确认资格的额度（2026-06-04 推出、第一次续卡以后才有、须登记），完整条款待确认。
+- Platinum：`hotel` 2026-10-22 起改名 Lodging Credit、加入 Airbnb Luxe，同一个半年还是一份额度，没写回 2025；Companion Platinum 不能用 FHR 抵这个额度（App 分不出附属卡种，写在说明里）；新增 `airbnbExperiences`：每个账户每个自然年最多 $250，每年订好合格 Airbnb Luxe 住宿后才解锁，确认只算那一年（新写法 `confirm: 'period'`），附属卡共用一份。2027 两晚要求的判断日仍待确认。
+- 验证：发布清单 billfold-v140；本机完整测试 944 项全过、0 跳过；launcher／书签测试 10 项通过；390px 三种语言编造数据验收资格切换前后同一期的用量（Reserve 餐饮额度切换前用完、切换后不再给）、Airbnb Experiences 未解锁／已解锁／跨年重新确认／AU 共用、Delta Gold 网约车未确认与已确认、Delta 主卡与 AU 的第二件行李说明。两条本地提交，未 push。
+
 ## 2026-12-18（20261218-12401-8c4501）
 
 本批 0 张卡、2 个共用实体：成功 1、部分 0、失败 1。两项核对清单由 2026-12-11 更新为 2026-12-18。program:macys 已双向对照[官方条款](https://www.macys.com/customer-service/articles/macys-star-rewards-terms-conditions)：1,000 点兑 $10、30 个自然日到期均不变；从未列补为境外配送及非 Macy’s 收银部门排除、网上家具床垫须经客服、授权用户兑换、退货形式和跨账户限制。program:costco 按 [Citi FAQ](https://www.citi.com/CRD/PDF/faqs.pdf) 从未列补为不可用于网站、Travel、App 或还卡款，以及会员取消后未签发奖励作废；现金及商品兑换、2 月发券和当年年底到期不变。FAQ 允许会员失效后兑已签发券，但 [Citi 科普页](https://www.citi.com/credit-cards/credit-card-rewards/earn-cash-back-with-costco-credit-card)要求维持会员，发券门槛亦分别写至少 $1 与超过 $1；保留现有写法，清单记未确认，待人工审阅。Executive 独立奖励提示在已读出处未获确认，保留并记缺口。补充[兑换入口](https://www.citi.com/credit-cards/credit-card-rewards/how-to-redeem-costco-credit-card-rewards)跳回知识中心，两次入口均未读到目标正文（redirect），不再重试；三个原有出处均可读。CATALOG_VERSION 已为今天，值不变。指定四个测试文件共 49 项通过。

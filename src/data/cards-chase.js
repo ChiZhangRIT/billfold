@@ -22,6 +22,9 @@ const DASHPASS = L('Complimentary DashPass (activate by Dec 31, 2027)', '送 Doo
 // 额度、周期一样，确认过这一批资格的跨过 2025-10-26 还是同一期、一份额度（core/benefits.js 的 joinedSpan）；没确认的从 2025-10-26 起算
 const CSR_2025 = 'https://media.chase.com/news/the-most-rewarding-cards-are-here';
 const CSR_PAGE = 'https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve';
+// DoorDash 的 Chase 合作说明（2026-10-01 起 $15 替换原来的 $5 餐厅优惠）和 2024-08-01 的合作公告（当天起每月两笔 $10 非餐厅；2025-02-01 起每月 $5 餐厅）
+const DD_HELP = 'https://help.doordash.com/en-us/consumers/article/chase-partnership';
+const DD_2024 = 'https://about.doordash.com/en-us/news/doordash-and-chase-announce-expansion-of-partnership';
 const CSR_EARLY = L('Applications from June 23, 2025; cardmembers who applied earlier have this benefit from October 26, 2025.',
   '2025 年 6 月 23 日起申请的账户；此前申请的持卡人自 2025 年 10 月 26 日起享有。',
   '2025 年 6 月 23 日起申請的帳戶；先前申請的持卡人自 2025 年 10 月 26 日起享有。');
@@ -166,14 +169,21 @@ export const CARDS = Object.freeze([
           '每月最多 $10：付 Peloton 会员费返还；要先激活。到 2027 年底。',
           '每月最多 $10：付 Peloton 會員費回饋；要先啟用。到 2027 年底。'),
       }),
+      // 更早还有一项每月 $5 的 App 额度，和这条餐厅优惠不是同一个规则、条款没核实：prior，不倒填
       {
-        key: 'doordash', name: L('DoorDash monthly promo', 'DoorDash 每月订单优惠', 'DoorDash 每月訂單優惠'), value: 15, period: 'month', until: '2029-12-31',
+        key: 'doordash', name: L('DoorDash restaurant promo', 'DoorDash 餐厅优惠', 'DoorDash 餐廳優惠'), value: 5, period: 'month', from: '2025-02-01', until: '2026-09-30', prior: true, src: [DD_2024, DD_HELP],
+        note: L('$5 off one restaurant order each month, with the DashPass that comes with the card.',
+          '每月一张 $5 的 DoorDash 餐厅订单优惠（要用卡送的 DashPass）。',
+          '每月一張 $5 的 DoorDash 餐廳訂單優惠（要用卡片送的 DashPass）。'),
+      },
+      {
+        key: 'doordash', name: L('DoorDash monthly promo', 'DoorDash 每月订单优惠', 'DoorDash 每月訂單優惠'), value: 15, period: 'month', from: '2026-10-01', until: '2029-12-31', src: [DD_HELP, CSR_PAGE],
         note: L('$15 off one eligible DoorDash order each month with the DashPass that comes with the card; pay with this card. Excludes taxes, fees and tips; unused value does not roll over. Through 2029.',
           '每月一张 $15 的 DoorDash 合格订单优惠（要用卡送的 DashPass，用本卡付款）；不含税费、小费，当月没用完不累积。到 2029 年底。',
           '每月一張 $15 的 DoorDash 合格訂單優惠（要用卡片送的 DashPass，以本卡付款）；不含稅費、小費，當月沒用完不累積。到 2029 年底。'),
       },
       {
-        key: 'doordashRetail', name: L('DoorDash grocery & retail promos', 'DoorDash 超市和零售优惠', 'DoorDash 超市和零售優惠'), value: 20, period: 'month', until: '2029-12-31',
+        key: 'doordashRetail', name: L('DoorDash grocery & retail promos', 'DoorDash 超市和零售优惠', 'DoorDash 超市和零售優惠'), value: 20, period: 'month', from: '2024-08-01', until: '2029-12-31', src: [DD_2024, DD_HELP],
         note: L('Two $10-off promos each month for non-restaurant orders (grocery, convenience, retail), with DashPass. Through 2029.',
           '每月两张 $10 的优惠，用在非餐厅的订单（超市、便利店、零售），要有 DashPass。到 2029 年底。',
           '每月兩張 $10 的優惠，用在非餐廳的訂單（超市、便利商店、零售），要有 DashPass。到 2029 年底。'),
@@ -207,6 +217,9 @@ export const CARDS = Object.freeze([
         '不想付 $795 年費：降級成 Sapphire Preferred 或 Freedom，不要直接停卡（點數和信用紀錄都留著）。'),
     ],
     changes: [
+      { date: '2024-08-01', what: L('Added two $10 DoorDash promos each month for non-restaurant orders.', '新增每月两张 $10 的 DoorDash 非餐厅订单优惠。', '新增每月兩張 $10 的 DoorDash 非餐廳訂單優惠。') },
+      { date: '2025-02-01', what: L('Monthly DoorDash restaurant promo: $5 off one restaurant order.', '每月 DoorDash 餐厅优惠：一笔餐厅订单减 $5。', '每月 DoorDash 餐廳優惠：一筆餐廳訂單折抵 $5。') },
+      { date: '2026-10-01', what: L('The $5 restaurant promo was replaced by $15 off one eligible DoorDash order each month.', '每月 $5 餐厅优惠改为一笔合格 DoorDash 订单减 $15。', '每月 $5 餐廳優惠改為一筆合格 DoorDash 訂單折抵 $15。') },
       { date: '2025-06-23', what: L('Refresh: new applications pay a $795 annual fee; accounts that applied earlier move to $795 at the first account anniversary after October 26, 2025. Added The Edit, Exclusive Tables dining, StubHub, Lyft and Peloton credits; cardmembers who applied earlier have them from October 26, 2025.',
         '改版：新申请年费为 $795；此前申请的账户于 2025 年 10 月 26 日之后的第一个开户周年日起改为 $795。新增 The Edit、Exclusive Tables 餐厅、StubHub、Lyft、Peloton 额度，此前申请的持卡人自 2025 年 10 月 26 日起享有。',
         '改版：新申請年費為 $795；先前申請的帳戶於 2025 年 10 月 26 日之後的第一個開戶週年日起改為 $795。新增 The Edit、Exclusive Tables 餐廳、StubHub、Lyft、Peloton 額度，先前申請的持卡人自 2025 年 10 月 26 日起享有。') },
@@ -216,11 +229,8 @@ export const CARDS = Object.freeze([
       { on: 'benefit:edit', text: L("whether it is two uses any time in the year or one per half-year",
         "一年里随时用两笔，还是上下半年各一笔",
         "一年裡隨時用兩筆，還是上下半年各一筆") },
-      { on: 'benefit:doordash', text: L("the effective date of the $15 monthly promo",
-        "每月 $15 优惠的生效日期",
-        "每月 $15 優惠的生效日期") },
     ],
-    sources: ['https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve', CSR_2025],
+    sources: ['https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve', CSR_2025, DD_HELP, DD_2024],
     asOf: '2026-06',
   },
   {

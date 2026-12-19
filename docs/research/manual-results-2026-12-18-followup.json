@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-18",
+  "run": "manual-20261218-followup",
+  "summary": "按 Codex 后续补证写入：Reserve DoorDash 旧 $5 至 2026-09-30、$15 自 2026-10-01、两笔 $10 自 2024-08-01，Lyft 5x 截止日有积分条款；Delta Stays 按自然年、账户共用，Gold 续卡后网约车额度（2026-06-04 推出、须确认资格），三张卡主卡人第二件免费行李；Platinum Lodging Credit 自 2026-10-22 加入 Airbnb Luxe（同一份半年额度），新增每年解锁的 Airbnb Experiences 额度。全部为部分核对，保留本轮没有解决的原有待确认。",
+  "cards": [
+    { "id": "chase-sapphire-reserve", "result": "partial", "open": [
+      { "what": "coverage", "why": "partial" } ] },
+    { "id": "amex-platinum", "result": "partial", "open": [
+      { "what": "benefit:clear", "why": "unclear" },
+      { "what": "benefit:hotel", "why": "unclear" },
+      { "what": "benefit:digital", "why": "unclear" },
+      { "what": "coverage", "why": "partial" } ] },
+    { "id": "amex-delta-gold", "result": "partial", "open": [
+      { "what": "benefit:rideshare", "why": "unclear" },
+      { "what": "coverage", "why": "partial" } ] },
+    { "id": "amex-delta-platinum", "result": "partial", "open": [
+      { "what": "coverage", "why": "partial" } ] },
+    { "id": "amex-delta-reserve", "result": "partial", "open": [
+      { "what": "coverage", "why": "partial" } ] }
+  ],
+  "shared": []
+}

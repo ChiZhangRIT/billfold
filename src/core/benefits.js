@@ -27,7 +27,7 @@ import { windowOf, anchorOf, CATALOG_PERIODS, ANCHORED, estimatedReset } from '.
 /** @typedef {import('./periods.js').Win} Win */
 /**
  * @typedef {{ key: string, name: any, period: Period, value?: number | null, count?: number | null, values?: Readonly<Record<string, number>>,
- *   from?: string, until?: string, prior?: boolean, stub?: boolean, note?: any, enroll?: boolean, worth?: number, who?: string, cond?: any, src?: readonly string[], afterAnniv?: boolean }} Version
+ *   from?: string, until?: string, prior?: boolean, stub?: boolean, note?: any, enroll?: boolean, worth?: number, who?: string, cond?: any, confirm?: string, src?: readonly string[], afterAnniv?: boolean }} Version
  * stub：资料库写着「以前也有」（prior）的那一段——这张卡是这个产品、又早于最早那一条的日子。旧条款没核实：哪一天都不算生效（不倒填现在的额度、不分期），
  * 只用来认出那几天记的用量是「早于资料库写的条款」、算进那一年的回报、名字照写（产品变更以前就换走了的卡，这一项也还在「已结束的福利」里）
  * 一项福利的一条：资料库的 BenefitDef，或者自己加的福利变成的同样形状（name、note 是用户写的字，原样）
@@ -48,6 +48,7 @@ import { windowOf, anchorOf, CATALOG_PERIODS, ANCHORED, estimatedReset } from '.
  * @property {number} left  还剩（不小于 0）
  * @property {boolean} full  用完了
  * @property {Usage[]} uses  这一期记的每一笔（新的在前）
+ * @property {string} [optKey]  只有部分持卡人才有的：确认记在 card.opt 的哪个键（每期重新确认的是「key@这一期本来的第一天」，见 optKeyFor）
  * @property {BenefitState} state  ok；needAnchor 按卡年但不知道周年日（没填开卡日期）；ended 已经不提供；notYet 还没生效；
  *   4 年一次的 available（4 年内没用过）/ cooldown（用过了，resets 是能再用的那天）；firstYear 续卡以后才发的、现在是开卡那一年；
  *   optIn 只有部分持卡人才有（资料库的 who 不是 all：某一批开户 / 升级的、限时活动、个人定向），还没确认这张卡有没有；optOut 确认过没有；
@@ -218,8 +219,8 @@ const sameValues = (a, b) => {
 /** 两条是同一份额度：周期、金额 / 张数、按月份给的、谁共用、是不是券、续卡后才发都一样（真调额、换周期的不是） @param {Version} a @param {Version} b */
 const sameAllowance = (a, b) => periodOf(a) === periodOf(b) && a.value === b.value && a.count === b.count && sameValues(a.values, b.values)
   && str(/** @type {any} */ (a).holder) === str(/** @type {any} */ (b).holder) && !!(/** @type {any} */ (a).voucher) === !!(/** @type {any} */ (b).voucher) && !!a.afterAnniv === !!b.afterAnniv;
-/** 这张卡有没有这一条的资格：所有人都有的；只有部分持卡人才有的要确认过这张卡有（card.opt[key] === true） @param {Card} card @param {Def} def @param {Version} v */
-const eligibleFor = (card, def, v) => !partial(v) || (!!card.opt && own(card.opt, def.key) === true);
+/** 这张卡有没有这一条的资格：所有人都有的；只有部分持卡人才有的要确认过这张卡有（card.opt[key] === true）；每期重新确认的不连成一期 @param {Card} card @param {Def} def @param {Version} v */
+const eligibleFor = (card, def, v) => !partial(v) || (v.confirm !== 'period' && !!card.opt && own(card.opt, def.key) === true);
 /**
  * 和 v 连成同一份额度的那几条的整段：往前、往后一条条接（紧挨着、同一份额度、同一段产品、这张卡两条都有资格）。
  * 较早那一批已经有资格的跨过换说明那天还是同一期；那天才第一次有资格的（没确认过前一条）从那天起算，不把以前不适用的用量算进来
@@ -357,21 +358,36 @@ export const partial = v => !!v && typeof (/** @type {any} */ (v)).who === 'stri
 const LIVE = new Set(['ok', 'needAnchor', 'available', 'cooldown', 'firstYear', 'perUse']);
 
 /**
- * 一项福利这一期的样子。资料库里只有部分持卡人才有的（who 是 cohort / promo / targeted：某一批开户或升级的、限时活动、个人定向 offer），
- * 用户确认过这张卡有（card.opt[key] === true）才算额度：未确认是 optIn、没有是 optOut；福利页仍展示资格说明，概览不计入。
+ * 确认记在哪个键：一般是福利的 key（确认一次一直算）；资料库写着每期重新确认的（confirm: 'period'：每年订一次合格的住宿才解锁那种）
+ * 是「key@这一期本来的第一天」（没被生效日截短的：资料以后更正 from，已经确认的那一期不作废）——这一期确认了不带到下一期，下一期没确认又是要确认的
+ * @param {Def} def @param {Version | null} v @param {Win | null} win
+ */
+export function optKeyFor(def, v, win) {
+  if (!v || v.confirm !== 'period' || !win) return def.key;
+  const whole = windowOf(periodOf(v), win.start);
+  return def.key + '@' + (whole ? whole.start : win.start);
+}
+/** 这张卡哪一期确认过有（每期重新确认的看任何一期） @param {Card} card @param {string} key */
+const confirmedEver = (card, key) => !!card.opt && Object.keys(card.opt).some(k => (k === key || k.startsWith(key + '@')) && card.opt[k] === true);
+
+/**
+ * 一项福利这一期的样子。资料库里只有部分持卡人才有的（who 是 cohort / promo / targeted / qualify：某一批开户或升级的、限时活动、个人定向 offer、满足条件才有），
+ * 用户确认过这张卡有（card.opt[optKey] === true）才算额度：未确认是 optIn、没有是 optOut；福利页仍展示资格说明，概览不计入。
  * @param {State} state @param {Card} card @param {Def} def @param {string} day
  * @returns {Status}
  */
 export function benefitStatus(state, card, def, day) {
   const st = periodStatus(state, card, def, day);
   if (def.source === 'catalog' && partial(st.version) && LIVE.has(st.state)) {
-    const o = card.opt && own(card.opt, def.key);
+    const optKey = optKeyFor(def, st.version, st.win);
+    const o = card.opt && own(card.opt, optKey);
     if (o === true && st.version?.optGroup) {
       const group = st.version.optGroup;
       const conflict = allDefs(card).some(d => d.key !== def.key && card.opt?.[d.key] === true && d.versions.some(v => v.optGroup === group));
-      if (conflict) return { ...st, state: 'optIn' };
+      if (conflict) return { ...st, optKey, state: 'optIn' };
     }
-    if (o !== true) return { ...st, state: o === false ? 'optOut' : 'optIn' };
+    if (o !== true) return { ...st, optKey, state: o === false ? 'optOut' : 'optIn' };
+    return { ...st, optKey };
   }
   return st;
 }
@@ -435,7 +451,7 @@ export function cardStatuses(state, card, day, { hidden = false } = {}) {
 export function endedStatuses(state, card, day) {
   const open = isDay(card.openDate) ? card.openDate : FIRST;
   return benefitDefs(card).map(def => benefitStatus(state, card, def, day))
-    .filter(s => s.state === 'ended' && versionsOf(s.def).some(v => untilOf(v) >= open) && !(partial(s.version) && !(card.opt && own(card.opt, s.def.key) === true)));
+    .filter(s => s.state === 'ended' && versionsOf(s.def).some(v => untilOf(v) >= open) && !(partial(s.version) && !confirmedEver(card, s.def.key)));
 }
 /**
  * 只有部分持卡人才有、要确认的（卡片页「可能有的福利」）：optIn 还没确认的、optOut 说了没有的。隐藏了的不列

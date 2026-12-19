@@ -87,8 +87,8 @@ export const STRINGS = {
     'card.closedCatalog': '已关卡：以下是资料库中这张卡现行的权益和攒点方式，可能与你持卡时不同。',
 
     // 只有部分持卡人才有的福利、资料变动、资料核对的结果
-    'card.h.maybe': '可能有的福利', 'card.maybeLead': '以下福利仅部分持卡人享有（特定批次开户或升级、限时活动、个人定向）。确认你的卡有对应福利后才开始追踪。',
-    'card.who.cohort': '仅限特定批次开户 / 升级', 'card.who.promo': '限时活动', 'card.who.targeted': '个人定向 offer', 'card.whoUntil': '到 {date}',
+    'card.h.maybe': '可能有的福利', 'card.maybeLead': '以下福利仅部分持卡人享有（特定批次开户或升级、限时活动、个人定向、满足条件才有）。确认你的卡有对应福利后才开始追踪。',
+    'card.who.cohort': '仅限特定批次开户 / 升级', 'card.who.promo': '限时活动', 'card.who.targeted': '个人定向 offer', 'card.who.qualify': '满足条件才有', 'card.whoEach': '确认只算这一期（{range}）', 'card.optPastUses': '以前的记录', 'card.whoUntil': '到 {date}',
     'card.optYes': '我的卡有', 'card.optNo': '没有', 'card.optUndo': '其实有', 'card.optNoneN': '确认过没有的（{n}）',
     'card.optYesDone': '开始追踪「{name}」', 'card.optNoDone': '已记录：没有「{name}」',
     'card.h.catChanges': '资料变动',
@@ -176,8 +176,8 @@ export const STRINGS = {
     'card.h.changes': '產品轉換', 'card.changeCustom': '自己填的卡', 'card.changeFrom': '由「{name}」轉換而來', 'card.changesFoot': '開卡日期沿用原卡；轉換前記錄的福利仍歸在原卡名下。',
     'card.closedCatalog': '已停卡：以下是內建資料中這張卡現行的權益和累積方式，可能與你持卡時不同。',
 
-    'card.h.maybe': '可能有的福利', 'card.maybeLead': '以下福利僅部分持卡人享有（特定批次開戶或升級、限時活動、個人化專屬優惠）。確認你的卡有對應福利後才開始追蹤。',
-    'card.who.cohort': '僅限特定批次開戶／升級', 'card.who.promo': '限時活動', 'card.who.targeted': '個人化專屬優惠', 'card.whoUntil': '到 {date}',
+    'card.h.maybe': '可能有的福利', 'card.maybeLead': '以下福利僅部分持卡人享有（特定批次開戶或升級、限時活動、個人化專屬優惠、滿足條件才有）。確認你的卡有對應福利後才開始追蹤。',
+    'card.who.cohort': '僅限特定批次開戶／升級', 'card.who.promo': '限時活動', 'card.who.targeted': '個人化專屬優惠', 'card.who.qualify': '滿足條件才有', 'card.whoEach': '確認只算這一期（{range}）', 'card.optPastUses': '先前的紀錄', 'card.whoUntil': '到 {date}',
     'card.optYes': '我的卡有', 'card.optNo': '沒有', 'card.optUndo': '其實有', 'card.optNoneN': '確認過沒有的（{n}）',
     'card.optYesDone': '開始追蹤「{name}」', 'card.optNoDone': '已記錄：沒有「{name}」',
     'card.h.catChanges': '資料變動',
@@ -273,8 +273,8 @@ export const STRINGS = {
     'card.h.changes': 'Product changes', 'card.changeCustom': 'your own card', 'card.changeFrom': 'Changed from “{name}”', 'card.changesFoot': 'The open date stays the original one; benefits used before the change stay with the old card.',
     'card.closedCatalog': 'This card is closed: below is what the catalog says about it today, which may differ from when you held it.',
 
-    'card.h.maybe': 'Benefits you may have', 'card.maybeLead': 'Only some cardholders get these (certain account or upgrade cohorts, limited-time promotions, targeted offers). They are tracked once you confirm your card has them.',
-    'card.who.cohort': 'Only certain account or upgrade cohorts', 'card.who.promo': 'Limited-time promotion', 'card.who.targeted': 'Targeted offer', 'card.whoUntil': 'until {date}',
+    'card.h.maybe': 'Benefits you may have', 'card.maybeLead': 'Only some cardholders get these (certain account or upgrade cohorts, limited-time promotions, targeted offers, or benefits that need a condition met). They are tracked once you confirm your card has them.',
+    'card.who.cohort': 'Only certain account or upgrade cohorts', 'card.who.promo': 'Limited-time promotion', 'card.who.targeted': 'Targeted offer', 'card.who.qualify': 'Only after meeting the condition', 'card.whoEach': 'confirmation counts for this period only ({range})', 'card.optPastUses': 'Past records', 'card.whoUntil': 'until {date}',
     'card.optYes': 'My card has it', 'card.optNo': "Doesn't", 'card.optUndo': 'Actually it does', 'card.optNoneN': 'Confirmed not on this card ({n})',
     'card.optYesDone': 'Tracking “{name}”', 'card.optNoDone': 'Noted: no “{name}”',
     'card.h.catChanges': 'Catalog changes',
