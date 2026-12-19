@@ -2,6 +2,16 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-19（20261219-96637-0e0e53）
+
+本批 2 项共用实体：成功 1、部分 1、失败 0。只更新两项核对清单至今日；资料数值、名称、规则及 CATALOG_VERSION 未改。
+
+- deposit:boa-advantage-banking（成功）：按[官方费用表](https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/)第 3–6 页与[利率入口](https://www.bankofamerica.com/deposits/bank-account-interest-rates/)双向对照家族名称、银行、四种账户选择及计息结构；SafeBalance（含 Family Banking）与 Plus 不计息，Relationship 为浮动利率、按地区查询。家族条目的 APY 仍为 null，没有套用某一地区的数字；费用、豁免及账户管理列为 untracked。
+- issuer:boa（部分）：[产品页](https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/)及[申请 FAQ](https://www.bankofamerica.com/credit-cards/credit-card-apply-faq/)可读；两条经验仍为 exp，清单明确不作为官方承诺，不以取得银行保证作为完成条件。rule:2 涉及本轮禁止核对的奖励条件，保留原文及未确认状态；官网未提供完整机构层级申卡政策清单，保留 coverage（partial）。未核对或录入新客 offer。
+- 顺带证据供人工审阅：费用表第 6 页写 Advantage Plus 月费将于 2027-02-19 从 $12 改为 $15；未改范围外的独立存款条目。
+- 无打不开的官方正文。产品页顶部虽有暂时不可用提示，但下方产品正文可读；利率入口可读地区查询说明，没有可直接套给整个家族的 APY。
+- 验证：指定四个测试文件 49 项全过；未新增卡、福利或规则，无须运行 catalog-keys。结果另存本轮 JSON 并校验；未运行 apply、发布脚本或全套测试，未提交、未 push。
+
 ## 2026-12-19（20261219-84482-48187d）
 
 本批 2 项：成功 0、部分 1、失败 1。两张卡的核对清单更新至今日；年费、攒点倍数和已有定期额度未改，资料版本已是 2026-12-19。

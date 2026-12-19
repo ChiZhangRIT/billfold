@@ -978,10 +978,14 @@ export const COVERAGE = Object.freeze({
     { name: 'Rates Effective as of: October 20, 2026; variable rates; monthly compounding and crediting', src: 'https://www.sofi.com/legal/banking-rate-sheet/', kind: 'info', local: 'apy', status: 'mapped' },
     { name: 'Important Account Terms', src: 'https://www.sofi.com/legal/banking-rate-sheet/', kind: 'info', local: '', status: 'untracked', note: L('Interest calculation, returned deposits, account closure and insured-deposit allocation are account administration terms, not separately tracked deposit fields.', '利息计算、退回存款、销户及保险存款分配属于账户管理条款，存款资料不单独追踪。', '利息計算、退回存款、銷戶及保險存款分配屬於帳戶管理條款，存款資料不單獨追蹤。') },
   ] },
-  'deposit:boa-advantage-banking': { at: '2026-12-12', items: [
-    {"name":"Bank of America Advantage Banking","src":"https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/","kind":"info","local":"name","status":"mapped"},
-    {"name":"Bank of America, N.A.","src":"https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/","kind":"info","local":"bank","status":"mapped"},
-    {"name":"Product family, no single reference rate","src":"https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/","kind":"info","local":"apy","status":"mapped"},
+  'deposit:boa-advantage-banking': { at: '2026-12-19', items: [
+    { name: 'Bank of America Advantage Banking', src: 'https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/', kind: 'info', local: 'name', status: 'mapped' },
+    { name: 'Bank of America, N.A.', src: 'https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/', kind: 'info', local: 'bank', status: 'mapped' },
+    { name: 'SafeBalance Banking for Family Banking; SafeBalance Banking; Plus Banking: non-interest bearing', src: 'https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/', kind: 'info', local: 'apy', status: 'mapped' },
+    { name: 'Relationship Banking: variable interest', src: 'https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/', kind: 'info', local: 'apy', status: 'mapped' },
+    { name: 'Account rates and APY specific to your area', src: 'https://www.bankofamerica.com/deposits/bank-account-interest-rates/', kind: 'info', local: 'apy', status: 'mapped' },
+    { name: 'Account choices and switching', src: 'https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/', kind: 'info', local: 'name', status: 'mapped' },
+    { name: 'Fees, waivers, eligibility, payments, overdrafts and account services', src: 'https://www.bankofamerica.com/salesservices/deposits/resources/personal-schedule-fees/', kind: 'info', local: '', status: 'untracked', note: L('Account administration; this family entry tracks identity and interest structure, not individual account fees or services.', '账户管理事项；此家族条目追踪名称与计息结构，不单列各账户费用和服务。', '帳戶管理事項；此家族條目追蹤名稱與計息結構，不單列各帳戶費用和服務。') },
   ] },
  'program:apple': { at: '2026-12-18', items: [
     { name: "Daily Cash: real cash that never expires or loses value", src: "https://learn.applecard.apple/unlimited-daily-cash", kind: "info", local: "name", status: "mapped" },
@@ -1150,11 +1154,13 @@ export const COVERAGE = Object.freeze({
     {"name":"rule:1","src":"https://www.citi.com/credit-cards/citi-double-cash-credit-card","kind":"info","local":"rule:1","status":"mapped"},
     {"name":"rule:2","src":"https://www.citi.com/credit-cards/citi-double-cash-credit-card","kind":"info","local":"rule:2","status":"unconfirmed"},
   ] },
-  'issuer:boa': { at: '2026-12-12', items: [
-    {"name":"Bank of America","src":"https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/","kind":"info","local":"name","status":"mapped"},
-    {"name":"rule:0","src":"https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/","kind":"info","local":"rule:0","status":"unconfirmed"},
-    {"name":"rule:1","src":"https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/","kind":"info","local":"rule:1","status":"unconfirmed"},
-    {"name":"rule:2","src":"https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/","kind":"info","local":"rule:2","status":"unconfirmed"},
+  'issuer:boa': { at: '2026-12-19', items: [
+    { name: 'Bank of America', src: 'https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/', kind: 'info', local: 'name', status: 'mapped' },
+    { name: 'rule:0', src: 'https://www.bankofamerica.com/credit-cards/credit-card-apply-faq/', kind: 'info', local: 'rule:0', status: 'untracked', note: L('Retained as experience, not an official promise; excluded from the official-policy inventory.', '保留为经验，不作为官方承诺；不计入官方政策清单。', '保留為經驗，不作為官方承諾；不計入官方政策清單。') },
+    { name: 'rule:1', src: 'https://www.bankofamerica.com/credit-cards/credit-card-apply-faq/', kind: 'info', local: 'rule:1', status: 'untracked', note: L('Retained as experience, not an official promise; excluded from the official-policy inventory.', '保留为经验，不作为官方承诺；不计入官方政策清单。', '保留為經驗，不作為官方承諾；不計入官方政策清單。') },
+    { name: 'rule:2', src: 'https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/', kind: 'info', local: 'rule:2', status: 'unconfirmed', note: L('Outside this run’s permitted policy review; existing text retained without verification.', '不在本轮允许核对的政策范围内；保留原文，未核实。', '不在本輪允許核對的政策範圍內；保留原文，未核實。') },
+    { name: 'Application security, responses, saved applications, status, delivery, activation and citizenship', src: 'https://www.bankofamerica.com/credit-cards/credit-card-apply-faq/', kind: 'info', local: '', status: 'untracked', note: L('Application administration, not approval guarantees; the FAQ is not a complete underwriting-policy list.', '申请管理事项，并非审批保证；FAQ 不是完整授信政策清单。', '申請管理事項，並非審核保證；FAQ 不是完整授信政策清單。') },
+    { name: 'Complete public application-policy inventory', src: 'https://www.bankofamerica.com/credit-cards/credit-card-apply-faq/', kind: 'unknown', local: '', status: 'unconfirmed', note: L('The product page and FAQ do not provide a complete issuer-wide policy list.', '产品页与 FAQ 未提供机构层级的完整政策清单。', '產品頁與 FAQ 未提供機構層級的完整政策清單。') },
   ] },
   'program:boa': { at: '2026-12-12', items: [
     {"name":"Bank of America points","src":"https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/","kind":"info","local":"name","status":"mapped"},
