@@ -663,7 +663,8 @@ export const PROGRAMS = Object.freeze({
     sources: ['https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/',
       'https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079331&isMobile=true&locale=en_US&poCd=U4',
       'https://mlaem.fs.ml.com/content/dam/ML/pdfs/sheet-08-24-0130_f_ada_100924.pdf',
-      'https://info.bankofamerica.com/en/rewards/bofa-rewards', 'https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079485&isMobile=true&locale=en_US&poCd=UN'],
+      'https://info.bankofamerica.com/en/rewards/bofa-rewards', 'https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079485&isMobile=true&locale=en_US&poCd=UN',
+      'https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/'],
     redeem: [
       {
         name: L('Statement credit for travel and dining', '抵旅行、餐饮消费', '折抵旅遊、餐飲消費'), value: '1¢',
@@ -673,9 +674,9 @@ export const PROGRAMS = Object.freeze({
       },
       {
         name: L('Bank of America Travel Center', 'Bank of America Travel Center 订旅行', 'Bank of America Travel Center 訂旅遊'), value: VARIES,
-        note: L('Direct point bookings and prices depend on the card program; Premium Rewards and Elite have different terms. Travel Rewards offers travel-and-dining statement credits; direct Travel Center point-payment eligibility remains unconfirmed.',
-          '直接用点订旅行的资格和报价依卡片计划而定，Premium Rewards 与 Elite 条款不同。Travel Rewards 可抵旅行和餐饮账单；Travel Center 直接用点付款的资格仍待确认。',
-          '直接以點數訂旅遊的資格與報價依卡片計畫而定，Premium Rewards 與 Elite 條款不同。Travel Rewards 可折抵旅遊與餐飲帳單；Travel Center 直接以點數付款的資格仍待確認。'),
+        note: L('Direct point bookings and prices depend on the card program. Premium Rewards lists Travel Center point redemptions; Elite offers 20% savings on airfare paid with points through BofA Travel or the Concierge. Travel Rewards offers travel-and-dining statement credits; direct Travel Center point-payment eligibility remains unconfirmed.',
+          '直接用点订旅行的资格和报价依卡片计划而定；Premium Rewards 列有 Travel Center 用点兑换，Elite 经 BofA Travel 或礼宾服务用点订机票可省 20%。Travel Rewards 可抵旅行和餐饮账单；Travel Center 直接用点付款的资格仍待确认。',
+          '直接以點數訂旅遊的資格與報價依卡片計畫而定；Premium Rewards 列有 Travel Center 點數兌換，Elite 經 BofA Travel 或禮賓服務以點數訂機票可省 20%。Travel Rewards 可折抵旅遊與餐飲帳單；Travel Center 直接以點數付款的資格仍待確認。'),
       },
       {
         name: L('Cash into a BoA or Merrill account', '存进 BoA / Merrill 账户', '存入 BoA／Merrill 帳戶'), value: '0.6–1¢',
@@ -685,6 +686,9 @@ export const PROGRAMS = Object.freeze({
       },
     ],
     tips: [
+      L('Travel Rewards and Premium Rewards points do not expire while the account is open with active charging privileges. Voluntary closure or closure for inactivity allows 90 days to redeem; other bank closures forfeit points immediately.',
+        'Travel Rewards 与 Premium Rewards 账户保持开放且具有有效签账权限时，积分不过期；主动停卡或因不活跃被停卡后须在 90 天内兑换，银行因其他原因停卡则立即失去积分。',
+        'Travel Rewards 與 Premium Rewards 帳戶維持開放且具有效簽帳權限時，點數不會到期；主動停卡或因不活躍被停卡後須在 90 天內兌換，銀行因其他原因停卡則立即失去點數。'),
       L('BofA Rewards adds 10%, 25%, 50% or 75% to eligible card rewards at Member, Preferred Plus, Preferred Honors or Premier tiers. Set the actual boost on the card for Which card; legacy Preferred Rewards tier names do not identify the current tier.',
         'BofA Rewards 的 Member／Preferred Plus／Preferred Honors／Premier 对合格卡奖励分别加成 10%／25%／50%／75%。在卡上填实际「加成」，「用哪张卡」会采用；旧 Preferred Rewards 等级名称不能直接当作当前等级。',
         'BofA Rewards 的 Member／Preferred Plus／Preferred Honors／Premier 對合格卡片回饋分別加成 10%／25%／50%／75%。在卡上填實際「加成」，「刷哪張卡」會採用；舊 Preferred Rewards 等級名稱不能直接當作目前等級。'),

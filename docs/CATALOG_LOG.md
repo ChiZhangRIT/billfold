@@ -2,6 +2,15 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-20（20261220-74563-52d5c0）
+
+本批 2 项共用实体：成功 0、部分 2、失败 0。两项核对清单更新至今日，均保留 coverage（partial）；CATALOG_VERSION 已为 2026-12-20。
+
+- merchant:whole-foods（部分）：[Chase 产品页](https://creditcards.chase.com/cash-back-credit-cards/amazon-prime-rewards)与[奖励协议](https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0441_0510_Web.pdf?CID=PAID)确认原有 Prime 5%／非 Prime 3% 及排除项，倍数不变。协议也覆盖 wholefoodsmarket.com，当前未列直接网站买法，清单记 missing；多 Amazon 账户的卡片确认/选择条件记入 pending，未改专属规则或范围外卡片。Amex 原分类保留但本轮未确认，其他机构分类、各买法完整卡组织受理清单仍待确认。
+- program:boa（部分）：[Travel Rewards 条款](https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079331&isMobile=true&locale=en_US&poCd=U4)确认旅行餐饮抵扣 1¢、现金 0.6¢ 及原有最低点数、期限；[Premium Rewards 条款](https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079485&isMobile=true&locale=en_US&poCd=UN)确认 1¢、2,500 点起及兑换渠道，原数值不变。由原来只写 Elite 条款不同，补充为[Elite 官方正文](https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/)明确的经 BofA Travel／礼宾用点订机票省 20%；新增 Travel Rewards／Premium Rewards 活跃可签账账户积分不过期、自愿或不活跃停卡后 90 天兑换、其他银行停卡立即失效的说明。未编历史生效日期。等级加成 10%／25%／50%／75% 与[现行等级页](https://info.bankofamerica.com/en/rewards/bofa-rewards)一致。Travel Rewards 直接用点订旅行资格、完整计划规则/伙伴及有期限活动清单仍未确认；商业版 Premium Rewards 协议适用企业账户，未套给个人计划。
+- 不可读：Whole Foods [付款页](https://www.wholefoodsmarket.com/customer-service/topics/payment-options)、[店内码页](https://www.wholefoodsmarket.com/app/pay-with-in-store-code)、[门店 FAQ](https://www.wholefoodsmarket.com/customer-service/topics/stores)、[全部 FAQ](https://www.wholefoodsmarket.com/customer-service/topics)，[Amex 备用入口](https://www.americanexpress.com/us/content/rewards-info/retail.html)、[Merrill 旧说明](https://mlaem.fs.ml.com/content/dam/ML/pdfs/sheet-08-24-0130_f_ada_100924.pdf)、[Travel Rewards 旧规则 PDF](https://www.managerewardsonline.bankofamerica.com/cms/published/root/duo/sharedContent/pdf/travelrwd/TravelEng047799Nov2018-0593_G_v002_ADA.pdf)均工具 error；[BoA Travel Center 公告](https://newsroom.bankofamerica.com/content/newsroom/press-releases/2026/07/book-your-next-getaway-new-bank-of-america-travel-center-makes-i)只有 JavaScript 提示；Chase Offer Details 跳至信用卡首页，未取得目标条款。以上记 page（blocked）；简报禁止重试的 Amex retail.htm 未打开、不列 fetched。每个网址只尝试一次。
+- 验证：指定四个测试文件 49 项通过；未新增卡、福利或规则，无须运行 catalog-keys。结果写入本轮 JSON；不运行 apply、发布脚本和全套测试，不提交、不 push。
+
 ## 2026-12-20（20261220-63214-46349d）
 
 本批 2 项共用实体：成功 0、部分 2、失败 0。两项核对清单更新至今日；Apple 补充受理范围与读取缺口、来源及查阅日期，CATALOG_VERSION 更新至 2026-12-20；倍数、资格、起止和既有规则未改，无数值变更。

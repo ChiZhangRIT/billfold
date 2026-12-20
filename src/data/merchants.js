@@ -84,8 +84,15 @@ export const MERCHANTS = Object.freeze([
     pending: [
       { on: 'channel:store', text: L('Amex names Whole Foods as a U.S. supermarket; classifications for other issuers and the complete payment policy remain to be confirmed.',
         'Amex 点名 Whole Foods 为美国超市；其他发卡行的分类及完整付款政策仍待确认。', 'Amex 點名 Whole Foods 為美國超市；其他發卡機構的分類及完整付款政策仍待確認。') },
+      { on: 'channel:store', text: L('The current Amex category page could not be read; its alternate entry and Whole Foods payment FAQs were also unavailable. Existing classification is retained pending confirmation.',
+        '本轮未读到 Amex 当前类别页，备用入口和 Whole Foods 付款常见问题也不可读；保留原分类，待确认。',
+        '本輪未讀到 Amex 目前類別頁，備用入口和 Whole Foods 付款常見問題也無法讀取；保留原分類，待確認。') },
+      { on: 'accept', text: L('The complete card-network acceptance list for each purchase channel remains unconfirmed.', '各买法接受的完整信用卡组织清单仍待确认。', '各購買方式接受的完整信用卡組織清單仍待確認。') },
+      { on: 'rule:0', text: L('The rewards agreement also covers wholefoodsmarket.com; the direct website channel and its payment/category details are not yet represented here. Multiple Amazon accounts may require confirming and selecting the card on the eligible Prime account to earn 5%.',
+        '奖励协议也覆盖 wholefoodsmarket.com；这里尚未列出直接网站买法及其付款、类别细节。使用多个 Amazon 账户时，可能须在合格 Prime 账户确认并选择该卡才能获得 5%。',
+        '回饋協議也涵蓋 wholefoodsmarket.com；這裡尚未列出直接網站購買方式及其付款、類別細節。使用多個 Amazon 帳戶時，可能須在合格 Prime 帳戶確認並選擇該卡才能獲得 5%。') },
     ],
-    sources: [PRIME_VISA, AMEX_RETAIL], seen: '2026-12-11',
+    sources: [PRIME_VISA, AMEX_RETAIL, 'https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0441_0510_Web.pdf?CID=PAID', 'https://www.wholefoodsmarket.com/customer-service'], seen: '2026-12-20',
   },
   {
     key: 'costco', name: 'Costco', region: 'US',
