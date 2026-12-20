@@ -2,6 +2,15 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-20（20261220-63214-46349d）
+
+本批 2 项共用实体：成功 0、部分 2、失败 0。两项核对清单更新至今日；Apple 补充受理范围与读取缺口、来源及查阅日期，CATALOG_VERSION 更新至 2026-12-20；倍数、资格、起止和既有规则未改，无数值变更。
+
+- issuer:citi（部分）：[产品页](https://www.citi.com/credit-cards/citi-double-cash-credit-card)与[申请指南](https://www.citi.com/credit-cards/understanding-credit-cards/how-to-apply-for-a-credit-card)可读；两条经验保留 exp，清单列为 untracked，不以银行承诺为完成条件。rule:1 不在本轮允许核对的政策范围，保留原文、标未确认；指南不是完整机构层级政策清单，保留 coverage（partial）。未核对或录入新客 offer。
+- merchant:apple（部分）：[Cash+ 示例](https://cashplus.usbank.com/cash-plus/samplemerchants)仍点名 Apple Store、Apple Music；[BoA 类别定义](https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/cash-back-category-choices/)支持现有网购推导；[BCE 协议](https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-adhoc-2025-10-08/cps-lending/blue-cash-everyday-10-08-2025.pdf)确认网上零售排除服务，仍受商户编码及第三方处理限制。[Apple 支付说明](https://www.apple.com/shop/help/payments)列出 apple.com 接受 Amex、Discover、Mastercard、UnionPay、Visa；[Apple Account 说明](https://support.apple.com/en-us/111741)仅写大多数信用卡/借记卡，未列组织。online 合并了网站与 App，未将网站清单直接套给整个渠道；门店、App、订阅组织范围及原四种买法的其他机构分类仍未确认，保留 pending/open 与 coverage（partial）。Apple 无商家专属规则，无需联动范围外卡片。
+- 不可读：[Amex 零售类别页](https://www.americanexpress.com/us/rewards-info/retail.htm)两次均工具 error，未取得正文；记录 page（blocked），保留原有分类，不以协议替代全部类别细则。简报已禁重试的 Apple 120400 未打开，未计入本次 fetched。
+- 验证：指定四个测试文件 49 项通过；未新增卡、福利或规则，无须运行 catalog-keys。结果另存本轮 JSON 并检查格式；未运行 apply、发布脚本或全套测试，未提交、未 push。
+
 ## 2026-12-19（20261219-96637-0e0e53）
 
 本批 2 项共用实体：成功 1、部分 1、失败 0。只更新两项核对清单至今日；资料数值、名称、规则及 CATALOG_VERSION 未改。
