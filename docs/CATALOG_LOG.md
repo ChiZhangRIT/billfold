@@ -2,6 +2,15 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+
+## 2026-12-20（20261220-86419-6958d8）
+
+本批 2 项共用实体：成功 0、部分 1、失败 1。仅更新 cash、ihg 的核对清单至今日；政策数值未改，未推 CATALOG_VERSION。
+
+- program:cash（失败）：[BoA 正文](https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/)确认抵账单及合格账户存款可任意金额兑换，支票／529 及自动兑换另有 $25 门槛；[Capital One](https://www.capitalone.com/learn-grow/business-resources/redeeming-cash-back-for-travel-miles/)仍只确认部分 Business 账户可移至合格里程账户，未核实统一比例或个人卡资格。礼品卡价值、Discover 折扣、各机构完整兑换条件及有期限转点活动未确认，原文保留，清单明确标缺口；支票／529 等已读到但尚未纳入资料的方式记 missing。[等级页](https://info.bankofamerica.com/en/rewards/bofa-rewards)确认原有 10%／25%／50%／75%，未改数值。
+- program:ihg（部分）：[IHG 条款](https://www.ihg.com/content/us/en/customer-care/member-tc)及 [Chase Premier](https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier)确认原有有效期、Points + Cash 取消退点、50,000 点房券补点与 12 个月完成住宿；[One Rewards](https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards)确认 2027 年起自然年 $5,000 的第四晚资格。四家伙伴正文（[AA](https://www.ihg.com/onerewards/content/us/en/earn-rewards/miles/americanairlines)、[Delta](https://www.ihg.com/onerewards/content/us/en/earn-rewards/miles/deltaairlines)、[Atmos](https://www.ihg.com/onerewards/content/us/en/earn-rewards/miles/alaskaairlines)、[United](https://www.ihg.com/onerewards/content/us/en/earn-rewards/miles/unitedairlines)）均仍为 10,000→2,000，未改数值。[伙伴页](https://www.ihg.com/onerewards/content/us/en/earn-rewards/partnerrewards)未显示完整伙伴名单；条款列出的其他奖励、订房限制及转点不可逆条件尚待补入资料，清单记 missing，完整伙伴比例及有期限活动仍 unconfirmed，保留 coverage（partial）。
+- 不可读：[Discover 旧入口](https://www.discovercard.com/discover/data/cashback/main.shtml)仅返回跳转，fetched 记 redirect；依页面失败规则 cash 记 failed、page（blocked）。[另一官方入口](https://www.discover.com/credit-cards/cash-back/cashback-bonus.html)读到兑换正文，但含旧季度内容并提示部分已迁移卡不适用，不能据此确认当前折扣或完整覆盖。其他列入 fetched 的页面均读到正文，未重复打开。
+
 ## 2026-12-20（20261220-74563-52d5c0）
 
 本批 2 项共用实体：成功 0、部分 2、失败 0。两项核对清单更新至今日，均保留 coverage（partial）；CATALOG_VERSION 已为 2026-12-20。
