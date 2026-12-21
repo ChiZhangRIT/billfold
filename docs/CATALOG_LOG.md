@@ -3,6 +3,14 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-21（20261221-45422-0adb3c）
+
+本批 2 项（1 张卡、1 项共用实体）：成功 1、部分 1、失败 0。Savings 当前 APY 从 3.50% 更新为 3.75%，seen 为今日；[官方利率页](https://learn.applecard.apple/savings)和[福利页](https://learn.applecard.apple/benefits)均为 3.75%，标注截至 2026-12-16，未声称该日是调息生效日，未编 from。CATALOG_VERSION 更新为 2026-12-21，两项清单均按本轮正文对照并更新日期。
+
+- apple-card（部分）：名称、Goldman Sachs 当前发卡、零费用、Apple 3%／Apple Pay 2%／其他 1%、完整指定商家清单、ACMI、Daily Cash 使用及 Mastercard 五项权益均对上；金额、资格未变，无需同步商家规则。依简报复用已读公告／过渡 FAQ 的同一事实，不重复打开；Chase 过渡仍未确认实际生效日，保留 effective 空值、bank（unclear）和 coverage（partial），不推进完整成功日期。
+- deposit:apple-savings（成功）：当前银行、浮动利率、资格、余额上限及无最低存款／余额／费用条件已对照，清单补充 Daily Cash 选择、转账和账户功能去处。储蓄安排不由 Apple Card 换发卡银行公告推断，原说明保留。
+- 本轮 fetched 的 10 个官方入口均读到正文，无打不开网页；共用福利页只打开一次，未重复打开过渡页及公告。
+
 ## 2026-12-20（20261220-86419-6958d8）
 
 本批 2 项共用实体：成功 0、部分 1、失败 1。仅更新 cash、ihg 的核对清单至今日；政策数值未改，未推 CATALOG_VERSION。
