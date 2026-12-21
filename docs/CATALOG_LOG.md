@@ -3,6 +3,14 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-21（20261221-56361-d4ee73）
+
+本批 2 项共用实体：成功 0、部分 1、失败 1。仅补充 issuer:chase 的持续持卡升级条件，并更新两家的核对清单至今日；CATALOG_VERSION 已为 2026-12-21。
+
+- issuer:chase（部分）：[Preferred 产品页](https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred)仍确认同款卡已开立时不可申请；[升级说明](https://www.chase.com/personal/credit-cards/education/chase-cards/upgrading-to-sapphire-reserve-from-sapphire-preferred)仍确认 2025 年改版后可同时持有两款 Sapphire，新增原目录未记的升级条件：Preferred 至少持有一年、信用额度至少 $10,000。没有改动已有数值，未编政策生效日。保留 5/24、适用卡片未明的重复奖励资格及弹窗经验；奖励条目不重新核对、不新增 offer。rule:0、rule:2、rule:4 和完整公开政策覆盖仍待确认。
+- issuer:amex（失败）：[Aspire 产品页](https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/)读到正文并对上机构名称，但未取得完整公开申卡政策清单。两条申卡数量／频率规则保持 exp，不将其写成银行保证，也不以取得银行承诺作为经验规则的完成标准；本轮未独立补足这些经验数字及适用范围的证据，原缺口保留。rule:0 涉及新客奖励，原文保留而不重新核对，打印条款入口本轮未打开。
+- 不可读：[申卡频率说明](https://www.americanexpress.com/en-us/credit-cards/credit-intel/how-often-can-i-apply-for-a-credit-card/)、[多卡说明](https://www.americanexpress.com/en-us/credit-cards/credit-intel/can-you-have-two-credit-cards-from-the-same-company/)均返回工具 Internal Error，fetched 记 error，各只尝试一次；其余三个入口读到正文。Amex 保留 page（blocked）；两家均保留 coverage（partial），不推进完整成功日期。
+
 ## 2026-12-21（20261221-45422-0adb3c）
 
 本批 2 项（1 张卡、1 项共用实体）：成功 1、部分 1、失败 0。Savings 当前 APY 从 3.50% 更新为 3.75%，seen 为今日；[官方利率页](https://learn.applecard.apple/savings)和[福利页](https://learn.applecard.apple/benefits)均为 3.75%，标注截至 2026-12-16，未声称该日是调息生效日，未编 from。CATALOG_VERSION 更新为 2026-12-21，两项清单均按本轮正文对照并更新日期。
