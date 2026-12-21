@@ -3,6 +3,14 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-21（20261221-67058-8f0dd9）
+
+本批 2 项共用实体：成功 0、部分 0、失败 2。仅将 program:hilton、program:marriott 的核对清单从 2026-12-14 更新至今日；未改资料数值或 CATALOG_VERSION。两项均因转点出处未读到正文记 failed，并保留 coverage（partial）。
+
+- program:hilton：[条款](https://www.hilton.com/en/hilton-honors/terms/)、[FAQ](https://www.hilton.com/en/hilton-honors/support-faq/)、[用点清单](https://www.hilton.com/en/hilton-honors/points/)及[伙伴页](https://www.hilton.com/en/p/hilton-honors/partners/)对上既有兑换渠道、24 个月有效期、全积分住宿免度假村费、银卡及以上标准房每第五晚免费、Amazon 每 500 点抵 $1 和会议活动券档位。[Points Explorer](https://www.hilton.com/en/hilton-honors/points-explorer/)写标准房通常最多 95,000 点、特定酒店 150,000 点，但筛选滑块达 650,000 点且未给高级房统一上限；保留原示例范围和 redeem:0 待确认。Amex 原 1:2 报价、门槛、到账时间改为清单 unconfirmed；完整伙伴转换比例及写明期限的活动仍未确认，不从搜索摘要录入活动。
+- program:marriott：[官方条款](https://www.marriott.com/loyalty/terms/default.mi)、[房券页](https://www.marriott.com/loyalty/redeem/free-night-award-redemption.mi)、[航空伙伴表](https://www.marriott.com/loyalty/redeem/travel/points-to-miles.mi)和[United 页](https://travel-partner.marriott.com/united/en-us)对上既有 24 个月规则、标准房住五付四、房券最多补 25,000 点、37 个航空伙伴比例和 United 每转 60,000 点加赠 10,000 里程；数值均未改。[完整兑换入口](https://www.marriott.com/loyalty/redeem.mi)与条款反向对照发现目录缺口，新增 10 项 missing：PointSavers／高级房、住宿账单即时兑换、不住宿消费兑换、慈善、Air + Car、邮轮、Rakuten、Starbucks、MGM、Homes & Villas。保留其他兑换及转入限制缺口；Amex 1:1 报价改为 unconfirmed，Chase／Bilt 转入比例、Amex 门槛及到账时间、一般航空加赠门槛及限时活动未完成取证。[Amex 现行条款](https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf)仅重新对上同名／附卡满 90 天的账户关联资格及不可撤销，不能代替伙伴报价。
+- 未读到正文：[Amex Hilton 报价](https://global.americanexpress.com/rewards/transfer?partner=5629f189e4b0b3d3bd79cc4f)、[Amex 转点入口](https://global.americanexpress.com/rewards/transfer)、[Amex 转点 FAQ](https://www.americanexpress.com/us/customer-service/faq.transfer-membership-reward-points.html?linknav=creditintel-contextual-customerservice)均为访问工具 error；[Marriott Amex 转点支持页](https://support.marriott.com/s/article/transfer-amex-membership-rewards)只有 Loading／CSS Error（empty）。未登录、未重复重试；现有资料保留，供后续补证。
+
 ## 2026-12-21（20261221-56361-d4ee73）
 
 本批 2 项共用实体：成功 0、部分 1、失败 1。仅补充 issuer:chase 的持续持卡升级条件，并更新两家的核对清单至今日；CATALOG_VERSION 已为 2026-12-21。
