@@ -115,7 +115,7 @@ export const SHARED_CHECKS = Object.freeze({
   'program:macys': { ok: '2026-12-18', at: '2026-12-18', result: 'ok', open: [] },
   'program:marriott': { ok: '', at: '2026-12-21', result: 'failed', open: [{ what: 'page', why: 'blocked' }, { what: 'redeem', why: 'partial' }, { what: 'partners', why: 'blocked' }, { what: 'promo', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
   'program:mr': { ok: '', at: '2026-12-17', result: 'partial', open: [{ what: 'coverage', why: 'partial' }, { what: 'partners', why: 'conflict' }] },
-  'program:ur': { ok: '', at: '2026-12-14', result: 'partial', open: [{ what: 'redeem', why: 'partial' }, { what: 'partners', why: 'blocked' }, { what: 'promo', why: 'blocked' }, { what: 'page', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
+  'program:ur': { ok: '', at: '2026-12-22', result: 'failed', open: [{ what: 'page', why: 'blocked' }, { what: 'redeem', why: 'partial' }, { what: 'partners', why: 'blocked' }, { what: 'promo', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
   'program:usb': { ok: '', at: '2026-12-17', result: 'partial', open: [{ what: 'redeem', why: 'unclear' }, { what: 'partners', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
-  'program:wf': { ok: '', at: '2026-12-14', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
+  'program:wf': { ok: '', at: '2026-12-22', result: 'failed', open: [{ what: 'page', why: 'blocked' }, { what: 'redeem', why: 'partial' }, { what: 'partners', why: 'partial' }, { what: 'expiry', why: 'unclear' }, { what: 'terms', why: 'blocked' }, { what: 'promo', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
 });

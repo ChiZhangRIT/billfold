@@ -3,6 +3,16 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-22（20261222-49476-a4b27e）
+
+本批 2 项共用实体：成功 0、部分 0、失败 2。program:ur、program:wf 清单从 2026-12-14 更新至今日；覆盖仍不完整，均保留 coverage（partial）。program:wf 依[官方奖励清单](https://www.wellsfargo.com/rewards/)补上 Pay with Rewards / PayPal 兑换方式（原未单列，现单列资格、共享、抵扣部分不攒奖励及退货限制）；未改任何既有比例，CATALOG_VERSION 从 2026-12-21 改为今日。
+
+- program:ur：14 个伙伴名称与本轮官方清单对上，Hyatt 4:3 适用范围、现金及礼品卡基准比例、过期规则、Points Boost 与投资兑换公告对上既有资料。Preferred 旧积分过渡日期、个人卡及 Ink 当前 Amazon / PayPal 比例、逐伙伴比例和有期限的转点活动仍未确认；[旧 Ink 出处](https://creditcards.chase.com/ink-business-credit-cards/customers/reward?CELL=6390)现转至账户福利页，不再列先前数值，保留原资料并将该数值清单项改为 unconfirmed。
+- program:wf：Choice 1:2、Virgin 1:1、JetBlue 1:1、Wyndham 1:2、Cathay 1:1 与官方正文一致；2024 启动公告确认初始伙伴名称，不能证明当前完整清单或其逐项比例。保留现金比例、ATM 资格与门槛缺口；未重开简报列的空白条款入口 https://consumercard.wellsfargorewards.com/#/tnc ，将未能重新完整确认的条款项记 unconfirmed，另列过期规则与限时转点活动缺口。
+- 本轮未读到正文：[Chase Wyndham 报价入口](https://ultimaterewardspoints.chase.com/transfer-points/partner-details/LPC99506)、[法航 Wells Fargo 伙伴页](https://wwws.airfrance.us/information/flyingblue/gagnez-des-miles/partenaires-services-financiers/wells-fargo)均返回工具 error；不以搜索摘要补证。按本批网页失败规则，两项均记 failed、page（blocked）。
+
+指定四项测试 49/49 通过；结果 status 已校验（整体 failed，符合两项网页取证失败的结果）。未运行 apply、发布脚本或全套测试，未提交。
+
 ## 2026-12-21（20261221-67058-8f0dd9）
 
 本批 2 项共用实体：成功 0、部分 0、失败 2。仅将 program:hilton、program:marriott 的核对清单从 2026-12-14 更新至今日；未改资料数值或 CATALOG_VERSION。两项均因转点出处未读到正文记 failed，并保留 coverage（partial）。

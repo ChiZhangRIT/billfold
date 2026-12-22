@@ -86,9 +86,9 @@ export const PROGRAMS = Object.freeze({
     expiry: L('Points do not expire while the account remains open. Misuse, fraud or specified account-status changes can forfeit points immediately. Under the Preferred rewards agreement, other closures or program cancellation allow at least 30 days to use points; legal exceptions may require cash redemption. Check the agreement for your card.', '账户保持开立时积分不过期；违规、欺诈或指定账户状态变化可立即失去积分。Preferred 奖励协议对其他原因关户或计划终止给予至少 30 天使用期，法律例外可能要求转为现金抵账单；以对应卡的协议为准。', '帳戶保持開立時點數不過期；違規、詐欺或指定帳戶狀態變化可立即失去點數。Preferred 獎勵協議對其他原因停卡或計畫終止給予至少 30 天使用期，法律例外可能要求轉為現金折抵帳單；以對應卡片的協議為準。'),
     // 待确认：会影响现在怎么用的缺口，卡片页「怎么花点」里写在那一项旁边
     pending: [
-      { on: 'redeem:5', text: L('The Ink customer page confirms 0.8¢ per point at Amazon and PayPal checkout; the current rate for personal cards remains unconfirmed.',
-        'Ink 客户页确认 Amazon 和 PayPal 结账每点 0.8¢；个人卡的当前比例仍待确认。',
-        'Ink 客戶頁確認 Amazon 和 PayPal 結帳每點 0.8¢；個人卡片的目前比例仍待確認。') },
+      { on: 'redeem:5', text: L('The earlier Ink customer terms quoted 0.8¢ per point at Amazon and PayPal; the current source redirects without that quote. Current rates for Ink and personal cards remain unconfirmed.',
+        '先前 Ink 客户条款列 Amazon 和 PayPal 每点 0.8¢；当前出处转页后未列该比例，Ink 及个人卡当前比例仍待确认。',
+        '先前 Ink 客戶條款列 Amazon 和 PayPal 每點 0.8¢；目前出處轉頁後未列該比例，Ink 及個人卡片目前比例仍待確認。') },
       { on: 'redeem:2', text: L('The Preferred legacy travel redemption dates remain unconfirmed; the Reserve announcement confirms only Reserve. Keep the existing description pending Preferred-specific terms.',
         'Preferred 旧积分旅行兑换的过渡日期仍待确认；Reserve 公告只确认 Reserve，保留既有说明并待查 Preferred 专项条款。',
         'Preferred 舊點數旅遊兌換的過渡日期仍待確認；Reserve 公告只確認 Reserve，保留既有說明並待查 Preferred 專項條款。') },
@@ -635,6 +635,12 @@ export const PROGRAMS = Object.freeze({
         note: L('Redeem for travel or physical/digital gift cards at the displayed price. Travel bookings require an email address on online banking; additional taxes and fees may apply.',
           '可按显示的报价兑换旅行或实体、电子礼品卡。旅行预订须在网银登记电子邮箱，可能另收税费。',
           '可依顯示的報價兌換旅遊或實體、電子禮物卡。旅遊預訂須在網銀登錄電子信箱，可能另收稅費。'),
+      },
+      {
+        name: L('Pay with Rewards / PayPal', 'Pay with Rewards / PayPal 付款', 'Pay with Rewards / PayPal 付款'), value: VARIES,
+        note: L('Use rewards toward qualifying online purchases at participating Pay with Rewards merchants, including PayPal. Enable rewards sharing first; authorized users with access to the card can then view and redeem rewards. No rewards are earned on the redeemed portion; merchant return and cancellation policies apply.',
+          '可在参与 Pay with Rewards 的商家（包括 PayPal）用奖励抵扣合格网购；须先开启奖励共享，有权使用该卡的 AU 随后可查看并兑换奖励。抵扣部分不攒奖励，退货及取消依商家规则。',
+          '可在參與 Pay with Rewards 的商家（包括 PayPal）用獎勵折抵合格網購；須先開啟獎勵共享，有權使用該卡的附卡持卡人隨後可查看並兌換獎勵。折抵部分不累積獎勵，退貨及取消依商家規則。'),
       },
     ],
     partners: ['Air France-KLM Flying Blue 1:1', 'British Airways Executive Club 1:1', 'Aer Lingus AerClub 1:1', 'Iberia Plus 1:1', 'Virgin Atlantic Flying Club / Virgin Red 1:1',
