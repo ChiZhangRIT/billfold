@@ -3,6 +3,14 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-22（20261222-61522-9399aa）
+
+本批 2 张卡：成功 0、部分 1、失败 1。两卡核对清单从 2026-12-15 更新至今日；本轮读到的持续政策与既有资料一致，未改年费、倍数、额度或生效日期，仅更新清单，不推 CATALOG_VERSION。
+
+- boa-business-unlimited-cash：[当前产品页](https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards)确认名称、零年费、无上限 1.5% 返现、兑换方式、员工卡及旅行和购物保障简介；商业关系加成及资格与原资料一致。[官方通用商业卡说明](https://secure.bankofamerica.com/content/pdf/CCI_01_21_2467_B_Small_Business_MC_Standard_GTB_048883.pdf)已读，其本卡当前适用性仍未确认，不套用其中限额。发卡银行、完整奖励协议与兑换限制仍有缺口；因补充入口未读到正文记 failed、page（blocked），保留 bank、redeem、coverage。
+- boa-travel-rewards：[产品页](https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/)及[本卡披露](https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4079331&isMobile=true&locale=en_US&poCd=U4)确认名称、Bank of America, N.A.、零年费及境外交易费、1.5 基础点、Travel Center 无上限 3 点、兑换比例与门槛、过期及停卡规则、零责任保障；均保持原值。产品页同时有暂不可用提示，可见功能已逐项对照，不能据此确认完整性。[分级加成页](https://www.bankofamerica.com/bofa-rewards/increasing-bofa-rewards-with-credit-cards/)与[官方过渡说明](https://www.privatebank.bankofamerica.com/bofa-rewards.html)仍未给出旧会员延续权益的完整资格和结束日期；保留该缺口、3 倍历史开始日期和完整保险说明缺口，记 partial、earn（unclear）、coverage（partial）。
+- 本轮未读到正文（均为工具 error，各尝试一次）：[商业卡旧产品入口](https://www.bankofamerica.com/smallbusiness/credit-cards/products/unlimited-cash-back-business-credit-card/)、[商业卡产品页链接的条款](https://www.bankofamerica.com/smallbusiness/credit-cards/terms-and-conditions/?campaignid=4078727&locale=en_US&productoffercode=7B)、[商业卡自动付款说明](https://info.bankofamerica.com/business-advantage/resources/assets/pdf/recurring-payments.pdf)。未以搜索摘要代替证据，原待确认项全部保留。
+
 ## 2026-12-22（20261222-49476-a4b27e）
 
 本批 2 项共用实体：成功 0、部分 0、失败 2。program:ur、program:wf 清单从 2026-12-14 更新至今日；覆盖仍不完整，均保留 coverage（partial）。program:wf 依[官方奖励清单](https://www.wellsfargo.com/rewards/)补上 Pay with Rewards / PayPal 兑换方式（原未单列，现单列资格、共享、抵扣部分不攒奖励及退货限制）；未改任何既有比例，CATALOG_VERSION 从 2026-12-21 改为今日。
