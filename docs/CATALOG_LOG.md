@@ -3,6 +3,14 @@
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
 
+## 2026-12-22（20261222-72620-918396）
+
+本批 2 张卡：成功 0、部分 1、失败 1。两卡核对清单从 2026-12-15 更新至今日；未发现已核实政策数值变化，年费、倍数、额度及生效日期保持原值，仅改核对清单，不推 CATALOG_VERSION。
+
+- chase-freedom-unlimited：[另一官方产品入口](https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited?iCELL=6C1Y)本轮可读完整权益面板，Chase Offers 从未确认改为已对照；年费 $0、5% Chase Travel / 3% 餐饮与药店 / 1.5% 其他消费、DoorDash 每季度 $10、DashPass、Lyft 及保障、兑换与原资料一致。[现行 DoorDash 条款](https://www.chase.com/digital/resources/terms-of-use/freedom-doordash.html)与[早期公告](https://media.chase.com/news/chase-doordash-benefits)未给出延至 2029 年的历史生效日，保留 benefit:doordash（unclear）和 coverage（partial），记 partial。
+- chase-ink-cash：[产品页](https://creditcards.chase.com/business-credit-cards/ink/cash)、[奖励协议](https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0475_Web.pdf)、[保障指南](https://www.chasebenefits.com/K113-016/pdf/BGC11375_v2.pdf)及 [Instacart 条款](https://www.instacart.com/p/chase-ink)可读，当前 $0 年费、5% / 2% 两组各 $25,000 的账户周年账单年度上限、1% 其他消费、每月 $20 Instacart 及保障与原资料一致。[Lyft 正文](https://www.lyft.com/Chase)确认本卡合计 5%、Freedom 合计 2%，至 2027-09-30；[正式公告](https://www.lyft.com/blog/posts/lyft-deepens-its-partnership-with-chase)确认既有乘客自 2025-04-01 自动适用。Ink 历史上限周期生效日仍不明；本轮产品页仅有附加面板标题，员工卡、零责任及 Amazon 兑换条目的旧持卡人出处无正文，清单改为未确认并保留原卡资料；保留 earn、redeem、coverage，记 failed、page（blocked）。
+- 本轮未读到正文：[Ink 旧持卡人入口（带参数）](https://creditcards.chase.com/ink-business-credit-cards/customers?CELL=6H8X)、[无参数入口](https://creditcards.chase.com/ink-business-credit-cards/customers)，均为 empty，各打开一次；其他所列出处可读，未用搜索摘要代替正文。
+
 ## 2026-12-22（20261222-61522-9399aa）
 
 本批 2 张卡：成功 0、部分 1、失败 1。两卡核对清单从 2026-12-15 更新至今日；本轮读到的持续政策与既有资料一致，未改年费、倍数、额度或生效日期，仅更新清单，不推 CATALOG_VERSION。
