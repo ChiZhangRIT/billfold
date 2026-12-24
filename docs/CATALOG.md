@@ -46,7 +46,10 @@
   face: ['#2b3a55', '#141c2b'],    // 卡面渐变的两个颜色（近似色；不用发卡行的图片、标志）
   earn: [ /* 攒点规则，见下 */ ],
   benefits: [ /* 追踪的福利，见下 */ ],
-  perks: [ L(…), … ],              // 「其他权益」：有用但不按额度追踪的（会籍、保险、酒店待遇、礼宾……），每项一句话写用途和关键限制；
+  goals: [ /* 可选：消费达标，见下 */ ],
+  perks: [ statusPerk(L(…)), coverPerk(L(…)), L(…), … ],   // 「其他权益」：有用但不按额度追踪的，每项一句话写用途和关键限制；分三组：
+                                   //   statusPerk 会籍（酒店、航空、租车的会籍，送的会员，每年给的定级房晚、资格点数）、coverPerk 保险与保障（理赔类的保险、
+                                   //   购物保障、延长保修、盗刷免责），只写 L() 的算服务（休息室、礼宾、援助转介、手续费……）；包了组不改序号（perk:<序号> 照旧）。
                                    //   不写账户管理功能、App、法律版权说明，也不写「不是定期额度」「暂不追踪」这类开发解释
   pending: [ { on: 'earn:2', text: L(…) } ],   // 可选：会影响现在怎么用的待确认，一句话说缺什么（卡片页写在那一项旁边）；
                                    //   on 是 benefit:<key> / earn:<key 或序号> / perk:<序号> / perks（整节）。历史调整日期、清单对照这类内部的不写
@@ -105,9 +108,30 @@
 - `worth`：按张数的福利大概值多少美元（「今年回报」用；拿不准就不写）
 - `note`：怎么用、哪些消费算（一两句）
 - 只是「每次住店」「每次消费」才有的（不是按期给额度的），写进 `perks`
+- 消费满门槛才给的（会籍、定级房晚、房券、积分）不是额度，不写进 `benefits`：已读到官方条款的写进 `goals`（见下），没核实的留在 `perks` 的说明里
 - Global Entry / TSA PreCheck 的 key 一律叫 `ge`（`period: '4y'`）
 - `who`：谁有这个福利。不写 = `'all'`（所有符合条件的持卡人都有）；`'cohort'` 某一批开户 / 升级的才有（`opened: { from, until }` 是那一批的开户日期，只拿来提示）；`'promo'` 限时活动（要写 `until`）；`'targeted'` 个人定向 offer；`'qualify'` 满足条件才有（续卡以后才有、订过合格住宿以后才有，`cond` 写清条件）。资格每一期重新算的（每年订一次合格住宿才解锁）另写 `confirm: 'period'`：确认只算那一期，下一期要重新确认，只给按月 / 季 / 半年 / 年重置的。**不是 all 的写清楚 `cond`（资格条件：哪一批、活动期限、消费门槛、要不要登记）**；App 不自动给所有人加这个额度，要用户在卡片页「可能有的福利」里确认「我的卡有」才追踪（Boundless 那种航空返现：先查清楚是哪一批开户的、活动到哪天、要花多少，不能写成所有人都有的、永久的半年额度）
 - `src`：这一项福利的出处（官网的条款页优先；第三方网站只用来发现变化，写进去之前要对着官网核对）
+
+### 消费达标 `goals`（2026-12-23）
+
+消费满门槛才给的奖励（`core/goals.js`，规则见 DATA_MODEL「消费达标」）。**只迁移已读到官方条款的**（核对清单里那一条是 `mapped`、出处是发卡行或积分计划的官方页面）；门槛、累计从什么时候算、奖励是什么没核实的，留在 `perks` 的说明里，不编成结构化规则。
+
+```js
+goals: [
+  { key: 'gold', name: L(…), kind: 'status', period: 'year', steps: [35000], rewards: [L('Gold Elite status', …)], holder: 'primary', note: L(…), src: ['https://…'] },
+  { key: 'eliteNights', name: L(…), kind: 'eliteNight', period: 'open', every: 5000, reward: L('1 Elite Night Credit', …), src: ['https://…'] },
+  { key: 'annualNights', name: L(…), kind: 'eliteNight', period: 'year', deposit: true, reward: L('15 Elite Night Credits', …), src: ['https://…'] },
+]
+```
+
+- `key`：一张卡里不重复，永远不改、不删（用户每一期的累计记着它，`tests/fixtures/catalog-keys.json` 的 `goals` 只能多不能少）；规则没了写 `until`
+- 门槛三选一：`steps` 几个固定门槛（从小到大，`rewards` 和它一一对应）；`every` 每满多少给一次（写 `reward`）；`deposit: true` 不用消费、每期自动给的（写 `reward`；不能是 `open`）
+- `period`：`year` 自然年、`cardYear` 持卡年度、`month` 自然月；`open` 是条款没写累计从什么时候重新算的（不要猜成自然年）
+- `kind`：`eliteNight` 定级房晚（会籍资格，不是房券）、`freeNight` 房券（达标以后实际发下来的券用户自己记）、`status` 会籍、`points` 积分、`credit` 额度
+- `holder`：`primary` 只算主卡人的消费、`account` 整个账户（含附属卡）；条款没说不写
+- `from` / `until`：规则从哪天开始、到哪天（以后才开始的先列出来、写哪天开始）；`note` 条件和限制一两句；`src` 出处
+- 从 `perks` 挪过来的那一条：`perks` 里删掉或者改写成不重复的说明，核对清单里原来指着 `perk:<序号>` 的改成 `goal:<key>`，后面的序号跟着重排（`pending` 的 `on` 也是）
 
 ### 发卡行 `ISSUERS`
 
@@ -277,7 +301,7 @@ hilton: {
 
 - `name` 照官网的叫法；`src` 是这一项的出处（https）
 - `kind`：`credit` 定期额度、`perUse` 按次 / 按预订、`spend` 消费达标、`info` 会籍 / 保险 / 其他说明、`unknown` 没能确认或暂不支持追踪
-- `local`：`fee`、`name`、`benefit:<key>`、`earn:<key，没有 key 写序号>`、`perk:<序号>`。`mapped` / `info` 一定要写，而且本地要有这一项（`src/core/coverage.js` 的 `cardRefs`；写了 `until`、已经结束的福利不要求官网还有）
+- `local`：`fee`、`name`、`benefit:<key>`、`earn:<key，没有 key 写序号>`、`goal:<key>`（消费达标）、`perk:<序号>`。`mapped` / `info` 一定要写，而且本地要有这一项（`src/core/coverage.js` 的 `cardRefs`；写了 `until`、已经结束的福利不要求官网还有）
 - 官方分几条写的可以对上同一个本地项目；没打开官网的卡不写清单，不要凭记忆、旧资料、论坛写
 
 **完整成功 = 两个方向都对照完**：这一张的清单 `at` 是这一天、写法对、没有 `missing` / `unconfirmed`、本地每一项都对上了（`untracked` 不挡，它在 App 里列出来了）。结果写 `ok` 但清单没对照完的，`apply`（手动的、执行器的都一样）降成 `partial`、`open` 记一项 `{ what: 'coverage', why: 'partial' }`，最近成功的日子不动。卡片页最下面写这张卡的官方清单哪天对照过、几项有去处、几项待处理，没对照过的写「官方完整清单还没逐项对照」。测试（`tests/coverage.test.mjs`）查的是写法、对应关系和判定规则，**不证明清单是照官网写的**。

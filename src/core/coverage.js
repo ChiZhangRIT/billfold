@@ -24,9 +24,9 @@ export const ITEM_KINDS = /** @type {const} */ (['credit', 'perUse', 'spend', 'i
 export const ITEM_STATUS = /** @type {const} */ (['mapped', 'info', 'untracked', 'missing', 'unconfirmed']);
 /** 处理好了的（有去处）：对上了、只作说明、暂不追踪但会在 App 里列出来 */
 const HANDLED = new Set(['mapped', 'info', 'untracked']);
-/** 本地项目的写法：卡的 fee、name、bank、benefit:<key>、earn:<key 或序号>、perk:<序号>；积分计划的 name、expiry、redeem:<序号>、partner:<序号>、promo:<序号>；
+/** 本地项目的写法：卡的 fee、name、bank、benefit:<key>、earn:<key 或序号>、goal:<key>（消费达标）、perk:<序号>；积分计划的 name、expiry、redeem:<序号>、partner:<序号>、promo:<序号>；
  * 发卡行的 name、rule:<序号>；存款产品的 name、bank、apy；商家的 channel:<买法>、rule:<序号> */
-const REF = /^(?:fee|name|bank|apy|expiry|(?:benefit|earn|perk|redeem|partner|promo|rule|channel):[A-Za-z0-9_-]+)$/;
+const REF = /^(?:fee|name|bank|apy|expiry|(?:benefit|earn|goal|perk|redeem|partner|promo|rule|channel):[A-Za-z0-9_-]+)$/;
 /** 实体的键：'card:<资料库的卡 id>'、'program:<积分>'、'issuer:<发卡行>'、'deposit:<存款产品>'、'merchant:<商家>'（核对清单、共用实体的核对结果都用它） */
 export const ENTITY = /^(card|program|issuer|deposit|merchant):([A-Za-z0-9_-]+)$/;
 const live = (/** @type {any} */ x, /** @type {string} */ day) => !(isDay(x.until) && isDay(day) && x.until < day) && !(isDay(x.from) && isDay(day) && x.from > day);
@@ -39,7 +39,9 @@ const live = (/** @type {any} */ x, /** @type {string} */ day) => !(isDay(x.unti
 export function cardRefs(prod, day) {
   if (!prod) return [];
   const keys = [...new Set((prod.benefits || []).filter((/** @type {any} */ b) => live(b, day)).map((/** @type {any} */ b) => b.key))];
-  return ['fee', 'name', 'bank', ...keys.map(k => 'benefit:' + k), ...(prod.earn || []).map((/** @type {any} */ r, i) => 'earn:' + (r.key || i)), ...(prod.perks || []).map((/** @type {any} */ _, i) => 'perk:' + i)];
+  // 消费达标：还没结束的都算（以后才开始的也要对得上官方公布的那一条）
+  const goals = (prod.goals || []).filter((/** @type {any} */ g) => !(isDay(g.until) && isDay(day) && g.until < day)).map((/** @type {any} */ g) => 'goal:' + g.key);
+  return ['fee', 'name', 'bank', ...keys.map(k => 'benefit:' + k), ...(prod.earn || []).map((/** @type {any} */ r, i) => 'earn:' + (r.key || i)), ...goals, ...(prod.perks || []).map((/** @type {any} */ _, i) => 'perk:' + i)];
 }
 /**
  * 积分计划的本地项目：官方名称、过期规则（写了的）、每一种兑换方式、每一个转点伙伴、day 那天还在的限时活动。

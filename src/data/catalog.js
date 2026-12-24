@@ -32,6 +32,16 @@ export const CATALOG_VERSION = '2026-12-23';
  */
 /** @typedef {{ fee: number, until: string }} FeeWas 以前的年费：until 那天为止是这个数 */
 /**
+ * 消费达标（core/goals.js）：消费达到门槛才给的奖励，不是要花掉的额度。key 稳定（个人进度记在卡的 goals 里，按它认）。
+ * steps 几个固定门槛（rewards 和它一一对应，每一期从头算）；every 每满多少给一次 reward（不会「全部完成」）；deposit 不用消费、每期自动给的（只记到没到账）。
+ * period：year 自然年、cardYear 持卡年度、month 自然月、open 条款没写累计从什么时候重新算（按用户填的起点和累计，不自动清零）。
+ * kind 奖励是什么：eliteNight 定级房晚（会籍资格，不是房券）、freeNight 免费房券（发下来以后在券里一张张记）、status 会籍、points 积分、credit 额度。
+ * holder：primary 只算主卡人、account 整个账户（含附属卡）的消费；不写 = 条款没说
+ * @typedef {{ key: string, name: Text, kind: 'eliteNight' | 'freeNight' | 'status' | 'points' | 'credit', period: 'year' | 'cardYear' | 'month' | 'open',
+ *   steps?: readonly number[], rewards?: readonly Text[], every?: number, reward?: Text, deposit?: boolean, holder?: 'primary' | 'account',
+ *   from?: string, until?: string, note?: Text, src?: readonly string[] }} Goal
+ */
+/**
  * @typedef {{ to: string, announced: string, expected?: Text | string, effective: string, src: readonly string[] }} Transition
  * 换发卡行 / 换银行：to 换成哪家（法律上的名字）；announced 正式公告的日子；expected 公告说的预计时间（给人看的一句，不是日子）；
  * effective 实际生效的日子——只照正式出处写，'' = 还没生效：**预计的时间到了也不算换了**（core/catalog.js 的 productBank 只认 effective）；src 公告、说明的出处
@@ -63,7 +73,7 @@ export const CATALOG_VERSION = '2026-12-23';
  * @typedef {{ id: string, issuer: string, name: string, short: string, nick?: Text, aliases?: readonly string[], formerly?: readonly string[], network: 'visa' | 'mastercard' | 'amex' | 'discover' | null,
  *   store?: { merchant: string, inStore: boolean, online: boolean },
  *   kind: 'personal' | 'business', report524?: boolean, fee: number | null, program: string, face: readonly [string, string],
- *   earn: readonly EarnRule[], benefits: readonly BenefitDef[], perks: readonly (Text | string)[], tips?: readonly (Text | string)[], timed?: readonly { text: Text, until: string }[],
+ *   earn: readonly EarnRule[], benefits: readonly BenefitDef[], goals?: readonly Goal[], perks: readonly (Text | string | import('./l.js').KindedPerk)[], tips?: readonly (Text | string)[], timed?: readonly { text: Text, until: string }[],
  *   fees?: readonly FeeWas[], changes?: readonly CatalogChange[],
  *   bank?: string, transitions?: readonly Transition[], pending?: readonly { on: string, text: Text }[],
  *   sources: readonly string[], verified: string, check?: import('./checks.js').Check | null, asOf: string }} Product

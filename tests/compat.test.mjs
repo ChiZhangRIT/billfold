@@ -42,14 +42,15 @@ test('夹具确实是旧版：v1 的数据版本是 1，早期 v2 是 2；都还
   assert.deepEqual([opt(v2b1), opt(v2b2)], [{ a: true, b: 'x' }, { a: true }]);
 });
 
-/** 现在的版本写的数据：一张卡有每期的类别、上限（含账单年度的起止）、自定义福利是券、自己写的攒点规则（这张没连资料库）；一张券 */
+/** 现在的版本写的数据：一张卡有每期的类别、上限（含账单年度的起止）、自定义福利是券、消费达标的累计、开卡奖励的券；自己写的攒点规则（这张没连资料库）；一张券 */
 function currentState() {
   return normalizeState({ app: 'billfold', v: DATA_V, data: {
     cards: {
       c_1: { id: 'c_1', updatedAt: 100, createdAt: 100, product: 'chase-marriott-boundless', status: 'active', openDate: '2025-03-15',
         picks: [{ key: 'pk_1', rule: 'rotating', start: '2026-10-01', cats: ['groceries'], active: 'yes' }],
         caps: { everyday3: { start: '2026-04-08', end: '2027-04-07', spent: 4500, full: false } },
-        extra: [{ key: 'x_1', name: '编的房券', count: 1, period: 'cardYear', voucher: true }] },
+        extra: [{ key: 'x_1', name: '编的房券', count: 1, period: 'cardYear', voucher: true }, { key: 'x_sub', name: '编的开卡房券', count: 2, period: 'once', voucher: true, source: 'sub' }],
+        goals: [{ key: 'gl_1', rule: 'eliteNights', start: '2026-03-01', spent: 12000, got: 1 }] },
       c_2: { id: 'c_2', updatedAt: 100, createdAt: 100, product: '', name: '编的商场卡', status: 'active', program: 'cash',
         earn: [{ key: 'er_1', rate: 5, cats: ['online'], note: '编的' }] },
     },
@@ -60,7 +61,7 @@ function currentState() {
 /** 新版才有的那几样（拿来比有没有丢） @param {any} s */
 const newBits = s => ({
   vouchers: s.data.vouchers,
-  c1: { picks: s.data.cards.c_1.picks, caps: s.data.cards.c_1.caps, voucher: s.data.cards.c_1.extra[0].voucher },
+  c1: { picks: s.data.cards.c_1.picks, caps: s.data.cards.c_1.caps, voucher: s.data.cards.c_1.extra[0].voucher, sub: s.data.cards.c_1.extra[1], goals: s.data.cards.c_1.goals },
   c2: { earn: s.data.cards.c_2.earn, program: s.data.cards.c_2.program },
 });
 
@@ -71,7 +72,7 @@ test('v1（第一版）读到现在的同步文件、备份：说是新版写的
 });
 
 for (const [name, old] of EARLY_V2) {
-  test(`早期 v2（${name}）读、改、合并现在的数据：券、每期的类别、上限（账单年度的起止）、自己写的攒点规则、自定义福利的「一张张记」一条不丢`, () => {
+  test(`早期 v2（${name}）读、改、合并现在的数据：券、每期的类别、上限（账单年度的起止）、自己写的攒点规则、自定义福利的「一张张记」、消费达标的累计、开卡奖励的券一条不丢`, () => {
     const cur = currentState();
     const file = { app: 'billfold', v: DATA_V, savedAt: 1, state: cur };
     assert.equal(old.fileProblem(file), null, '早期 v2 认得 v2 的文件');
@@ -97,7 +98,7 @@ test('现在的版本读 v1 的数据：照规矩换成 v2（到账三种、复�
     accounts: {}, usage: {},
   } });
   assert.deepEqual([v1.v, v1.data.cards.c_a.sub.paid, v1.data.cards.c_a.check.includes('paid')], [2, 'yes', true]);
-  assert.deepEqual([v1.data.cards.c_a.picks, v1.data.cards.c_a.caps, v1.data.cards.c_a.earn, v1.data.cards.c_a.program, v1.data.vouchers], [[], {}, [], '', {}]);
+  assert.deepEqual([v1.data.cards.c_a.picks, v1.data.cards.c_a.caps, v1.data.cards.c_a.goals, v1.data.cards.c_a.earn, v1.data.cards.c_a.program, v1.data.vouchers], [[], {}, [], [], '', {}]);
   const early = normalizeState({ app: 'billfold', v: 2, data: {
     cards: { c_b: { id: 'c_b', updatedAt: 5, product: 'amex-gold', status: 'active', sub: { offer: '', paid: 'no' }, extra: [{ key: 'x_1', name: '编的', count: 2, period: 'year' }] } },
     accounts: {}, usage: {},

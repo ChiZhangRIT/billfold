@@ -6,7 +6,7 @@
 // Capital One 的 Quicksilver、Savor 攒的是现金（rewards cash），用 'cash'。
 // 只在发卡行旅行网站订才有的倍数写 cats: ['portal'] + portal: true，不挂在 hotels、flights 上：不然「用哪张卡 → 酒店」会把
 // Citi Travel 的 10x 当成在哪订都有。别的指定渠道（aa.com 订酒店租车、Capital One Entertainment 买票）照常写类别，加 portal: true，note 写清在哪订。
-import { L } from './l.js';
+import { L, statusPerk, coverPerk } from './l.js';
 
 // 几张卡共用的整句：同一句话抄好几份，改的时候容易漏掉一张
 const NO_FTF = L('No foreign transaction fees', '没有外币交易手续费', '沒有海外交易手續費');
@@ -63,9 +63,9 @@ export const CARDS = Object.freeze([
     ],
     perks: [
       TY_FULL,
-      TRIP,
-      L('Car rental coverage (MasterRental)', '租车险（MasterRental）', '租車保險（MasterRental）'),
-      L('Extended warranty and purchase protection', '延长保修、购物保障', '延長保固、購物保障'),
+      coverPerk(TRIP),
+      coverPerk(L('Car rental coverage (MasterRental)', '租车险（MasterRental）', '租車保險（MasterRental）')),
+      coverPerk(L('Extended warranty and purchase protection', '延长保修、购物保障', '延長保固、購物保障')),
       NO_FTF,
     ],
     tips: [
@@ -129,7 +129,7 @@ export const CARDS = Object.freeze([
     perks: [
       L('Priority Pass Select lounge membership', 'Priority Pass Select 机场休息室会员', 'Priority Pass Select 機場貴賓室會員'),
       TY_FULL,
-      TRIP,
+      coverPerk(TRIP),
       NO_FTF,
     ],
     tips: [
@@ -158,7 +158,9 @@ export const CARDS = Object.freeze([
       { rate: 2, cats: ['other'], note: L('1 point when you buy, 1 more when you pay the bill', '消费时 1 点，还款时再给 1 点', '消費時 1 點，繳款時再給 1 點') },
     ],
     benefits: [],
-    perks: [CITI_ENT],
+    perks: [
+      CITI_ENT,
+    ],
     tips: [
       L('Earns ThankYou points (2 per $1). On their own they are worth 1¢ each as cash back; combined with a Strata Premier or Strata Elite they transfer to airline and hotel partners at the full ratio. Without one of those, set ThankYou to 1¢ in Settings → Point values.',
         '攒的是 ThankYou 积分（每美元 2 点）：单独用每点 1¢（兑现）；合到 Strata Premier / Strata Elite 以后能按全额比例转到航空、酒店伙伴。没有这两张卡的话，在「设置 → 积分估值」把 ThankYou 改成 1¢。',
@@ -195,7 +197,9 @@ export const CARDS = Object.freeze([
       { rate: 1, cats: ['other'] },
     ],
     benefits: [],
-    perks: [CITI_ENT],
+    perks: [
+      CITI_ENT,
+    ],
     tips: [
       L('Works best on one fixed category: put only restaurants (or only groceries) on it, and switch cards once you reach $500 in a billing cycle.',
         '最好固定一个类别专门刷它（比如只刷餐厅或者只刷超市），一个账单周期刷满 $500 就换卡。',
@@ -233,11 +237,10 @@ export const CARDS = Object.freeze([
         '美國航空國內行程第一件托運行李免費（本人和同一訂位最多 4 位同行者）'),
       L('Preferred boarding on American Airlines flights', '美国航空优先登机', '美國航空優先登機'),
       AA_INFLIGHT,
-      // 要一个卡年刷满 $20,000 还得续卡才给：不是按期给的额度，不追踪
       L('$125 American Airlines flight discount after spending $20,000 in a card membership year and renewing the card',
         '一个卡年消费满 $20,000 并且续卡，给 $125 美国航空机票折扣',
         '一個持卡年度消費滿 $20,000 並且續卡，給 $125 美國航空機票折扣'),
-      L('Miles earned on purchases also count as Loyalty Points toward AAdvantage status', '刷卡攒的里程同时算 AAdvantage 会籍的 Loyalty Points', '刷卡累積的哩程同時算 AAdvantage 會籍的 Loyalty Points'),
+      statusPerk(L('Miles earned on purchases also count as Loyalty Points toward AAdvantage status', '刷卡攒的里程同时算 AAdvantage 会籍的 Loyalty Points', '刷卡累積的哩程同時算 AAdvantage 會籍的 Loyalty Points')),
       NO_FTF,
     ],
     tips: [
@@ -330,11 +333,11 @@ export const CARDS = Object.freeze([
     benefits: [],
     perks: [
       NO_FTF,
-      L('Rental car damage/theft coverage up to $50,000 for rentals up to 31 days; pay the entire rental with the card and decline rental-company coverage. Secondary in the U.S., primary abroad; exclusions apply.', '租车损坏或失窃保障最高 $50,000、最长 31 天；须用卡付全额并拒绝租车公司相关保障。美国境内为次要保障，境外为主要保障；有除外条件。', '租車損壞或失竊保障最高 $50,000、最長 31 天；須用卡付全額並拒絕租車公司相關保障。美國境內為次要保障，境外為主要保障；有除外條件。'),
+      coverPerk(L('Rental car damage/theft coverage up to $50,000 for rentals up to 31 days; pay the entire rental with the card and decline rental-company coverage. Secondary in the U.S., primary abroad; exclusions apply.', '租车损坏或失窃保障最高 $50,000、最长 31 天；须用卡付全额并拒绝租车公司相关保障。美国境内为次要保障，境外为主要保障；有除外条件。', '租車損壞或失竊保障最高 $50,000、最長 31 天；須用卡付全額並拒絕租車公司相關保障。美國境內為次要保障，境外為主要保障；有除外條件。')),
       L('Roadside dispatch in the U.S., Puerto Rico and U.S. Virgin Islands; dispatch and services are at your expense.', '美国、波多黎各及美属维京群岛道路救援派遣；派遣及服务费用自付。', '美國、波多黎各及美屬維京群島道路救援派遣；派遣及服務費用自付。'),
       L('Travel and emergency assistance referrals are free; services used are at your expense.', '旅行和紧急援助转介免费；实际服务费用自付。', '旅遊和緊急援助轉介免費；實際服務費用自付。'),
-      L('Common-carrier travel accident coverage up to $250,000 per covered traveler when the full fare is paid with the card; exclusions apply.', '用卡付公共交通全额票款，合格旅客旅行意外保障最高每人 $250,000；有除外条件。', '用卡付公共運輸全額票款，合格旅客旅遊意外保障最高每人 $250,000；有除外條件。'),
-      L('Damage/theft purchase protection: 120 days (90 for New York residents), up to $1,000 per item and $50,000 per calendar year per account, limited to the amount paid with the card or reward certificate; exclusions apply.', '购物损坏或失窃保障：120 天（纽约州居民 90 天），每件最高 $1,000、每账户每自然年最高 $50,000，以卡或返现券支付金额为限；有除外条件。', '購物損壞或失竊保障：120 天（紐約州居民 90 天），每件最高 $1,000、每帳戶每曆年最高 $50,000，以卡或回饋券支付金額為限；有除外條件。'),
+      coverPerk(L('Common-carrier travel accident coverage up to $250,000 per covered traveler when the full fare is paid with the card; exclusions apply.', '用卡付公共交通全额票款，合格旅客旅行意外保障最高每人 $250,000；有除外条件。', '用卡付公共運輸全額票款，合格旅客旅遊意外保障最高每人 $250,000；有除外條件。')),
+      coverPerk(L('Damage/theft purchase protection: 120 days (90 for New York residents), up to $1,000 per item and $50,000 per calendar year per account, limited to the amount paid with the card or reward certificate; exclusions apply.', '购物损坏或失窃保障：120 天（纽约州居民 90 天），每件最高 $1,000、每账户每自然年最高 $50,000，以卡或返现券支付金额为限；有除外条件。', '購物損壞或失竊保障：120 天（紐約州居民 90 天），每件最高 $1,000、每帳戶每曆年最高 $50,000，以卡或回饋券支付金額為限；有除外條件。')),
       L('Citi Entertainment ticket presales and special access; availability and event terms apply.', 'Citi Entertainment 门票预售及特别购票渠道；以供应情况和活动条款为准。', 'Citi Entertainment 門票預售及特別購票管道；依供應情況和活動條款辦理。'),
     ],
     tips: [
@@ -436,13 +439,13 @@ export const CARDS = Object.freeze([
     ],
     perks: [
       L('Capital One Lounge, Priority Pass and Plaza Premium lounge access', 'Capital One Lounge、Priority Pass、Plaza Premium 机场休息室', 'Capital One Lounge、Priority Pass、Plaza Premium 機場貴賓室'),
-      L("Hertz President's Circle status", "Hertz 租车 President's Circle 会籍", "Hertz 租車 President's Circle 會籍"),
+      statusPerk(L("Hertz President's Circle status", "Hertz 租车 President's Circle 会籍", "Hertz 租車 President's Circle 會籍")),
       L('$100 experience credit per stay at Premier Collection hotels ($50 at Lifestyle Collection) booked through Capital One Travel',
         '在 Capital One Travel 订 Premier Collection 酒店每次入住给 $100 消费额度（Lifestyle Collection 给 $50）',
         '在 Capital One Travel 訂 Premier Collection 飯店每次入住給 $100 消費額度（Lifestyle Collection 給 $50）'),
-      L('Primary car rental insurance', 'Primary 租车险（出险时先由它赔，不用先找自己的车险）', 'Primary 租車保險（出險時由它先賠，不必先找自己的車險）'),
-      L('Cell phone protection', '手机保险', '手機保險'),
-      TRIP,
+      coverPerk(L('Primary car rental insurance', 'Primary 租车险（出险时先由它赔，不用先找自己的车险）', 'Primary 租車保險（出險時由它先賠，不必先找自己的車險）')),
+      coverPerk(L('Cell phone protection', '手机保险', '手機保險')),
+      coverPerk(TRIP),
       NO_FTF,
     ],
     tips: [
@@ -477,7 +480,7 @@ export const CARDS = Object.freeze([
     ],
     perks: [
       L('Two complimentary visits a year to Capital One Lounges or Plaza Premium lounges', '每年两次免费进 Capital One Lounge 或 Plaza Premium 休息室', '每年兩次免費進 Capital One Lounge 或 Plaza Premium 貴賓室'),
-      L('Hertz Five Star status', 'Hertz 租车 Five Star 会籍', 'Hertz 租車 Five Star 會籍'),
+      statusPerk(L('Hertz Five Star status', 'Hertz 租车 Five Star 会籍', 'Hertz 租車 Five Star 會籍')),
       NO_FTF,
     ],
     tips: [
@@ -536,7 +539,9 @@ export const CARDS = Object.freeze([
       { rate: 1.5, cats: ['other'] },
     ],
     benefits: [],
-    perks: [NO_FTF],
+    perks: [
+      NO_FTF,
+    ],
     tips: [
       L('A flat 1.5% everywhere with no foreign transaction fees, so it works abroad too.', '在哪刷都是 1.5%，没有外币交易手续费，出国也能用。', '在哪刷都是 1.5%，沒有海外交易手續費，出國也能用。'),
       C1_MOVE,

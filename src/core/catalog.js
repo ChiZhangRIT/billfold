@@ -125,6 +125,21 @@ export function text(l, lang = 'zh-Hans') {
   return str(x[lang] || x.en || x['zh-Hans'] || '');
 }
 
+/** 其他权益的一条：分了组的（data/l.js 的 statusPerk / coverPerk）取里面的字，只是 L() 的原样 @param {any} p */
+export const perkText = p => (isObj(p) && 'kind' in p && 'text' in p ? p.text : p);
+/** 这一条在哪一组：status 会籍、protection 保险与保障，没包的都算 service 服务 @param {any} p @returns {'status' | 'protection' | 'service'} */
+export const perkKind = p => (isObj(p) && 'text' in p && (p.kind === 'status' || p.kind === 'protection') ? p.kind : 'service');
+const PERK_ORDER = /** @type {const} */ (['status', 'protection', 'service']);
+/**
+ * 其他权益按组（卡片页、福利页同一个分法）：会籍、保险与保障、服务，空的组不列；每一条带原来的序号 i（核对清单、待确认的 perk:<序号> 照旧）
+ * @param {any} prod @returns {{ kind: 'status' | 'protection' | 'service', items: { i: number, text: any }[] }[]}
+ */
+export function perkGroups(prod) {
+  const perks = prod && Array.isArray(prod.perks) ? prod.perks : [];
+  return PERK_ORDER.map(kind => ({ kind, items: perks.map((p, i) => ({ i, p })).filter(x => perkKind(x.p) === kind).map(x => ({ i: x.i, text: perkText(x.p) })) }))
+    .filter(g => g.items.length);
+}
+
 const PARENT = new Map(CATEGORIES.map(c => [c.key, c.parent]));
 /** 类别和它的上级（不含 other）：hilton → ['hilton', 'hotels', 'travel']；不认识的 → [它自己] @param {string} cat */
 export function catChain(cat) {

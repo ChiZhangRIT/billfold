@@ -623,7 +623,7 @@ export function blankCard(productId = '') {
     changes: /** @type {import('./store.js').ProductChange[]} */ ([]), src: null, check: /** @type {string[]} */ ([]), hintsOff: /** @type {string[]} */ ([]),
     opt: /** @type {Record<string, boolean>} */ ({}),
     picks: /** @type {import('./store.js').Pick[]} */ ([]), caps: /** @type {Record<string, import('./store.js').CapUse>} */ ({}),
-    earn: /** @type {import('./store.js').EarnOwn[]} */ ([]), program: '',
+    goals: /** @type {import('./store.js').GoalUse[]} */ ([]), earn: /** @type {import('./store.js').EarnOwn[]} */ ([]), program: '',
   };
 }
 

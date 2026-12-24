@@ -22,7 +22,8 @@ const CAT_KEYS = new Set(CATEGORIES.map(c => c.key));
 const LANGS = ['en', 'zh-Hans', 'zh-Hant-TW'];
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 /** 认得的字段：多出来的多半是拼错了（benefit / verifed），App 读不到也不报错 */
-const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'store', 'face', 'earn', 'benefits', 'perks', 'tips', 'timed', 'bank', 'transitions', 'pending', 'sources', 'verified', 'asOf'];
+const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'store', 'face', 'earn', 'benefits', 'goals', 'perks', 'tips', 'timed', 'bank', 'transitions', 'pending', 'sources', 'verified', 'asOf'];
+const GOAL_FIELDS = ['key', 'name', 'kind', 'period', 'steps', 'rewards', 'every', 'reward', 'deposit', 'holder', 'from', 'until', 'note', 'src'];
 const EARN_FIELDS = ['rate', 'cats', 'note', 'cap', 'portal', 'portalFor', 'from', 'until', 'cond', 'key', 'limit', 'pick', 'pay', 'src'];
 const BENEFIT_FIELDS = ['key', 'name', 'value', 'count', 'values', 'period', 'from', 'until', 'prior', 'note', 'enroll', 'worth', 'afterAnniv', 'voucher', 'who', 'cond', 'confirm', 'opened', 'src', 'holder', 'optGroup'];
 /** values 的键是一期开始的月份：每季度只有 1、4、7、10 月开始，半年只有 1、7 月 */
@@ -90,7 +91,17 @@ function cardTexts(c) {
     if (b.cond !== undefined) out.push([`${c.id}.benefits[${i}].cond`, b.cond, true]);
   });
   (c.changes || []).forEach((x, i) => out.push([`${c.id}.changes[${i}].what`, x.what, true]));
-  c.perks.forEach((p, i) => out.push([`${c.id}.perks[${i}]`, p, true]));
+  (c.goals || []).forEach((g, i) => {
+    out.push([`${c.id}.goals[${i}].name`, g.name, false]);
+    if (g.reward !== undefined) out.push([`${c.id}.goals[${i}].reward`, g.reward, false]);
+    (g.rewards || []).forEach((x, j) => out.push([`${c.id}.goals[${i}].rewards[${j}]`, x, false]));
+    if (g.note !== undefined) out.push([`${c.id}.goals[${i}].note`, g.note, false]);
+  });
+  // 分了组的权益（statusPerk / coverPerk）：组名只能是这两种，里面的字照样查
+  c.perks.forEach((p, i) => {
+    if (p && typeof p === 'object' && 'kind' in p) assert.ok(['status', 'protection'].includes(p.kind) && Object.isFrozen(p) && Object.keys(p).sort().join() === 'kind,text', `${c.id}.perks[${i}]：分组只能是 statusPerk / coverPerk`);
+    out.push([`${c.id}.perks[${i}]`, p && typeof p === 'object' && 'kind' in p ? p.text : p, true]);
+  });
   (c.tips || []).forEach((p, i) => out.push([`${c.id}.tips[${i}]`, p, true]));
   (c.timed || []).forEach((p, i) => out.push([`${c.id}.timed[${i}].text`, p.text, false]));
   return out;
@@ -392,6 +403,8 @@ test('catalog-keys.json 里的每个卡 id、每个「卡 id:福利 key」现在
   for (const k of file.earn) assert.match(k, /^[a-z0-9-]+:[A-Za-z0-9]+$/, `earn 里的「${k}」`);
   for (const k of file.cards) assert.doesNotMatch(k, /:/, `cards 里的「${k}」`);
   for (const k of file.benefits) assert.match(k, /^[a-z0-9-]+:[^:]+$/, `benefits 里的「${k}」`);
+  assert.ok(Array.isArray(file.goals) && file.goals.length > 0, 'catalog-keys.json 要有 goals（「卡 id:消费达标的 key」，卡的 goals 记着它）');
+  for (const k of file.goals) assert.match(k, /^[a-z0-9-]+:[A-Za-z0-9]+$/, `goals 里的「${k}」`);
   assert.ok(Array.isArray(file.deposits), 'catalog-keys.json 要有 deposits（存款产品的 id）');
   assert.ok(Array.isArray(file.regions) && file.regions.length > 0, 'catalog-keys.json 要有 regions（「存款产品 id:利率地区 key」，账户的 rateRegion 记着它）');
   assert.deepEqual(missingKeys(file, catalogKeys(CARDS, DEPOSITS)), [], '资料库里少了已经发布过的卡 id / 福利 key / 存款产品 id / 利率地区 key');
@@ -439,12 +452,15 @@ test('Notion 认卡（真实资料库）：不凭 Gold、Travel、Business、Cas
 // ---------- 两个小工具（编的卡） ----------
 test('tools/catalog-keys.mjs：卡 id、「卡 id:福利 key」、「卡 id:攒点规则 / 共用上限的 key」排好序，同一个 key 的几条只算一个；少了的列出来', () => {
   const cards = [
-    { id: 'zz-card', benefits: [{ key: 'b' }, { key: 'a' }, { key: 'a' }], earn: [{ key: 'rot', limit: { usd: 1, per: 'quarter' } }, { key: 'pick', limit: { key: 'pool', usd: 1, per: 'year' } }, { rate: 1 }] },
+    { id: 'zz-card', benefits: [{ key: 'b' }, { key: 'a' }, { key: 'a' }], earn: [{ key: 'rot', limit: { usd: 1, per: 'quarter' } }, { key: 'pick', limit: { key: 'pool', usd: 1, per: 'year' } }, { rate: 1 }],
+      goals: [{ key: 'tier' }, { key: 'nights' }] },
     { id: 'aa-card', benefits: [] },
     { id: 'mm-card' },
   ];
   const k = catalogKeys(cards);
-  assert.deepEqual(k, { cards: ['aa-card', 'mm-card', 'zz-card'], benefits: ['zz-card:a', 'zz-card:b'], earn: ['zz-card:pick', 'zz-card:pool', 'zz-card:rot'], deposits: [], regions: [] });
+  assert.deepEqual(k, { cards: ['aa-card', 'mm-card', 'zz-card'], benefits: ['zz-card:a', 'zz-card:b'], earn: ['zz-card:pick', 'zz-card:pool', 'zz-card:rot'], goals: ['zz-card:nights', 'zz-card:tier'], deposits: [], regions: [] });
+  // 消费达标的 key 也只能多不能少（卡的 goals 记着它）
+  assert.deepEqual(missingKeys({ goals: ['zz-card:tier', 'zz-card:gone'] }, k), ['goal:zz-card:gone']);
   // 存款产品的 id 也只能多不能少（账户记着它）
   const kd = catalogKeys(cards, [{ id: 'yy-save' }, { id: 'bb-check' }]);
   assert.deepEqual(kd.deposits, ['bb-check', 'yy-save']);
@@ -633,7 +649,7 @@ test('卡片页上给人看的字：「待确认」写在对应的项目旁边�
   const PENDING_DEV = /这次没(?:打开|核实|核对|找到|写)|這次沒(?:打開|核實|核對|找到|寫)|没写进来|沒寫進來|(?:wasn|weren)[’']t confirmed this time|isn[’']t included(?: here| yet)?[.;,]/;
   const texts = [];
   for (const c of CARDS) {
-    for (const x of [...(c.perks || []), ...(c.tips || []), ...(c.timed || []).map(y => y.text)]) texts.push([c.id, x]);
+    for (const x of [...(c.perks || []).map(p => (p && typeof p === 'object' && 'kind' in p ? p.text : p)), ...(c.tips || []), ...(c.timed || []).map(y => y.text)]) texts.push([c.id, x]);
     for (const b of c.benefits || []) for (const x of [b.note, b.cond]) if (x) texts.push([c.id + ':' + b.key, x]);
     for (const r of c.earn || []) for (const x of [r.note, r.cap]) if (x) texts.push([c.id + ':earn', x]);
     // 「资料变动」写卡的政策改了什么，不写资料库自己的核对、更正记录（那在 docs/CATALOG_LOG.md）
@@ -659,4 +675,29 @@ test('卡片页上给人看的字：「待确认」写在对应的项目旁边�
   }
   for (const [k, iss] of Object.entries(ISSUERS)) for (const r of iss.rules) texts.push(['issuer:' + k, r.text]);
   for (const [where, l] of texts) for (const lang of ['en', 'zh-Hans', 'zh-Hant-TW']) assert.doesNotMatch(String(typeof l === 'string' ? l : l[lang]), DEV, `${where}（${lang}）`);
+});
+
+test('消费达标（goals）：字段认得；key 稳定、一张卡里不重复；固定门槛和奖励一一对应、从小到大，每满多少给一次的金额是正数，不用消费的只记到账；期、奖励、谁的消费认得；出处是 https', () => {
+  for (const c of CARDS) {
+    const keys = new Set();
+    for (const [i, g] of (c.goals || []).entries()) {
+      const at = `${c.id}.goals[${i}]`;
+      assert.deepEqual(Object.keys(g).filter(k => !GOAL_FIELDS.includes(k)), [], `${at}：认不出的字段`);
+      assert.ok(/^[A-Za-z0-9_-]+$/.test(g.key) && !keys.has(g.key), `${at}：key「${g.key}」`);
+      keys.add(g.key);
+      assert.ok(['eliteNight', 'freeNight', 'status', 'points', 'credit'].includes(g.kind), `${at}：kind`);
+      assert.ok(['year', 'cardYear', 'month', 'open'].includes(g.period), `${at}：period`);
+      const shapes = [Array.isArray(g.steps), typeof g.every === 'number', g.deposit === true].filter(Boolean).length;
+      assert.equal(shapes, 1, `${at}：steps、every、deposit 只能有一种`);
+      if (g.steps) {
+        assert.ok(g.steps.length && g.steps.every((x, j) => Number.isFinite(x) && x > 0 && (!j || x > g.steps[j - 1])), `${at}：steps 从小到大的正数`);
+        assert.equal((g.rewards || []).length, g.steps.length, `${at}：rewards 和 steps 一一对应`);
+      } else assert.ok(g.reward !== undefined && g.rewards === undefined, `${at}：每满多少一次、不用消费的写 reward`);
+      if (typeof g.every === 'number') assert.ok(g.every > 0, `${at}：every`);
+      if (g.deposit) assert.notEqual(g.period, 'open', `${at}：每期自动给的要写是哪一种期`);
+      if (g.holder !== undefined) assert.ok(['primary', 'account'].includes(g.holder), `${at}：holder`);
+      for (const k of ['from', 'until']) if (g[k] !== undefined) assert.ok(isDay(g[k]), `${at}.${k}`);
+      assert.ok(Array.isArray(g.src) && g.src.length && g.src.every(u => /^https:\/\//.test(u)), `${at}：src`);
+    }
+  }
 });

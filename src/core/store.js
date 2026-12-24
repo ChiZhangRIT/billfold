@@ -52,6 +52,11 @@ import { toSimplified } from './hanzi.js';
  * cats 这一期是哪几类；active 激活了没有（yes 已激活 / 自选的不用激活；pending 还没激活；no 这一期没激活）
  */
 /** @typedef {{ start: string, end?: string, spent: number | null, full: boolean }} CapUse 上限这一期自己记的：start 那一期的第一天（账单年度另有 end：照账单填的最后一天）、spent 花了多少（不知道 → null）、full 用完了 */
+/**
+ * 消费达标这一期自己记的（core/goals.js）：rule 资料库规则的 key、start 那一期的第一天（open 的是自己填的起点，可以是 ''）、
+ * spent 合格消费累计（没记 → null）、got 奖励已到账几次。每一期一条，key 是 gl_ 开头的随机字
+ * @typedef {{ key: string, rule: string, start: string, spent: number | null, got: number }} GoalUse
+ */
 /** @typedef {{ key: string, rate: number | null, cats: string[], note: string }} EarnOwn 没连资料库的卡自己写的攒点规则：rate 倍数（返现是百分之几，不对 → null 不算） */
 /**
  * 产品变更（升级 / 降级，同一个账户换了卡种）：date 哪天换的，from 换之前连着资料库的哪张（'' = 资料库里没有），fromName 换之前自己写的名字，note 备注。
@@ -66,12 +71,12 @@ import { toSimplified } from './hanzi.js';
  * @typedef {Base & { product: string, name: string, issuer: string, bankMode: '' | 'catalog' | 'custom', ending: string, status: CardStatus, openDate: string, closeDate: string,
  *   fee: number | null, business: boolean | null, count524: boolean | null, au: boolean, auNote: string, anniv: string, boost: number | null, sub: Sub, notes: string,
  *   hidden: string[], extra: ExtraBenefit[], reminders: Reminder[], changes: ProductChange[], src: Source | null, check: string[], hintsOff: string[],
- *   opt: Record<string, boolean>, picks: Pick[], caps: Record<string, CapUse>, earn: EarnOwn[], program: string }} Card
+ *   opt: Record<string, boolean>, picks: Pick[], caps: Record<string, CapUse>, goals: GoalUse[], earn: EarnOwn[], program: string }} Card
  * 信用卡。product：内置资料里的卡 id（'' = 资料库里没有）；issuer 自己写的发卡行（申请时记的，跟随资料库时也留着）、bankMode 那一格跟不跟资料库（BANK_MODES）；fee、business 是 null 时跟着资料库（core/cards.js 的 cardFee、isBusiness），
  * 写了数（包括 0）就是自己的，资料库改了也不变；count524 null = 按卡种算，true / false = 自己定的计不计入 5/24；auNote AU 记号后面写的字（「[AU: Mom]」的 Mom）；
  * check 要人复核的几项（旧版推断出来的：'paid' 到账、'fee' 年费跟着资料库、'link' 连着的资料库的卡，见 core/review.js）；hintsOff 笔记里找到的建议点过「忽略」的；
  * opt 只有部分持卡人才有的福利（资料库里 who 不是 all 的）自己确认过的：key → 有 / 没有（没确认的不追踪）；
- * picks 每期自己填的类别；caps 上限这一期自己记的花了多少（键是资料库规则的上限 key）；earn / program 没连资料库的卡自己写的攒点规则、攒的是哪种积分
+ * picks 每期自己填的类别；caps 上限这一期自己记的花了多少（键是资料库规则的上限 key）；goals 消费达标每一期自己记的累计和到账（GoalUse）；earn / program 没连资料库的卡自己写的攒点规则、攒的是哪种积分
  */
 /**
  * @typedef {{ amount: number | null, req: string, terms?: string, months: number | null, days: number | null, basis: '' | 'unclear', by: string,
@@ -334,6 +339,11 @@ function capMap(v) {
   if (isObj(v)) for (const k of Object.keys(v).sort()) if (safeKey(k) && isObj(v[k])) out[k] = { ...copySafe(v[k]), start: str(v[k].start), ...('end' in v[k] ? { end: str(v[k].end) } : {}), spent: usdOrNull(v[k].spent), full: v[k].full === true };
   return out;
 }
+/** 消费达标自己记的：累计不是 0 以上的数 → null，到账次数不是 0 以上的整数 → 0；别的字段原样留着 @param {unknown} v @returns {GoalUse[]} */
+const normalizeGoals = v => /** @type {GoalUse[]} */ (keyed(v, 'gl_', x => {
+  const got = intOrNull(x.got);
+  return { ...x, rule: str(x.rule), start: str(x.start), spent: usdOrNull(x.spent), got: got != null ? got : 0 };
+}));
 /** 自己写的攒点规则：倍数不是 0–100 的正数 → null（不算，但不丢） @param {unknown} v @returns {EarnOwn[]} */
 const normalizeEarnOwn = v => /** @type {EarnOwn[]} */ (keyed(v, 'er_', x => {
   const r = numOrNull(x.rate);
@@ -377,6 +387,7 @@ export function normalizeCard(rec, id = rec && rec.id) {
   r.opt = optMap(r.opt);
   r.picks = normalizePicks(r.picks);
   r.caps = capMap(r.caps);
+  r.goals = normalizeGoals(r.goals);
   r.earn = normalizeEarnOwn(r.earn);
   r.program = str(r.program);
   return /** @type {Card} */ (r);

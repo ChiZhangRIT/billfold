@@ -36,7 +36,7 @@ import { vouchersOf, voucherState, voucherPeriod } from '../core/vouchers.js';
 import { cardStatuses, endedStatuses, optStatuses, setOpt, isVoucherDef, benefitDefs, usesOf, setHidden, validateExtra, addExtra, updateExtra, removeExtra } from '../core/benefits.js';
 import { earnRows, cppOf, programOf, setProgram } from '../core/earn.js';
 import { openPickSheet, openCapSheet, openRuleSheet } from '../ui/earnEdit.js';
-import { product, program, issuer, text, productChanges, checkKind, sharedKind } from '../core/catalog.js';
+import { product, program, issuer, text, perkText, productChanges, checkKind, sharedKind } from '../core/catalog.js';
 import { srcLinks, sharedCheckLine } from '../ui/sources.js';
 import { PROGRAMS } from '../data/catalog.js';
 import { PERIODS, CATALOG_PERIODS, estimatedReset } from '../core/periods.js';
@@ -619,7 +619,7 @@ export function render(main, params, ctx, deps = {}) {
     // 后台核对用的官方完整清单（src/data/coverage.js）不在卡片页上
     const all = pendingOf(prod, 'perks', lang);
     return sec(t('card.h.perks'), h('div.card.cd-prose', null,
-      h('ul.cd-bullets', null, perks.map((x, i) => { const p = pendingEl(pendingOf(prod, 'perk:' + i, lang)); return h('li', null, text(x, lang), p ? [' ', p] : null); })),
+      h('ul.cd-bullets', null, perks.map((x, i) => { const p = pendingEl(pendingOf(prod, 'perk:' + i, lang)); return h('li', null, text(perkText(x), lang), p ? [' ', p] : null); })),
       all.length ? h('p.cd-pending-all', null, pendingEl(all)) : null),
     { id: 'perks' });
   }

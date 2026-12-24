@@ -1,5 +1,5 @@
 {
-  "about": "内置资料的卡 id、「卡 id:福利 key」、「卡 id:攒点规则 / 上限的 key」、存款产品的 id、「存款产品 id:利率地区 key」：只能多不能少（tests/catalog.test.mjs 查）。加了卡、福利、规则、存款产品、利率地区以后跑 node tools/catalog-keys.mjs",
+  "about": "内置资料的卡 id、「卡 id:福利 key」、「卡 id:攒点规则 / 上限的 key」、「卡 id:消费达标的 key」、存款产品的 id、「存款产品 id:利率地区 key」：只能多不能少（tests/catalog.test.mjs 查）。加了卡、福利、规则、消费达标、存款产品、利率地区以后跑 node tools/catalog-keys.mjs",
   "cards": [
     "amex-blue-business-plus",
     "amex-blue-cash-everyday",
@@ -235,6 +235,16 @@
     "usbank-altitude-go:dining4",
     "usbank-cash-plus:choice2",
     "usbank-cash-plus:choice5"
+  ],
+  "goals": [
+    "amex-hilton-aspire:freeNights",
+    "amex-hilton-honors:gold",
+    "chase-ihg-premier:eliteNights",
+    "chase-ihg-premier:tiers",
+    "chase-ihg-traveler:gold",
+    "chase-marriott-boundless:annualNights",
+    "chase-marriott-boundless:eliteNights",
+    "chase-marriott-boundless:gold"
   ],
   "deposits": [
     "ally-cd",

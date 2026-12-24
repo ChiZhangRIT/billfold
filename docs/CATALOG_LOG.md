@@ -2,6 +2,17 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-23：其他权益分组、消费达标迁移（Claude）
+
+按[任务说明](CLAUDE_BENEFIT_TRACKING_2026-12-23.md)执行，没有联网核对、没有启动核查；`src/data/checks.js` 没改，CATALOG_VERSION 不变：只是把核对清单里已读到官方条款的条目换成结构化写法，政策数值没有变化。
+
+- 其他权益分三组：87 条保险与保障（`coverPerk`）、46 条会籍（`statusPerk`），其余算服务；只包了一层，字不变（下面几处除外）。
+- 迁移成消费达标（`goals`）：Boundless 每 $5,000 一个定级房晚（`eliteNights`；条款没写累计从什么时候重新算，`open`）、自然年 $35,000 金卡（`gold`）、每年 15 个定级房晚（`annualNights`，`deposit`；原说明留在其他权益）；Aspire 自然年 $30,000、$60,000 各一张免费房晚（`freeNights`）；Hilton Honors 自然年 $20,000 金卡（`gold`，含附属卡消费）；IHG Premier 自然年 $15,000 白金、额外 5 晚和 15,000 点，$40,000 钻石（`tiers`），每 $5,000 两个精英房晚（`eliteNights`，`open`）；IHG Traveler 2027 年起自然年 $15,000 金卡（`gold`，`from: 2027-01-01`）。
+- 其他权益里移走、改写的：Boundless 升金卡一条移走，15 晚那一条去掉「每 $5,000 加 1 晚」；Aspire 消费送房券一条移走；IHG Premier 会籍门槛一条移走；IHG Traveler 重复的 DoorDash 优惠段移走（已有 `doordash` / `doordashMonthly`），5 晚那一条去掉 2027 年金卡那一句；Hilton Honors 银卡那一条去掉 $20,000 升金卡那一句。
+- 核对清单：上面这些项目的 `local` 改成 `goal:<key>`（IHG Traveler 的 DoorDash 改成 `benefit:doordash`），状态由 `info` 改成 `mapped`；后面的 `perk:<序号>` 和 `pending` 的 `on` 跟着重排。消费达标的 key 加进只增不删的清单（`tests/fixtures/catalog-keys.json` 的 `goals`）。
+- 没有迁移、仍是其他权益里的说明（门槛、累计方式或奖励没在官方条款里读到）：Delta Gold $200 航班额度、Hyatt 定级晚数和 $15,000 房券、Aeroplan 25K 和每 $2,000 加 500 点、Sapphire Reserve $75,000、Bevy $15,000 房券、Brilliant $60,000、Marriott Business、Hilton Business 和 Surpass、Citi AA Platinum $20,000、Citi AA Executive 加成、IHG Traveler 卡年 $10,000 积分和 2027 年起第四晚免费的 $5,000。
+- 补记上一条（c072dbc）的审阅：Boundless 清单里「$10 DoorDash non-restaurant promotion: monthly or quarterly」改指 `benefit:doordash`（`mapped`）；发布清单 v154，本机全套 944 项通过、launcher 10 项通过。
+
 ## 2026-12-23：Safeway 与 Boundless DoorDash 去重
 
 手动公开补证 2 个实体，0 完整、2 部分、0 失败，通过正式工具写入，未启动自动核查、未调整预算或日程。Safeway 新增门店与直接网上买菜渠道，官网确认四大卡组织及 Apple Pay；超市分类为建议值，Preferred 在线买菜路径按 Chase 定义推导，未把 Safeway 伪称为发卡行点名确认。第三方、加油、药房／礼品卡另列，未核实的渠道暂不比较。保留逐发卡行分类缺口；BoA 类别旧链接返回 404，未据此新增确定网购路径。

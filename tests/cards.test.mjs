@@ -322,7 +322,7 @@ test('blankCard：连上选的资料库卡，年费、卡种 null（跟着资料
   assert.deepEqual(b, {
     product: 'amex-delta-platinum', name: '', issuer: '', bankMode: '', ending: '', status: 'active', openDate: '', closeDate: '', fee: null, business: null, count524: null, au: false, auNote: '', anniv: '',
     boost: null, sub: { offer: '', req: '', spend: null, months: null, days: null, basis: '', by: '', spent: null, paid: '', got: '', ref: '', holdMonths: null, holdDays: null, holdNote: '', perks: [] }, notes: '', hidden: [], extra: [], reminders: [],
-    changes: [], src: null, check: [], hintsOff: [], opt: {}, picks: [], caps: {}, earn: [], program: '',
+    changes: [], src: null, check: [], hintsOff: [], opt: {}, picks: [], caps: {}, goals: [], earn: [], program: '',
   });
   assert.equal(canon(normalizeRecord('cards', { ...b, id: 'c_x', createdAt: 1, updatedAt: 1 })), canon({ ...b, id: 'c_x', createdAt: 1, updatedAt: 1 }), '已经是整理过的样子');
   assert.deepEqual(validateCard(b), {});

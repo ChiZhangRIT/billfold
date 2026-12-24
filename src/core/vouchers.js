@@ -8,7 +8,8 @@
 import { writeRecord, deletedRecord, newId, live } from './store.js';
 import { isObj, own, str, safeKey } from './util.js';
 import { isDay, cmpDay, diffDays } from './days.js';
-import { benefitDefs, benefitStatus, isVoucherDef } from './benefits.js';
+import { readNumber } from './money.js';
+import { benefitDefs, benefitStatus, isVoucherDef, validateExtra, updateExtra } from './benefits.js';
 
 /** @typedef {import('./store.js').State} State */
 /** @typedef {import('./store.js').Card} Card */
@@ -152,7 +153,9 @@ export function voucherPeriod(state, card, def, day) {
   const expected = win ? status.cap : 0;
   // 签发日没填、用的日子在这一期里的也算这一期收到的（以前按张数记、补成券的就是这样：那一笔原来就算在这一期）
   const at = (/** @type {Voucher} */ v) => (isDay(v.issued) ? v.issued : isDay(v.used) ? v.used : '');
-  const issued = win ? vouchersOf(state, card.id, def.key, day).filter(v => { const d = at(v); return d && d >= win.start && d <= win.end; }).length : 0;
+  // 一次性的只有一期：记过的都算收到（开卡奖励的券多半不知道签发日，空着也算，不然一直显示还差几张）
+  const once = !!status.version && status.version.period === 'once';
+  const issued = win ? vouchersOf(state, card.id, def.key, day).filter(v => { const d = at(v); return once || (d && d >= win.start && d <= win.end); }).length : 0;
   const received = issued + (win ? status.used : 0);
   return { status, expected, received, missing: Math.max(0, expected - received) };
 }
@@ -184,6 +187,71 @@ export function voucherRows(state, day) {
   open.sort((a, b) => cmpDay(/** @type {Voucher} */ (a.voucher).expires, /** @type {Voucher} */ (b.voucher).expires) || order(day)(/** @type {Voucher} */ (a.voucher), /** @type {Voucher} */ (b.voucher)));
   return [...open, ...missing];
 }
+// ---------- 开卡奖励发的券 ----------
+// 开卡奖励送的房券（开卡送一晚免费房这种）是一次性的个人资料，不写进资料库：用户确认收到以后，在卡上建一项自己加的、一张张记的福利
+// （period once、count 几张、source 'sub'），每张券照常在券的面板里记签发日（不知道就空着，不推算）、券上写的到期日、用没用。
+// key 固定是 x_sub：重复点、撤销重做、两台设备各点一次都是同一项，券记在 benefit: 'x_sub' 上，合并以后照样对得上。
+// 以前自己建过的一张张记的券可以关联过来（那一项加上 source: 'sub'），不另建；同一张卡只关联一项。
+// 开卡奖励的到账状态和这些券互不影响：改、清掉开卡奖励不删券、不标用掉，券用没用也不改到账。自己加的福利没有估值，不会和开卡奖励重复算钱。
+export const SUB_KEY = 'x_sub';
+/** @param {unknown} card @returns {import('./store.js').ExtraBenefit[]} */
+const extrasOf = card => (isObj(card) && Array.isArray(card.extra) ? card.extra : []);
+/** 这张卡记开卡奖励券的那一项（一张张记的、source 是 sub）；没有 → null @param {unknown} card @returns {import('./store.js').ExtraBenefit | null} */
+export const subVoucherExtra = card => extrasOf(card).find(x => /** @type {any} */ (x).source === 'sub' && x.voucher === true) || null;
+/** 能关联到开卡奖励的：一张张记、还没关联的自己加的券 @param {unknown} card */
+export const linkableExtras = card => extrasOf(card).filter(x => x.voucher === true && /** @type {any} */ (x).source !== 'sub');
+/** 没删除的卡；没有 → null @param {State} state @param {unknown} id @returns {Card | null} */
+function liveCardOf(state, id) {
+  const c = typeof id === 'string' ? own(own(state.data, 'cards'), id) : null;
+  return c && !c.deleted ? /** @type {Card} */ (c) : null;
+}
+/**
+ * 开卡奖励收到了券：建记券的那一项（已经有了就改名字、张数）。input = { name, count }，张数是用户确认的、不从奖励的字里推断。
+ * 返回那一项；名字、张数不对，卡不在了 → null，什么也不改
+ * @param {State} state @param {unknown} cardId @param {{ name?: unknown, count?: unknown }} input @param {number} [now]
+ * @returns {import('./store.js').ExtraBenefit | null}
+ */
+export function addSubVouchers(state, cardId, input, now = Date.now()) {
+  const card = liveCardOf(state, cardId);
+  const x = isObj(input) ? input : {};
+  const fields = { name: x.name, value: null, count: x.count, period: 'once', voucher: true };
+  if (!card || validateExtra(fields)) return null;
+  const cur = subVoucherExtra(card);
+  if (cur) return updateExtra(state, card.id, cur.key, fields, now);
+  // 以前建过 x_sub、后来取消了关联的：还是那一项（券记在它上面），重新标上
+  const list = extrasOf(card).filter(e => e.key !== SUB_KEY);
+  const was = extrasOf(card).find(e => e.key === SUB_KEY);
+  const next = { ...(was || {}), key: SUB_KEY, name: str(x.name).trim(), value: null, count: typeof x.count === 'number' ? x.count : readNumber(str(x.count), { min: 1, int: true }), period: 'once', note: was ? str(was.note) : '', voucher: true, source: 'sub' };
+  const saved = /** @type {Card} */ (writeRecord(state, 'cards', { ...card, extra: [...list, next] }, now));
+  return saved.extra.find(e => e.key === SUB_KEY) || null;
+}
+/**
+ * 把一项自己建过的、一张张记的券关联到开卡奖励（同一张卡原来关联的那一项取消关联）：券、名字、张数都不动。
+ * 返回那一项；卡、这一项不在了，不是一张张记的 → null
+ * @param {State} state @param {unknown} cardId @param {unknown} key @param {number} [now] @returns {import('./store.js').ExtraBenefit | null}
+ */
+export function linkSubVouchers(state, cardId, key, now = Date.now()) {
+  const card = liveCardOf(state, cardId);
+  const target = card ? extrasOf(card).find(e => e.key === key && e.voucher === true) : null;
+  if (!card || !target) return null;
+  const extra = extrasOf(card).map(e => (e === target ? { ...e, source: 'sub' } : unlinked(e)));
+  const saved = /** @type {Card} */ (writeRecord(state, 'cards', { ...card, extra }, now));
+  return saved.extra.find(e => e.key === key) || null;
+}
+/** @param {any} e */
+const unlinked = e => { if (e.source !== 'sub') return e; const { source, ...rest } = e; void source; return rest; };
+/**
+ * 取消关联：那一项变回普通的自己加的券（券、张数都留着）。返回取消关联的那一项；没有关联的 → null
+ * @param {State} state @param {unknown} cardId @param {number} [now] @returns {import('./store.js').ExtraBenefit | null}
+ */
+export function unlinkSubVouchers(state, cardId, now = Date.now()) {
+  const card = liveCardOf(state, cardId);
+  const cur = card ? subVoucherExtra(card) : null;
+  if (!card || !cur) return null;
+  writeRecord(state, 'cards', { ...card, extra: extrasOf(card).map(unlinked) }, now);
+  return cur;
+}
+
 /**
  * 快到期的券（概览「快到期」、提醒）：能用的、填了到期日、within 天以内到期的（到期那天算 1 天），一张一行，按到期日
  * @param {State} state @param {string} day @param {number} [within] @returns {VoucherRow[]}

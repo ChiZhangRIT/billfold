@@ -11,7 +11,7 @@ import { t } from '../i18n.js';
 import { allStatuses, benefitInventory, benefitDefs, byReset, leftTotal, isVoucherDef, setOpt } from '../core/benefits.js';
 import { voucherRows } from '../core/vouchers.js';
 import { openCards, cardShort, endingText, hasSub, subInfo } from '../core/cards.js';
-import { product, text } from '../core/catalog.js';
+import { product, text, perkText } from '../core/catalog.js';
 import { fmtUsd } from '../core/money.js';
 import { isDay, fmtDate } from '../core/days.js';
 import { sec, meter } from '../ui/parts.js';
@@ -253,7 +253,7 @@ export function render(main, params, ctx) {
         open: infoOpen.has(c.id) || null, ontoggle: (/** @type {any} */ e) => { if (e.target.open) infoOpen.add(c.id); else infoOpen.delete(c.id); } },
         h('summary', { dataset: { fid: 'ben-info-' + c.id } }, label(c)),
         c.au ? h('p.ben-detail', null, t('ben.roleAU')) : null,
-        ...(product(c.product)?.perks || []).map(p => h('p.ben-detail', null, text(p, lang))),
+        ...(product(c.product)?.perks || []).map(p => h('p.ben-detail', null, text(perkText(p), lang))),
         !inventory.some(r => r.card.id === c.id) ? h('p.ben-detail', null, none(c)) : null,
         h('a.btn.small.ghost', { href: '#' + cardPath(c), onclick: linkTo(ctx, cardPath(c)), dataset: { fid: 'ben-info-link-' + c.id } }, t('ben.viewCard'))))));
     }
