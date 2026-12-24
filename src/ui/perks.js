@@ -22,5 +22,5 @@ export function perkList(prod, lang, { extra = null, open = false, onToggle = nu
   return groups.map(g => (g.kind === 'protection'
     ? h('details.perk-fold', { open: open || null, ontoggle: (/** @type {any} */ e) => { if (onToggle) onToggle(!!e.target.open); } },
       h('summary.perk-h', { dataset: { fid } }, t('card.perk.protectionN', { n: g.items.length }), pending(g.items) ? [' ', h('span.fold-mark', null, t('card.foldPending'))] : null), list(g.items))
-    : h('div.perk-group', null, solo ? null : h('h3.perk-h', null, t('card.perk.' + g.kind)), list(g.items))));
+    : h('div.perk-group', null, solo ? null : h('h3.perk-h', null, t('ent.category.' + g.kind)), list(g.items))));
 }

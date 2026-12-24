@@ -9,7 +9,7 @@
 // 改数据的函数直接改传进来的 state（页面在 ctx.mutate 里调），记录经过 store.js 的 writeRecord。
 import { writeRecord, newId, live } from './store.js';
 import { isObj, str } from './util.js';
-import { isDay, maxDay, minDay, cmpDay } from './days.js';
+import { isDay, maxDay, minDay, cmpDay, anniversaryAfter } from './days.js';
 import { product } from './catalog.js';
 import { windowOf, anchorOf } from './periods.js';
 
@@ -44,10 +44,14 @@ const PERIODS = /** @type {const} */ (['year', 'cardYear', 'statementYear', 'mon
  */
 export function goalDefs(card, day) {
   const prod = card ? product(card.product) : null;
-  if (!prod || !Array.isArray(prod.goals)) return [];
+  if (!prod) return [];
+  // 旧的周年积分 key 与旧用量保留，新增到账口径引用它；不再把收到积分记成“用掉一次”。
+  const receipts = (prod.benefits || []).filter(b => b.receipt).map(b => ({ key: 'receipt_' + b.key, name: b.name, kind: 'points',
+    period: b.period, deposit: true, reward: b.name, from: b.from, until: b.until, holder: b.holder, note: b.note, src: b.src || prod.sources,
+    receiptKey: b.key, ...(b.afterAnniv && isDay(card.openDate) ? { from: [b.from || '', anniversaryAfter(anchorOf(card), card.openDate)].sort().at(-1) } : {}) }));
   const changes = (Array.isArray(card.changes) ? card.changes : []).filter(x => isObj(x) && isDay(x.date)).map(x => x.date).sort(cmpDay);
   const since = changes.length ? changes[changes.length - 1] : '';
-  return prod.goals.filter(g => !(isDay(g.until) && isDay(day) && g.until < day)).map(goal => ({ goal, since }));
+  return [...(prod.goals || []), ...receipts].filter(g => !(isDay(g.until) && isDay(day) && g.until < day)).map(goal => ({ goal, since }));
 }
 
 /** 这条规则记过的（按 start 排，近的在后） @param {Card} card @param {string} key @returns {GoalUse[]} */

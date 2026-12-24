@@ -5,7 +5,7 @@
 // 自选类别（Customized Cash 的 3%、Cash+ 的 5% 和 2%）、每季度轮换的类别（Discover it 的 5%）写成 pick（cats 是空的）：资料里不知道
 // 用户选了哪个、这一季是什么，由用户在卡片页按期填（core/earn.js），没填的不算——写死成高倍数会让「用哪张卡」在每个能选的类别都推荐这张卡。
 // 只在发卡行旅行网站订才有的倍数写 cats: ['portal'] + portal: true（和 cards-citi-capone.js 一样），不挂在 hotels、carRental 上。
-import { L, statusPerk, coverPerk } from './l.js';
+import { L, classifiedPerk, statusPerk, coverPerk } from './l.js';
 
 // 几张卡共用的字（整句抄来抄去容易改漏一张）
 // BofA Rewards（以前叫 Preferred Rewards）的加成看的是用户在 BoA / Merrill 存了多少，资料里定不了：只写提示，用户在卡上填 boost，「用哪张卡」按它算
@@ -149,10 +149,10 @@ export const CARDS = Object.freeze([
     ],
     benefits: [],
     perks: [
-      NO_FTF,
-      L('Travel/dining credits start at 2,500 points at 1¢ each, for the most recent 2,500 qualifying purchases within 12 months. Cash starts at 2,500 points at 0.6¢; gift cards start at 3,125 points with varying values. Points do not expire while open with active charging privileges; voluntary closure or closure for inactivity allows 90 days to redeem; other bank closures forfeit points immediately.',
+      classifiedPerk("service", NO_FTF),
+      classifiedPerk("redemption", L('Travel/dining credits start at 2,500 points at 1¢ each, for the most recent 2,500 qualifying purchases within 12 months. Cash starts at 2,500 points at 0.6¢; gift cards start at 3,125 points with varying values. Points do not expire while open with active charging privileges; voluntary closure or closure for inactivity allows 90 days to redeem; other bank closures forfeit points immediately.',
         '旅行、餐饮抵账每点 1 美分，2,500 点起，限过去 12 个月最近 2,500 笔合格消费；现金每点 0.6 美分，2,500 点起；礼卡 3,125 点起、价值不一。账户开放且可消费时不过期；主动关闭或银行因不活跃关闭后有 90 天兑换，银行因其他原因关闭则立即失去积分。',
-        '旅遊、餐飲折抵帳單每點 1 美分，2,500 點起，限過去 12 個月最近 2,500 筆合格消費；現金每點 0.6 美分，2,500 點起；禮卡 3,125 點起、價值不一。帳戶開放且可消費時不會過期；主動關閉或銀行因不活躍關閉後有 90 天兌換，銀行因其他原因關閉則立即失去點數。'),
+        '旅遊、餐飲折抵帳單每點 1 美分，2,500 點起，限過去 12 個月最近 2,500 筆合格消費；現金每點 0.6 美分，2,500 點起；禮卡 3,125 點起、價值不一。帳戶開放且可消費時不會過期；主動關閉或銀行因不活躍關閉後有 90 天兌換，銀行因其他原因關閉則立即失去點數。')),
       coverPerk(L("The $0 Liability Guarantee covers unauthorized transactions; notify the bank immediately. Prompt reporting, verification and dollar limits may apply.", "零责任保障涵盖未经授权交易；应立即通知银行，须及时报告并可能有核验及金额限制。", "零責任保障涵蓋未經授權交易；應立即通知銀行，須及時通報並可能有核驗及金額限制。")),
     ],
     pending: [{ on: 'earn:0', text: L("BofA Rewards now publishes 10% / 25% / 50% / 75% tier bonuses. Legacy Preferred Rewards members may have an extended benefit; its duration and eligibility require confirmation in the bank account.", "BofA Rewards 现公布 10% / 25% / 50% / 75% 分级加成；原 Preferred Rewards 会员可能保留延续权益，期限和资格须在银行账户中确认。", "BofA Rewards 現公布 10% / 25% / 50% / 75% 分級加成；原 Preferred Rewards 會員可能保留延續權益，期限和資格須在銀行帳戶中確認。") }],
@@ -191,7 +191,7 @@ export const CARDS = Object.freeze([
     ],
     perks: [
       coverPerk(TRIP),
-      NO_FTF,
+      classifiedPerk("service", NO_FTF),
     ],
     tips: [BOA_PREMIUM_BOOST, PREFERRED, BOA_POINTS, BOA_DOWNGRADE,],
     // 待确认：会影响现在怎么用的缺口，卡片页写在对应项目旁边
@@ -234,10 +234,10 @@ export const CARDS = Object.freeze([
       { key: 'ge', name: GE_NAME, value: 100, period: '4y', note: GE_NOTE },
     ],
     perks: [
-      L('Priority Pass Select airport lounge membership', 'Priority Pass Select 机场休息室会籍', 'Priority Pass Select 機場貴賓室會籍'),
-      L('20% off airfare when you pay with points through the Bank of America Travel Center', '在 Bank of America Travel Center 用积分订机票省 20%', '在 Bank of America Travel Center 用點數訂機票省 20%'),
+      classifiedPerk("travel", L('Priority Pass Select airport lounge membership', 'Priority Pass Select 机场休息室会籍', 'Priority Pass Select 機場貴賓室會籍')),
+      classifiedPerk("redemption", L('20% off airfare when you pay with points through the Bank of America Travel Center', '在 Bank of America Travel Center 用积分订机票省 20%', '在 Bank of America Travel Center 用點數訂機票省 20%')),
       coverPerk(TRIP),
-      NO_FTF,
+      classifiedPerk("service", NO_FTF),
     ],
     tips: [BOA_PREMIUM_BOOST, PREFERRED, BOA_POINTS, BOA_DOWNGRADE,],
     // 待确认：会影响现在怎么用的缺口，卡片页写在对应项目旁边
@@ -265,11 +265,11 @@ export const CARDS = Object.freeze([
     ],
     benefits: [],
     perks: [
-      L("Redeem cash rewards as an eligible Bank of America account deposit, statement credit or mailed check; rewards do not expire while the account is open.", "返现可存入合格美银账户、抵账单或邮寄支票；账户开着时返现不过期。", "現金回饋可存入合格美銀帳戶、折抵帳單或郵寄支票；帳戶未停時回饋不會過期。"),
-      L("Employee cards have no additional cost.", "员工卡不另收费。", "員工卡不另收費。"),
+      classifiedPerk("redemption", L("Redeem cash rewards as an eligible Bank of America account deposit, statement credit or mailed check; rewards do not expire while the account is open.", "返现可存入合格美银账户、抵账单或邮寄支票；账户开着时返现不过期。", "現金回饋可存入合格美銀帳戶、折抵帳單或郵寄支票；帳戶未停時回饋不會過期。")),
+      classifiedPerk("service", L("Employee cards have no additional cost.", "员工卡不另收费。", "員工卡不另收費。")),
       coverPerk(L("Travel accident insurance up to $100,000; coverage terms and exclusions apply.", "旅行意外保险最高 $100,000，须符合承保条件及除外条款。", "旅遊意外保險最高 $100,000，須符合承保條件及除外條款。")),
       coverPerk(L("Auto rental insurance; eligible rentals and coverage are subject to the card benefit terms.", "租车保险：合格租车及承保范围以卡片权益条款为准。", "租車保險：合格租車及承保範圍以卡片權益條款為準。")),
-      L("Travel and emergency assistance includes emergency ticket replacement, lost luggage assistance, and legal and medical referrals.", "旅行及紧急援助含紧急补票、行李遗失协助，以及法律和医疗转介。", "旅遊及緊急協助含緊急補票、行李遺失協助，以及法律和醫療轉介。"),
+      classifiedPerk("service", L("Travel and emergency assistance includes emergency ticket replacement, lost luggage assistance, and legal and medical referrals.", "旅行及紧急援助含紧急补票、行李遗失协助，以及法律和医疗转介。", "旅遊及緊急協助含緊急補票、行李遺失協助，以及法律和醫療轉介。")),
       coverPerk(L("Purchase security covers certain purchases against loss, damage, theft or fire; restrictions apply.", "购物保障适用于部分商品的遗失、损坏、盗窃或火灾，有限制条件。", "購物保障適用於部分商品的遺失、損壞、遭竊或火災，有限制條件。")),
       coverPerk(L("Extended warranty coverage is available on eligible purchases, subject to the benefit terms.", "合格购物可享延长保修，须符合权益条款。", "合格購物可享延長保固，須符合權益條款。")),
       coverPerk(L("Zero liability protection for unauthorized transactions, subject to the card terms.", "未经授权交易享零责任保障，须符合卡片条款。", "未經授權交易享零責任保障，須符合卡片條款。")),
@@ -381,21 +381,21 @@ export const CARDS = Object.freeze([
     ],
     benefits: [],
     perks: [
-      coverPerk(CELL_600),
-      NO_FTF,
+      classifiedPerk("protection", CELL_600, { sameAs: "perk:2" }),
+      classifiedPerk("service", NO_FTF),
       coverPerk(L('Phone coverage: full monthly bill required; starts next calendar month; up to 2 claims / $1,200 per 12 months; unexplained loss excluded.', '手机险须付全额月费，次月起保障；每 12 个月最多 2 次、合计 $1,200；不保不明遗失。', '手機險須付全額月費，次月起保障；每 12 個月最多 2 次、合計 $1,200；不保不明遺失。')),
       coverPerk(L('Rental damage/theft: up to $50,000; pay fully with card/rewards, decline rental CDW. US: secondary, 15 days; abroad: primary, 31 days. Israel, Jamaica and both Irelands excluded.', '租车损坏或被盗最高 $50,000；须用卡或关联积分全额支付、拒绝租车公司 CDW。美国次要险限 15 天，境外主要险限 31 天；不含以色列、牙买加、爱尔兰及北爱尔兰。', '租車損壞或失竊最高 $50,000；須用卡或關聯點數全額支付、拒絕租車公司 CDW。美國次要險限 15 天，境外主要險限 31 天；不含以色列、牙買加、愛爾蘭及北愛爾蘭。')),
-      L('Travel/emergency referrals; actual services at your expense.', '旅行及紧急援助提供转介，实际服务自费。', '旅遊及緊急援助提供轉介，實際服務自費。'),
-      L('Roadside dispatch: pay per use; no enrollment.', '道路救援按次收费，无须登记。', '道路救援按次收費，無須登錄。'),
-      L('Emergency cash/card replacement after approval; fees and interest apply.', '紧急现金或补卡须获批准，适用费用和利息。', '緊急現金或補卡須獲核准，適用費用和利息。'),
-      L('Visa Signature concierge: 24/7; purchases at your expense.', 'Visa Signature 礼宾全天服务，购买的商品及服务自费。', 'Visa Signature 禮賓全天服務，購買的商品及服務自費。'),
-      L('Visa hotel collection: book via its site/concierge for breakfast for two, $25 dining credit, Wi-Fi, best-rate guarantee and VIP status; upgrades/late checkout subject to availability and property terms.', 'Visa 酒店精选须经其网站或礼宾预订，含双人早餐、$25 餐饮额度、Wi-Fi、最优房价保证和贵宾待遇；升级及延迟退房视房况，依酒店条款。', 'Visa 飯店精選須經其網站或禮賓預訂，含雙人早餐、$25 餐飲額度、Wi-Fi、最優房價保證和貴賓待遇；升等及延遲退房視房況，依飯店條款。'),
-      L('My Wells Fargo Deals: activate and pay the merchant directly with the eligible card before the deal expires; individual terms apply.', 'My Wells Fargo Deals 须激活，并在到期前用合格卡直接向商户付款，依各项活动条款。', 'My Wells Fargo Deals 須啟用，並在到期前用合格卡直接向商家付款，依各項活動條款。'),
-      L('Autograph Card Exclusives: limited event tickets require an eligible card during the sales window; availability and seller fees apply.', 'Autograph 专属活动门票须在售票时段用合格卡购买，数量有限，适用售票方费用。', 'Autograph 專屬活動門票須在售票時段用合格卡購買，數量有限，適用售票方費用。'),
+      classifiedPerk("service", L('Travel/emergency referrals; actual services at your expense.', '旅行及紧急援助提供转介，实际服务自费。', '旅遊及緊急援助提供轉介，實際服務自費。')),
+      classifiedPerk("service", L('Roadside dispatch: pay per use; no enrollment.', '道路救援按次收费，无须登记。', '道路救援按次收費，無須登錄。')),
+      classifiedPerk("service", L('Emergency cash/card replacement after approval; fees and interest apply.', '紧急现金或补卡须获批准，适用费用和利息。', '緊急現金或補卡須獲核准，適用費用和利息。')),
+      classifiedPerk("service", L('Visa Signature concierge: 24/7; purchases at your expense.', 'Visa Signature 礼宾全天服务，购买的商品及服务自费。', 'Visa Signature 禮賓全天服務，購買的商品及服務自費。')),
+      classifiedPerk("offers", L('Visa hotel collection: book via its site/concierge for breakfast for two, $25 dining credit, Wi-Fi, best-rate guarantee and VIP status; upgrades/late checkout subject to availability and property terms.', 'Visa 酒店精选须经其网站或礼宾预订，含双人早餐、$25 餐饮额度、Wi-Fi、最优房价保证和贵宾待遇；升级及延迟退房视房况，依酒店条款。', 'Visa 飯店精選須經其網站或禮賓預訂，含雙人早餐、$25 餐飲額度、Wi-Fi、最優房價保證和貴賓待遇；升等及延遲退房視房況，依飯店條款。'), { parts: [{ key: "stay", kind: "travel", name: L("Visa hotel stay benefits", "Visa 酒店住宿待遇", "Visa 飯店住宿待遇"), enroll: false }, { key: "credit", kind: "offers", name: L("Visa hotel dining credit", "Visa 酒店餐饮额度", "Visa 飯店餐飲額度"), enroll: false }] }),
+      classifiedPerk("offers", L('My Wells Fargo Deals: activate and pay the merchant directly with the eligible card before the deal expires; individual terms apply.', 'My Wells Fargo Deals 须激活，并在到期前用合格卡直接向商户付款，依各项活动条款。', 'My Wells Fargo Deals 須啟用，並在到期前用合格卡直接向商家付款，依各項活動條款。'), { key: "wfDeals" }),
+      classifiedPerk("service", L('Autograph Card Exclusives: limited event tickets require an eligible card during the sales window; availability and seller fees apply.', 'Autograph 专属活动门票须在售票时段用合格卡购买，数量有限，适用售票方费用。', 'Autograph 專屬活動門票須在售票時段用合格卡購買，數量有限，適用售票方費用。')),
       coverPerk(L('Zero liability for promptly reported unauthorized transactions.', '及时报告的未经授权交易享零责任保护。', '及時通報的未經授權交易享零責任保障。')),
-      L('Points can fund cash redemptions, charitable donations, travel, gift cards, eligible purchase credits, PayPal purchases and partner transfers. Under the Autograph rewards addendum, online transfers start at 1 point and go to a loyalty account in an identical name; points are deducted immediately, transfers usually post near real-time but may take 72 hours, and cannot be reversed. Points do not expire while the card account is open; closure is subject to the forfeiture terms and exceptions.',
+      classifiedPerk("redemption", L('Points can fund cash redemptions, charitable donations, travel, gift cards, eligible purchase credits, PayPal purchases and partner transfers. Under the Autograph rewards addendum, online transfers start at 1 point and go to a loyalty account in an identical name; points are deducted immediately, transfers usually post near real-time but may take 72 hours, and cannot be reversed. Points do not expire while the card account is open; closure is subject to the forfeiture terms and exceptions.',
         '积分可兑换现金、慈善捐赠、旅行、礼品卡、合格消费抵扣、PayPal 消费及转点。按 Autograph 奖励附录，在线转点最低 1 点，伙伴账户须同名；积分立即扣除，通常接近实时到账，也可能需 72 小时，转出不可撤销。信用卡账户保持开放时积分不过期；关卡按作废条款及例外处理。',
-        '點數可兌換現金、慈善捐贈、旅遊、禮品卡、合格消費折抵、PayPal 消費及轉點。依 Autograph 獎勵附錄，線上轉點最低 1 點，夥伴帳戶須同名；點數立即扣除，通常接近即時入帳，也可能需 72 小時，轉出不可撤銷。信用卡帳戶保持開立時點數不過期；停卡依失效條款及例外處理。'),
+        '點數可兌換現金、慈善捐贈、旅遊、禮品卡、合格消費折抵、PayPal 消費及轉點。依 Autograph 獎勵附錄，線上轉點最低 1 點，夥伴帳戶須同名；點數立即扣除，通常接近即時入帳，也可能需 72 小時，轉出不可撤銷。信用卡帳戶保持開立時點數不過期；停卡依失效條款及例外處理。')),
     ],
     pending: [{ on: 'earn:0', text: L('The complete list of streaming services eligible for 3x remains unconfirmed; check with Wells Fargo before relying on the bonus.', '可获 3 倍的流媒体完整适用名单仍待确认，依赖加倍前请向 Wells Fargo 确认。', '可獲 3 倍的串流影音完整適用名單仍待確認，依賴加倍前請向 Wells Fargo 確認。') }, { on: 'perk:12', text: L('Transfer minimum, identical-name requirement, timing, finality and account-closure exceptions remain unconfirmed; review the applicable rewards addendum before transferring or closing the card.', '转点最低数量、同名要求、到账时间、不可撤销及停卡例外仍待确认；转点或停卡前请查适用的奖励附录。', '轉點最低數量、同名要求、入帳時間、不可撤銷及停卡例外仍待確認；轉點或停卡前請查適用的獎勵附錄。') }],
     tips: [
@@ -437,7 +437,7 @@ export const CARDS = Object.freeze([
         '手机保险：用这张卡付每月话费，手机损坏、被盗每次最多赔 $1,000（自付 $25）',
         '手機保險：用這張卡付每月電信費，手機損壞、失竊每次最多賠 $1,000（自付額 $25）')),
       coverPerk(L('Trip cancellation / interruption and lost baggage protection; auto rental collision damage waiver', '行程取消 / 中断、行李丢失的保险；租车碰撞险', '行程取消 / 中斷、行李遺失的保險；租車碰撞險')),
-      NO_FTF,
+      classifiedPerk("service", NO_FTF),
     ],
     tips: [
       // 额度知道，按自然年还是卡年重置拿不准：写错了「这一期」就算错，所以不进 benefits，让用户先自己加一项
@@ -471,9 +471,9 @@ export const CARDS = Object.freeze([
     earn: [],
     benefits: [],
     perks: [
-      L('For eligible in-store purchases at Micro Center; online purchases are not accepted. Reserving online and paying in the store is not the same as paying online — check at checkout.',
+      classifiedPerk("service", L('For eligible in-store purchases at Micro Center; online purchases are not accepted. Reserving online and paying in the store is not the same as paying online — check at checkout.',
         '在 Micro Center 店内合格消费时用；不接受线上购买。网上预订、到店付款和线上付款是两回事，以结账时为准。',
-        '在 Micro Center 店內合格消費時使用；不接受線上購買。網路預訂、到店付款和線上付款是兩回事，以結帳時為準。'),
+        '在 Micro Center 店內合格消費時使用；不接受線上購買。網路預訂、到店付款和線上付款是兩回事，以結帳時為準。')),
     ],
     pending: [
       { on: 'fee', text: L("current annual fee; Wells Fargo's public cardholder agreement (as of October 2022) shows no annual fee, which is historical evidence only",
@@ -512,7 +512,7 @@ export const CARDS = Object.freeze([
       { key: 'ge', name: GE_NAME, value: 100, period: '4y', note: GE_NOTE },
     ],
     perks: [
-      NO_FTF,
+      classifiedPerk("service", NO_FTF),
     ],
     tips: [
       USB_POINTS,
@@ -550,7 +550,7 @@ export const CARDS = Object.freeze([
     ],
     benefits: [],
     perks: [
-      NO_FTF,
+      classifiedPerk("service", NO_FTF),
     ],
     tips: [
       // 要连续 11 个月有流媒体消费才给，不是按日历的期：就算还有也追踪不了，只写提示
@@ -590,9 +590,9 @@ export const CARDS = Object.freeze([
       { key: 'ge', name: GE_NAME, value: 120, period: '4y', note: GE_NOTE, src: ['https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits'] },
     ],
     perks: [
-      L('Priority Pass Select airport lounge membership (a limited number of free visits each year)', 'Priority Pass Select 机场休息室会籍（每年免费次数有限）', 'Priority Pass Select 機場貴賓室會籍（每年免費次數有限）'),
+      classifiedPerk("travel", L('Priority Pass Select airport lounge membership (a limited number of free visits each year)', 'Priority Pass Select 机场休息室会籍（每年免费次数有限）', 'Priority Pass Select 機場貴賓室會籍（每年免費次數有限）')),
       coverPerk(L('Trip cancellation / interruption, trip delay and lost luggage protection', '行程取消 / 中断、行程延误、行李丢失的保险', '行程取消 / 中斷、行程延誤、行李遺失的保險')),
-      NO_FTF,
+      classifiedPerk("service", NO_FTF),
     ],
     tips: [
       L('U.S. Bank stopped taking new applications for this card; existing cardholders can keep it.', 'U.S. Bank 已经不接受这张卡的新申请；已经有卡的可以继续用。', 'U.S. Bank 已經不接受這張卡的新申請；已經有卡的可以繼續使用。'),
@@ -698,7 +698,7 @@ export const CARDS = Object.freeze([
     ],
     benefits: [],
     perks: [
-      NO_FTF,
+      classifiedPerk("service", NO_FTF),
     ],
     tips: [
       L("5% in categories that rotate every quarter, on up to $1,500 in purchases per quarter (then 1%). Activate each quarter in the app or online, and check Discover's calendar for this quarter's categories.",
@@ -729,7 +729,7 @@ export const CARDS = Object.freeze([
     ],
     benefits: [],
     perks: [
-      NO_FTF,
+      classifiedPerk("service", NO_FTF),
     ],
     tips: [
       L('Miles Match: new cardmembers get all the Miles from the first year matched at the end of that year, so 3% in year one.',
@@ -761,16 +761,16 @@ export const CARDS = Object.freeze([
     ],
     benefits: [],
     perks: [
-      L('No fees: no annual, foreign transaction or late fees', '没有任何费用：没有年费、外币交易手续费、滞纳金', '沒有任何費用：沒有年費、海外交易手續費、逾期違約金'),
-      L('Select ACMI at U.S. Apple checkout for eligible products: 0% APR subject to credit approval and limit; tax and shipping use the regular APR. iPhone requires AT&T, T-Mobile or Verizon, excluding prepaid plans; refurbished products and certain special storefronts are excluded.', '美国 Apple 结账时须选择 ACMI，合格产品才可零利率分期，须获批且有可用额度；税费和运费按普通利率计息。iPhone 须选 AT&T、T-Mobile 或 Verizon，不含预付套餐；翻新产品和部分专门商店不适用。', '美國 Apple 結帳時須選擇 ACMI，合格產品才可零利率分期，須獲准且有可用額度；稅費和運費依一般利率計息。iPhone 須選 AT&T、T-Mobile 或 Verizon，不含預付方案；整修品和部分專門商店不適用。'),
-      L('Daily Cash is earned after purchases post; transfers normally occur each business day and may be delayed. Choose Apple Cash or eligible Savings; untransferred cash can pay the card balance.', '消费入账后获得 Daily Cash，通常每个工作日转入，也可能延迟；可选 Apple Cash 或合格 Savings，未转入的返现可抵卡账单。', '消費入帳後獲得 Daily Cash，通常每個工作日轉入，也可能延遲；可選 Apple Cash 或合格 Savings，未轉入的現金回饋可抵卡帳單。'),
-      L('Select merchants offer 3% with Apple Pay; merchant, channel, location and purchase exclusions apply. See the merchant list and terms below.', '指定商家用 Apple Pay 可得 3%，须符合商家、渠道、地区及消费排除条件，详见下方商家名单及条款。', '指定商家用 Apple Pay 可得 3%，須符合商家、通路、地區及消費排除條件，詳見下方商家名單及條款。'),
-      L('Booking.com: eligible prepaid bookings through the Apple Card link earn 2% Travel Credits for future bookings; one completed eligible booking unlocks Genius Level 2. Provider terms apply.', 'Booking.com：经 Apple Card 专属链接预付合格预订，完成后得 2% 旅行额度供以后预订用；完成一笔合格预订可获 Genius 2 级，须符合服务商条款。', 'Booking.com：經 Apple Card 專屬連結預付合格預訂，完成後得 2% 旅行額度供以後預訂用；完成一筆合格預訂可獲 Genius 2 級，須符合服務商條款。'),
-      L('Hertz: book through the Wallet merchant link for eligible U.S. corporate-location rentals, up to 61 days: at least 5% off Pay Later base rates, roadside help, one extra driver and optional LDW at $16.95/day plus tax.', 'Hertz：通过钱包商家专属链接订合格美国直营门店租车，租期最多 61 天；Pay Later 基础价至少减 5%，含道路救援、一名额外驾驶人，可选 LDW 每天 $16.95 加税。', 'Hertz：透過錢包商家專屬連結訂合格美國直營據點租車，租期最多 61 天；Pay Later 基本價至少減 5%，含道路救援、一名額外駕駛人，可選 LDW 每天 $16.95 加稅。'),
-      L('Uber One: eligible new or returning subscribers aged 18+ in the U.S./Puerto Rico get six months through the exclusive link with Apple Card and Apple Pay; one per Uber account, monthly plan only, then $9.99/month until canceled.', 'Uber One：美国及波多黎各年满 18 岁、符合条件的新会员或回归会员，经专属链接用 Apple Card 与 Apple Pay 登记，享六个月试用；每个 Uber 账户一次、仅月付方案，之后每月 $9.99 自动续订至取消。', 'Uber One：美國及波多黎各年滿 18 歲、符合條件的新會員或回歸會員，經專屬連結用 Apple Card 與 Apple Pay 登錄，享六個月試用；每個 Uber 帳戶一次、僅月繳方案，之後每月 $9.99 自動續訂至取消。'),
+      classifiedPerk("service", L('No fees: no annual, foreign transaction or late fees', '没有任何费用：没有年费、外币交易手续费、滞纳金', '沒有任何費用：沒有年費、海外交易手續費、逾期違約金')),
+      classifiedPerk("offers", L('Select ACMI at U.S. Apple checkout for eligible products: 0% APR subject to credit approval and limit; tax and shipping use the regular APR. iPhone requires AT&T, T-Mobile or Verizon, excluding prepaid plans; refurbished products and certain special storefronts are excluded.', '美国 Apple 结账时须选择 ACMI，合格产品才可零利率分期，须获批且有可用额度；税费和运费按普通利率计息。iPhone 须选 AT&T、T-Mobile 或 Verizon，不含预付套餐；翻新产品和部分专门商店不适用。', '美國 Apple 結帳時須選擇 ACMI，合格產品才可零利率分期，須獲准且有可用額度；稅費和運費依一般利率計息。iPhone 須選 AT&T、T-Mobile 或 Verizon，不含預付方案；整修品和部分專門商店不適用。')),
+      classifiedPerk("redemption", L('Daily Cash is earned after purchases post; transfers normally occur each business day and may be delayed. Choose Apple Cash or eligible Savings; untransferred cash can pay the card balance.', '消费入账后获得 Daily Cash，通常每个工作日转入，也可能延迟；可选 Apple Cash 或合格 Savings，未转入的返现可抵卡账单。', '消費入帳後獲得 Daily Cash，通常每個工作日轉入，也可能延遲；可選 Apple Cash 或合格 Savings，未轉入的現金回饋可抵卡帳單。')),
+      classifiedPerk("earning", L('Select merchants offer 3% with Apple Pay; merchant, channel, location and purchase exclusions apply. See the merchant list and terms below.', '指定商家用 Apple Pay 可得 3%，须符合商家、渠道、地区及消费排除条件，详见下方商家名单及条款。', '指定商家用 Apple Pay 可得 3%，須符合商家、通路、地區及消費排除條件，詳見下方商家名單及條款。')),
+      classifiedPerk("offers", L('Booking.com: eligible prepaid bookings through the Apple Card link earn 2% Travel Credits for future bookings; one completed eligible booking unlocks Genius Level 2. Provider terms apply.', 'Booking.com：经 Apple Card 专属链接预付合格预订，完成后得 2% 旅行额度供以后预订用；完成一笔合格预订可获 Genius 2 级，须符合服务商条款。', 'Booking.com：經 Apple Card 專屬連結預付合格預訂，完成後得 2% 旅行額度供以後預訂用；完成一筆合格預訂可獲 Genius 2 級，須符合服務商條款。'), { parts: [{ key: "credit", kind: "offers", name: L("Booking.com Travel Credits", "Booking.com 旅行积分", "Booking.com 旅遊點數"), enroll: false }, { key: "genius", kind: "travel", name: L("Booking.com Genius membership", "Booking.com Genius 会员", "Booking.com Genius 會員"), enroll: false }] }),
+      classifiedPerk("offers", L('Hertz: book through the Wallet merchant link for eligible U.S. corporate-location rentals, up to 61 days: at least 5% off Pay Later base rates, roadside help, one extra driver and optional LDW at $16.95/day plus tax.', 'Hertz：通过钱包商家专属链接订合格美国直营门店租车，租期最多 61 天；Pay Later 基础价至少减 5%，含道路救援、一名额外驾驶人，可选 LDW 每天 $16.95 加税。', 'Hertz：透過錢包商家專屬連結訂合格美國直營據點租車，租期最多 61 天；Pay Later 基本價至少減 5%，含道路救援、一名額外駕駛人，可選 LDW 每天 $16.95 加稅。'), { parts: [{ key: "saving", kind: "offers", name: L("Hertz rental discount", "Hertz 租车折扣", "Hertz 租車折扣"), enroll: false }, { key: "service", kind: "travel", name: L("Hertz rental benefits", "Hertz 租车待遇", "Hertz 租車待遇"), enroll: false }] }),
+      classifiedPerk("travel", L('Uber One: eligible new or returning subscribers aged 18+ in the U.S./Puerto Rico get six months through the exclusive link with Apple Card and Apple Pay; one per Uber account, monthly plan only, then $9.99/month until canceled.', 'Uber One：美国及波多黎各年满 18 岁、符合条件的新会员或回归会员，经专属链接用 Apple Card 与 Apple Pay 登记，享六个月试用；每个 Uber 账户一次、仅月付方案，之后每月 $9.99 自动续订至取消。', 'Uber One：美國及波多黎各年滿 18 歲、符合條件的新會員或回歸會員，經專屬連結用 Apple Card 與 Apple Pay 登錄，享六個月試用；每個 Uber 帳戶一次、僅月繳方案，之後每月 $9.99 自動續訂至取消。')),
       coverPerk(L('Mastercard Zero Liability covers unauthorized purchases subject to conditions and exceptions. Register for Mastercard ID Theft Protection for fraud alerts and resolution assistance; service terms apply.', 'Mastercard 零责任保障涵盖未经授权的消费，须符合条件与例外；身份盗用防护须登记，可获欺诈警示和处理协助，以服务条款为准。', 'Mastercard 零責任保障涵蓋未經授權的消費，須符合條件與例外；身分盜用防護須登錄，可獲詐欺警示和處理協助，以服務條款為準。')),
-      L('Access Mastercard Travel & Lifestyle Services for participating hotel and rental offers and airport concierge services; availability, prices and provider terms apply.', '可使用 Mastercard Travel & Lifestyle Services 查询参与酒店、租车优惠及机场礼宾服务；供应、价格及资格以服务商条款为准。', '可使用 Mastercard Travel & Lifestyle Services 查詢參與飯店、租車優惠及機場禮賓服務；供應、價格及資格以服務商條款為準。'),
-      L('Access Priceless Experiences and Priceless Golf for experiences, golf bookings and travel packages; individual offer terms and charges apply.', '可通过 Priceless Experiences 和 Priceless Golf 查询体验、高尔夫预订及旅行套餐；以各项优惠条款及收费为准。', '可透過 Priceless Experiences 和 Priceless Golf 查詢體驗、高爾夫預訂及旅遊套裝行程；以各項優惠條款及收費為準。'),
+      classifiedPerk("service", L('Access Mastercard Travel & Lifestyle Services for participating hotel and rental offers and airport concierge services; availability, prices and provider terms apply.', '可使用 Mastercard Travel & Lifestyle Services 查询参与酒店、租车优惠及机场礼宾服务；供应、价格及资格以服务商条款为准。', '可使用 Mastercard Travel & Lifestyle Services 查詢參與飯店、租車優惠及機場禮賓服務；供應、價格及資格以服務商條款為準。')),
+      classifiedPerk("service", L('Access Priceless Experiences and Priceless Golf for experiences, golf bookings and travel packages; individual offer terms and charges apply.', '可通过 Priceless Experiences 和 Priceless Golf 查询体验、高尔夫预订及旅行套餐；以各项优惠条款及收费为准。', '可透過 Priceless Experiences 和 Priceless Golf 查詢體驗、高爾夫預訂及旅遊套裝行程；以各項優惠條款及收費為準。')),
     ],
     tips: [
       L('3% also when you pay with Apple Pay at Ace Hardware, Booking.com (prepaid stays and car rentals booked through the exclusive link), ChargePoint, Duane Reade (New York and New Jersey stores), Exxon & Mobil, Hertz (booked on Hertz.com or the app, rented from and returned to U.S. corporate locations), Nike, Uber & Uber Eats, and Walgreens; not with the titanium card or the virtual card number. The list changes (T-Mobile is no longer on it), so check the Wallet app.',

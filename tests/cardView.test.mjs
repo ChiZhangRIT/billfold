@@ -12,6 +12,7 @@ import { useCatalog, useCoverage, useSharedChecks, usePrograms, program, issuer,
 import { deletedRecord, normalizeRecord } from '../src/core/store.js';
 import { setLang, t } from '../src/i18n.js';
 import { readFileSync } from 'node:fs';
+import { classifiedPerk, coverPerk } from '../src/data/l.js';
 import { Element, all, find, installDom } from './helpers/dom.mjs';
 import { demoCatalog, demoState, DEMO_DAY } from './fixtures/demo.mjs';
 import { CARDS as REAL_CARDS, PROGRAMS as REAL_PROGRAMS } from '../src/data/catalog.js';
@@ -33,7 +34,7 @@ const catalog = demoCatalog.map(p => {
         { key: 'ge', name: L('Global Entry credit', 'Global Entry 额度', 'Global Entry 額度'), value: 120, period: '4y' },
         { key: 'old', name: L('Old credit', '以前的额度', '以前的額度'), value: 10, period: 'month', until: '2025-12-31' },
       ],
-      perks: [L('Platinum Elite status', '白金会籍', '白金會籍')],
+      perks: [classifiedPerk('travel', L('Platinum Elite status', '白金会籍', '白金會籍'))],
       tips: [L('Use points for award nights', '积分用来订房', '點數用來訂房')],
       sources: ['https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-brilliant/', 'javascript:alert(1)'],
       verified: '2026-11-20',
@@ -229,10 +230,9 @@ test('福利：每项这一期还剩多少、多久重置 · 哪天重置（今�
     // 今年重置的不写年份（比如 12 月 31 日以前的卡年）
     state.mutate(s => { s.data.cards.c_demo_brilliant = { ...card('c_demo_brilliant'), anniv: '12-20' }; });
     await settle();
-    assert.deepEqual(bens(env.main)[1], ['免费房晚', '已用完', '每个卡年 · 12月20日重置 · 还有 17 天'], '4 月那一笔算在 2025-12-20 起的这个卡年');
+    assert.deepEqual([text(byCls(fid(env.main, 'ben-fna'), 'cd-ben-name')),text(byCls(fid(env.main, 'ben-fna'), 'cd-ben-left')),text(byCls(fid(env.main, 'ben-fna'), 'cd-ben-sub'))], ['免费房晚', '已用完', '每个卡年 · 12月20日重置 · 还有 17 天'], '4 月那一笔算在 2025-12-20 起的这个卡年');
     // 最后一行是「添加自定义福利」
-    const rows = byCls(env.main, 'cd-bens').children;
-    assert.equal(text(rows.at(-1)), '添加自定义福利');
+    assert.equal(text(fid(env.main, 'cd-add-x')), '添加自定义福利');
   } finally { env.done(); }
 });
 
@@ -244,7 +244,8 @@ test('券（自己加的勾了「一张张记」、资料库的 voucher）：右
   try {
     const main = env.mount('c_demo_store');
     const row = fid(main, 'ben-x_demo_ship');
-    assert.deepEqual([text(byCls(row, 'cd-ben-left')), text(byCls(row, 'cd-ben-sub')), !!byCls(row, 'meter')], ['可用 1 张', '每季度 · 最早一张 2027年1月20日到期', false]);
+    // 这一季预计 2 张、记了 1 张：手上的券能用，也照样提醒这一期还有 1 张没记收到（卡片页、福利页一样）
+    assert.deepEqual([text(byCls(row, 'cd-ben-left')), text(byCls(row, 'cd-ben-sub')), !!byCls(row, 'meter')], ['可用 1 张', '每季度 · 最早一张 2027年1月20日到期 · 这一期预计还有 1 张未记录收到', false]);
     await row.click();
     assert.deepEqual(env.usage.at(-1).slice(1, 3), ['c_demo_store', 'x_demo_ship']);
     state.mutate(s => { s.data.vouchers.v_1 = { ...s.data.vouchers.v_1, used: '2026-11-01', updatedAt: 2 }; });
@@ -680,10 +681,10 @@ test('资料库里有的卡：权益、怎么攒点（倍数、类别、条件�
   const env = setup();
   try {
     const main = env.mount('c_demo_brilliant');
-    assert.equal(text(byCls(secOf(main, 'perks'), 'cd-prose')), '白金会籍');
-    assert.equal(text(secOf(main, 'perks').querySelector('h2')), '其他权益');
+    assert.equal(text(fid(main, 'ent-c_demo_brilliant-perk:0')), '白金会籍');
+    assert.equal(text(secOf(main, 'ent-travel').querySelector('h3')), t('ent.category.travel'));
     // 每节下面不再写来源（三处一样的一句是噪音）；这张卡的核对状态写在最下面「资料来源与核对详情」的标题旁，积分计划、发卡行的在展开以后
-    assert.deepEqual(['ben', 'perks', 'earn', 'redeem', 'tips', 'rules'].map(sid => footOf(main, sid)), [null, null, null, null, null, null]);
+    assert.deepEqual(['ben', 'ent-travel', 'earn', 'redeem', 'tips', 'rules'].map(sid => footOf(main, sid)), [null, null, null, null, null, null]);
     assert.equal(statusOf(main), '部分已联网核对', '这张卡核对过，可是展开以后的积分计划、申卡规则没核对：不说「已联网核对」');
     // 参考资料默认收起：组名就是开关；提示展开以后第一句说多是用卡经验
     for (const sid of ['redeem', 'tips', 'rules']) {
@@ -742,7 +743,8 @@ test('资料库里有的卡：权益、怎么攒点（倍数、类别、条件�
     const m2 = env.mount('c_demo_hyatt');
     assert.deepEqual(detOf(m2, 0).filter(x => !x.startsWith('发卡银行：')), ['这张卡', '资料截至 2026年6月，尚未联网核对'], '内部的官方清单对照不写在页面上');
     assert.equal(statusOf(m2), '未联网核对，以官网为准', '没核对过：照实说');
-    assert.equal(secOf(m2, 'perks'), null, '没有权益不画那一节');
+    // 资料库里这张卡没有权益说明：目录里不画说明那几行（只有福利本身）
+    assert.equal(all(m2, el => /^ent-c_demo_hyatt-perk:/.test(String(el.dataset?.fid || ''))).length, 0, '没有权益说明不画');
     // 积分计划、发卡行规则也核对完整了：才说「已联网核对」；积分计划最近一次没核对完的照样算部分
     const ok = { ok: '2026-11-20', at: '2026-11-20', result: 'ok', open: [] };
     useSharedChecks({ 'program:marriott': ok, 'issuer:amex': ok });
@@ -848,7 +850,7 @@ test('商业卡（Ink）：5/24 不计入（绿）、卡种商业卡；开卡奖
     assert.ok(cls(byCls(sub, 'meter'), 'meter-ok'));
     assert.ok(fid(sub, 'cd-got'), '还能标记到账');
     // 没有福利：说一句，「添加自定义福利」照样在；没有「管理」
-    assert.equal(text(byCls(secOf(main, 'ben'), 'cd-note')), '这张卡没有要追踪的福利。');
+    assert.equal(allCls(secOf(main, 'ben'), 'cd-ben').length, 0); assert.ok(fid(main, 'ent-mode-all'), '没有额度仍可查看完整权益');
     assert.ok(fid(main, 'cd-add-x'));
     assert.equal(fid(main, 'cd-manage'), null);
   } finally { env.done(); }
@@ -1002,13 +1004,13 @@ test('English、繁體：每一节都跟着语言写（没有漏掉的文案键�
         assert.equal(bens(main)[0][2], 'Monthly · Resets Jan 1, 2027 · in 29 days');
         assert.equal(text(fid(main, 'cd-cpp')), 'Valued at 0.45¢ a point');
         assert.equal(text(byCls(main, 'cd-src')), 'Sources: americanexpress.com', '英文用半角的冒号');
-        assert.equal(text(secOf(main, 'perks').querySelector('h2')), 'Other perks');
+        assert.equal(text(secOf(main, 'ent-travel').querySelector('h3')), 'Memberships & travel perks');
         assert.equal(text(byCls(main, 'cd-foot').querySelector('summary')), 'Sources and check details·Checked online');
       } else {
         assert.equal(factsOf(main)['開卡'], '2025年1月9日持卡 1 年 10 個月');
         assert.equal(text(secOf(main, 'rules').querySelector('h2')), 'Amex 的申請規則');
         assert.deepEqual(detOf(main, 0).slice(0, 2), ['這張卡', '資料核對於 2026年11月20日']);
-        assert.equal(text(secOf(main, 'perks').querySelector('h2')), '其他權益');
+        assert.equal(text(secOf(main, 'ent-travel').querySelector('h3')), '會員與旅遊禮遇');
       }
     } finally { env.done(); }
   }
@@ -1086,26 +1088,24 @@ test('可能有的福利（只有部分持卡人才有：某一批开户的、�
   const env = setup({ seed: seedDemo(s => { s.data.cards.c_demo_deltaplat = { ...s.data.cards.c_demo_deltaplat, status: 'active', closeDate: '' }; }) });
   try {
     let main = env.mount('c_demo_deltaplat');
-    const maybe = secOf(main, 'maybe');
-    assert.equal(maybe.querySelector('h2').textContent, '可能有的福利');
-    assert.deepEqual(all(maybe, el => cls(el, 'rv-name')).map(el => el.textContent), ['节日活动额度', '航空额度']);
-    assert.deepEqual(all(maybe, el => cls(el, 'muted') && el.tag === 'p').map(el => el.textContent), ['限时活动 · 到 12月31日 · 要先登记', '仅限特定批次开户 / 升级 · 2026 年起开户的']);
-    assert.ok(!bens(main).some(r => r[0] === '节日活动额度'), '没确认的不在「福利」里');
-    fid(main, 'opt-yes-promo').click();
-    await settle();
-    main = env.main;
-    assert.ok(bens(main).some(r => r[0] === '节日活动额度'), '确认了：开始追踪');
+    const maybe = secOf(main, 'ben');
+    assert.equal(fid(main, 'ent-mode-all').attrs['aria-pressed'], 'true');
+    assert.ok(fid(maybe, 'opt-yes-promo'));assert.ok(fid(maybe, 'opt-yes-cohort'));
+    assert.match(text(fid(main, 'ben-promo')), /适用资格待确认/);
+    assert.match(text(fid(main, 'ben-promo').parentNode), /要先登记/);
+    await fid(main, 'opt-yes-promo').click();await settle();main=env.main;
     assert.equal(state.getState().data.cards.c_demo_deltaplat.opt.promo, true);
-    fid(main, 'opt-no-cohort').click();
-    await settle();
-    main = env.main;
-    assert.equal(fid(main, 'cd-opt-no').textContent, '确认过没有的（1）');
-    fid(main, 'cd-opt-no').click();
-    assert.ok(fid(env.main, 'opt-back-cohort'), '说没有的能改回');
-    // 关掉的卡：不列
+    assert.match(text(fid(main, 'ben-promo')), /剩 \$25/);
+    await fid(main, 'opt-no-cohort').click();await settle();main=env.main;
+    assert.equal(state.getState().data.cards.c_demo_deltaplat.opt.cohort, false);
+    assert.match(text(fid(main, 'ben-cohort')), /已标记不适用/);
+    assert.ok(fid(main, 'opt-back-cohort'), '全部目录可改回资格');
+    await fid(main, 'opt-back-cohort').click();await settle();
+    assert.equal(state.getState().data.cards.c_demo_deltaplat.opt.cohort, true);
+    // 关掉的卡：不再问资格、不画目录（只列以前用过的）
     state.mutate(s => { s.data.cards.c_demo_deltaplat = { ...s.data.cards.c_demo_deltaplat, status: 'closed' }; });
     await settle();
-    assert.equal(secOf(env.main, 'maybe'), null);
+    for (const f of ['opt-yes-promo', 'opt-no-cohort', 'opt-back-cohort', 'ent-mode-all', 'ben-cohort']) assert.equal(fid(env.main, f), null, f);
   } finally { env.done(); useCatalog(catalog); }
 });
 
@@ -1216,7 +1216,7 @@ test('卡片页只给用得上的：内部的官方清单（钱夹不追踪、�
     it('Made-up lounge', 'info', '', 'missing'), it('Made-up delay cover', 'unknown', '', 'unconfirmed'),
   ] } });
   useCatalog(catalog.map(p => (p.id !== 'amex-marriott-brilliant' ? p : { ...p, verified: '',
-    perks: [...p.perks, L('Made-up trip delay cover: up to $500 per trip', '编的行程延误险：每程最高 $500', '編的行程延誤險：每程最高 $500')],
+    perks: [...p.perks, coverPerk(L('Made-up trip delay cover: up to $500 per trip', '编的行程延误险：每程最高 $500', '編的行程延誤險：每程最高 $500'))],
     check: { ok: '', at: '2026-12-01', result: 'partial', open: [{ what: 'benefit:dining', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
     pending: [
       { on: 'benefit:dining', text: L('which restaurants count', '哪些餐厅算在内', '哪些餐廳算在內') },
@@ -1231,9 +1231,14 @@ test('卡片页只给用得上的：内部的官方清单（钱夹不追踪、�
     for (const internal of ['官方清单', '官方完整清单', '暂不追踪', '不是定期额度', '待补', '待核对', 'Made-up booking credit', 'Made-up lounge', 'Made-up delay cover']) assert.ok(!page.includes(internal), `不出现：${internal}`);
     assert.equal(byCls(main, 'cd-cov'), undefined);
     // 有用的权益照样在「其他权益」里；待确认写在那一项旁边，整节的写在最后
-    assert.deepEqual(all_li(secOf(main, 'perks')), ['白金会籍', '编的行程延误险：每程最高 $500 待确认：完整保单条件']);
-    assert.equal(text(byCls(secOf(main, 'perks'), 'cd-pending-all')), '待确认：保险类权益的除外条款');
-    assert.equal(text(byCls(fid(main, 'ben-dining'), 'cd-pending')), '待确认：哪些餐厅算在内');
+    assert.match(text(fid(main, 'ent-c_demo_brilliant-perk:0').parentNode), /白金会籍/);
+    assert.match(text(fid(main, 'ent-c_demo_brilliant-perk:1').parentNode), /完整保单条件/);
+    // 整节的待确认只写一次（完整目录最后），不挂到每一项上：会籍那一项没有「待确认」
+    assert.equal(text(byCls(main, 'ent-card-pending')), '待确认：保险类权益的除外条款');
+    assert.equal(allCls(main, 'ent-card-pending').length, 1);
+    assert.doesNotMatch(text(fid(main, 'ent-c_demo_brilliant-perk:1').parentNode), /保险类权益的除外条款/);
+    assert.doesNotMatch(text(fid(main, 'ent-c_demo_brilliant-perk:0').parentNode), /待确认/);
+    assert.equal(text(byCls(fid(main, 'ben-dining').parentNode, 'ent-pending')), '待确认：哪些餐厅算在内');
     assert.equal(allCls(secOf(main, 'earn'), 'cd-pending').map(text).join('|'), '待确认：上限按哪一年算');
     // 隐藏内部清单不等于核对成功：短提示、详情照旧是「部分核对」，详情里不列官方清单对照这种内部项目
     assert.equal(statusOf(main), '部分已联网核对');
@@ -1242,7 +1247,7 @@ test('卡片页只给用得上的：内部的官方清单（钱夹不追踪、�
   } finally { env.done(); }
   for (const [lang, want] of [['en', 'To confirm: which restaurants count'], ['zh-Hant-TW', '待確認：哪些餐廳算在內']]) {
     const e = setup({ lang });
-    try { assert.equal(text(byCls(fid(e.mount('c_demo_brilliant'), 'ben-dining'), 'cd-pending')), want); } finally { e.done(); }
+    try { assert.equal(text(byCls(fid(e.mount('c_demo_brilliant'), 'ben-dining').parentNode, 'ent-pending')), want); } finally { e.done(); }
   }
   useCatalog(catalog); useCoverage();
 });
@@ -1405,8 +1410,10 @@ test('商店卡、年费和怎么攒点没确认：年费写「待确认」和�
     const main = env.mount('c_mc');
     assert.match(factsOf(main)['年费'], /^待确认（资料库中的现行年费尚未核实）待确认：现行年费；Wells Fargo 公开的持卡人协议（截至 2022 年 10 月）写的是免年费，只能当历史资料$/);
     assert.equal(text(byCls(secOf(main, 'earn'), 'cd-lead')), '资料库尚未确认这张卡的攒点方式，暂不参与「用哪张卡」的比较。');
-    assert.match(text(secOf(main, 'perks')), /只能|店内合格消费时用；不接受线上购买/);
-    assert.match(text(secOf(main, 'perks')), /即刻 5% 折扣/);
+    assert.match(text(secOf(main, 'ben')), /只能|店内合格消费时用；不接受线上购买/);
+    // 整节的待确认（资料里写的，随资料更新）：在完整目录最后各写一次，不按真实资料的措辞写死、也不钉在哪一类里
+    const whole = (mc.pending || []).filter(p => p.on === 'perks').map(p => ltext(p.text, 'zh-Hans'));
+    for (const w of whole) assert.ok(text(byCls(main, 'ent-card-pending')).includes(w), w);
     assert.equal(secOf(main, 'redeem'), null, '没有积分计划');
     assert.doesNotMatch(text(main), /VISA|Mastercard/i, '卡组织没确认：卡面、资料里都不写');
   } finally { env.done(); useCatalog(catalog); }
@@ -1465,8 +1472,8 @@ test('每期重新确认的额度：「可能有的福利」写明确认只算�
   }) });
   try {
     let main = env.mount('c_un');
-    const sec = secOf(main, 'maybe');
-    assert.match(text(sec), /示例体验额度满足条件才有 · 确认只算这一期（1月1日 – 12月31日） · 每年订好合格住宿后解锁/, '去年确认过，今年又是要确认的');
+    const sec = secOf(main, 'ben');
+    assert.match(text(sec), /满足条件才有 · 确认只算这一期（1月1日 – 12月31日） · 每年订好合格住宿后解锁/, '去年确认过，今年又是要确认的');
     // 去年记的那一笔：这一期没确认也能打开看、改、删
     const past = fid(sec, 'opt-uses-exp');
     assert.equal(text(past), '以前的记录');

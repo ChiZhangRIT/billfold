@@ -132,7 +132,7 @@ goals: [
 - `basis: 'loyaltyPoints'`：门槛和累计单位是实际 LP，不是美元；`spent` 仍是兼容存储字段，界面拒绝金额及小数，不将预计奖励叠加进实际点数。未写 `basis` 的仍按美元消费
 - `holder`：`primary` 只算主卡人的消费、`account` 整个账户（含附属卡）；条款没说不写
 - `from` / `until`：规则从哪天开始、到哪天（以后才开始的先列出来、写哪天开始）；`note` 条件和限制一两句；`src` 出处
-- 从 `perks` 挪过来的那一条：`perks` 里删掉或者改写成不重复的说明，核对清单里原来指着 `perk:<序号>` 的改成 `goal:<key>`，后面的序号跟着重排（`pending` 的 `on` 也是）
+- 从 `perks` 挪过来的那一条：`perks` 里删掉或者改写成不重复的说明，核对清单里原来指着 `perk:<序号>` 的改成 `goal:<key>`，后面的序号跟着重排（`pending` 的 `on` 也是）；说明自己的 `key` 不跟着改（用户的登记状态按它记）
 
 ### 发卡行 `ISSUERS`
 
@@ -350,3 +350,14 @@ launchd 的持有范围入口通过 `benefits-workspace.mjs` 在已提交 main �
 核查成果须经原有名单校验、全套测试及提交验证；仅当开发目录仍在同一 main 提交且干净时快进，不 push。否则保留为待合并成果，status 单列；下次先带入已验证的待合并提交（只在发布清单上冲突的重新生成后组合全测）。资料冲突或未通过验证的现场留待审阅，不自动解决资料冲突，也不伪报已发布。手动单批命令仍保留干净目录检查。
 
 2026-12-12 补充：存款产品系列 `family` 不给单一 APY；地区产品 `regions` 只列已核实的公开地区，其他地区保留缺口；地区 `key` 写进了账户的 `rateRegion`，和产品 id 一样永远不改、不删（地区不再公布了把 `apy` 写成 null，不删那一条；加了地区跑 `node tools/catalog-keys.mjs`）。不能存真实 ZIP、自动换产品或以查阅日冒充生效日。攒点规则支持 `from/until`，按入账日期选有效条目。新证据及 28 项逐项结果见 [本轮补查](research/official-gaps-followup-2026-12-12.md)。
+
+
+## 权益性质与稳定引用（2026-12-23）
+
+新说明使用 `classifiedPerk(kind, L(...), metadata?)`，`kind` 为 `offers / vouchers / travel / rewards / protection / service`；普通攒点和兑换说明分别用 `earning / redemption`。`coverPerk` 仍表示保障；不再用普通 `L()` 把所有剩余项目兜到服务。
+
+要登记、激活才有的说明（DashPass、Priority Pass、会籍、Amex Offers……）写稳定 `key`：`classifiedPerk('travel', L(...), { key: 'dashpass' })`。用户记的登记状态按它记（`perk:<key>[:<部分>]`），一张卡里不重复，永远不改、不删（`tests/fixtures/catalog-keys.json` 的 `perks`，加了跑 `node tools/catalog-keys.mjs`）；挪动、删掉别的说明、序号重排都不影响它。没写 key 的说明不给登记按钮。
+
+一段混写多种性质时，在 `parts` 写稳定 key、性质、三语短标题及独立 `enroll` 条件。完整原文保留；不能把同段另一个会员需要登记的条件套给所有子项。重复说明用 `sameAs` 引用既有事实，保留原序号，不重排已有 `perk:<i>` 核对引用。后台补证必须保留这些分类／别名／子项元数据，不因条款未核实而退回服务。分类与拆项不等于金融核实，既有 pending、清单状态、来源不能据此改成功。
+
+`receipt: true` 只用于明确是奖励到账而非可花掉额度的既有条目；原 key、历史用量不得删除，原用量不得猜成到账记录。房券及定级房晚、积分不能互换。来源仍按既有规则逐项核对。

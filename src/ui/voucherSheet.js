@@ -75,8 +75,9 @@ export function openVouchers(ctx, cardId, key, { onClose = null } = {}) {
     const fail = err => { const row = rows[own(ERR_FIELD, err) || 'issued']; showErr(row, err); row.control.focus(); };
     return { els: [rows.issued, rows.expires, rows.used, rows.spec, rows.note].filter(Boolean), rows, get, dirty, fail, first: issued };
   }
-  // 「收到一张」的签发日默认今天；一次性的（开卡奖励发的券）多半是以前发的、不知道哪天：空着，不替用户编一个日子
-  const freshStart = () => ({ issued: per.status.version && per.status.version.period === 'once' ? '' : today });
+  // 「收到一张」的签发日默认今天；一次性的、开卡奖励发的、消费达标得的券多半是以前发的、不知道哪天：空着，不替用户编一个日子
+  const earned = () => { const x = (cur.card.extra || []).find((/** @type {any} */ e) => e.key === key); return !!x && (x.source === 'sub' || !!x.goalRule); };
+  const freshStart = () => ({ issued: (per.status.version && per.status.version.period === 'once') || earned() ? '' : today });
   let addStart = freshStart();
   let form = fieldsFor(addStart, 'vf-', { onEnter: () => add() });
   const formBox = h('div.form.us-form', null, form.els);

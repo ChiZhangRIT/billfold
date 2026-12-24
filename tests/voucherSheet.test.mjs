@@ -244,28 +244,17 @@ test('关面板前问：收到一张填了一半、正在改的一张改了，�
   } finally { env.done(); }
 });
 
-test('福利页：券在「房券与其他券」一大组（排在额度与优惠、消费达标后面），一张一行（卡 · 哪天到期，右边还有几天、31 天内的琥珀色）；这一期预计会发、还没记收到的也一行；上面那句加上几张券', async () => {
-  const env = setup({ seed: s => {
-    world(s);
-    s.data.vouchers = { v_a: normalizeVoucher({ id: 'v_a', createdAt: T0, updatedAt: T0, card: 'c_h', benefit: 'fnr', issued: '2025-07-20', expires: '2026-12-20' }) };
-  } });
-  try {
-    const main = new Element('section');
-    benefitsView.render(main, { name: 'benefits' }, env.ctx);
-    const tasks = allCls(main, 'ben-task');
-    assert.deepEqual(tasks.map(x => byCls(x, 'ben-task-h').textContent), ['额度与优惠', '房券与其他券'], '大组的顺序（这里没有消费达标；每张卡都有可追踪项目、筛的是没用完，不列其他权益）');
-    const vsec = tasks[1];
-    const rows = allCls(vsec, 'vc-ben').map(r => [r.dataset.fid, byCls(r, 'rec-title').textContent, byCls(r, 'rec-sub').textContent, byCls(r, 'rec-val')?.textContent ?? null]);
-    assert.deepEqual(rows, [
-      ['vch-v_a', '免费房晚', 'Hotel …1008 · 12月20日到期', '还有 18 天'],
-      ['vchm-c_h-fnr', '免费房晚', 'Hotel …1008 · 这一期预计还有 1 张未记录收到', null],
-    ]);
-    assert.ok(cls(byCls(allCls(vsec, 'vc-ben')[0], 'rec-val'), 'vc-soon'), '31 天内到期：琥珀色');
-    assert.ok(byCls(main, 'ben-lead').textContent.endsWith('，另有 1 张券可用'));
-    assert.ok(!allCls(main, 'ben-sec').some(sec => allCls(sec, 'ben-row').some(r => r.dataset.key === 'fnr')), '券不在按重置日的组里');
-    assert.ok(!allCls(tasks[0], 'ben-row').some(r => r.dataset.key === 'fnr'), '也不在额度与优惠里');
-    const pending = allCls(vsec, 'ben-row').filter(r => !cls(r, 'vc-ben') && r.dataset.key === 'fnr');
-    assert.deepEqual(pending.map(r => r.dataset.card), ['c_new'], '新卡尚未首年发券保留说明，已列出的实际券不重复');
-    assert.match(pending[0].textContent, /第一张/);
-  } finally { env.done(); }
+test('福利页：实际收到的券在可用中按到期排序，未发券与首年限制在进度中；全部按券性质归类，不重复建台账', async () => {
+ const env=setup({seed:s=>{world(s);s.data.vouchers={v_a:normalizeVoucher({id:'v_a',createdAt:T0,updatedAt:T0,card:'c_h',benefit:'fnr',issued:'2025-07-20',expires:'2026-12-20'})};}});
+ try{
+  const main=new Element('section');benefitsView.render(main,{name:'benefits'},env.ctx);
+  const row=main.querySelector('[data-fid="ben-c_h-fnr"]');assert.ok(row);assert.match(row.textContent,/免费房晚/);assert.match(row.textContent,/12月20日到期/);assert.match(row.textContent,/可用 1 张/);
+  assert.equal(main.querySelector('[data-fid="ben-c_new-fnr"]'),null,'未收到不列作可用');
+  await main.querySelector('[data-fid="ent-mode-progress"]').click();
+  const first=main.querySelector('[data-fid="ben-c_new-fnr"]');assert.ok(first);assert.match(first.textContent,/第一张|续卡后才发放/);
+  await main.querySelector('[data-fid="ent-mode-all"]').click();
+  const vsec=main.querySelector('#sec-ent-vouchers');assert.ok(vsec);assert.ok(vsec.querySelector('[data-fid="ben-c_h-fnr"]'));
+  const cash=main.querySelector('#sec-ent-offers');assert.equal(cash?.querySelector('[data-fid="ben-c_h-fnr"]')||null,null);
+  assert.equal(all(main,x=>x.dataset.fid==='ben-c_h-fnr').length,1);assert.equal(Object.keys(env.ctx.state.data.vouchers).length,1);
+ }finally{env.done();}
 });

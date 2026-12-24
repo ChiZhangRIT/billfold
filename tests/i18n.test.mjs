@@ -16,7 +16,7 @@ const sample = (extra = {}) => new Proxy({ n: 3, v: 'billfold-v1', cards: 2, acc
   { get: (o, k) => (typeof k === 'string' && !(k in o) ? '3' : o[k]) });
 const render = (v, lang, vars = sample()) => (typeof v === 'function' ? v(vars, { lang, num: String }) : String(v));
 // 每个文案文件的前缀（docs/MODULES.md「文案文件和前缀」）
-const PREFIX = {
+const PREFIX = { entitlements: /^ent\./,
   core: /^(common|nav)\./, settings: /^set\./, recovery: /^recovery\./, sync: /^sync(Err)?\./, data: /^(data|backup|deleted|notion)\./,
   cards: /^(card|s524|sub|offer)\./, accounts: /^acct\./, edit: /^edit\./, benefits: /^(ben|per|vch)\./, overview: /^ov\./, earn: /^(earn|cat|val)\./,
   review: /^(rev|imp|src|paid|chg)\./, goals: /^goal\./,

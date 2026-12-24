@@ -131,3 +131,40 @@ dialog.sheet.us-sheet { background: var(--bg); }
 /* 福利页的券：快到期的那一句琥珀色；预计会发、还没记收到的整行淡一点 */
 .ben-row .rec-val.vc-soon { color: var(--warn); }
 .vc-missing .rec-title, .vc-missing .rec-sub { color: var(--muted); }
+
+/* 权益目录：入口按任务，完整目录按性质。短标题可展开原文，不能把保险上限当可用额度。 */
+.entitlements { margin-top: 10px; }
+.ent-modes { display: flex; width: 100%; }
+.ent-modes > button { flex: 1; min-width: 0; white-space: normal; line-height: 1.35; padding: 9px 6px; }
+.ent-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 12px; }
+.ent-filters > :last-child { grid-column: 1 / -1; }
+.ent-filters .f-in { width: 100%; min-width: 0; }
+.ent-results > .sec { margin-top: 22px; }
+.ent-list > li + li { border-top: .5px solid var(--line); }
+.ent-list > li + li > .ben-row::before { display: none; }
+.ent-list .rec-main { display: block; flex: 1; min-width: 0; }
+.ent-list .ben-row { width: 100%; text-align: start; }
+.ent-list .rec-title { -webkit-line-clamp: 3; line-clamp: 3; }
+.ent-list .rec-val { max-width: 42%; white-space: normal; overflow-wrap: anywhere; text-align: end; }
+.ent-list .rec-sub { display: block; white-space: normal; }
+.ent-list .tag { margin-inline-start: 6px; font-size: 11px; white-space: nowrap; }
+.ent-info { padding: 14px 16px; }
+.ent-info > summary { cursor: pointer; line-height: 1.5; overflow-wrap: anywhere; }
+.ent-info > summary .rec-title { font-weight: 600; }
+.ent-info > summary .rec-sub { font-size: 13px; margin-top: 4px; color: var(--muted); }
+.ent-info .ben-detail { margin-top: 10px; }
+.ent-pending, .ent-note { font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; padding: 0 16px 10px; margin: 0; }
+.ent-pending { color: var(--warn); }
+/* 卡片页完整目录最后那一句整节的待确认 */
+.ent-card-pending { padding: 14px 4px 0; }
+.ent-sheet-lead { margin: 0 0 14px; line-height: 1.55; }
+.ent-info .ent-pending { padding: 8px 0 0; }
+.ent-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 16px 12px; }
+.ent-info .ent-actions { padding: 10px 0 0; }
+.ent-secondary { display: block; margin: 0 16px 12px; text-align: start; }
+.ent-empty { padding: 24px 8px; color: var(--muted); line-height: 1.6; }
+.ent-routed { margin-top: 12px; }
+@media (min-width: 600px) { .ent-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); } .ent-filters > :last-child { grid-column: auto; } }
+/* 卡片页只有类型和搜索两格：窄屏各占一行，宽一点并排（不留一列空着） */
+.ent-filters.single { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 600px) { .ent-filters.single { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } }

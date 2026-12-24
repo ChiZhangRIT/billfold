@@ -199,7 +199,7 @@ const extrasOf = card => (isObj(card) && Array.isArray(card.extra) ? card.extra 
 /** 这张卡记开卡奖励券的那一项（一张张记的、source 是 sub）；没有 → null @param {unknown} card @returns {import('./store.js').ExtraBenefit | null} */
 export const subVoucherExtra = card => extrasOf(card).find(x => /** @type {any} */ (x).source === 'sub' && x.voucher === true) || null;
 /** 能关联到开卡奖励的：一张张记、还没关联的自己加的券 @param {unknown} card */
-export const linkableExtras = card => extrasOf(card).filter(x => x.voucher === true && /** @type {any} */ (x).source !== 'sub');
+export const linkableExtras = card => extrasOf(card).filter(x => x.voucher === true && /** @type {any} */ (x).source !== 'sub' && !/** @type {any} */ (x).goalRule);
 /** 没删除的卡；没有 → null @param {State} state @param {unknown} id @returns {Card | null} */
 function liveCardOf(state, id) {
   const c = typeof id === 'string' ? own(own(state.data, 'cards'), id) : null;
@@ -232,7 +232,8 @@ export function addSubVouchers(state, cardId, input, now = Date.now()) {
  */
 export function linkSubVouchers(state, cardId, key, now = Date.now()) {
   const card = liveCardOf(state, cardId);
-  const target = card ? extrasOf(card).find(e => e.key === key && e.voucher === true) : null;
+  // 已经关联到消费达标的券不能再算开卡奖励的（一项券只有一个来源）
+  const target = card ? extrasOf(card).find(e => e.key === key && e.voucher === true && !/** @type {any} */ (e).goalRule) : null;
   if (!card || !target) return null;
   const extra = extrasOf(card).map(e => (e === target ? { ...e, source: 'sub' } : unlinked(e)));
   const saved = /** @type {Card} */ (writeRecord(state, 'cards', { ...card, extra }, now));

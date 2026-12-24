@@ -811,3 +811,13 @@ test('早于资料库写的条款的记录（那时也有这项福利，旧条�
     assert.equal(S().data.usage.u_old.amount, 200, '记录照样在');
   } finally { env.done(); }
 });
+
+test('改为到账口径的周年积分：旧用量可查看修正，入口不显示可花余额，也不能再新增一次使用',async()=>{
+ const ex=P('t-receipt','Example receipt',0,[{key:'points',name:nm('Anniversary points','周年积分'),count:1,worth:100,period:'cardYear',receipt:true}]);
+ useCatalog([ex]);const env=setup({seed:s=>{s.data.cards.c=normalizeCard({id:'c',product:ex.id,status:'active',openDate:'2024-01-01'},'c');s.data.usage.u=normalizeUsage({id:'u',card:'c',benefit:'points',date:'2026-04-01',amount:1},'u');}});
+ try{
+  env.open('c','points');const sh=env.sheet();assert.equal(byCls(sh.el,'us-form').hidden,true);assert.equal(fid(sh.el,'us-add').hidden,true);assert.equal(fid(sh.el,'us-all').hidden,true);
+  assert.equal(byCls(sh.el,'us-left'),undefined);assert.match(sh.el.textContent,/以前的记录/);assert.match(sh.el.textContent,/4月1日/);
+  const before=JSON.stringify(state.getState().data.usage);await fid(sh.el,'us-add').click();assert.equal(JSON.stringify(state.getState().data.usage),before);sh.close();
+ }finally{env.done();useCatalog();}
+});

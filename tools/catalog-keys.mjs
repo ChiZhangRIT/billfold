@@ -15,9 +15,9 @@ import { CARDS, DEPOSITS, ISSUERS } from '../src/data/catalog.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const KEYS_FILE = path.join(root, 'tests/fixtures/catalog-keys.json');
-const ABOUT = '内置资料的卡 id、「卡 id:福利 key」、「卡 id:攒点规则 / 上限的 key」、「卡 id:消费达标的 key」、存款产品的 id、「存款产品 id:利率地区 key」：只能多不能少（tests/catalog.test.mjs 查）。加了卡、福利、规则、消费达标、存款产品、利率地区以后跑 node tools/catalog-keys.mjs';
+const ABOUT = '内置资料的卡 id、「卡 id:福利 key」、「卡 id:攒点规则 / 上限的 key」、「卡 id:消费达标的 key」、「卡 id:权益说明的 key[:部分]」、存款产品的 id、「存款产品 id:利率地区 key」：只能多不能少（tests/catalog.test.mjs 查）。加了卡、福利、规则、消费达标、权益说明的 key、存款产品、利率地区以后跑 node tools/catalog-keys.mjs';
 
-/** @typedef {{ cards: string[], benefits: string[], earn: string[], goals: string[], deposits: string[], regions: string[], names?: Record<string, string[]> }} CatalogKeys */
+/** @typedef {{ cards: string[], benefits: string[], earn: string[], goals: string[], perks?: string[], deposits: string[], regions: string[], names?: Record<string, string[]> }} CatalogKeys */
 
 /**
  * 资料库里的卡 id、「卡 id:福利 key」（改过额度的福利有几条、key 一样，只算一个）、存款产品的 id、「存款产品 id:利率地区 key」，各自排好序：排序是确定的，重跑一次文件不变、diff 只有新加的几行
@@ -30,9 +30,11 @@ export function catalogKeys(cards, deposits = []) {
   const earn = new Set(cards.flatMap(c => (/** @type {any[]} */ (c.earn || [])).flatMap(r => [r.key, r.limit && r.limit.key].filter(Boolean).map(k => `${c.id}:${k}`))));
   // 消费达标的 key：用户记的每一期累计、到账次数（card.goals 的 rule）记着它
   const goals = new Set(cards.flatMap(c => (c.goals || []).map(g => `${c.id}:${g.key}`)));
+  // 权益说明的稳定 key（和拆开的部分）：用户的登记状态（card.benefitSetup 的 perk:<key>[:<部分>]）记着它
+  const perks = new Set(cards.flatMap(c => (/** @type {any[]} */ (c.perks || [])).flatMap(p => (p && p.key ? [`${c.id}:${p.key}`, ...(p.parts || []).map((/** @type {any} */ x) => `${c.id}:${p.key}:${x.key}`)] : []))));
   // 利率地区：账户的 rateRegion 记着它，改了名已选的账户就对不上资料了
   const regions = new Set(deposits.flatMap(d => (d.regions || []).map(r => `${d.id}:${r.key}`)));
-  return { cards: [...ids].sort(), benefits: [...benefits].sort(), earn: [...earn].sort(), goals: [...goals].sort(), deposits: [...new Set(deposits.map(d => d.id))].sort(), regions: [...regions].sort() };
+  return { cards: [...ids].sort(), benefits: [...benefits].sort(), earn: [...earn].sort(), goals: [...goals].sort(), perks: [...perks].sort(), deposits: [...new Set(deposits.map(d => d.id))].sort(), regions: [...regions].sort() };
 }
 
 /**
@@ -81,8 +83,9 @@ export function mergeNames(old, cur) {
  */
 export function missingKeys(old, cur) {
   const have = new Set([...cur.cards, ...cur.benefits, ...(cur.earn || [])]);
-  const deps = new Set(cur.deposits || []), regions = new Set(cur.regions || []), goals = new Set(cur.goals || []);
+  const deps = new Set(cur.deposits || []), regions = new Set(cur.regions || []), goals = new Set(cur.goals || []), perks = new Set(cur.perks || []);
   return [...[...(old.cards || []), ...(old.benefits || []), ...(old.earn || [])].filter(k => !have.has(k)), ...(old.goals || []).filter(k => !goals.has(k)).map(k => 'goal:' + k),
+    ...(old.perks || []).filter(k => !perks.has(k)).map(k => 'perk:' + k),
     ...(old.deposits || []).filter(k => !deps.has(k)).map(k => 'deposit:' + k), ...(old.regions || []).filter(k => !regions.has(k)).map(k => 'region:' + k)];
 }
 
@@ -97,11 +100,11 @@ function main() {
     process.exitCode = 1;
     return;
   }
-  const before = new Set([...(old.cards || []), ...(old.benefits || []), ...(old.earn || []), ...(old.goals || []).map(k => 'goal:' + k), ...(old.deposits || []).map(k => 'deposit:' + k), ...(old.regions || []).map(k => 'region:' + k)]);
-  const added = [...cur.cards, ...cur.benefits, ...cur.earn, ...cur.goals.map(k => 'goal:' + k), ...cur.deposits.map(k => 'deposit:' + k), ...cur.regions.map(k => 'region:' + k)].filter(k => !before.has(k));
+  const before = new Set([...(old.cards || []), ...(old.benefits || []), ...(old.earn || []), ...(old.goals || []).map(k => 'goal:' + k), ...(old.perks || []).map(k => 'perk:' + k), ...(old.deposits || []).map(k => 'deposit:' + k), ...(old.regions || []).map(k => 'region:' + k)]);
+  const added = [...cur.cards, ...cur.benefits, ...cur.earn, ...cur.goals.map(k => 'goal:' + k), ...(cur.perks || []).map(k => 'perk:' + k), ...cur.deposits.map(k => 'deposit:' + k), ...cur.regions.map(k => 'region:' + k)].filter(k => !before.has(k));
   fs.mkdirSync(path.dirname(KEYS_FILE), { recursive: true });
   fs.writeFileSync(KEYS_FILE, JSON.stringify({ about: ABOUT, ...cur, names: mergeNames(old.names, currentNames(CARDS, DEPOSITS, ISSUERS)) }, null, 2) + '\n');
-  console.log(`写好了 ${path.relative(root, KEYS_FILE)}：${cur.cards.length} 张卡、${cur.benefits.length} 项福利、${cur.earn.length} 个攒点规则的 key、${cur.goals.length} 个消费达标的 key、${cur.deposits.length} 个存款产品、${cur.regions.length} 个利率地区${added.length ? `（新加了 ${added.length} 个）` : '（没有新的）'}`);
+  console.log(`写好了 ${path.relative(root, KEYS_FILE)}：${cur.cards.length} 张卡、${cur.benefits.length} 项福利、${cur.earn.length} 个攒点规则的 key、${cur.goals.length} 个消费达标的 key、${(cur.perks || []).length} 个权益说明的 key、${cur.deposits.length} 个存款产品、${cur.regions.length} 个利率地区${added.length ? `（新加了 ${added.length} 个）` : '（没有新的）'}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

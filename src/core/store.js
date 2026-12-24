@@ -42,7 +42,7 @@ import { toSimplified } from './hanzi.js';
  * perks offer 附带的、持续一段时间的权益
  */
 /**
- * @typedef {{ key: string, name: string, value: number | null, count: number | null, period: Period, note: string, voucher?: true }} ExtraBenefit
+ * @typedef {{ key: string, name: string, value: number | null, count: number | null, period: Period, note: string, voucher?: true, goalRule?: string }} ExtraBenefit
  * 自己加的福利：value（美元）和 count（张数）二选一
  */
 /** @typedef {{ key: string, date: string, text: string, done: boolean }} Reminder 提醒 */
@@ -71,7 +71,7 @@ import { toSimplified } from './hanzi.js';
  * @typedef {Base & { product: string, name: string, issuer: string, bankMode: '' | 'catalog' | 'custom', ending: string, status: CardStatus, openDate: string, closeDate: string,
  *   fee: number | null, business: boolean | null, count524: boolean | null, au: boolean, auNote: string, anniv: string, boost: number | null, sub: Sub, notes: string,
  *   hidden: string[], extra: ExtraBenefit[], reminders: Reminder[], changes: ProductChange[], src: Source | null, check: string[], hintsOff: string[],
- *   opt: Record<string, boolean>, picks: Pick[], caps: Record<string, CapUse>, goals: GoalUse[], earn: EarnOwn[], program: string }} Card
+ *   opt: Record<string, boolean>, benefitSetup?: Record<string, boolean>, picks: Pick[], caps: Record<string, CapUse>, goals: GoalUse[], earn: EarnOwn[], program: string }} Card
  * 信用卡。product：内置资料里的卡 id（'' = 资料库里没有）；issuer 自己写的发卡行（申请时记的，跟随资料库时也留着）、bankMode 那一格跟不跟资料库（BANK_MODES）；fee、business 是 null 时跟着资料库（core/cards.js 的 cardFee、isBusiness），
  * 写了数（包括 0）就是自己的，资料库改了也不变；count524 null = 按卡种算，true / false = 自己定的计不计入 5/24；auNote AU 记号后面写的字（「[AU: Mom]」的 Mom）；
  * check 要人复核的几项（旧版推断出来的：'paid' 到账、'fee' 年费跟着资料库、'link' 连着的资料库的卡，见 core/review.js）；hintsOff 笔记里找到的建议点过「忽略」的；
@@ -385,6 +385,7 @@ export function normalizeCard(rec, id = rec && rec.id) {
   r.check = keyList(legacy ? [...(Array.isArray(r.check) ? r.check : []), ...legacyChecks(rec, 'card')] : r.check);
   r.hintsOff = keyList(r.hintsOff);
   r.opt = optMap(r.opt);
+  if ('benefitSetup' in r) r.benefitSetup = optMap(r.benefitSetup);
   r.picks = normalizePicks(r.picks);
   r.caps = capMap(r.caps);
   r.goals = normalizeGoals(r.goals);

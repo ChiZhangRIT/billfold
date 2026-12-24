@@ -6,7 +6,6 @@ const plural = (n, one, many) => (Number(n) === 1 ? one : many);
 export const STRINGS = {
   'zh-Hans': {
     'card.pick': '在左边选一张卡。', 'card.untitled': '未命名信用卡',
-    'card.benAU': 'AU 副卡：额度可能与主卡共用，福利页和概览的合计不计入。也可以记在这张卡上。',
     'card.status.active': '正常持卡', 'card.status.spending': '刚开卡消费中', 'card.status.closed': '已关卡', 'card.noSub': '无开卡奖励', 'card.noSubQ': '确认这张卡没有开卡奖励？', 'card.noSubMsg': '这张卡记的开卡奖励（奖励、要求、消费、截止、附带的权益）将清空，这一节标记为无开卡奖励；以后导入 Notion 也不会补回。', 'card.subNoneEdit': '编辑开卡奖励', 'card.noSubStatus': '状态「{from}」将改为「{to}」。', 'card.noSubOk': '清空', 'card.noSubDone': '已标记为无开卡奖励',
     'card.kind.personal': '个人卡', 'card.kind.business': '商业卡', 'card.kind.au': 'AU 副卡',
     'card.feeNone': '免年费', 'card.feeUnknown': '年费未知', 'card.fee': '年费 {fee}',
@@ -21,7 +20,7 @@ export const STRINGS = {
 
     // 一张卡（views/card.js）
     'card.gone': '这张卡已不存在（可能已在其他设备上删除）。',
-    'card.h.facts': '资料', 'card.h.sub': '开卡奖励', 'card.h.ben': '额度与优惠', 'card.h.perks': '其他权益', 'card.h.goals': '消费达标', 'card.h.vch': '房券与其他券', 'card.h.earn': '怎么攒点', 'card.h.redeem': '怎么花点',
+    'card.h.facts': '资料', 'card.h.sub': '开卡奖励', 'card.h.ben': '额度与优惠', 'card.h.earn': '怎么攒点', 'card.h.redeem': '怎么花点',
     'card.h.tips': '提示', 'card.h.rules': '{issuer} 的申卡规则', 'card.h.notes': '笔记', 'card.h.rem': '提醒', 'card.h.partners': '转点伙伴', 'card.h.past': '以前用过的',
     'card.f.issuer': '发卡行', 'card.f.opened': '开卡', 'card.f.closed': '关卡', 'card.f.fee': '年费',
     'card.f.s524': 'Chase 5/24', 'card.f.kind': '卡种', 'card.f.boost': '加成',
@@ -56,7 +55,7 @@ export const STRINGS = {
     'card.subMet': '消费已达标，等奖励到账', 'card.subSpentMet': '已花够要求的消费', 'card.subSpentMetBy': '已花够要求的消费，{date}截止（还有 {days} 天）', 'card.subLeftNoDate': '还差 {left}', 'card.subOpen': '还没到账', 'card.subToday': '今天截止', 'card.subTodayLeft': '还差 {left}，今天截止',
     'card.updateSpent': '更新已花', 'card.markGot': '标记为已到账', 'card.spentLabel': '已花金额', 'card.spentErr': '请填写金额，例如 1850 或 $1,850.50',
     'card.spentSaved': '已花金额改为 {amount}', 'card.spentCleared': '已清空已花金额', 'card.subMarked': '开卡奖励标记为已到账',
-    'card.benNone': '这张卡没有要追踪的福利。', 'card.benClosed': '已关卡，福利不再追踪。',
+    'card.benClosed': '已关卡，福利不再追踪。',
     'card.custom': '自定义', 'card.benManage': '管理', 'card.benDone': '完成',
     'card.benHide': '隐藏', 'card.benHideName': '隐藏「{name}」',
     'card.endedN': '已结束的福利（{n}）', 'card.hiddenN': '已隐藏（{n}）', 'card.unhide': '重新追踪', 'card.unhideName': '重新追踪「{name}」',
@@ -86,7 +85,7 @@ export const STRINGS = {
     'card.h.changes': '产品变更', 'card.changeCustom': '自己填的卡', 'card.changeFrom': '由「{name}」变更而来', 'card.changesFoot': '开卡日期沿用原卡；变更前记录的福利仍归在原卡名下。',
     'card.closedCatalog': '已关卡：以下是资料库中这张卡现行的权益和攒点方式，可能与你持卡时不同。',
     // 其他权益的三组（ui/perks.js）
-    'card.perk.status': '会籍', 'card.perk.service': '服务', 'card.perk.protectionN': '保险与保障（{n} 项）',
+    'card.perk.protectionN': '保险与保障（{n} 项）',
     // 开卡奖励发的券（core/vouchers.js 的 addSubVouchers）
     'card.subVch': '记录已收到的券', 'card.subVchH': '开卡奖励的券',
     'card.subVchLead': '开卡奖励实际发了券（如免费房晚）时在这里记下，之后逐张记录签发日和券上的到期日。',
@@ -96,9 +95,8 @@ export const STRINGS = {
     'card.subVchSaved': '已记下开卡奖励的券：{name}', 'card.subVchLinked': '已关联到开卡奖励：{name}', 'card.subVchUnlinked': '已取消关联：{name}',
 
     // 只有部分持卡人才有的福利、资料变动、资料核对的结果
-    'card.h.maybe': '可能有的福利', 'card.maybeLead': '以下福利仅部分持卡人享有（特定批次开户或升级、限时活动、个人定向、满足条件才有）。确认你的卡有对应福利后才开始追踪。',
     'card.who.cohort': '仅限特定批次开户 / 升级', 'card.who.promo': '限时活动', 'card.who.targeted': '个人定向 offer', 'card.who.qualify': '满足条件才有', 'card.whoEach': '确认只算这一期（{range}）', 'card.optPastUses': '以前的记录', 'card.whoUntil': '到 {date}',
-    'card.optYes': '我的卡有', 'card.optNo': '没有', 'card.optUndo': '其实有', 'card.optNoneN': '确认过没有的（{n}）',
+    'card.optYes': '我的卡有', 'card.optNo': '没有', 'card.optUndo': '其实有',
     'card.optYesDone': '开始追踪「{name}」', 'card.optNoDone': '已记录：没有「{name}」',
     'card.h.catChanges': '资料变动',
     'card.checkFailed': '{date}联网核对未成功', 'card.checkPartial': '{date}核对时有几项未确认', 'card.chkOpen': '待确认：{list}',
@@ -110,7 +108,6 @@ export const STRINGS = {
   },
   'zh-Hant-TW': {
     'card.pick': '在左邊選一張卡。', 'card.untitled': '未命名信用卡',
-    'card.benAU': '附卡（AU）：額度可能與正卡共用，福利頁和總覽的合計不計入。也可以記在這張卡上。',
     'card.status.active': '正常持卡', 'card.status.spending': '剛開卡、衝消費中', 'card.status.closed': '已停卡', 'card.noSub': '無首刷禮', 'card.noSubQ': '確認這張卡沒有首刷禮？', 'card.noSubMsg': '這張卡記的首刷禮（獎勵、要求、消費、截止日、附帶的權益）將清空，這一節標記為無首刷禮；之後匯入 Notion 也不會補回。', 'card.subNoneEdit': '編輯首刷禮', 'card.noSubStatus': '狀態「{from}」將改為「{to}」。', 'card.noSubOk': '清空', 'card.noSubDone': '已標記為無首刷禮',
     'card.kind.personal': '個人卡', 'card.kind.business': '商務卡', 'card.kind.au': '附卡（AU）',
     'card.feeNone': '免年費', 'card.feeUnknown': '年費未知', 'card.fee': '年費 {fee}',
@@ -125,7 +122,7 @@ export const STRINGS = {
 
     // 一張卡（views/card.js）
     'card.gone': '這張卡已不存在（可能已在其他裝置上刪除）。',
-    'card.h.facts': '資料', 'card.h.sub': '首刷禮', 'card.h.ben': '額度與優惠', 'card.h.perks': '其他權益', 'card.h.goals': '消費達標', 'card.h.vch': '住宿券與其他票券', 'card.h.earn': '怎麼累積點數', 'card.h.redeem': '怎麼使用點數',
+    'card.h.facts': '資料', 'card.h.sub': '首刷禮', 'card.h.ben': '額度與優惠', 'card.h.earn': '怎麼累積點數', 'card.h.redeem': '怎麼使用點數',
     'card.h.tips': '提示', 'card.h.rules': '{issuer} 的申請規則', 'card.h.notes': '筆記', 'card.h.rem': '提醒', 'card.h.partners': '轉點夥伴', 'card.h.past': '以前用過的',
     'card.f.issuer': '發卡機構', 'card.f.opened': '開卡', 'card.f.closed': '停卡', 'card.f.fee': '年費',
     'card.f.s524': 'Chase 5/24', 'card.f.kind': '卡別', 'card.f.boost': '加碼',
@@ -156,7 +153,7 @@ export const STRINGS = {
     'card.subMet': '消費已達標，等獎勵入帳', 'card.subSpentMet': '已達消費門檻', 'card.subSpentMetBy': '已達消費門檻，{date}截止（還有 {days} 天）', 'card.subLeftNoDate': '還差 {left}', 'card.subOpen': '還沒入帳', 'card.subToday': '今天截止', 'card.subTodayLeft': '還差 {left}，今天截止',
     'card.updateSpent': '更新已刷金額', 'card.markGot': '標記為已入帳', 'card.spentLabel': '已刷金額', 'card.spentErr': '請填金額，例如 1850 或 $1,850.50',
     'card.spentSaved': '已刷金額改為 {amount}', 'card.spentCleared': '已清除已刷金額', 'card.subMarked': '首刷禮已標記為入帳',
-    'card.benNone': '這張卡沒有要追蹤的福利。', 'card.benClosed': '已停卡，福利不再追蹤。',
+    'card.benClosed': '已停卡，福利不再追蹤。',
     'card.custom': '自訂', 'card.benManage': '管理', 'card.benDone': '完成',
     'card.benHide': '隱藏', 'card.benHideName': '隱藏「{name}」',
     'card.endedN': '已結束的福利（{n}）', 'card.hiddenN': '已隱藏（{n}）', 'card.unhide': '重新追蹤', 'card.unhideName': '重新追蹤「{name}」',
@@ -184,7 +181,7 @@ export const STRINGS = {
     'sub.doneGuess': '已入帳？（舊版推斷的，待確認）', 'sub.unknown': '是否入帳待確認', 'sub.unknownBy': '{date}截止；是否入帳待確認',
     'card.h.changes': '產品轉換', 'card.changeCustom': '自己填的卡', 'card.changeFrom': '由「{name}」轉換而來', 'card.changesFoot': '開卡日期沿用原卡；轉換前記錄的福利仍歸在原卡名下。',
     'card.closedCatalog': '已停卡：以下是內建資料中這張卡現行的權益和累積方式，可能與你持卡時不同。',
-    'card.perk.status': '會籍', 'card.perk.service': '服務', 'card.perk.protectionN': '保險與保障（{n} 項）',
+    'card.perk.protectionN': '保險與保障（{n} 項）',
     'card.subVch': '記錄已收到的票券', 'card.subVchH': '首刷禮的票券',
     'card.subVchLead': '首刷禮實際發了票券（如免費住宿券）時在這裡記下，之後逐張記錄簽發日和券面上的到期日。',
     'card.subVchName': '票券名稱', 'card.subVchNamePh': '免費住宿券', 'card.subVchCount': '收到幾張', 'card.subVchNext': '下一步：逐張記錄',
@@ -192,9 +189,8 @@ export const STRINGS = {
     'card.subVchView': '查看票券', 'card.subVchUnlink': '取消連結',
     'card.subVchSaved': '已記下首刷禮的票券：{name}', 'card.subVchLinked': '已連結到首刷禮：{name}', 'card.subVchUnlinked': '已取消連結：{name}',
 
-    'card.h.maybe': '可能有的福利', 'card.maybeLead': '以下福利僅部分持卡人享有（特定批次開戶或升級、限時活動、個人化專屬優惠、滿足條件才有）。確認你的卡有對應福利後才開始追蹤。',
     'card.who.cohort': '僅限特定批次開戶／升級', 'card.who.promo': '限時活動', 'card.who.targeted': '個人化專屬優惠', 'card.who.qualify': '滿足條件才有', 'card.whoEach': '確認只算這一期（{range}）', 'card.optPastUses': '先前的紀錄', 'card.whoUntil': '到 {date}',
-    'card.optYes': '我的卡有', 'card.optNo': '沒有', 'card.optUndo': '其實有', 'card.optNoneN': '確認過沒有的（{n}）',
+    'card.optYes': '我的卡有', 'card.optNo': '沒有', 'card.optUndo': '其實有',
     'card.optYesDone': '開始追蹤「{name}」', 'card.optNoDone': '已記錄：沒有「{name}」',
     'card.h.catChanges': '資料變動',
     'card.checkFailed': '{date}連網核對未成功', 'card.checkPartial': '{date}核對時有幾項未確認', 'card.chkOpen': '待確認：{list}',
@@ -206,7 +202,6 @@ export const STRINGS = {
   },
   en: {
     'card.pick': 'Choose a card on the left.', 'card.untitled': 'Untitled card',
-    'card.benAU': 'Authorized user card: these credits may be shared with the primary account, so the totals on the Benefits page and Overview leave them out. You can still log them here.',
     'card.status.active': 'Active', 'card.status.spending': 'Working on bonus', 'card.status.closed': 'Closed', 'card.noSub': 'No welcome bonus', 'card.noSubQ': 'Mark this card as having no welcome bonus?', 'card.noSubMsg': 'The welcome bonus recorded for this card (offer, requirements, spending, deadline, perks) will be cleared and this section marked as no welcome bonus. Importing from Notion again will not restore it.', 'card.subNoneEdit': 'Edit welcome bonus', 'card.noSubStatus': 'The status will change from “{from}” to “{to}”.', 'card.noSubOk': 'Clear', 'card.noSubDone': 'Marked as no welcome bonus',
     'card.kind.personal': 'Personal', 'card.kind.business': 'Business', 'card.kind.au': 'Authorized user',
     'card.feeNone': 'No annual fee', 'card.feeUnknown': 'Annual fee unknown', 'card.fee': '{fee} annual fee',
@@ -221,7 +216,7 @@ export const STRINGS = {
 
     // One card (views/card.js)
     'card.gone': 'This card no longer exists (it may have been deleted on another device).',
-    'card.h.facts': 'Details', 'card.h.sub': 'Welcome bonus', 'card.h.ben': 'Credits & offers', 'card.h.perks': 'Other perks', 'card.h.goals': 'Spending milestones', 'card.h.vch': 'Certificates & vouchers', 'card.h.earn': 'Earning', 'card.h.redeem': 'Redeeming',
+    'card.h.facts': 'Details', 'card.h.sub': 'Welcome bonus', 'card.h.ben': 'Credits & offers', 'card.h.earn': 'Earning', 'card.h.redeem': 'Redeeming',
     'card.h.tips': 'Tips', 'card.h.rules': '{issuer} application rules', 'card.h.notes': 'Notes', 'card.h.rem': 'Reminders', 'card.h.partners': 'Transfer partners', 'card.h.past': 'Used before',
     'card.f.issuer': 'Issuer', 'card.f.opened': 'Opened', 'card.f.closed': 'Closed', 'card.f.fee': 'Annual fee',
     'card.f.s524': 'Chase 5/24', 'card.f.kind': 'Type', 'card.f.boost': 'Boost',
@@ -259,7 +254,7 @@ export const STRINGS = {
     'card.subMet': 'Spend met, waiting for the bonus to post', 'card.subSpentMet': 'Spend met', 'card.subSpentMetBy': v => `Spend met; due ${v.date} (${v.days} ${plural(v.days, 'day', 'days')} left)`, 'card.subLeftNoDate': '{left} to go', 'card.subOpen': 'Not received yet', 'card.subToday': 'Due today', 'card.subTodayLeft': '{left} to go, due today',
     'card.updateSpent': 'Update spend', 'card.markGot': 'Mark as received', 'card.spentLabel': 'Spent so far', 'card.spentErr': 'Enter an amount, like 1850 or $1,850.50',
     'card.spentSaved': 'Spend updated to {amount}', 'card.spentCleared': 'Spend cleared', 'card.subMarked': 'Bonus marked as received',
-    'card.benNone': 'No benefits to track on this card.', 'card.benClosed': 'This card is closed; its benefits are no longer tracked.',
+    'card.benClosed': 'This card is closed; its benefits are no longer tracked.',
     'card.custom': 'Custom', 'card.benManage': 'Manage', 'card.benDone': 'Done',
     'card.benHide': 'Hide', 'card.benHideName': 'Hide “{name}”',
     'card.endedN': 'Ended benefits ({n})', 'card.hiddenN': 'Hidden ({n})', 'card.unhide': 'Track again', 'card.unhideName': 'Track “{name}” again',
@@ -288,7 +283,7 @@ export const STRINGS = {
     'sub.doneGuess': 'Received? (assumed by the old version, to confirm)', 'sub.unknown': 'Not known if received (to confirm)', 'sub.unknownBy': 'Was due {date}; not known if received (to confirm)',
     'card.h.changes': 'Product changes', 'card.changeCustom': 'your own card', 'card.changeFrom': 'Changed from “{name}”', 'card.changesFoot': 'The open date stays the original one; benefits used before the change stay with the old card.',
     'card.closedCatalog': 'This card is closed: below is what the catalog says about it today, which may differ from when you held it.',
-    'card.perk.status': 'Status & memberships', 'card.perk.service': 'Services', 'card.perk.protectionN': 'Insurance & protection ({n})',
+    'card.perk.protectionN': 'Insurance & protection ({n})',
     'card.subVch': 'Record certificates received', 'card.subVchH': 'Welcome bonus certificates',
     'card.subVchLead': 'Record certificates the welcome bonus actually issued, such as free nights. Then log each one with its issue date and the expiration date shown on it.',
     'card.subVchName': 'Certificate name', 'card.subVchNamePh': 'Free night', 'card.subVchCount': 'How many', 'card.subVchNext': 'Next: log each one',
@@ -296,9 +291,8 @@ export const STRINGS = {
     'card.subVchView': 'View certificates', 'card.subVchUnlink': 'Unlink',
     'card.subVchSaved': 'Welcome bonus certificates saved: {name}', 'card.subVchLinked': 'Linked to the welcome bonus: {name}', 'card.subVchUnlinked': 'Unlinked: {name}',
 
-    'card.h.maybe': 'Benefits you may have', 'card.maybeLead': 'Only some cardholders get these (certain account or upgrade cohorts, limited-time promotions, targeted offers, or benefits that need a condition met). They are tracked once you confirm your card has them.',
     'card.who.cohort': 'Only certain account or upgrade cohorts', 'card.who.promo': 'Limited-time promotion', 'card.who.targeted': 'Targeted offer', 'card.who.qualify': 'Only after meeting the condition', 'card.whoEach': 'confirmation counts for this period only ({range})', 'card.optPastUses': 'Past records', 'card.whoUntil': 'until {date}',
-    'card.optYes': 'My card has it', 'card.optNo': "Doesn't", 'card.optUndo': 'Actually it does', 'card.optNoneN': 'Confirmed not on this card ({n})',
+    'card.optYes': 'My card has it', 'card.optNo': "Doesn't", 'card.optUndo': 'Actually it does',
     'card.optYesDone': 'Tracking “{name}”', 'card.optNoDone': 'Noted: no “{name}”',
     'card.h.catChanges': 'Catalog changes',
     'card.checkFailed': 'Online check on {date} did not succeed', 'card.checkPartial': 'Check on {date} left some items unconfirmed', 'card.chkOpen': 'To confirm: {list}',

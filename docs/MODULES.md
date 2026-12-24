@@ -56,7 +56,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `catalogStats()` | `{ cards, verified, unverified, newest, oldest, version, tried, pending, byResult }`（verified 的日期范围；tried 最近一次核对的日子，pending 最近一次没核对成功的张数；`byResult: { ok, partial, failed, never }` 按每张卡最近一次核对的结果数，设置 → 关于用它） |
 | `productFee(prod, day)` | 资料库这张卡在 day 那天的年费（`fees` 里以前的年费 → 现在的） |
 | `productChanges(prod)` | 资料变动，新的在前 |
-| `perkText(p)` / `perkKind(p)` / `perkGroups(prod)` | 其他权益的一条：分了组的（`data/l.js` 的 `statusPerk` / `coverPerk`）取里面的字；在哪一组（`status` 会籍、`protection` 保险与保障，没包的算 `service` 服务）；按组排好（会籍、保险与保障、服务，空的组不列），每一条带原来的序号 `i`（核对清单、待确认的 `perk:<序号>` 照旧） |
+| `perkText(p)` / `perkKind(p)` / `perkGroups(prod)` | 取权益说明原文、显式性质和六类分组（已关卡的说明列表用：一条说明写一次，拆开的部分不重复整句，和别的说明重复的不写）；兼容旧 `status`→`travel`、未分类旧扩展→`service`。原序号 `i` 保留，攒点／兑换说明不进权益分组 |
 | `useCatalog(list)` | 测试用：换成编的几张卡（不传换回真实资料）。测试不要依赖真实资料里某张卡的具体福利 |
 | `allIssuers()` | 全部发卡行（键 → 发卡行） |
 | `sharedCheck(key)` | 共用实体（`'program:ur'`、`'issuer:amex'`、`'deposit:<id>'`）最近的联网核对；没核对过 → `null` |
@@ -331,7 +331,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 
 ## 文案文件（src/strings）和前缀
 
-`core.js`（`common.*`、`nav.*`）、`settings.js`（`set.*`）、`sync.js`（`sync.*`、`syncErr.*`）、`data.js`（`backup.*`、`data.*`、`deleted.*`、`notion.*`）、`recovery.js`（`recovery.*`）、`cards.js`（`card.*`、`s524.*`、`sub.*`、`offer.*`：卡片页、账户页共用的 offer 里自己记的几项）、`accounts.js`（`acct.*`）、`edit.js`（`edit.*`：编辑页、选卡面板、提醒）、`benefits.js`（`ben.*`、`per.*`）、`overview.js`（`ov.*`）、`earn.js`（`earn.*`、`cat.*`、`val.*`）、`review.js`（`rev.*` 需要复核、`imp.*` Notion 导入的预览、`src.*` 导入的原文、`paid.*` 到账的三种、`chg.*` 产品变更）、`goals.js`（`goal.*` 消费达标）。同一个键只能在一个文件里（`tests/i18n.test.mjs` 查重复）。
+`core.js`（`common.*`、`nav.*`）、`settings.js`（`set.*`）、`sync.js`（`sync.*`、`syncErr.*`）、`data.js`（`backup.*`、`data.*`、`deleted.*`、`notion.*`）、`recovery.js`（`recovery.*`）、`cards.js`（`card.*`、`s524.*`、`sub.*`、`offer.*`：卡片页、账户页共用的 offer 里自己记的几项）、`accounts.js`（`acct.*`）、`edit.js`（`edit.*`：编辑页、选卡面板、提醒）、`benefits.js`（`ben.*`、`per.*`）、`overview.js`（`ov.*`）、`earn.js`（`earn.*`、`cat.*`、`val.*`）、`review.js`（`rev.*` 需要复核、`imp.*` Notion 导入的预览、`src.*` 导入的原文、`paid.*` 到账的三种、`chg.*` 产品变更）、`goals.js`（`goal.*` 消费达标）、`entitlements.js`（`ent.*` 统一目录、任务视图与标题）。同一个键只能在一个文件里（`tests/i18n.test.mjs` 查重复）。
 
 ## 样式文件
 
@@ -352,3 +352,16 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 `benefits-weekly.mjs`：`weeklyOnce` 每次唤醒先用 `latestSync` 取最新持有范围，取不到记下「未取得最新持有范围」、不调用模型、进度不变；取到了写只有产品 id 的快照（`HELD_FILE`，单批执行器经 `BILLFOLD_HELD_FILE` 读，`benefits-run.mjs` 的 `heldFromSnapshot`；读不出来就停，不换成备份目录里的旧文件）。`heldPlan` 只提取未关闭的产品 id，拒绝未知关联，不回退到全库；`readHeldPlan`（安装检查用，不联网）读本机已取下的上游，没有再读目录里的备份文件；`runWeekly` 按七天排班（`benefits-schedule.mjs`）挑今天的项目、分批（`batchSize`，默认 2）交给节省模式的单批执行器，每批开始前看预算（`readBudget`：仓库外的 `benefits-budget.json`），跑完一批记一批（尝试的日子、每一项的结果和完整成功的日子、用量）；`acceptedBatch` 要求相同引擎、新运行标识、精确名单、格式完整、测试通过并有提交或无改动。失败退出但有完整核对结果只表示已尝试，保留 failed；无结果、测试失败、用量上限、脏工作区不推进。进度存仓库外日志目录（0600、原子替换，version 2；旧的每周进度 `migrate` 迁过来），今天排到的做完后零模型调用。单独锁避免重复的周轮协调器；原执行器仓库锁仍保护每批。`runWeekly` 的 `shouldStop()`（`main` 里由 SIGINT／SIGTERM 设）在每批开始前、失败的一批之后查：收到停止信号就存 `status: 'paused'`（当天停下的原因 `signal`）、返回 130／143，被停下那一批的失败记成全局的（`n` 不加，不排到后面）。`recordBlocked({ logDir, engine, reason })` 给独立工作区停在排班器之前时用：和没取到持有范围一样记下这次唤醒（`status`、`stopped` 都是 `workspace`），排班不动、不调用模型，逾期原因照实写。安装的 plist 固定 `BILLFOLD_SCOPE=held`、备份位置和引擎；去掉 Weekday，每日 9:23 唤醒，只在今天有排到的项目时调用助手。`status` 显示今天的排班、七天覆盖、逾期（照今天现算）和用量，不推断已发布。
 
 2026-12-12：`core/deposits.referenceApy(acc, dep?)` 按明确的 `rateRegion` 选择公开参考 APY；`core/earn` 的排名和详情按 `from/until` 过滤限期倍数。
+
+
+## core/entitlements.js 与 ui/entitlements.js
+
+| 接口 | 说明 |
+| --- | --- |
+| `cardEntitlements(state, card, day)` | 同卡的额度、券、目标、说明归成一个目录，去重并保留原始核对引用、限制、激活状态；不建个人记录。关掉的卡只给还能用的券；每一行带 `setupKey`（登记状态按它记：`benefit:<key>`、`perk:<说明的 key>[:<部分>]`，没有 key 的说明是 `null`）、`missing`（券这一期还差几张） |
+| `cardPending(prod)` | 整节的待确认（`on: 'perks'`）：卡片页完整目录里写一次，不挂到每一项上 |
+| `visibleEntitlements(rows, mode)` | `available / progress / all`，可用按实际到期／重置排；完整目录不漏未记录的年度赠送 |
+| `routedPerks(prod, route)` | `earning / redemption` 说明回到对应章节，原待确认保留 |
+| `setEntitlementSetup(state, id, key, active, day, now)` | 本人登记激活状态（`key` 是那一行的 key，写进 `benefitSetup` 的是它的 `setupKey`），验证 live 项目、AU／关闭限制，经 `writeRecord` 写整卡 |
+| `ensureGoalVouchers(state, id, rule, input, day, now)` | 明确收到券后新建或关联券入口；不生成实际券或改到账状态 |
+| `entitlementPanel(ctx, cards, options, hooks)` | 两页共用目录；六种性质、三种任务视图、卡／类型／搜索筛选，复用原用量、目标和券面板。返回的元素有 `refresh()`：数据变了、卡还是那几张时只重画结果（搜索框、筛选不换，打字不被打断）；`hooks.filtersBlur` 离开筛选时调 |

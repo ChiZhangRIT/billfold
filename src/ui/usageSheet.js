@@ -103,6 +103,7 @@ export function openUsage(ctx, cardId, key, { onClose = null } = {}) {
   if (!cur) { ctx.toast(t(goneKey())); return null; }
   // 券（免费房晚、同伴票……）一张张记：换成券的面板
   if (isVoucherDef(cur.def)) return openVouchers(ctx, cardId, key, { onClose });
+  const receipt = cur.def.versions.some(v => v.receipt);
   let st = benefitStatus(ctx.state, cur.card, cur.def, today);
   let name = benefitName(st.version, lang);
   // 美元还是张数：表单只建一次，按打开时的（同一项福利不会从美元改成张数）
@@ -259,7 +260,7 @@ export function openUsage(ctx, cardId, key, { onClose = null } = {}) {
     const end = card.ending ? endingText(card.ending) : '';
     const when = whenLines(st).map(x => h('p.us-when', null, x));
     // 算不出是哪一期的（没填开卡日期的卡年、已经结束的、还没开始的）不写「已用多少」：没有一期可比，结束了的也没有能用的额度
-    const sum = known(st)
+    const sum = receipt ? h('div.us-sum.plain', null, h('p.us-when', null, t('ent.legacy'))) : known(st)
       ? h('div.us-sum', null,
         h('div.us-sum-top', null, h('span.us-used.num', null, usedOfText(st)), h('span.us-left.num' + (hasLeft(st) ? '' : '.done'), null, leftText(st))),
         usageMeter(`${cardShort(card) || cname} ${name}`, st), when)
@@ -409,7 +410,7 @@ export function openUsage(ctx, cardId, key, { onClose = null } = {}) {
     const next = defaultAmount(s);
     if (amountIn.value.trim() === shownAmount) amountIn.value = next;
     shownAmount = next;
-    useAllBtn.hidden = !known(st) || !(known(s) && s.left > 0);
+    useAllBtn.hidden = receipt || !known(st) || !(known(s) && s.left > 0);
   }
   function dateChanged() {
     showErr(rows.date, null);
@@ -418,7 +419,7 @@ export function openUsage(ctx, cardId, key, { onClose = null } = {}) {
   function draw() {
     name = benefitName(st.version, lang);
     // 还没开始的福利不能记（以后的日子记了也不在任何一期里）；结束了的能补记最后几期
-    const can = st.state !== 'notYet';
+    const can = !receipt && st.state !== 'notYet';
     form.hidden = !can;
     addBtn.hidden = !can;
     // 日期框没动过：跟着换成新的默认（今天过了零点、福利刚结束）
@@ -438,7 +439,7 @@ export function openUsage(ctx, cardId, key, { onClose = null } = {}) {
   // ---------- 改数据 ----------
   /** 记一笔；all：全部用完（金额 = 日期所在那一期还剩的） @param {boolean} all */
   function add(all) {
-    if (!open) return;
+    if (!open || receipt) return;
     if (!find()) { refresh(); return; }
     const date = dateIn.value;
     const amount = all ? statusOn(date).left : amountIn.value;

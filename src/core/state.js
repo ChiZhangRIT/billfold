@@ -31,7 +31,7 @@ export { PENDING_PREFIX };
  * 本机设置 billfold.local（只在这台设备上：不同步、不进备份）。不认识的键原样留着（新版 App 加的，旧版存的时候不弄丢）
  * @typedef {{ lang: string | null, theme: 'auto' | 'light' | 'dark', device: string | null, sync: import('./sync.js').SyncConfig | null,
  *   lastBackupAt: number | null, cardsView: { group: 'issuer' | 'opened', closed: boolean }, accountsView: { closed: boolean },
- *   benefitsView: { filter: 'left' | 'all' }, earnCat: string, tabNoteOff: boolean, [k: string]: any }} Local
+ *   benefitsView: { filter: 'left' | 'available' | 'progress' | 'all' }, earnCat: string, tabNoteOff: boolean, [k: string]: any }} Local
  */
 
 export const KEY = 'billfold.state', LKEY = 'billfold.local';

@@ -10,8 +10,14 @@
  */
 export const L = (en, hans, hant) => Object.freeze({ en, 'zh-Hans': hans, 'zh-Hant-TW': hant });
 
-/** @typedef {{ readonly kind: 'status' | 'protection', readonly text: Text }} KindedPerk 其他权益里分了组的一条；没包的（只是 L()）算服务 */
+/** @typedef {{ readonly kind: 'status' | 'protection' | 'offers' | 'vouchers' | 'travel' | 'rewards' | 'service' | 'earning' | 'redemption', readonly text: Text, readonly sameAs?: string, readonly parts?: readonly {key: string, kind: string, name: Text, text?: Text, enroll?: boolean}[] }} KindedPerk 权益说明的显式性质；未包裹的旧扩展兼容为服务 */
 /** 其他权益里的会籍：酒店、航空、租车的会籍，送的会员，定级房晚、资格点数 @param {Text} text @returns {KindedPerk} */
 export const statusPerk = text => Object.freeze({ kind: 'status', text });
-/** 其他权益里的保险与保障：理赔类的保险、购物保障、延长保修、盗刷免责 @param {Text} text @returns {KindedPerk} */
-export const coverPerk = text => Object.freeze({ kind: 'protection', text });
+/** 保险与购物保障。@param {Text} text @param {{parts?: readonly {key: string, kind: string, name: Text, text?: Text, enroll?: boolean}[]}} [more] @returns {KindedPerk} */
+export const coverPerk = (text, more = {}) => Object.freeze({ kind: 'protection', text, ...more });
+
+/** 权益的性质与取得方式分开；保留原 text 和原序号，核对清单、待确认引用不变。
+ * @param {'offers'|'vouchers'|'travel'|'rewards'|'service'|'earning'|'redemption'} kind @param {Text} text
+ * @param {{ sameAs?: string, parts?: readonly { key: string, kind: string, name: Text, text?: Text, enroll?: boolean }[] }} [more]
+ */
+export const classifiedPerk = (kind, text, more = {}) => Object.freeze({ kind, text, ...more });

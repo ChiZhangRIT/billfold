@@ -27,7 +27,7 @@ import { windowOf, anchorOf, CATALOG_PERIODS, ANCHORED, estimatedReset } from '.
 /** @typedef {import('./periods.js').Win} Win */
 /**
  * @typedef {{ key: string, name: any, period: Period, value?: number | null, count?: number | null, values?: Readonly<Record<string, number>>,
- *   from?: string, until?: string, prior?: boolean, stub?: boolean, note?: any, enroll?: boolean, worth?: number, who?: string, cond?: any, confirm?: string, src?: readonly string[], afterAnniv?: boolean }} Version
+ *   from?: string, until?: string, prior?: boolean, stub?: boolean, note?: any, enroll?: boolean, worth?: number, who?: string, cond?: any, confirm?: string, src?: readonly string[], afterAnniv?: boolean, receipt?: boolean }} Version
  * stub：资料库写着「以前也有」（prior）的那一段——这张卡是这个产品、又早于最早那一条的日子。旧条款没核实：哪一天都不算生效（不倒填现在的额度、不分期），
  * 只用来认出那几天记的用量是「早于资料库写的条款」、算进那一年的回报、名字照写（产品变更以前就换走了的卡，这一项也还在「已结束的福利」里）
  * 一项福利的一条：资料库的 BenefitDef，或者自己加的福利变成的同样形状（name、note 是用户写的字，原样）
@@ -495,6 +495,7 @@ export function allStatuses(state, day) {
     if (card.au) continue;
     for (const def of benefitDefs(card)) {
       if (isVoucherDef(def)) continue;
+      if (def.versions.some(v => v.receipt)) continue;
       const status = benefitStatus(state, card, def, day);
       if (LISTED.has(status.state)) rows.push({ card, status });
     }

@@ -24,7 +24,7 @@ export const CATALOG_VERSION = '2026-12-23';
  * @typedef {{ key: string, name: Text | string, value?: number, count?: number, values?: Readonly<Record<string, number>>,
  *   period: import('../core/store.js').Period, from?: string, until?: string, prior?: boolean, note?: Text | string, enroll?: boolean, worth?: number, afterAnniv?: boolean, voucher?: boolean,
  *   who?: 'all' | 'cohort' | 'promo' | 'targeted' | 'qualify', cond?: Text | string, confirm?: 'period', opened?: { from?: string, until?: string }, src?: readonly string[],
- *   holder?: 'primary' | 'account' | 'each', optGroup?: string }} BenefitDef
+ *   holder?: 'primary' | 'account' | 'each', optGroup?: string, receipt?: boolean }} BenefitDef
  * who：谁有这个福利（默认 all：所有符合条件的持卡人都有）；cohort 某一批开户 / 升级的才有；promo 限时活动；targeted 个人定向 offer；qualify 满足条件才有（续卡以后、订过合格住宿以后……，cond 写清条件）。
  * confirm: 'period'：资格每一期重新算（每年订一次合格住宿才解锁），确认只算那一期、下一期要重新确认（core/benefits.js 的 optKeyFor）。
  * 不是 all 的要用户在卡片页确认「我的卡有」才追踪（core/benefits.js）。cond 资格条件（给人看的一句）；opened 那一批的开户日期范围（只用来提示）；
@@ -40,7 +40,7 @@ export const CATALOG_VERSION = '2026-12-23';
  * holder：primary 只算主卡人、account 整个账户（含附属卡）的消费；不写 = 条款没说
  * @typedef {{ key: string, name: Text, kind: 'eliteNight' | 'freeNight' | 'status' | 'points' | 'credit' | 'choice' | 'earn', period: 'year' | 'cardYear' | 'statementYear' | 'month' | 'open' | 'statusYear', basis?: 'loyaltyPoints',
  *   steps?: readonly number[], rewards?: readonly Text[], every?: number, reward?: Text, deposit?: boolean, holder?: 'primary' | 'account',
- *   from?: string, until?: string, note?: Text, src?: readonly string[] }} Goal
+ *   from?: string, until?: string, note?: Text, src?: readonly string[], receiptKey?: string }} Goal
  */
 /**
  * @typedef {{ to: string, announced: string, expected?: Text | string, effective: string, src: readonly string[] }} Transition

@@ -127,17 +127,17 @@ export function text(l, lang = 'zh-Hans') {
 
 /** 其他权益的一条：分了组的（data/l.js 的 statusPerk / coverPerk）取里面的字，只是 L() 的原样 @param {any} p */
 export const perkText = p => (isObj(p) && 'kind' in p && 'text' in p ? p.text : p);
-/** 这一条在哪一组：status 会籍、protection 保险与保障，没包的都算 service 服务 @param {any} p @returns {'status' | 'protection' | 'service'} */
-export const perkKind = p => (isObj(p) && 'text' in p && (p.kind === 'status' || p.kind === 'protection') ? p.kind : 'service');
-const PERK_ORDER = /** @type {const} */ (['status', 'protection', 'service']);
+/** 权益性质。未分类的旧扩展资料仍可读；正式目录必须显式标注。 @param {any} p */
+export const perkKind = p => p?.kind === 'status' ? 'travel' : ['offers', 'vouchers', 'travel', 'rewards', 'protection', 'service', 'earning', 'redemption'].includes(p?.kind) ? p.kind : 'service';
+const PERK_ORDER = ['offers', 'vouchers', 'travel', 'rewards', 'protection', 'service'];
 /**
- * 其他权益按组（卡片页、福利页同一个分法）：会籍、保险与保障、服务，空的组不列；每一条带原来的序号 i（核对清单、待确认的 perk:<序号> 照旧）
- * @param {any} prod @returns {{ kind: 'status' | 'protection' | 'service', items: { i: number, text: any }[] }[]}
+ * 已关卡的资料库说明按性质归类（不建立任何个人追踪记录）：一条说明写一次——拆成几部分的不按部分重复整句；
+ * 和另一条说明重复的（sameAs: 'perk:<序号>'）不再写，和消费达标、福利是同一件事的照样写（关掉的卡不列那些）
+ * @param {any} prod
  */
 export function perkGroups(prod) {
-  const perks = prod && Array.isArray(prod.perks) ? prod.perks : [];
-  return PERK_ORDER.map(kind => ({ kind, items: perks.map((p, i) => ({ i, p })).filter(x => perkKind(x.p) === kind).map(x => ({ i: x.i, text: perkText(x.p) })) }))
-    .filter(g => g.items.length);
+  const rows = (prod?.perks || []).flatMap((p, i) => (String(p?.sameAs || '').startsWith('perk:') ? [] : [{ i, kind: perkKind(p), text: perkText(p) }]));
+  return PERK_ORDER.map(kind => ({ kind, items: rows.filter(x => x.kind === kind) })).filter(g => g.items.length);
 }
 
 const PARENT = new Map(CATEGORIES.map(c => [c.key, c.parent]));

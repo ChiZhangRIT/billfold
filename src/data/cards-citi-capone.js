@@ -6,7 +6,7 @@
 // Capital One 的 Quicksilver、Savor 攒的是现金（rewards cash），用 'cash'。
 // 只在发卡行旅行网站订才有的倍数写 cats: ['portal'] + portal: true，不挂在 hotels、flights 上：不然「用哪张卡 → 酒店」会把
 // Citi Travel 的 10x 当成在哪订都有。别的指定渠道（aa.com 订酒店租车、Capital One Entertainment 买票）照常写类别，加 portal: true，note 写清在哪订。
-import { L, statusPerk, coverPerk } from './l.js';
+import { L, classifiedPerk, statusPerk, coverPerk } from './l.js';
 
 // 几张卡共用的整句：同一句话抄好几份，改的时候容易漏掉一张
 const NO_FTF = L('No foreign transaction fees', '没有外币交易手续费', '沒有海外交易手續費');
@@ -62,11 +62,11 @@ export const CARDS = Object.freeze([
       },
     ],
     perks: [
-      TY_FULL,
+      classifiedPerk("redemption", TY_FULL),
       coverPerk(TRIP),
       coverPerk(L('Car rental coverage (MasterRental)', '租车险（MasterRental）', '租車保險（MasterRental）')),
       coverPerk(L('Extended warranty and purchase protection', '延长保修、购物保障', '延長保固、購物保障')),
-      NO_FTF,
+      classifiedPerk("service", NO_FTF),
     ],
     tips: [
       L('The hub of the Citi points family: ThankYou points from Double Cash, Custom Cash and other Citi cards can be combined here and transferred at the full ratio.',
@@ -127,10 +127,10 @@ export const CARDS = Object.freeze([
       { key: 'ge', name: GE_NAME, value: 120, period: '4y', note: GE_NOTE },
     ],
     perks: [
-      L('Priority Pass Select lounge membership', 'Priority Pass Select 机场休息室会员', 'Priority Pass Select 機場貴賓室會員'),
-      TY_FULL,
+      classifiedPerk("travel", L('Priority Pass Select lounge membership', 'Priority Pass Select 机场休息室会员', 'Priority Pass Select 機場貴賓室會員')),
+      classifiedPerk("redemption", TY_FULL),
       coverPerk(TRIP),
-      NO_FTF,
+      classifiedPerk("service", NO_FTF),
     ],
     tips: [
       L("Citi's premium travel card, launched in 2025. ThankYou points from Double Cash and Custom Cash can be combined here and transferred at the full ratio.",
@@ -159,7 +159,7 @@ export const CARDS = Object.freeze([
     ],
     benefits: [],
     perks: [
-      CITI_ENT,
+      classifiedPerk("service", CITI_ENT),
     ],
     tips: [
       L('Earns ThankYou points (2 per $1). On their own they are worth 1¢ each as cash back; combined with a Strata Premier or Strata Elite they transfer to airline and hotel partners at the full ratio. Without one of those, set ThankYou to 1¢ in Settings → Point values.',
@@ -198,7 +198,7 @@ export const CARDS = Object.freeze([
     ],
     benefits: [],
     perks: [
-      CITI_ENT,
+      classifiedPerk("service", CITI_ENT),
     ],
     tips: [
       L('Works best on one fixed category: put only restaurants (or only groceries) on it, and switch cards once you reach $500 in a billing cycle.',
@@ -240,13 +240,13 @@ export const CARDS = Object.freeze([
           "持卡年度消費滿 $20,000 且續卡後才發放。完整重置條款仍待確認；此處依設定的週年日估算，實際起止可能不同。累計請對照 Citi 的帳單年度，續卡實際收到後再記入帳。") },
     ],
     perks: [
-      L('First checked bag free on domestic American Airlines itineraries for you and up to 4 companions on the same reservation',
+      classifiedPerk("travel", L('First checked bag free on domestic American Airlines itineraries for you and up to 4 companions on the same reservation',
         '美国航空国内行程第一件托运行李免费（本人和同一订单最多 4 位同行者）',
-        '美國航空國內行程第一件托運行李免費（本人和同一訂位最多 4 位同行者）'),
-      L('Preferred boarding on American Airlines flights', '美国航空优先登机', '美國航空優先登機'),
-      AA_INFLIGHT,
-      statusPerk(L('Miles earned on purchases also count as Loyalty Points toward AAdvantage status', '刷卡攒的里程同时算 AAdvantage 会籍的 Loyalty Points', '刷卡累積的哩程同時算 AAdvantage 會籍的 Loyalty Points')),
-      NO_FTF,
+        '美國航空國內行程第一件托運行李免費（本人和同一訂位最多 4 位同行者）')),
+      classifiedPerk("travel", L('Preferred boarding on American Airlines flights', '美国航空优先登机', '美國航空優先登機')),
+      classifiedPerk("offers", AA_INFLIGHT),
+      classifiedPerk("rewards", L('Miles earned on purchases also count as Loyalty Points toward AAdvantage status', '刷卡攒的里程同时算 AAdvantage 会籍的 Loyalty Points', '刷卡累積的哩程同時算 AAdvantage 會籍的 Loyalty Points')),
+      classifiedPerk("service", NO_FTF),
     ],
     tips: [
       L('The $99 annual fee is waived the first year.', '第一年免年费，第二年起 $99。', '首年免年費，第二年起 $99。'),
@@ -308,13 +308,13 @@ export const CARDS = Object.freeze([
           "曆年消費滿 $150,000 後，當年剩餘期間的合格美國航空消費每 $1 共得 5 哩程。這裡只追蹤加倍資格，不是加贈 150,000 哩程或資格點數。") },
     ],
     perks: [
-      L('Admirals Club membership; authorized users get Admirals Club access too', 'Admirals Club 休息室会员，附属卡持卡人也能进', 'Admirals Club 貴賓室會員，附卡持卡人也能進'),
-      L('First checked bag free on domestic American Airlines itineraries for you and up to 8 companions on the same reservation',
+      classifiedPerk("travel", L('Admirals Club membership; authorized users get Admirals Club access too', 'Admirals Club 休息室会员，附属卡持卡人也能进', 'Admirals Club 貴賓室會員，附卡持卡人也能進')),
+      classifiedPerk("travel", L('First checked bag free on domestic American Airlines itineraries for you and up to 8 companions on the same reservation',
         '美国航空国内行程第一件托运行李免费（本人和同一订单最多 8 位同行者）',
-        '美國航空國內行程第一件托運行李免費（本人和同一訂位最多 8 位同行者）'),
-      L('Priority check-in, airport security (where available) and boarding with American Airlines', '美国航空优先值机、优先安检（部分机场）、优先登机', '美國航空優先報到、優先安檢（部分機場）、優先登機'),
-      AA_INFLIGHT,
-      NO_FTF,
+        '美國航空國內行程第一件托運行李免費（本人和同一訂位最多 8 位同行者）')),
+      classifiedPerk("travel", L('Priority check-in, airport security (where available) and boarding with American Airlines', '美国航空优先值机、优先安检（部分机场）、优先登机', '美國航空優先報到、優先安檢（部分機場）、優先登機')),
+      classifiedPerk("offers", AA_INFLIGHT),
+      classifiedPerk("service", NO_FTF),
     ],
     tips: [
       AA_MILES,
@@ -348,13 +348,13 @@ export const CARDS = Object.freeze([
     ],
     benefits: [],
     perks: [
-      NO_FTF,
+      classifiedPerk("service", NO_FTF),
       coverPerk(L('Rental car damage/theft coverage up to $50,000 for rentals up to 31 days; pay the entire rental with the card and decline rental-company coverage. Secondary in the U.S., primary abroad; exclusions apply.', '租车损坏或失窃保障最高 $50,000、最长 31 天；须用卡付全额并拒绝租车公司相关保障。美国境内为次要保障，境外为主要保障；有除外条件。', '租車損壞或失竊保障最高 $50,000、最長 31 天；須用卡付全額並拒絕租車公司相關保障。美國境內為次要保障，境外為主要保障；有除外條件。')),
-      L('Roadside dispatch in the U.S., Puerto Rico and U.S. Virgin Islands; dispatch and services are at your expense.', '美国、波多黎各及美属维京群岛道路救援派遣；派遣及服务费用自付。', '美國、波多黎各及美屬維京群島道路救援派遣；派遣及服務費用自付。'),
-      L('Travel and emergency assistance referrals are free; services used are at your expense.', '旅行和紧急援助转介免费；实际服务费用自付。', '旅遊和緊急援助轉介免費；實際服務費用自付。'),
+      classifiedPerk("service", L('Roadside dispatch in the U.S., Puerto Rico and U.S. Virgin Islands; dispatch and services are at your expense.', '美国、波多黎各及美属维京群岛道路救援派遣；派遣及服务费用自付。', '美國、波多黎各及美屬維京群島道路救援派遣；派遣及服務費用自付。')),
+      classifiedPerk("service", L('Travel and emergency assistance referrals are free; services used are at your expense.', '旅行和紧急援助转介免费；实际服务费用自付。', '旅遊和緊急援助轉介免費；實際服務費用自付。')),
       coverPerk(L('Common-carrier travel accident coverage up to $250,000 per covered traveler when the full fare is paid with the card; exclusions apply.', '用卡付公共交通全额票款，合格旅客旅行意外保障最高每人 $250,000；有除外条件。', '用卡付公共運輸全額票款，合格旅客旅遊意外保障最高每人 $250,000；有除外條件。')),
       coverPerk(L('Damage/theft purchase protection: 120 days (90 for New York residents), up to $1,000 per item and $50,000 per calendar year per account, limited to the amount paid with the card or reward certificate; exclusions apply.', '购物损坏或失窃保障：120 天（纽约州居民 90 天），每件最高 $1,000、每账户每自然年最高 $50,000，以卡或返现券支付金额为限；有除外条件。', '購物損壞或失竊保障：120 天（紐約州居民 90 天），每件最高 $1,000、每帳戶每曆年最高 $50,000，以卡或回饋券支付金額為限；有除外條件。')),
-      L('Citi Entertainment ticket presales and special access; availability and event terms apply.', 'Citi Entertainment 门票预售及特别购票渠道；以供应情况和活动条款为准。', 'Citi Entertainment 門票預售及特別購票管道；依供應情況和活動條款辦理。'),
+      classifiedPerk("service", L('Citi Entertainment ticket presales and special access; availability and event terms apply.', 'Citi Entertainment 门票预售及特别购票渠道；以供应情况和活动条款为准。', 'Citi Entertainment 門票預售及特別購票管道；依供應情況和活動條款辦理。')),
     ],
     tips: [
       L('Cash back comes once a year: a reward certificate arrives with the February statement. Redeem it at a U.S. Costco warehouse for cash or merchandise by December 31.',
@@ -399,11 +399,11 @@ export const CARDS = Object.freeze([
     ],
     benefits: [],
     perks: [
-      L("Macy's cardmember savings events and Star Rewards perks", "Macy's 持卡人专享的折扣活动和 Star Rewards 会员权益", "Macy's 持卡人專屬的折扣活動和 Star Rewards 會員禮遇"),
-      L('Standard shipping with the card in the contiguous U.S.: Silver requires $25; Gold/Platinum have no minimum. Excludes furniture, mattresses and rugs; surcharges may apply.', '美国本土用卡付标准配送：Silver 满 $25，Gold/Platinum 无最低金额。家具、床垫、地毯除外，部分商品另收附加费。', '美國本土用卡付標準配送：Silver 滿 $25，Gold/Platinum 無最低金額。家具、床墊、地毯除外，部分商品另收附加費。'),
-      L('Birthday surprise requires a Macy’s purchase in the past 12 months and marketing-mail eligibility; value varies and purchase may be required. Star Passes and member offers have individual exclusions.', '生日礼须过去 12 个月有 Macy’s 消费并符合营销邮件条件；价值不固定，可能要求消费。Star Pass 及会员优惠各有除外条件。', '生日禮須過去 12 個月有 Macy’s 消費並符合行銷郵件條件；價值不固定，可能要求消費。Star Pass 及會員優惠各有除外條件。'),
-      L('Amex Offers, entertainment access and participating travel offers; individual offer terms and availability apply.', 'Amex Offers、娱乐活动购票渠道及参与商家的旅行优惠；以各项条款及供应情况为准。', 'Amex Offers、娛樂活動購票管道及參與商家的旅遊優惠；依各項條款及供應情況辦理。'),
-      L('October 1–December 31, 2026: activate the non-transferable offer for 10 total points per $1 (3 base + 7 bonus) at qualifying U.S. stand-alone restaurants outside Macy’s, including delivery/takeout. Purchases must post after activation and within the offer period.', '2026-10-01 至 12-31：激活不可转让的优惠后，Macy’s 以外的美国合格独立餐厅含外送、外带合计每美元 10 点（基础 3 点加 7 点）；须在激活后且活动期内入账。', '2026-10-01 至 12-31：啟用不可轉讓的優惠後，Macy’s 以外的美國合格獨立餐廳含外送、外帶合計每美元 10 點（基礎 3 點加 7 點）；須在啟用後且活動期內入帳。'),
+      classifiedPerk("offers", L("Macy's cardmember savings events and Star Rewards perks", "Macy's 持卡人专享的折扣活动和 Star Rewards 会员权益", "Macy's 持卡人專屬的折扣活動和 Star Rewards 會員禮遇")),
+      classifiedPerk("offers", L('Standard shipping with the card in the contiguous U.S.: Silver requires $25; Gold/Platinum have no minimum. Excludes furniture, mattresses and rugs; surcharges may apply.', '美国本土用卡付标准配送：Silver 满 $25，Gold/Platinum 无最低金额。家具、床垫、地毯除外，部分商品另收附加费。', '美國本土用卡付標準配送：Silver 滿 $25，Gold/Platinum 無最低金額。家具、床墊、地毯除外，部分商品另收附加費。')),
+      classifiedPerk("vouchers", L('Birthday surprise requires a Macy’s purchase in the past 12 months and marketing-mail eligibility; value varies and purchase may be required. Star Passes and member offers have individual exclusions.', '生日礼须过去 12 个月有 Macy’s 消费并符合营销邮件条件；价值不固定，可能要求消费。Star Pass 及会员优惠各有除外条件。', '生日禮須過去 12 個月有 Macy’s 消費並符合行銷郵件條件；價值不固定，可能要求消費。Star Pass 及會員優惠各有除外條件。')),
+      classifiedPerk("offers", L('Amex Offers, entertainment access and participating travel offers; individual offer terms and availability apply.', 'Amex Offers、娱乐活动购票渠道及参与商家的旅行优惠；以各项条款及供应情况为准。', 'Amex Offers、娛樂活動購票管道及參與商家的旅遊優惠；依各項條款及供應情況辦理。')),
+      classifiedPerk("earning", L('October 1–December 31, 2026: activate the non-transferable offer for 10 total points per $1 (3 base + 7 bonus) at qualifying U.S. stand-alone restaurants outside Macy’s, including delivery/takeout. Purchases must post after activation and within the offer period.', '2026-10-01 至 12-31：激活不可转让的优惠后，Macy’s 以外的美国合格独立餐厅含外送、外带合计每美元 10 点（基础 3 点加 7 点）；须在激活后且活动期内入账。', '2026-10-01 至 12-31：啟用不可轉讓的優惠後，Macy’s 以外的美國合格獨立餐廳含外送、外帶合計每美元 10 點（基礎 3 點加 7 點）；須在啟用後且活動期內入帳。')),
     ],
     tips: [
       L("Earns Macy's Star Rewards points: 1,000 points become $10 in Star Money, which works only at Macy's and expires, so use it soon.",
@@ -446,7 +446,7 @@ export const CARDS = Object.freeze([
       },
       // 周年里程不是钱：按张数记（到账了记「用掉一张」），worth 按官方说的「抵 $100 旅行消费」算
       {
-        key: 'annivMiles', name: L('10,000 anniversary miles', '1 万周年里程', '1 萬週年哩程'), count: 1, period: 'cardYear', afterAnniv: true, worth: 100,
+        key: 'annivMiles', receipt: true, name: L('10,000 anniversary miles', '1 万周年里程', '1 萬週年哩程'), count: 1, period: 'cardYear', afterAnniv: true, worth: 100,
         note: L('10,000 bonus miles (worth $100 toward travel) every year, starting on your first account anniversary.',
           '从开卡第一个周年起每年送 10,000 里程（抵旅行消费值 $100）。',
           '從開卡第一個週年起每年送 10,000 哩程（折抵旅遊消費值 $100）。'),
@@ -454,15 +454,15 @@ export const CARDS = Object.freeze([
       { key: 'ge', name: GE_NAME, value: 120, period: '4y', note: GE_NOTE },
     ],
     perks: [
-      L('Capital One Lounge, Priority Pass and Plaza Premium lounge access', 'Capital One Lounge、Priority Pass、Plaza Premium 机场休息室', 'Capital One Lounge、Priority Pass、Plaza Premium 機場貴賓室'),
-      statusPerk(L("Hertz President's Circle status", "Hertz 租车 President's Circle 会籍", "Hertz 租車 President's Circle 會籍")),
-      L('$100 experience credit per stay at Premier Collection hotels ($50 at Lifestyle Collection) booked through Capital One Travel',
+      classifiedPerk("travel", L('Capital One Lounge, Priority Pass and Plaza Premium lounge access', 'Capital One Lounge、Priority Pass、Plaza Premium 机场休息室', 'Capital One Lounge、Priority Pass、Plaza Premium 機場貴賓室')),
+      classifiedPerk("travel", L("Hertz President's Circle status", "Hertz 租车 President's Circle 会籍", "Hertz 租車 President's Circle 會籍")),
+      classifiedPerk("offers", L('$100 experience credit per stay at Premier Collection hotels ($50 at Lifestyle Collection) booked through Capital One Travel',
         '在 Capital One Travel 订 Premier Collection 酒店每次入住给 $100 消费额度（Lifestyle Collection 给 $50）',
-        '在 Capital One Travel 訂 Premier Collection 飯店每次入住給 $100 消費額度（Lifestyle Collection 給 $50）'),
+        '在 Capital One Travel 訂 Premier Collection 飯店每次入住給 $100 消費額度（Lifestyle Collection 給 $50）')),
       coverPerk(L('Primary car rental insurance', 'Primary 租车险（出险时先由它赔，不用先找自己的车险）', 'Primary 租車保險（出險時由它先賠，不必先找自己的車險）')),
       coverPerk(L('Cell phone protection', '手机保险', '手機保險')),
       coverPerk(TRIP),
-      NO_FTF,
+      classifiedPerk("service", NO_FTF),
     ],
     tips: [
       L('The $300 travel credit plus the 10,000 anniversary miles (about $100) roughly cover the $395 fee, if you book through Capital One Travel anyway.',
@@ -495,9 +495,9 @@ export const CARDS = Object.freeze([
       { key: 'ge', name: GE_NAME, value: 120, period: '4y', note: GE_NOTE },
     ],
     perks: [
-      L('Two complimentary visits a year to Capital One Lounges or Plaza Premium lounges', '每年两次免费进 Capital One Lounge 或 Plaza Premium 休息室', '每年兩次免費進 Capital One Lounge 或 Plaza Premium 貴賓室'),
-      statusPerk(L('Hertz Five Star status', 'Hertz 租车 Five Star 会籍', 'Hertz 租車 Five Star 會籍')),
-      NO_FTF,
+      classifiedPerk("travel", L('Two complimentary visits a year to Capital One Lounges or Plaza Premium lounges', '每年两次免费进 Capital One Lounge 或 Plaza Premium 休息室', '每年兩次免費進 Capital One Lounge 或 Plaza Premium 貴賓室')),
+      classifiedPerk("travel", L('Hertz Five Star status', 'Hertz 租车 Five Star 会籍', 'Hertz 租車 Five Star 會籍')),
+      classifiedPerk("service", NO_FTF),
     ],
     tips: [
       L('Cash back from a Quicksilver or Savor can be moved into this card as miles (1¢ becomes 1 mile) and then transferred to airline and hotel partners.',
@@ -528,8 +528,8 @@ export const CARDS = Object.freeze([
     ],
     benefits: [],
     perks: [
-      NO_FTF,
-      L('Capital One Dining and Entertainment: reservations and presale tickets for cardholders', 'Capital One Dining / Entertainment：持卡人专属订位、门票预售', 'Capital One Dining / Entertainment：持卡人專屬訂位、門票預售'),
+      classifiedPerk("service", NO_FTF),
+      classifiedPerk("service", L('Capital One Dining and Entertainment: reservations and presale tickets for cardholders', 'Capital One Dining / Entertainment：持卡人专属订位、门票预售', 'Capital One Dining / Entertainment：持卡人專屬訂位、門票預售')),
     ],
     tips: [
       L('Called SavorOne until late 2024; the older $95 Savor is no longer offered (if you still have one, enter its annual fee yourself).',
@@ -556,7 +556,7 @@ export const CARDS = Object.freeze([
     ],
     benefits: [],
     perks: [
-      NO_FTF,
+      classifiedPerk("service", NO_FTF),
     ],
     tips: [
       L('A flat 1.5% everywhere with no foreign transaction fees, so it works abroad too.', '在哪刷都是 1.5%，没有外币交易手续费，出国也能用。', '在哪刷都是 1.5%，沒有海外交易手續費，出國也能用。'),

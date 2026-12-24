@@ -25,7 +25,7 @@ const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'store', 'face', 'earn', 'benefits', 'goals', 'perks', 'tips', 'timed', 'bank', 'transitions', 'pending', 'sources', 'verified', 'asOf'];
 const GOAL_FIELDS = ['key', 'name', 'kind', 'period', 'basis', 'steps', 'rewards', 'every', 'reward', 'deposit', 'holder', 'from', 'until', 'note', 'src'];
 const EARN_FIELDS = ['rate', 'cats', 'note', 'cap', 'portal', 'portalFor', 'from', 'until', 'cond', 'key', 'limit', 'pick', 'pay', 'src'];
-const BENEFIT_FIELDS = ['key', 'name', 'value', 'count', 'values', 'period', 'from', 'until', 'prior', 'note', 'enroll', 'worth', 'afterAnniv', 'voucher', 'who', 'cond', 'confirm', 'opened', 'src', 'holder', 'optGroup'];
+const BENEFIT_FIELDS = ['key', 'name', 'value', 'count', 'values', 'period', 'from', 'until', 'prior', 'note', 'enroll', 'worth', 'afterAnniv', 'voucher', 'who', 'cond', 'confirm', 'opened', 'src', 'holder', 'optGroup', 'receipt'];
 /** values 的键是一期开始的月份：每季度只有 1、4、7、10 月开始，半年只有 1、7 月 */
 const START_MONTHS = { month: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], quarter: [1, 4, 7, 10], half: [1, 7], year: [1] };
 const positive = v => typeof v === 'number' && Number.isFinite(v) && v > 0;
@@ -99,7 +99,32 @@ function cardTexts(c) {
   });
   // 分了组的权益（statusPerk / coverPerk）：组名只能是这两种，里面的字照样查
   c.perks.forEach((p, i) => {
-    if (p && typeof p === 'object' && 'kind' in p) assert.ok(['status', 'protection'].includes(p.kind) && Object.isFrozen(p) && Object.keys(p).sort().join() === 'kind,text', `${c.id}.perks[${i}]：分组只能是 statusPerk / coverPerk`);
+    if (p && typeof p === 'object' && 'kind' in p) {
+      const at = `${c.id}.perks[${i}]`;
+      assert.ok(['status', 'protection', 'offers', 'vouchers', 'travel', 'rewards', 'service', 'earning', 'redemption'].includes(p.kind) && Object.isFrozen(p), at + '：合法性质且冻结');
+      assert.deepEqual(Object.keys(p).filter(k => !['kind', 'text', 'sameAs', 'parts', 'key'].includes(k)), [], at + '：无未知字段');
+      // 稳定 key：登记状态（cards.benefitSetup）按它记，序号变了也认得；一张卡里不重复（catalog-keys.json 的 perks 只能多不能少）
+      if (p.key !== undefined) {
+        assert.match(p.key, /^[a-zA-Z][A-Za-z0-9]*$/, at + '：key 的写法');
+        assert.equal(c.perks.filter(x => x && x.key === p.key).length, 1, at + '：key 在这张卡里不重复');
+      }
+      if (p.sameAs) {
+        assert.match(p.sameAs, /^(goal|benefit|perk):[\w-]+$/, at + '：重复项引用稳定事实');
+        const [kind, key] = p.sameAs.split(':');
+        assert.ok(kind === 'perk' ? c.perks[Number(key)] && Number(key) !== i : (kind === 'goal' ? c.goals : c.benefits)?.some(x => x.key === key), at + '：重复项引用存在');
+      }
+      if (p.parts) {
+        assert.ok(Array.isArray(p.parts) && p.parts.length > 1, at);
+        assert.equal(new Set(p.parts.map(x => x.key)).size, p.parts.length, at + '：子项 key 唯一');
+        p.parts.forEach((part, j) => {
+          assert.match(part.key, /^[a-zA-Z][\w-]*$/, at);
+          assert.ok(['offers', 'vouchers', 'travel', 'rewards', 'protection', 'service'].includes(part.kind), at);
+          assert.deepEqual(Object.keys(part).filter(k => !['key', 'kind', 'name', 'text', 'enroll'].includes(k)), [], at);
+          out.push([`${at}.parts[${j}].name`, part.name, true]);
+          if (part.text) out.push([`${at}.parts[${j}].text`, part.text, true]);
+        });
+      }
+    }
     out.push([`${c.id}.perks[${i}]`, p && typeof p === 'object' && 'kind' in p ? p.text : p, true]);
   });
   (c.tips || []).forEach((p, i) => out.push([`${c.id}.tips[${i}]`, p, true]));
@@ -404,6 +429,8 @@ test('catalog-keys.json 里的每个卡 id、每个「卡 id:福利 key」现在
   for (const k of file.cards) assert.doesNotMatch(k, /:/, `cards 里的「${k}」`);
   for (const k of file.benefits) assert.match(k, /^[a-z0-9-]+:[^:]+$/, `benefits 里的「${k}」`);
   assert.ok(Array.isArray(file.goals) && file.goals.length > 0, 'catalog-keys.json 要有 goals（「卡 id:消费达标的 key」，卡的 goals 记着它）');
+  assert.ok(Array.isArray(file.perks) && file.perks.length > 0, 'catalog-keys.json 要有 perks（「卡 id:权益说明的 key」，卡的 benefitSetup 记着它）');
+  for (const k of file.perks) assert.match(k, /^[a-z0-9-]+:[A-Za-z0-9]+(?::[\w-]+)?$/, `perks 里的「${k}」`);
   for (const k of file.goals) assert.match(k, /^[a-z0-9-]+:[A-Za-z0-9]+$/, `goals 里的「${k}」`);
   assert.ok(Array.isArray(file.deposits), 'catalog-keys.json 要有 deposits（存款产品的 id）');
   assert.ok(Array.isArray(file.regions) && file.regions.length > 0, 'catalog-keys.json 要有 regions（「存款产品 id:利率地区 key」，账户的 rateRegion 记着它）');
@@ -453,12 +480,15 @@ test('Notion 认卡（真实资料库）：不凭 Gold、Travel、Business、Cas
 test('tools/catalog-keys.mjs：卡 id、「卡 id:福利 key」、「卡 id:攒点规则 / 共用上限的 key」排好序，同一个 key 的几条只算一个；少了的列出来', () => {
   const cards = [
     { id: 'zz-card', benefits: [{ key: 'b' }, { key: 'a' }, { key: 'a' }], earn: [{ key: 'rot', limit: { usd: 1, per: 'quarter' } }, { key: 'pick', limit: { key: 'pool', usd: 1, per: 'year' } }, { rate: 1 }],
-      goals: [{ key: 'tier' }, { key: 'nights' }] },
+      goals: [{ key: 'tier' }, { key: 'nights' }], perks: [{ kind: 'travel', text: 'x', key: 'lounge', parts: [{ key: 'pp' }, { key: 'club' }] }, { kind: 'service', text: 'y' }] },
     { id: 'aa-card', benefits: [] },
     { id: 'mm-card' },
   ];
   const k = catalogKeys(cards);
-  assert.deepEqual(k, { cards: ['aa-card', 'mm-card', 'zz-card'], benefits: ['zz-card:a', 'zz-card:b'], earn: ['zz-card:pick', 'zz-card:pool', 'zz-card:rot'], goals: ['zz-card:nights', 'zz-card:tier'], deposits: [], regions: [] });
+  assert.deepEqual(k, { cards: ['aa-card', 'mm-card', 'zz-card'], benefits: ['zz-card:a', 'zz-card:b'], earn: ['zz-card:pick', 'zz-card:pool', 'zz-card:rot'], goals: ['zz-card:nights', 'zz-card:tier'],
+    perks: ['zz-card:lounge', 'zz-card:lounge:club', 'zz-card:lounge:pp'], deposits: [], regions: [] });
+  // 权益说明的 key（登记状态记着它）也只能多不能少；没有 key 的说明不进清单
+  assert.deepEqual(missingKeys({ perks: ['zz-card:lounge', 'zz-card:gone'] }, k), ['perk:zz-card:gone']);
   // 消费达标的 key 也只能多不能少（卡的 goals 记着它）
   assert.deepEqual(missingKeys({ goals: ['zz-card:tier', 'zz-card:gone'] }, k), ['goal:zz-card:gone']);
   // 存款产品的 id 也只能多不能少（账户记着它）

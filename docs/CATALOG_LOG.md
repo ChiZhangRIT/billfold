@@ -2,6 +2,14 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-23：权益分类重整（Codex，未进行金融核查）
+
+全部 68 个公开卡产品的 321 条说明显式标注性质，18 段混写说明拆成稳定子项；Boundless／Hyatt 年度赠晚及 Autograph 重复手机保障合并目录入口，原说明序号与核对引用保留。普通攒点与兑换说明回到对应章节。Venture X `annivMiles` 新增 `receipt`，以到账记录而非“使用一次”展示；原 key、旧用量、历史估值及周年设置不变。
+
+从 f23d182 导出四个原卡资料文件逐字段比较：146 条福利版本、原目标、金额、周期、资格、日期、pending、来源，以及 321 段完整三语原文均相同，只有分类／关联／拆项及到账口径元数据新增。
+
+Claude 本机收尾：30 条要登记、激活的说明加上稳定 `key`（`dashpass`、`lounges`、`national`……，拆开的部分沿用部分 key），用户的登记状态按它记、不按序号；`tests/fixtures/catalog-keys.json` 新增 `perks`（45 个，只能多不能少）。只加元数据，文字、金额、周期、资格、pending、来源都没改。本次不改 `checks.js`、`coverage.js`、CATALOG_VERSION，不宣称任何实体因分类而完成核实，没有联网、调用模型核查或读取私人记录。实施与限制见 [记录](research/benefit-organization-applied-2026-12-23.md)；本机视觉验收及两项原生书签测试仍待收尾。
+
 ## 2026-12-23：消费目标公开补证与迁移收尾（Codex）
 
 匿名读取官方正文，新增 12 张卡的 18 条目标（目录共 26 条），含消费房券、自选奖励、LP 资格年、SQC 和攒点加倍资格。正式结果 0 完整／12 部分／0 失败，通过 `catalog-checks apply` 写入，原未解决项及完整成功日期保留。详细门槛、原文入口、指纹和取证边界见[研究记录](research/spending-followup-2026-12-23.md)和[来源索引](research/spending-followup-sources-2026-12-23.json)。没有启动自动核查、改预算或读取私人资料。
