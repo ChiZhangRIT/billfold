@@ -207,23 +207,28 @@ function liveCardOf(state, id) {
 }
 /**
  * 开卡奖励收到了券：建记券的那一项（已经有了就改名字、张数）。input = { name, count }，张数是用户确认的、不从奖励的字里推断。
+ * opts.another：用户在面板里选的是「新建另一项券」（取消关联过的 x_sub 已经列在上面可以关联），不改那一项。
  * 返回那一项；名字、张数不对，卡不在了 → null，什么也不改
  * @param {State} state @param {unknown} cardId @param {{ name?: unknown, count?: unknown }} input @param {number} [now]
+ * @param {{ another?: boolean }} [opts]
  * @returns {import('./store.js').ExtraBenefit | null}
  */
-export function addSubVouchers(state, cardId, input, now = Date.now()) {
+export function addSubVouchers(state, cardId, input, now = Date.now(), opts = {}) {
   const card = liveCardOf(state, cardId);
   const x = isObj(input) ? input : {};
   const fields = { name: x.name, value: null, count: x.count, period: 'once', voucher: true };
   if (!card || validateExtra(fields)) return null;
   const cur = subVoucherExtra(card);
   if (cur) return updateExtra(state, card.id, cur.key, fields, now);
-  // 以前建过 x_sub、后来取消了关联的：还是那一项（券记在它上面），重新标上
-  const list = extrasOf(card).filter(e => e.key !== SUB_KEY);
-  const was = extrasOf(card).find(e => e.key === SUB_KEY);
-  const next = { ...(was || {}), key: SUB_KEY, name: str(x.name).trim(), value: null, count: typeof x.count === 'number' ? x.count : readNumber(str(x.count), { min: 1, int: true }), period: 'once', note: was ? str(was.note) : '', voucher: true, source: 'sub' };
-  const saved = /** @type {Card} */ (writeRecord(state, 'cards', { ...card, extra: [...list, next] }, now));
-  return saved.extra.find(e => e.key === SUB_KEY) || null;
+  // 以前建过 x_sub、后来取消了关联的：还是那一项（券记在它上面），重新标上。
+  // 已经算到消费达标的（一项券只有一个来源）、改成不按张记的、用户明说新建另一项的不动它：另起 x_sub2、x_sub3……按顺序取，两台设备各建一次仍是同一个键
+  const all = extrasOf(card), was = all.find(e => e.key === SUB_KEY);
+  const reuse = !!was && was.voucher === true && !(/** @type {any} */ (was).goalRule) && !(isObj(opts) && opts.another === true);
+  let key = SUB_KEY;
+  if (was && !reuse) for (let n = 2; all.some(e => e.key === key); n++) key = SUB_KEY + n;
+  const next = { ...(reuse ? was : {}), key, name: str(x.name).trim(), value: null, count: typeof x.count === 'number' ? x.count : readNumber(str(x.count), { min: 1, int: true }), period: 'once', note: reuse ? str(was.note) : '', voucher: true, source: 'sub' };
+  const saved = /** @type {Card} */ (writeRecord(state, 'cards', { ...card, extra: [...all.filter(e => !(reuse && e.key === SUB_KEY)), next] }, now));
+  return saved.extra.find(e => e.key === key) || null;
 }
 /**
  * 把一项自己建过的、一张张记的券关联到开卡奖励（同一张卡原来关联的那一项取消关联）：券、名字、张数都不动。

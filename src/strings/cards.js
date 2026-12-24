@@ -87,10 +87,10 @@ export const STRINGS = {
     // 其他权益的三组（ui/perks.js）
     'card.perk.protectionN': '保险与保障（{n} 项）',
     // 开卡奖励发的券（core/vouchers.js 的 addSubVouchers）
-    'card.subVch': '记录已收到的券', 'card.subVchH': '开卡奖励的券',
-    'card.subVchLead': '开卡奖励实际发了券（如免费房晚）时在这里记下，之后逐张记录签发日和券上的到期日。',
+    'card.subVch': '记录／关联奖励券', 'card.subVchH': '开卡奖励券：关联或新建',
+    'card.subVchLead': '这里与下方券列表共用同一份记录。已经记过这张券的，请关联现有项；尚未记录的再新建，并照券面填写实际日期。',
     'card.subVchName': '券的名称', 'card.subVchNamePh': '免费房晚', 'card.subVchCount': '收到几张', 'card.subVchNext': '下一步：逐张记录',
-    'card.subVchOr': '或关联已建立的券', 'card.subVchLinkBtn': '关联「{name}」', 'card.subVchAt': '{name} · 已记录 {n} 张',
+    'card.subVchOr': '已经记过？关联现有券，不再新建', 'card.subVchLinkBtn': '关联「{name}」', 'card.subVchAt': '{name} · 已记录 {n} 张',
     'card.subVchView': '查看券', 'card.subVchUnlink': '取消关联',
     'card.subVchSaved': '已记下开卡奖励的券：{name}', 'card.subVchLinked': '已关联到开卡奖励：{name}', 'card.subVchUnlinked': '已取消关联：{name}',
 
@@ -182,10 +182,10 @@ export const STRINGS = {
     'card.h.changes': '產品轉換', 'card.changeCustom': '自己填的卡', 'card.changeFrom': '由「{name}」轉換而來', 'card.changesFoot': '開卡日期沿用原卡；轉換前記錄的福利仍歸在原卡名下。',
     'card.closedCatalog': '已停卡：以下是內建資料中這張卡現行的權益和累積方式，可能與你持卡時不同。',
     'card.perk.protectionN': '保險與保障（{n} 項）',
-    'card.subVch': '記錄已收到的票券', 'card.subVchH': '首刷禮的票券',
-    'card.subVchLead': '首刷禮實際發了票券（如免費住宿券）時在這裡記下，之後逐張記錄簽發日和券面上的到期日。',
+    'card.subVch': '記錄／連結獎勵票券', 'card.subVchH': '首刷禮票券：連結或建立',
+    'card.subVchLead': '這裡與下方票券列表共用同一份記錄。已經記過這張票券的，請連結既有項目；尚未記錄的再建立，並依券面填寫實際日期。',
     'card.subVchName': '票券名稱', 'card.subVchNamePh': '免費住宿券', 'card.subVchCount': '收到幾張', 'card.subVchNext': '下一步：逐張記錄',
-    'card.subVchOr': '或連結已建立的票券', 'card.subVchLinkBtn': '連結「{name}」', 'card.subVchAt': '{name} · 已記錄 {n} 張',
+    'card.subVchOr': '已經記過？連結既有票券，不再建立', 'card.subVchLinkBtn': '連結「{name}」', 'card.subVchAt': '{name} · 已記錄 {n} 張',
     'card.subVchView': '查看票券', 'card.subVchUnlink': '取消連結',
     'card.subVchSaved': '已記下首刷禮的票券：{name}', 'card.subVchLinked': '已連結到首刷禮：{name}', 'card.subVchUnlinked': '已取消連結：{name}',
 
@@ -284,10 +284,10 @@ export const STRINGS = {
     'card.h.changes': 'Product changes', 'card.changeCustom': 'your own card', 'card.changeFrom': 'Changed from “{name}”', 'card.changesFoot': 'The open date stays the original one; benefits used before the change stay with the old card.',
     'card.closedCatalog': 'This card is closed: below is what the catalog says about it today, which may differ from when you held it.',
     'card.perk.protectionN': 'Insurance & protection ({n})',
-    'card.subVch': 'Record certificates received', 'card.subVchH': 'Welcome bonus certificates',
-    'card.subVchLead': 'Record certificates the welcome bonus actually issued, such as free nights. Then log each one with its issue date and the expiration date shown on it.',
+    'card.subVch': 'Record or link bonus certificates', 'card.subVchH': 'Link or create bonus certificates',
+    'card.subVchLead': 'This uses the same certificate records as the list below. Link an existing item if you already recorded this certificate; otherwise create one and enter the actual dates printed on it.',
     'card.subVchName': 'Certificate name', 'card.subVchNamePh': 'Free night', 'card.subVchCount': 'How many', 'card.subVchNext': 'Next: log each one',
-    'card.subVchOr': 'Or link an existing voucher item', 'card.subVchLinkBtn': 'Link “{name}”', 'card.subVchAt': v => `${v.name} · ${v.n} logged`,
+    'card.subVchOr': 'Already recorded? Link the existing item', 'card.subVchLinkBtn': 'Link “{name}”', 'card.subVchAt': v => `${v.name} · ${v.n} logged`,
     'card.subVchView': 'View certificates', 'card.subVchUnlink': 'Unlink',
     'card.subVchSaved': 'Welcome bonus certificates saved: {name}', 'card.subVchLinked': 'Linked to the welcome bonus: {name}', 'card.subVchUnlinked': 'Unlinked: {name}',
 

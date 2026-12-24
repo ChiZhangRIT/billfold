@@ -10,6 +10,8 @@ import { CATALOG_PERIODS, estimatedReset } from '../core/periods.js';
 import { setOpt, usesOf } from '../core/benefits.js';
 import { openUsage, leftText, ratioText, usageMeter, dayText, amountText, rangeText } from './usageSheet.js';
 import { goalText, openGoal } from './goalSheet.js';
+import { openMerchantOffer, merchantOfferRow, publicOfferLinks } from './personalOffers.js';
+import { subVoucherExtra, linkableExtras, linkSubVouchers } from '../core/vouchers.js';
 import { subStateText } from './offer.js';
 
 /**
@@ -17,7 +19,8 @@ import { subStateText } from './offer.js';
  * @param {any} ctx @param {any[]} cards @param {any} options @param {any} [hooks]
  */
 export function entitlementPanel(ctx, cards, options, hooks = {}) {
-  const lang = ctx.lang(), today = ctx.today(), single = !!hooks.single;
+  const lang = ctx.lang(), single = !!hooks.single;
+  let today = ctx.today();
   const root = h('div.entitlements');
   const results = h('div.ent-results');
   const options0 = options;
@@ -28,7 +31,7 @@ export function entitlementPanel(ctx, cards, options, hooks = {}) {
     return cards.filter(x => cardShort(x) === cardShort(c)).length > 1 && c.ending ? `${name} …${c.ending}` : name;
   };
   const benFid = (card, key) => (single ? 'ben-' + key : `ben-${card.id}-${key}`);
-  const fid = r => r.type === 'benefit' ? benFid(r.card, r.def.key)
+  const fid = r => r.type === 'merchantOffer' ? `offer-${r.card.id}-${r.offer.key}` : r.type === 'benefit' ? benFid(r.card, r.def.key)
     : r.type === 'goal' ? (single ? 'goal-' + r.goal.goal.key : `ben-goal-${r.card.id}-${r.goal.goal.key}`) : `ent-${r.card.id}-${r.key}`;
   /** 一行里另外几个按钮读屏念的名字：「我已登记／激活：DashPass 会员」（福利页另加卡名，分得出是哪张卡的） */
   const named = (label, r) => (single ? t('ent.named', { label, name: title(r) }) : t('ent.namedCard', { label, name: title(r), card: nameOf(r.card) }));
@@ -101,7 +104,7 @@ export function entitlementPanel(ctx, cards, options, hooks = {}) {
       !isV && !r.setupNeeded && !closed && ['ok', 'available', 'cooldown'].includes(st.state) ? h('span', null, h('span.ben-used', { 'aria-hidden': 'true' }, ratioText(st)), usageMeter(single ? title(r) : nameOf(r.card) + ' ' + title(r), st)) : null)];
     const row = h('li.ent-item', null,
       h(closed ? 'div.group-row.ben-row.ben-info-row' : 'button.group-row.ben-row.cd-ben', { type: closed ? null : 'button', dataset: { fid: fid(r) }, onclick: closed ? null : () => openB(r) }, ...parts),
-      pending(r), ['optIn', 'optOut'].includes(st.state) ? h('p.ent-note', null, t('card.who.' + (st.version?.who || 'cohort')),
+      pending(r), (['optIn', 'optOut'].includes(st.state) || st.version?.optGroup) ? h('p.ent-note', null, t('card.who.' + (st.version?.who || 'cohort')),
         // 限时活动写到哪天（还没确认的时候就要看得到）
         st.version?.who === 'promo' && st.version?.until ? ' · ' + t('card.whoUntil', { date: dayText(st.version.until, lang, today) }) : '',
         st.version?.confirm === 'period' && st.win ? ' · ' + t('card.whoEach', { range: rangeText(st.win, lang, today) }) : '', st.version?.cond ? ' · ' + text(st.version.cond, lang) : '') : null, !r.primaryOnly ? setupActions(r) : null);
@@ -113,9 +116,16 @@ export function entitlementPanel(ctx, cards, options, hooks = {}) {
       optBtn(true, t('card.optYes'), single ? `opt-yes-${r.def.key}` : `ben-opt-${r.card.id}-${r.def.key}`),
       optBtn(false, t('card.optNo'), single ? `opt-no-${r.def.key}` : `ben-optno-${r.card.id}-${r.def.key}`)));
     if (st.state === 'optOut' && !r.primaryOnly) row.append(h('div.ben-opt', null,
-      optBtn(true, t('card.optUndo'), single ? `opt-back-${r.def.key}` : `ben-opt-${r.card.id}-${r.def.key}`)));
+      optBtn(true, t(r.otherVersion ? 'mo.versionSwitch' : 'card.optUndo'), single ? `opt-back-${r.def.key}` : `ben-opt-${r.card.id}-${r.def.key}`)));
     if (['optIn', 'optOut'].includes(st.state) && usesOf(ctx.state, r.card.id, r.def.key).length) row.append(h('button.link-btn.ent-secondary', { type: 'button', 'aria-label': named(t('card.optPastUses'), r),
       dataset: { fid: single ? 'opt-uses-' + r.def.key : `opt-uses-${r.card.id}-${r.def.key}` }, onclick: () => openB(r) }, t('card.optPastUses')));
+    if (st.version?.optGroup) row.append(...[h('p.ent-note', null, t('mo.versionHelp')), r.versionChosen ? h('p.ent-note', null, t('mo.versionChosen')) : r.otherVersion ? h('p.ent-note', null, t('mo.versionOther', {name:text(r.otherVersion,lang)})) : null].filter(Boolean));
+    if (isV && r.def.source === 'extra') {
+      if (subVoucherExtra(r.card)?.key === r.def.key) row.append(h('p.ent-note', null, t('mo.voucherShared')));
+      else if (single && hasSub(r.card) && !subVoucherExtra(r.card) && linkableExtras(r.card).some(x=>x.key===r.def.key)) row.append(h('button.link-btn.ent-secondary', {type:'button','aria-label':named(t('mo.linkWelcome'),r),dataset:{fid:fid(r)+'-welcome'},onclick:()=>{
+        ctx.mutate(s=>linkSubVouchers(s,r.card.id,r.def.key),{undoLabel:t('card.subVchLinked',{name:title(r)})});restore(fid(r));
+      }},t('mo.linkWelcome')));
+    }
     if (r.relatedGoal) { const x = goalText(r.relatedGoal, lang, today); row.append(h('p.ent-note', null, [x.right, x.next, x.got].filter(Boolean).join(' · '))); }
     if (r.relatedGoal) row.append(h('button.link-btn.ent-secondary', { type: 'button', 'aria-label': named(t('ent.progressLink'), r), onclick: () => openG(r) }, t('ent.progressLink')));
     return row;
@@ -132,25 +142,31 @@ export function entitlementPanel(ctx, cards, options, hooks = {}) {
       st.goal.receiptKey ? h('button.link-btn.ent-secondary', { type: 'button', 'aria-label': named(t('ent.legacy'), r), dataset: { fid: fid(r) + '-legacy' },
         onclick: () => (hooks.openBenefit || ((id, key, f) => openUsage(ctx, id, key, { onClose: () => restore(f) })))(r.card.id, st.goal.receiptKey, fid(r) + '-legacy') }, t('ent.legacy')) : null);
   }
+  const offerOptions = (r = null) => ({source:r?.offerProgram || 'other',trackSheet:hooks.trackSheet,sheetClosed:hooks.sheetClosed,focus:()=>hooks.focus?.(r ? fid(r) : 'ent-mode-'+options.mode)});
   function infoRow(r) {
     return h('li.ent-item', null, h('details.ent-info', { open: options.expanded?.[r.card.id + ':' + r.key] || null, ontoggle: e => { (options.expanded ||= {})[r.card.id + ':' + r.key] = !!e.target.open; } },
       h('summary', { dataset: { fid: fid(r) } }, h('span.rec-title', null, title(r)), subtitle(r),
         r.pending.length ? h('span.tag', null, t('ent.pending')) : null, role(r)),
-      text(r.note, lang) !== title(r) ? h('p.ben-detail', null, text(r.note, lang)) : null, r.explanation && text(r.explanation, lang) !== text(r.note, lang) ? h('p.ben-detail', null, text(r.explanation, lang)) : null, pending(r), setupActions(r)));
+      r.infoKey === 'venueOffer' ? h('p.ben-detail', null, t('mo.venueHelp')) : null, text(r.note, lang) !== title(r) ? h('p.ben-detail', null, text(r.note, lang)) : null, r.explanation && text(r.explanation, lang) !== text(r.note, lang) ? h('p.ben-detail', null, text(r.explanation, lang)) : null, pending(r), r.infoKey === 'venueOffer' ? [publicOfferLinks('venue'), h('p.ben-detail', null, t('mo.venueLimitHelp'))] : null,
+      r.offerProgram ? [h('p.ben-detail', null, t('mo.programHelp')), r.legacyProgramSetup && !(r.card.merchantOffers || []).some(x=>!x.deleted&&x.source===r.offerProgram) ? h('p.ben-detail', null,t('mo.legacyProgram')) : null, r.offerProgram === 'amex' ? publicOfferLinks('amex') : null,
+        h('div.ent-actions', null, h('button.btn.small', {type:'button','aria-label':named(t('mo.add'),r),dataset:{fid:fid(r)+'-add-offer'},onclick:()=>openMerchantOffer(ctx,[ctx.state.data.cards[r.card.id]],offerOptions(r))},t('mo.add')))] : setupActions(r)));
+
   }
 
   function drawResults() {
+    today = ctx.today();
     // 卡是那几张，内容按现在的数据（refresh 的时候卡可能刚改过）
     const live = cards.map(c => ctx.state.data.cards[c.id]).filter(c => c && !c.deleted);
     let rows = live.flatMap(c => cardEntitlements(ctx.state, c, today));
     rows = visibleEntitlements(rows, options.mode);
+    if (hooks.personalOnly) rows = rows.filter(r=>r.type==='merchantOffer');
     if (single) rows = rows.filter(r => !r.hidden);
     if (options.card && options.card !== 'all') rows = rows.filter(r => r.card.id === options.card);
     if (options.category && options.category !== 'all') rows = rows.filter(r => r.category === options.category);
     const q = String(options.query || '').trim().toLocaleLowerCase();
     if (q) rows = rows.filter(r => [title(r), text(r.note, lang), text(r.explanation, lang), nameOf(r.card)].join(' ').toLocaleLowerCase().includes(q));
     results.replaceChildren();
-    const renderRow = r => r.type === 'benefit' ? benefitRow(r) : r.type === 'goal' ? goalRow(r) : infoRow(r);
+    const renderRow = r => r.type === 'merchantOffer' ? merchantOfferRow(ctx,r,hooks) : r.type === 'benefit' ? benefitRow(r) : r.type === 'goal' ? goalRow(r) : infoRow(r);
     const group = (name, list, key) => {
       if (!list.length) return;
       results.append(sec(name, [key === 'protection' ? h('p.group-foot', null, t('ent.insuranceNote')) : null,
@@ -159,7 +175,7 @@ export function entitlementPanel(ctx, cards, options, hooks = {}) {
     if (options.mode === 'available') group(t('ent.due'), rows, 'available');
     else if (options.mode === 'progress') {
       // 首年还没发（续卡以后才发）也是还没开始
-      const phase = r => ['notYet', 'firstYear'].includes(r.status?.state) || r.goal?.state === 'notYet' ? 'future'
+      const phase = r => r.type === 'merchantOffer' ? (r.offer.waiting ? 'receipt' : 'setup') : ['notYet', 'firstYear'].includes(r.status?.state) || r.goal?.state === 'notYet' ? 'future'
         : r.setupNeeded || ['optIn', 'needAnchor'].includes(r.status?.state) || r.goal?.state === 'needAnchor' ? 'setup'
           // 还没达标的才是消费进度；达标了等到账、到账了还没录入券的是等待到账
           : (r.goal || r.relatedGoal) && !(r.goal || r.relatedGoal).goal.deposit && !(r.goal || r.relatedGoal).done && !((r.goal || r.relatedGoal).pending > 0) && !(r.missing > 0) ? 'earn' : 'receipt';
@@ -180,7 +196,7 @@ export function entitlementPanel(ctx, cards, options, hooks = {}) {
     }
     if (!results.children.length) results.append(h('p.ent-empty', null, t(q || options.card && options.card !== 'all' || options.category && options.category !== 'all' ? 'ent.noMatch' : 'ent.empty.' + options.mode)));
     // 卡片页的完整目录：整节的待确认写一次（多半是保险条款没读全），不挂到每一项上
-    const whole = single && options.mode === 'all' && live[0] ? cardPending(product(live[0].product)) : [];
+    const whole = !hooks.personalOnly && single && options.mode === 'all' && live[0] ? cardPending(product(live[0].product)) : [];
     if (whole.length) results.append(h('p.ent-pending.ent-card-pending', null, t('card.pending', { why: whole.map(x => text(x, lang)).join(' ') })));
   }
   const modes = h('div.seg.ent-modes', { role: 'group', 'aria-label': t('ben.filterLabel') }, ENTITLEMENT_MODES.map(mode => h('button' + (mode === options.mode ? '.on' : ''), {
@@ -197,7 +213,15 @@ export function entitlementPanel(ctx, cards, options, hooks = {}) {
       h('option', { value: 'all' }, t('ent.cards')), cards.map(c => h('option', { value: c.id }, nameOf(c))));
     card.value = options.card || 'all'; filters.replaceChildren(card, category, search);
   }
-  root.append(modes, filters, results);
+  if (hooks.personalOnly) root.append(results);
+  else {
+    root.append(modes, filters, results);
+    if (cards.some(c=>c.status!=='closed')) root.append(h('div.ent-actions.mo-add', null, h('button.btn', {type:'button',dataset:{fid:'mo-add'},onclick:()=>{
+      const active=cards.map(c=>ctx.state.data.cards[c.id]).filter(c=>c&&!c.deleted&&c.status!=='closed');
+      const candidates=active.filter(c=>!options.card||options.card==='all'||options.card===c.id);
+      openMerchantOffer(ctx,candidates.length?candidates:active,offerOptions());
+    }},t('mo.add'))));
+  }
   drawResults();
   /** @type {any} */ (root).refresh = drawResults;
   return root;

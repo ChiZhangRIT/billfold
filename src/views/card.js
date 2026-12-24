@@ -21,6 +21,7 @@ import { earnRows, cppOf, programOf, setProgram } from '../core/earn.js';
 import { openPickSheet, openCapSheet, openRuleSheet } from '../ui/earnEdit.js';
 import { product, program, issuer, text, productChanges, checkKind, sharedKind } from '../core/catalog.js';
 import { srcLinks, sharedCheckLine } from '../ui/sources.js';
+import { merchantOffersOf } from '../core/personalOffers.js';
 import { entitlementPanel } from '../ui/entitlements.js';
 import { routedPerks } from '../core/entitlements.js';
 import { perkText } from '../core/catalog.js';
@@ -326,16 +327,19 @@ export function render(main, params, ctx, deps = {}) {
         return;
       }
       sh.close();
-      const saved = ctx.mutate(s => addSubVouchers(s, id, f, Date.now()), { undoLabel: t('card.subVchSaved', { name: f.name.trim() }) });
+      // 面板上面已经列出能关联的旧项（包括取消关联过的 x_sub），这里新建就真的是另一项，不改它、不把它的券划过来
+      const saved = ctx.mutate(s => addSubVouchers(s, id, f, Date.now(), { another: true }), { undoLabel: t('card.subVchSaved', { name: f.name.trim() }) });
       // 新记的：接着打开券的面板，一张张记签发日（不知道就空着）、券上的到期日
       if (saved && !x) openBen(id, saved.key, 'cd-sub-vch-view');
     }
     for (const el of [name, count]) { el.addEventListener('input', () => { showErr(rows.name, null); showErr(rows.count, null); }); el.addEventListener('keydown', onEnter(save)); }
     const link = (/** @type {any} */ e) => { sh.close(); act('cd-sub-vch-line', () => ctx.mutate(s => linkSubVouchers(s, id, e.key, Date.now()), { undoLabel: t('card.subVchLinked', { name: e.name }) })); };
     sh = ctx.sheet(h('div.form.cd-form', null,
-      h('p.cd-note', null, t('card.subVchLead')), rows.name, rows.count,
+      h('p.cd-note', null, t('card.subVchLead')),
       links.length ? h('div.cd-sub-link', null, h('h3.group-h', null, t('card.subVchOr')),
-        links.map(e => h('button.btn.small.block', { type: 'button', dataset: { fid: 'sv-link-' + e.key }, onclick: () => link(e) }, t('card.subVchLinkBtn', { name: e.name })))) : null), {
+        links.map(e => h('button.btn.small.block', { type: 'button', dataset: { fid: 'sv-link-' + e.key }, onclick: () => link(e) }, t('card.subVchLinkBtn', { name: e.name })))) : null,
+      !x && links.length ? h('h3.group-h', null, t('mo.newVoucher')) : null,
+      rows.name, rows.count), {
       title: t('card.subVchH'), cls: 'cd-sheet',
       foot: [h('button.btn', { type: 'button', onclick: () => sh.close() }, t('common.cancel')),
         h('button.btn.primary', { type: 'button', dataset: { fid: 'sv-save' }, onclick: save }, t(x ? 'common.save' : 'card.subVchNext'))],
@@ -499,7 +503,9 @@ export function render(main, params, ctx, deps = {}) {
   }
   // 卡片页与总览读取同一份目录；保留管理、隐藏和历史记录的原入口。
   function organizedSec(c) {
-    if (c.status === 'closed') return benSec(c);
+    if (c.status === 'closed') return h('div', null, benSec(c), merchantOffersOf(c).length ? sec(t('mo.personal'), entitlementPanel(ctx,[c],{mode:'all',card:'all',category:'offers',query:''},{single:true,personalOnly:true,
+      // 删掉、改完的那一行可能不在了：焦点落到标题，不丢在页面外
+      focus:fid=>focusFid(fid)||focusFid('lp-title'),trackSheet:sh=>{openSheet=sh;},sheetClosed:sh=>{if(openSheet===sh)openSheet=null;}})) : null);
     const hidden = cardStatuses(ctx.state, c, today(), { hidden: true });
     const ended = endedStatuses(ctx.state, c, today());
     return sec(t('ent.title'), [

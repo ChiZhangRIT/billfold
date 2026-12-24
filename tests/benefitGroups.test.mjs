@@ -294,10 +294,10 @@ test('开卡奖励的券：「记录已收到的券」在开卡奖励里（到�
   try {
     let main = env.card('c_b');
     const btn = fid(secOf(main, 'sub'), 'cd-sub-vch');
-    assert.equal(text(btn), '记录已收到的券', '到账以后照样在');
+    assert.equal(text(btn), '记录／关联奖励券', '到账以后照样在');
     await btn.click();
     let sh = env.sheet();
-    assert.equal(sh.title, '开卡奖励的券');
+    assert.equal(sh.title, '开卡奖励券：关联或新建');
     assert.equal(fid(sh.el, 'sv-count').value, '1');
     await fid(sh.el, 'sv-save').click();
     assert.ok(sh.open, '没写名字不关');

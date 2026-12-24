@@ -47,6 +47,11 @@ import { toSimplified } from './hanzi.js';
  */
 /** @typedef {{ key: string, date: string, text: string, done: boolean }} Reminder 提醒 */
 /**
+ * @typedef {{ key: string, merchant: string, requirement: string, reward: string, expires: string, from: string, url: string, note: string, received: string,
+ *   source: string, limit: number | null, uses: number, enrolled: boolean, waiting: boolean, done: boolean, deleted?: boolean }} MerchantOffer
+ * 自己记的商家定向优惠：条件、奖励、到账照原话存，不算成现金；enrolled 是这一项自己的登记，和旧的整项登记标记无关
+ */
+/**
  * @typedef {{ key: string, rule: string, start: string, cats: string[], active: 'yes' | 'pending' | 'no' }} Pick
  * 每期自己填的类别（资料库攒点规则写着 pick 的：轮换的、自选的）：rule 那条规则的 key；start 这一期的第一天（一直算到改的是选的那天）；
  * cats 这一期是哪几类；active 激活了没有（yes 已激活 / 自选的不用激活；pending 还没激活；no 这一期没激活）
@@ -71,7 +76,7 @@ import { toSimplified } from './hanzi.js';
  * @typedef {Base & { product: string, name: string, issuer: string, bankMode: '' | 'catalog' | 'custom', ending: string, status: CardStatus, openDate: string, closeDate: string,
  *   fee: number | null, business: boolean | null, count524: boolean | null, au: boolean, auNote: string, anniv: string, boost: number | null, sub: Sub, notes: string,
  *   hidden: string[], extra: ExtraBenefit[], reminders: Reminder[], changes: ProductChange[], src: Source | null, check: string[], hintsOff: string[],
- *   opt: Record<string, boolean>, benefitSetup?: Record<string, boolean>, picks: Pick[], caps: Record<string, CapUse>, goals: GoalUse[], earn: EarnOwn[], program: string }} Card
+ *   opt: Record<string, boolean>, benefitSetup?: Record<string, boolean>, merchantOffers?: MerchantOffer[], picks: Pick[], caps: Record<string, CapUse>, goals: GoalUse[], earn: EarnOwn[], program: string }} Card
  * 信用卡。product：内置资料里的卡 id（'' = 资料库里没有）；issuer 自己写的发卡行（申请时记的，跟随资料库时也留着）、bankMode 那一格跟不跟资料库（BANK_MODES）；fee、business 是 null 时跟着资料库（core/cards.js 的 cardFee、isBusiness），
  * 写了数（包括 0）就是自己的，资料库改了也不变；count524 null = 按卡种算，true / false = 自己定的计不计入 5/24；auNote AU 记号后面写的字（「[AU: Mom]」的 Mom）；
  * check 要人复核的几项（旧版推断出来的：'paid' 到账、'fee' 年费跟着资料库、'link' 连着的资料库的卡，见 core/review.js）；hintsOff 笔记里找到的建议点过「忽略」的；
@@ -236,6 +241,14 @@ export function normalizeExtra(v) {
     return { ...rest, name: str(x.name), value, count: n, period: PERIODS.includes(x.period) ? x.period : 'year', note: str(x.note), ...(n != null && voucher === true ? { voucher: true } : {}) };
   }));
 }
+/** 私人商家优惠：条件与奖励保留原话，不解析成现金额度；未知字段和软删除标记保留。 @param {unknown} v @returns {MerchantOffer[]} */
+export const normalizeMerchantOffers = v => /** @type {MerchantOffer[]} */ (keyed(v, 'mo_', x => ({...x,
+  merchant: str(x.merchant), requirement: str(x.requirement), reward: str(x.reward), expires: str(x.expires), from: str(x.from),
+  url: str(x.url), note: str(x.note), received: str(x.received), source: str(x.source) || 'other',
+  limit: typeof x.limit === 'number' && Number.isSafeInteger(x.limit) && x.limit > 0 ? x.limit : null,
+  uses: typeof x.uses === 'number' && Number.isSafeInteger(x.uses) && x.uses >= 0 ? x.uses : 0,
+  enrolled: x.enrolled === true, waiting: x.waiting === true, done: x.done === true,
+})));
 /** @param {unknown} v @returns {Paid} */
 const paidOf = v => (v === 'yes' || v === 'no' ? v : '');
 /** 天数、月数：1 以上的整数；不是 → null @param {unknown} v */
@@ -386,6 +399,7 @@ export function normalizeCard(rec, id = rec && rec.id) {
   r.hintsOff = keyList(r.hintsOff);
   r.opt = optMap(r.opt);
   if ('benefitSetup' in r) r.benefitSetup = optMap(r.benefitSetup);
+  if ('merchantOffers' in r) r.merchantOffers = normalizeMerchantOffers(r.merchantOffers);
   r.picks = normalizePicks(r.picks);
   r.caps = capMap(r.caps);
   r.goals = normalizeGoals(r.goals);

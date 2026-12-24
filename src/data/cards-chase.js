@@ -363,7 +363,7 @@ export const CARDS = Object.freeze([
       coverPerk(L('Zero liability for unauthorized charges; report promptly. Authorized-user misuse is excluded.', '未经授权交易零责任，须及时报告；不含附卡人擅自用卡。', '未經授權交易零責任，須及時通報；不含附卡人擅自用卡。')),
       classifiedPerk("travel", L('DashPass: first activation Feb 1, 2025–Dec 31, 2029 gives 6 free months per account; then auto-renews at the current monthly price unless canceled. U.S. address, eligible orders and direct card payment required.', 'DashPass：2025-02-01 至 2029-12-31 首次激活，每账户免费 6 个月；之后按当时月费自动续订，除非取消。须有美国地址、合格订单并直接用本卡付款。', 'DashPass：2025-02-01 至 2029-12-31 首次啟用，每帳戶免費 6 個月；之後依當時月費自動續訂，除非取消。須有美國地址、合格訂單並直接用本卡付款。'), { key: "dashpass" }),
       classifiedPerk("redemption", L('Cash, gift cards and Chase Travel: 1¢/point; cash has no minimum. Amazon/PayPal checkout: 0.8¢/point. Combine only with your own or one household member’s eligible UR card; account restrictions apply.', '现金、礼品卡及 Chase Travel 每点 1 美分，现金兑换无最低门槛；Amazon/PayPal 结账每点 0.8 美分。只可合并到本人或一位同住家人的合格 UR 卡，受账户状态限制。', '現金、禮物卡及 Chase Travel 每點 1 美分，現金兌換無最低門檻；Amazon/PayPal 結帳每點 0.8 美分。只可合併到本人或一位同住家人的合格 UR 卡，受帳戶狀態限制。')),
-      classifiedPerk("offers", L('Chase Offers: targeted merchant discounts require activation and payment with the same card; individual terms apply.', 'Chase Offers 商户定向优惠须先激活，再用同一张卡付款，条件按各项条款。', 'Chase Offers 商家專屬優惠須先啟用，再用同一張卡片付款，條件依各項條款。'), { key: "chaseOffers" }),
+      classifiedPerk("offers", L('Chase Offers: targeted merchant discounts require activation and payment with the same card; individual terms apply.', 'Chase Offers 商户定向优惠须先激活，再用同一张卡付款，条件按各项条款。', 'Chase Offers 商家專屬優惠須先啟用，再用同一張卡片付款，條件依各項條款。'), { key: "chaseOffers", offerProgram: "chase" }),
     ],
     timed: [
       { text: L('Through Sep 30, 2027: 2% total on eligible Lyft app rides, bikes/scooters and memberships; excludes gift cards, rentals and fees.', '至 2027-09-30，Lyft App 合格乘车、自行车/滑板车及会员消费合计返现 2%；不含礼品卡、租车及费用。', '至 2027-09-30，Lyft App 合格乘車、自行車/滑板車及會員消費合計現金回饋 2%；不含禮物卡、租車及費用。'), until: '2027-09-30' },
@@ -879,7 +879,7 @@ export const CARDS = Object.freeze([
         src: ['https://marriott.chase.com/boundless/benefits', 'https://www.marriott.com/offers/free-night-award-OFF-206324'],
       },
       {
-        key: 'airline', name: L('Airline statement credit', '航空消费返还', '航空消費回饋'), value: 50, period: 'half',
+        key: 'airline', name: L('Airline credit · existing cardmember offer', '航空消费返还 · 已有账户活动', '航空消費回饋 · 既有帳戶活動'), value: 50, period: 'half',
         who: 'cohort', opened: { until: '2026-01-07' }, from: '2026-01-01', until: '2026-12-31', enroll: true, holder: 'account', optGroup: 'boundlessAirline',
         cond: L('Eligible existing cardmembers by January 7, 2026 only. Activate once online or by phone; spend $250 directly with airlines in each calendar half of 2026. Account must be open and not in default; product changes are ineligible.',
           '仅限截至 2026-01-07 已持卡且符合资格者；须网上或电话一次性登记，2026 年每个自然半年向航空公司直接消费满 $250。账户须开立且无违约，转卡不适用。',
@@ -890,7 +890,7 @@ export const CARDS = Object.freeze([
         src: ['https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/boundless'],
       },
       {
-        key: 'airlineNew', name: L('Airline credit for eligible 2026 applications', '2026 年指定申请批次航空返还', '2026 年指定申請批次航空回饋'), value: 50, period: 'once',
+        key: 'airlineNew', name: L('Airline credit · eligible 2026 application offer', '航空消费返还 · 2026 指定申请活动', '航空消費回饋 · 2026 指定申請活動'), value: 50, period: 'once',
         who: 'cohort', opened: { from: '2026-06-04', until: '2026-12-31' }, from: '2026-06-04', until: '2026-12-31', holder: 'account', optGroup: 'boundlessAirline',
         cond: L('Applied June 4–December 31, 2026 with this published offer and activated the card; registration is automatic. Other personal application offers may differ.',
           '仅限 2026-06-04 至 2026-12-31 按此公开 offer 申请并激活的账户，自动登记；个人申请时的其他 offer 可能不同。',
@@ -901,7 +901,7 @@ export const CARDS = Object.freeze([
         src: ['https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/boundless'],
       },
       {
-        key: 'airlineNew', name: L('Airline credit for eligible 2026 applications', '2026 年指定申请批次航空返还', '2026 年指定申請批次航空回饋'), value: 50, period: 'half',
+        key: 'airlineNew', name: L('Airline credit · eligible 2026 application offer', '航空消费返还 · 2026 指定申请活动', '航空消費回饋 · 2026 指定申請活動'), value: 50, period: 'half',
         who: 'cohort', opened: { from: '2026-06-04', until: '2026-12-31' }, from: '2027-01-01', until: '2027-06-30', holder: 'account', optGroup: 'boundlessAirline',
         cond: L('The second window of the offer for eligible June 4–December 31, 2026 applications; not an ongoing credit for every Boundless account.',
           '仅为 2026-06-04 至 2026-12-31 指定申请 offer 的第二个期间，不是所有 Boundless 账户长期都有的额度。',

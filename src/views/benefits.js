@@ -6,7 +6,6 @@ import { openUsage } from '../ui/usageSheet.js';
 import { openGoal } from '../ui/goalSheet.js';
 import { openCards, cardShort } from '../core/cards.js';
 import { live } from '../core/store.js';
-import { vouchersOf, voucherState } from '../core/vouchers.js';
 import { entitlementMode, cardEntitlements } from '../core/entitlements.js';
 import { entitlementPanel } from '../ui/entitlements.js';
 
@@ -19,8 +18,8 @@ export function render(main, params, ctx) {
   /** 在用的卡 + 关掉了、还有能用的券的卡（券的那一项还在：自己加的删掉了的券不列，这张卡也不算） */
   const cardsNow = () => {
     const today = ctx.today();
-    const closed = /** @type {any[]} */ (live(ctx.state, 'cards')).filter(c => c.status === 'closed' && vouchersOf(ctx.state, c.id, null, today).some(v => voucherState(v, today) === 'open')
-      && cardEntitlements(ctx.state, c, today).length > 0);
+    const closed = /** @type {any[]} */ (live(ctx.state, 'cards')).filter(c => c.status === 'closed' && cardEntitlements(ctx.state,c,today).some(r=>
+      r.type==='benefit'&&r.vouchers?.length>0 || r.type==='merchantOffer'&&r.offer.waiting&&!r.offer.done));
     return [...openCards(ctx.state), ...closed];
   };
   function openPanel(opener, id, key, fid) {
@@ -57,7 +56,7 @@ export function render(main, params, ctx) {
   return {
     onChange() {
       if (disposed) return;
-      for (const [sh, x] of sheets) { const c = ctx.state.data.cards[x.id]; if (!c || c.deleted || (c.status === 'closed' && !x.closed)) { sh.close(); sheets.delete(sh); } }
+      for (const [sh, x] of sheets) { if (!x.id) continue; const c = ctx.state.data.cards[x.id]; if (!c || c.deleted || (c.status === 'closed' && !x.closed)) { sh.close(); sheets.delete(sh); } }
       // 卡还是那几张：只重画结果（正在搜索框里打字、用输入法选字不被打断）；卡变了才整页重画（卡的筛选要跟着变）
       if (panel && sig(cardsNow()) === shownIds) {
         const a = document.activeElement, was = a && main.contains(a) ? a.dataset?.fid : null;

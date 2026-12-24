@@ -240,7 +240,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `voucherPeriod(state, card, def, day)` | `{ status, expected, received, missing }`：这一期预计发几张、记了收到几张 |
 | `voucherRows(state, day)` / `expiringVouchers(state, day, within = 60)` | 福利页、概览的券：每一张能用的一行 + 在用的卡这一期还没记收到的一行；快到期的（按每一张的到期日） |
 | `SUB_KEY` / `subVoucherExtra(card)` / `linkableExtras(card)` | 开卡奖励的券：固定的 key `x_sub`；这张卡记开卡奖励券的那一项（`source: 'sub'`，没有 → `null`）；能关联过来的（一张张记、还没关联的自己加的券） |
-| `addSubVouchers(state, cardId, { name, count }, now)` / `linkSubVouchers(state, cardId, key, now)` / `unlinkSubVouchers(state, cardId, now)` | 记开卡奖励收到的券（建 `x_sub` 或改已关联的那一项的名字、张数）；关联一项已有的（同一张卡原来关联的取消）；取消关联（券留着）。规则见 DATA_MODEL「开卡奖励的券」 |
+| `addSubVouchers(state, cardId, { name, count }, now, { another })` / `linkSubVouchers(state, cardId, key, now)` / `unlinkSubVouchers(state, cardId, now)` | 记开卡奖励收到的券（建 `x_sub` 或改已关联的那一项的名字、张数；`another` 或 `x_sub` 已被消费达标占用时另起 `x_sub2`……）；关联一项已有的（同一张卡原来关联的取消）；取消关联（券留着）。规则见 DATA_MODEL「开卡奖励的券」 |
 
 ## core/goals.js（消费达标）
 
@@ -331,7 +331,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 
 ## 文案文件（src/strings）和前缀
 
-`core.js`（`common.*`、`nav.*`）、`settings.js`（`set.*`）、`sync.js`（`sync.*`、`syncErr.*`）、`data.js`（`backup.*`、`data.*`、`deleted.*`、`notion.*`）、`recovery.js`（`recovery.*`）、`cards.js`（`card.*`、`s524.*`、`sub.*`、`offer.*`：卡片页、账户页共用的 offer 里自己记的几项）、`accounts.js`（`acct.*`）、`edit.js`（`edit.*`：编辑页、选卡面板、提醒）、`benefits.js`（`ben.*`、`per.*`）、`overview.js`（`ov.*`）、`earn.js`（`earn.*`、`cat.*`、`val.*`）、`review.js`（`rev.*` 需要复核、`imp.*` Notion 导入的预览、`src.*` 导入的原文、`paid.*` 到账的三种、`chg.*` 产品变更）、`goals.js`（`goal.*` 消费达标）、`entitlements.js`（`ent.*` 统一目录、任务视图与标题）。同一个键只能在一个文件里（`tests/i18n.test.mjs` 查重复）。
+`core.js`（`common.*`、`nav.*`）、`settings.js`（`set.*`）、`sync.js`（`sync.*`、`syncErr.*`）、`data.js`（`backup.*`、`data.*`、`deleted.*`、`notion.*`）、`recovery.js`（`recovery.*`）、`cards.js`（`card.*`、`s524.*`、`sub.*`、`offer.*`：卡片页、账户页共用的 offer 里自己记的几项）、`accounts.js`（`acct.*`）、`edit.js`（`edit.*`：编辑页、选卡面板、提醒）、`benefits.js`（`ben.*`、`per.*`）、`overview.js`（`ov.*`）、`earn.js`（`earn.*`、`cat.*`、`val.*`）、`review.js`（`rev.*` 需要复核、`imp.*` Notion 导入的预览、`src.*` 导入的原文、`paid.*` 到账的三种、`chg.*` 产品变更）、`goals.js`（`goal.*` 消费达标）、`entitlements.js`（`ent.*` 统一目录、任务视图与标题）、`personalOffers.js`（`mo.*` 具体商家优惠、来源入口与版本提示）。同一个键只能在一个文件里（`tests/i18n.test.mjs` 查重复）。
 
 ## 样式文件
 
@@ -365,3 +365,16 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `setEntitlementSetup(state, id, key, active, day, now)` | 本人登记激活状态（`key` 是那一行的 key，写进 `benefitSetup` 的是它的 `setupKey`），验证 live 项目、AU／关闭限制，经 `writeRecord` 写整卡 |
 | `ensureGoalVouchers(state, id, rule, input, day, now)` | 明确收到券后新建或关联券入口；不生成实际券或改到账状态 |
 | `entitlementPanel(ctx, cards, options, hooks)` | 两页共用目录；六种性质、三种任务视图、卡／类型／搜索筛选，复用原用量、目标和券面板。返回的元素有 `refresh()`：数据变了、卡还是那几张时只重画结果（搜索框、筛选不换，打字不被打断）；`hooks.filtersBlur` 离开筛选时调 |
+
+
+## core/personalOffers.js 与 ui/personalOffers.js
+
+| 接口 | 说明 |
+| --- | --- |
+| `merchantOffersOf(card)` | 整理后未删除的私人优惠，保留未知字段，不推断金额 |
+| `readMerchantOffer(input)` | 条件、奖励、期限、整数次数、链接校验；返回 error／field／clean |
+| `addMerchantOffer`／`updateMerchantOffer`／`removeMerchantOffer` | 经整卡 `writeRecord` 增改／软删；更新只覆盖明确传入的字段 |
+| `merchantOfferStatus(card, offer, day)` | 分别给出可用、待办、过期、未来、次数用完、停卡状态；使用不等于到账 |
+| `openMerchantOffer(ctx, cards, opts)` | 新建／编辑条件或更新使用与到账；多卡必须选择，选卡变更清除登记确认；同步不覆盖尚在编辑的输入 |
+| `merchantOfferRow(ctx, row, hooks)` | 两页共用的个人优惠条目；商家、条件、奖励、次数、期限和来源明确，不显示假现金余额 |
+| `publicOfferLinks(kind)` | 官方公开入口的普通新标签链接；App 不自动请求或登记 |

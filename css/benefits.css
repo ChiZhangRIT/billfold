@@ -168,3 +168,18 @@ dialog.sheet.us-sheet { background: var(--bg); }
 /* 卡片页只有类型和搜索两格：窄屏各占一行，宽一点并排（不留一列空着） */
 .ent-filters.single { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 600px) { .ent-filters.single { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } }
+
+/* 私人定向优惠保留条款原话，不做返现金额的隐式折算。 */
+.mo-title { font-size: 16px; font-weight: 600; text-align: start; overflow-wrap: anywhere; }
+.mo-terms { white-space: pre-wrap; overflow-wrap: anywhere; }
+.mo-more > summary { cursor: pointer; color: var(--ink-2); padding: 8px 0; }
+.mo-more > .form { margin-top: 12px; }
+.mo-form textarea { min-height: 76px; resize: vertical; }
+.mo-help { margin: 0 2px 12px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.mo-summary { margin-top: 10px; display: grid; gap: 4px; }
+/* 说明、卡名、优惠摘要不是 .f-row，后面跟的字段也要隔开 */
+.mo-form > :not(.f-row) + .f-row, .mo-form > :not(.f-row) + .mo-more { margin-top: 16px; }
+.mo-links { padding-inline: 0; }
+.mo-add { margin-top: 18px; padding-inline: 0; }
+.mo-item .ent-pending { padding-inline: 0; }
+.mo-card-name { padding-inline: 0; }

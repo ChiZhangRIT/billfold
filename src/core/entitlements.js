@@ -2,6 +2,7 @@
 // 完整权益目录：性质、取得条件和当前状态独立。两个页面读取同一份投影，不改旧 key、用量、券或消费进度。
 import { product, text, perkText, perkKind } from './catalog.js';
 import { benefitDefs, benefitStatus, isVoucherDef, leftTotal, validateExtra } from './benefits.js';
+import { merchantOffersOf, merchantOfferStatus } from './personalOffers.js';
 import { cardGoals } from './goals.js';
 import { vouchersOf, voucherState, voucherPeriod } from './vouchers.js';
 import { writeRecord } from './store.js';
@@ -93,10 +94,10 @@ export function cardEntitlements(state, card, day) {
       const setupKey = typeof p.key === 'string' && p.key ? 'perk:' + p.key + (part.key ? ':' + part.key : '') : null;
       const setup = setupOf(card, setupKey);
       const note = part.text || perkText(p), en = text(note, 'en');
-      const needsSetup = !!setupKey && (typeof part.enroll === 'boolean' ? part.enroll : /enroll|activat|complimentary.*months|months.*complimentary/i.test(en) && !/no (?:pre-)?enrollment|no .*enrollment required|without enrollment/i.test(en));
+      const needsSetup = !p.offerProgram && !!setupKey && (typeof part.enroll === 'boolean' ? part.enroll : /enroll|activat|complimentary.*months|months.*complimentary/i.test(en) && !/no (?:pre-)?enrollment|no .*enrollment required|without enrollment/i.test(en));
       const pending = pendingFor(prod, [key]);
       rows.push({ key: id, card, category: ENTITLEMENT_CATEGORIES.includes(part.kind) ? part.kind : kind, type: 'info', name: part.name,
-        note, label: part.key ? null : perkLabel(en), refs: [key], pending, setupNeeded: needsSetup && setup !== true, setup, setupKey,
+        note, infoKey: p.key || '', offerProgram: p.offerProgram || '', legacyProgramSetup: !!p.offerProgram && setup === true, label: part.key ? null : perkLabel(en), refs: [key], pending, setupNeeded: needsSetup && setup !== true, setup: p.offerProgram ? null : setup, setupKey: p.offerProgram ? null : setupKey,
         // 说明中的金额／次数不能凭文字解析成一份已可用额度；人工激活只表示已登记，不验证未知条款。
         available: part.kind === 'travel' && !pending.length && needsSetup && setup === true,
         progress: needsSetup && setup !== true && !pending.length, rank: '9999-12-31' });
@@ -107,6 +108,16 @@ export function cardEntitlements(state, card, day) {
     if (!p.sameAs?.startsWith('perk:')) continue;
     const target = rows.find(r => r.key === p.sameAs);
     if (target) { target.refs.push('perk:' + i); target.pending = mergePending(target.pending, pendingFor(prod, ['perk:' + i])); target.explanation = perkText(p); }
+  }
+  for (const offer of merchantOffersOf(card)) {
+    const status = merchantOfferStatus(card, offer, day);
+    rows.push({key:'offer:'+offer.key,card,type:'merchantOffer',category:'offers',name:offer.merchant,note:[offer.requirement,offer.reward,offer.note].join(' '),offer,offerStatus:status,
+      refs:[],pending:[],available:status.available,progress:status.progress,rank:status.rank,closed});
+  }
+  // 同一活动的互斥档位显示已选版本，而不是让“其实有”看起来能再领一份。
+  for (const row of rows.filter(r=>r.type==='benefit'&&r.status.version?.optGroup)) {
+    row.otherVersion = rows.find(r=>r.type==='benefit'&&r.key!==row.key&&r.status.version?.optGroup===row.status.version.optGroup&&card.opt?.[r.status.optKey||r.def.key]===true)?.name || null;
+    row.versionChosen = card.opt?.[row.status.optKey||row.def.key]===true;
   }
   return rows;
 }

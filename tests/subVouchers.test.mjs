@@ -168,3 +168,34 @@ test('两台设备各记一次：合并以后只有一项 x_sub，两边各自�
   assert.deepEqual(voucherRows(old, DAY).filter(r => r.card.id === 'c_m').map(r => [r.voucher && r.voucher.id, r.missing]), [['v_old', 0]],
     '以前「一次性 + 张数 + 一张张记」的券照旧：签发日空着也算收到');
 });
+
+test('新建开卡奖励券不占用别的来源：已算到消费达标的 x_sub 不改、面板里选「新建另一项」不改取消关联过的那一项；另起的键按顺序、两台设备一致', () => {
+  const s = world();
+  // 取消关联过的 x_sub 后来被关联到消费达标：名字、张数、券都留在消费达标那边
+  addSubVouchers(s, 'c_h', { name: '旧房券', count: 1 }, now());
+  const v = addVoucher(s, { card: 'c_h', benefit: SUB_KEY, issued: '2026-04-01', expires: '2027-04-01' }, now());
+  unlinkSubVouchers(s, 'c_h', now());
+  s.data.cards.c_h = normalizeCard({ ...s.data.cards.c_h, extra: s.data.cards.c_h.extra.map(e => (e.key === SUB_KEY ? { ...e, goalRule: 'spend' } : e)) }, 'c_h');
+  const vBefore = JSON.stringify(s.data.vouchers[v.id]);
+  const x = addSubVouchers(s, 'c_h', { name: '新房券', count: 2 }, now());
+  assert.equal(x.key, SUB_KEY + '2');
+  assert.deepEqual(extras(s, 'c_h').map(e => [e.key, e.name, e.count, e.source || '', e.goalRule || '']), [[SUB_KEY, '旧房券', 1, '', 'spend'], [SUB_KEY + '2', '新房券', 2, 'sub', '']]);
+  assert.equal(JSON.stringify(s.data.vouchers[v.id]), vBefore, '消费达标的券不划过来');
+  assert.deepEqual(vouchersOf(s, 'c_h', SUB_KEY + '2', DAY), []);
+  // 取消关联过、还能关联的 x_sub：用户选「新建另一项」时另建，不改名、不把它的券算进新项
+  const t = world();
+  addSubVouchers(t, 'c_h', { name: '旧房券', count: 1 }, now());
+  const w = addVoucher(t, { card: 'c_h', benefit: SUB_KEY, issued: '2026-04-01', expires: '2027-04-01' }, now());
+  unlinkSubVouchers(t, 'c_h', now());
+  assert.deepEqual(linkableExtras(t.data.cards.c_h).map(e => e.key), [SUB_KEY], '旧项列在可关联里');
+  const a = mergeStates(t, t), b = mergeStates(t, t);
+  const y = addSubVouchers(a, 'c_h', { name: '另一张房券', count: 1 }, now(), { another: true });
+  addSubVouchers(b, 'c_h', { name: '另一张房券', count: 1 }, now(), { another: true });
+  assert.equal(y.key, SUB_KEY + '2');
+  assert.deepEqual(extras(a, 'c_h').map(e => [e.key, e.name, e.source || '']), [[SUB_KEY, '旧房券', ''], [SUB_KEY + '2', '另一张房券', 'sub']]);
+  assert.deepEqual(vouchersOf(a, 'c_h', SUB_KEY, DAY).map(z => z.id), [w.id], '旧项的券还在旧项上');
+  assert.deepEqual(extras(b, 'c_h').map(e => e.key), extras(a, 'c_h').map(e => e.key), '两台设备另起的是同一个键');
+  // 没有旧项时照常是 x_sub
+  const u = world();
+  assert.equal(addSubVouchers(u, 'c_h', { name: '房券', count: 1 }, now(), { another: true }).key, SUB_KEY);
+});
