@@ -49,11 +49,12 @@ export function fold(title, kids, { id = '', open = false, onToggle = null, mark
 
 /**
  * 一节：组名（h2.group-h）+ 内容 + 下面一句小字。id 给了就是 sec-<id>（概览、卡片页滚到某一节用）
- * @param {string | null} title @param {any} kids @param {{ foot?: any, id?: string, cls?: string, action?: any }} [opts] action：组名右边的按钮（「全部福利 ›」）
+ * @param {string | null} title @param {any} kids @param {{ foot?: any, id?: string, cls?: string, action?: any, level?: 2 | 3 }} [opts] action：组名右边的按钮（「全部福利 ›」）；
+ *   level 3：大组里的小组（福利页「额度与优惠」下面按重置日的几组）
  */
-export function sec(title, kids, { foot = null, id = '', cls = '', action = null } = {}) {
+export function sec(title, kids, { foot = null, id = '', cls = '', action = null, level = 2 } = {}) {
   return h('section.sec' + (cls ? '.' + cls : ''), { id: id ? 'sec-' + id : null },
-    title || action ? h('div.sec-head', null, title ? h('h2.group-h', null, title) : h('span'), action) : null,
+    title || action ? h('div.sec-head', null, title ? h((level === 3 ? 'h3' : 'h2') + '.group-h', null, title) : h('span'), action) : null,
     kids,
     foot ? h('div.group-foot', null, foot) : null);
 }

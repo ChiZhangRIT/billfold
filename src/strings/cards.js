@@ -21,7 +21,7 @@ export const STRINGS = {
 
     // 一张卡（views/card.js）
     'card.gone': '这张卡已不存在（可能已在其他设备上删除）。',
-    'card.h.facts': '资料', 'card.h.sub': '开卡奖励', 'card.h.ben': '福利', 'card.h.perks': '其他权益', 'card.h.earn': '怎么攒点', 'card.h.redeem': '怎么花点',
+    'card.h.facts': '资料', 'card.h.sub': '开卡奖励', 'card.h.ben': '额度与优惠', 'card.h.perks': '其他权益', 'card.h.goals': '消费达标', 'card.h.vch': '房券与其他券', 'card.h.earn': '怎么攒点', 'card.h.redeem': '怎么花点',
     'card.h.tips': '提示', 'card.h.rules': '{issuer} 的申卡规则', 'card.h.notes': '笔记', 'card.h.rem': '提醒', 'card.h.partners': '转点伙伴', 'card.h.past': '以前用过的',
     'card.f.issuer': '发卡行', 'card.f.opened': '开卡', 'card.f.closed': '关卡', 'card.f.fee': '年费',
     'card.f.s524': 'Chase 5/24', 'card.f.kind': '卡种', 'card.f.boost': '加成',
@@ -85,6 +85,15 @@ export const STRINGS = {
     'sub.doneGuess': '已到账？（旧版推断的，待确认）', 'sub.unknown': '是否到账待确认', 'sub.unknownBy': '{date}截止；是否到账待确认',
     'card.h.changes': '产品变更', 'card.changeCustom': '自己填的卡', 'card.changeFrom': '由「{name}」变更而来', 'card.changesFoot': '开卡日期沿用原卡；变更前记录的福利仍归在原卡名下。',
     'card.closedCatalog': '已关卡：以下是资料库中这张卡现行的权益和攒点方式，可能与你持卡时不同。',
+    // 其他权益的三组（ui/perks.js）
+    'card.perk.status': '会籍', 'card.perk.service': '服务', 'card.perk.protectionN': '保险与保障（{n} 项）',
+    // 开卡奖励发的券（core/vouchers.js 的 addSubVouchers）
+    'card.subVch': '记录已收到的券', 'card.subVchH': '开卡奖励的券',
+    'card.subVchLead': '开卡奖励实际发了券（如免费房晚）时在这里记下，之后逐张记录签发日和券上的到期日。',
+    'card.subVchName': '券的名称', 'card.subVchNamePh': '免费房晚', 'card.subVchCount': '收到几张', 'card.subVchNext': '下一步：逐张记录',
+    'card.subVchOr': '或关联已建立的券', 'card.subVchLinkBtn': '关联「{name}」', 'card.subVchAt': '{name} · 已记录 {n} 张',
+    'card.subVchView': '查看券', 'card.subVchUnlink': '取消关联',
+    'card.subVchSaved': '已记下开卡奖励的券：{name}', 'card.subVchLinked': '已关联到开卡奖励：{name}', 'card.subVchUnlinked': '已取消关联：{name}',
 
     // 只有部分持卡人才有的福利、资料变动、资料核对的结果
     'card.h.maybe': '可能有的福利', 'card.maybeLead': '以下福利仅部分持卡人享有（特定批次开户或升级、限时活动、个人定向、满足条件才有）。确认你的卡有对应福利后才开始追踪。',
@@ -116,7 +125,7 @@ export const STRINGS = {
 
     // 一張卡（views/card.js）
     'card.gone': '這張卡已不存在（可能已在其他裝置上刪除）。',
-    'card.h.facts': '資料', 'card.h.sub': '首刷禮', 'card.h.ben': '福利', 'card.h.perks': '其他權益', 'card.h.earn': '怎麼累積點數', 'card.h.redeem': '怎麼使用點數',
+    'card.h.facts': '資料', 'card.h.sub': '首刷禮', 'card.h.ben': '額度與優惠', 'card.h.perks': '其他權益', 'card.h.goals': '消費達標', 'card.h.vch': '住宿券與其他票券', 'card.h.earn': '怎麼累積點數', 'card.h.redeem': '怎麼使用點數',
     'card.h.tips': '提示', 'card.h.rules': '{issuer} 的申請規則', 'card.h.notes': '筆記', 'card.h.rem': '提醒', 'card.h.partners': '轉點夥伴', 'card.h.past': '以前用過的',
     'card.f.issuer': '發卡機構', 'card.f.opened': '開卡', 'card.f.closed': '停卡', 'card.f.fee': '年費',
     'card.f.s524': 'Chase 5/24', 'card.f.kind': '卡別', 'card.f.boost': '加碼',
@@ -175,6 +184,13 @@ export const STRINGS = {
     'sub.doneGuess': '已入帳？（舊版推斷的，待確認）', 'sub.unknown': '是否入帳待確認', 'sub.unknownBy': '{date}截止；是否入帳待確認',
     'card.h.changes': '產品轉換', 'card.changeCustom': '自己填的卡', 'card.changeFrom': '由「{name}」轉換而來', 'card.changesFoot': '開卡日期沿用原卡；轉換前記錄的福利仍歸在原卡名下。',
     'card.closedCatalog': '已停卡：以下是內建資料中這張卡現行的權益和累積方式，可能與你持卡時不同。',
+    'card.perk.status': '會籍', 'card.perk.service': '服務', 'card.perk.protectionN': '保險與保障（{n} 項）',
+    'card.subVch': '記錄已收到的票券', 'card.subVchH': '首刷禮的票券',
+    'card.subVchLead': '首刷禮實際發了票券（如免費住宿券）時在這裡記下，之後逐張記錄簽發日和券面上的到期日。',
+    'card.subVchName': '票券名稱', 'card.subVchNamePh': '免費住宿券', 'card.subVchCount': '收到幾張', 'card.subVchNext': '下一步：逐張記錄',
+    'card.subVchOr': '或連結已建立的票券', 'card.subVchLinkBtn': '連結「{name}」', 'card.subVchAt': '{name} · 已記錄 {n} 張',
+    'card.subVchView': '查看票券', 'card.subVchUnlink': '取消連結',
+    'card.subVchSaved': '已記下首刷禮的票券：{name}', 'card.subVchLinked': '已連結到首刷禮：{name}', 'card.subVchUnlinked': '已取消連結：{name}',
 
     'card.h.maybe': '可能有的福利', 'card.maybeLead': '以下福利僅部分持卡人享有（特定批次開戶或升級、限時活動、個人化專屬優惠、滿足條件才有）。確認你的卡有對應福利後才開始追蹤。',
     'card.who.cohort': '僅限特定批次開戶／升級', 'card.who.promo': '限時活動', 'card.who.targeted': '個人化專屬優惠', 'card.who.qualify': '滿足條件才有', 'card.whoEach': '確認只算這一期（{range}）', 'card.optPastUses': '先前的紀錄', 'card.whoUntil': '到 {date}',
@@ -205,7 +221,7 @@ export const STRINGS = {
 
     // One card (views/card.js)
     'card.gone': 'This card no longer exists (it may have been deleted on another device).',
-    'card.h.facts': 'Details', 'card.h.sub': 'Welcome bonus', 'card.h.ben': 'Benefits', 'card.h.perks': 'Other perks', 'card.h.earn': 'Earning', 'card.h.redeem': 'Redeeming',
+    'card.h.facts': 'Details', 'card.h.sub': 'Welcome bonus', 'card.h.ben': 'Credits & offers', 'card.h.perks': 'Other perks', 'card.h.goals': 'Spending milestones', 'card.h.vch': 'Certificates & vouchers', 'card.h.earn': 'Earning', 'card.h.redeem': 'Redeeming',
     'card.h.tips': 'Tips', 'card.h.rules': '{issuer} application rules', 'card.h.notes': 'Notes', 'card.h.rem': 'Reminders', 'card.h.partners': 'Transfer partners', 'card.h.past': 'Used before',
     'card.f.issuer': 'Issuer', 'card.f.opened': 'Opened', 'card.f.closed': 'Closed', 'card.f.fee': 'Annual fee',
     'card.f.s524': 'Chase 5/24', 'card.f.kind': 'Type', 'card.f.boost': 'Boost',
@@ -272,6 +288,13 @@ export const STRINGS = {
     'sub.doneGuess': 'Received? (assumed by the old version, to confirm)', 'sub.unknown': 'Not known if received (to confirm)', 'sub.unknownBy': 'Was due {date}; not known if received (to confirm)',
     'card.h.changes': 'Product changes', 'card.changeCustom': 'your own card', 'card.changeFrom': 'Changed from “{name}”', 'card.changesFoot': 'The open date stays the original one; benefits used before the change stay with the old card.',
     'card.closedCatalog': 'This card is closed: below is what the catalog says about it today, which may differ from when you held it.',
+    'card.perk.status': 'Status & memberships', 'card.perk.service': 'Services', 'card.perk.protectionN': 'Insurance & protection ({n})',
+    'card.subVch': 'Record certificates received', 'card.subVchH': 'Welcome bonus certificates',
+    'card.subVchLead': 'Record certificates the welcome bonus actually issued, such as free nights. Then log each one with its issue date and the expiration date shown on it.',
+    'card.subVchName': 'Certificate name', 'card.subVchNamePh': 'Free night', 'card.subVchCount': 'How many', 'card.subVchNext': 'Next: log each one',
+    'card.subVchOr': 'Or link an existing voucher item', 'card.subVchLinkBtn': 'Link “{name}”', 'card.subVchAt': v => `${v.name} · ${v.n} logged`,
+    'card.subVchView': 'View certificates', 'card.subVchUnlink': 'Unlink',
+    'card.subVchSaved': 'Welcome bonus certificates saved: {name}', 'card.subVchLinked': 'Linked to the welcome bonus: {name}', 'card.subVchUnlinked': 'Unlinked: {name}',
 
     'card.h.maybe': 'Benefits you may have', 'card.maybeLead': 'Only some cardholders get these (certain account or upgrade cohorts, limited-time promotions, targeted offers, or benefits that need a condition met). They are tracked once you confirm your card has them.',
     'card.who.cohort': 'Only certain account or upgrade cohorts', 'card.who.promo': 'Limited-time promotion', 'card.who.targeted': 'Targeted offer', 'card.who.qualify': 'Only after meeting the condition', 'card.whoEach': 'confirmation counts for this period only ({range})', 'card.optPastUses': 'Past records', 'card.whoUntil': 'until {date}',

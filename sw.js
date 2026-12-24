@@ -1,6 +1,6 @@
 // 每次启动固定使用同一份完整缓存。新版安装时按 release.json 校验文件，等旧页面全部关闭后再启用。
 // 只管本网站的文件。同步（api.github.com）不经过这里，也不进缓存。
-const CACHE = 'billfold-v155';
+const CACHE = 'billfold-v156';
 // 程序文件全部预先缓存（tests/sw.test.mjs 检查这张表和磁盘上的文件、index.html、import 关系一致），第一次打开之后就能离线用
 const CORE = [
   './', './index.html', './styles.css',
@@ -15,9 +15,9 @@ const CORE = [
   './src/data/l.js', './src/data/categories.js', './src/data/issuers.js', './src/data/programs.js', './src/data/catalog.js', './src/data/checks.js', './src/data/coverage.js', './src/data/deposits.js', './src/data/merchants.js',
   './src/data/cards-amex.js', './src/data/cards-chase.js', './src/data/cards-citi-capone.js', './src/data/cards-other.js',
   './src/strings/core.js', './src/strings/settings.js', './src/strings/recovery.js', './src/strings/sync.js', './src/strings/data.js',
-  './src/strings/cards.js', './src/strings/accounts.js', './src/strings/edit.js', './src/strings/benefits.js', './src/strings/overview.js', './src/strings/earn.js', './src/strings/review.js',
+  './src/strings/cards.js', './src/strings/accounts.js', './src/strings/edit.js', './src/strings/benefits.js', './src/strings/overview.js', './src/strings/earn.js', './src/strings/review.js', './src/strings/goals.js',
   './src/ui/dom.js', './src/ui/form.js', './src/ui/parts.js', './src/ui/recovery.js', './src/ui/syncBadge.js',
-  './src/ui/cardTile.js', './src/ui/usageSheet.js', './src/ui/voucherSheet.js', './src/ui/earnEdit.js', './src/ui/productPicker.js', './src/ui/editPage.js', './src/ui/reminders.js', './src/ui/review.js', './src/ui/offer.js', './src/ui/sources.js',
+  './src/ui/cardTile.js', './src/ui/usageSheet.js', './src/ui/voucherSheet.js', './src/ui/earnEdit.js', './src/ui/productPicker.js', './src/ui/editPage.js', './src/ui/reminders.js', './src/ui/review.js', './src/ui/offer.js', './src/ui/sources.js', './src/ui/perks.js', './src/ui/goalSheet.js',
   './src/views/overview.js', './src/views/cards.js', './src/views/card.js', './src/views/cardEdit.js',
   './src/views/accounts.js', './src/views/account.js', './src/views/accountEdit.js',
   './src/views/benefits.js', './src/views/earn.js', './src/views/settings.js', './src/views/sync.js', './src/views/data.js', './src/views/values.js', './src/views/deleted.js', './src/views/review.js',

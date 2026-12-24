@@ -13,10 +13,11 @@ import { STRINGS as benefits } from './strings/benefits.js';
 import { STRINGS as overview } from './strings/overview.js';
 import { STRINGS as earn } from './strings/earn.js';
 import { STRINGS as review } from './strings/review.js';
+import { STRINGS as goals } from './strings/goals.js';
 
 export const LANGS = ['zh-Hans', 'zh-Hant-TW', 'en'];
 export const LANG_LABELS = { 'zh-Hans': '简体中文', 'zh-Hant-TW': '繁體中文（台灣）', en: 'English' };
-export const TABLES = { core, settings, recovery, sync, data, cards, accounts, edit, benefits, overview, earn, review };
+export const TABLES = { core, settings, recovery, sync, data, cards, accounts, edit, benefits, overview, earn, review, goals };
 
 /** 各部分合并成 { 'zh-Hans': {...}, 'zh-Hant-TW': {...}, en: {...} }；同一个键出现两次时后面的覆盖前面的（测试会查重复） */
 export const STRINGS = Object.fromEntries(LANGS.map(l => [l, Object.assign({}, ...Object.values(TABLES).map(tb => (tb && tb[l]) || {}))]));

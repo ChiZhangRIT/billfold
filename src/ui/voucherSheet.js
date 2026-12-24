@@ -75,7 +75,9 @@ export function openVouchers(ctx, cardId, key, { onClose = null } = {}) {
     const fail = err => { const row = rows[own(ERR_FIELD, err) || 'issued']; showErr(row, err); row.control.focus(); };
     return { els: [rows.issued, rows.expires, rows.used, rows.spec, rows.note].filter(Boolean), rows, get, dirty, fail, first: issued };
   }
-  let addStart = { issued: today };
+  // 「收到一张」的签发日默认今天；一次性的（开卡奖励发的券）多半是以前发的、不知道哪天：空着，不替用户编一个日子
+  const freshStart = () => ({ issued: per.status.version && per.status.version.period === 'once' ? '' : today });
+  let addStart = freshStart();
   let form = fieldsFor(addStart, 'vf-', { onEnter: () => add() });
   const formBox = h('div.form.us-form', null, form.els);
   const addBtn = h('button.btn.primary.us-add', { type: 'button', dataset: { fid: 'vf-add' }, onclick: () => add() }, t('vch.add'));
@@ -148,7 +150,9 @@ export function openVouchers(ctx, cardId, key, { onClose = null } = {}) {
     const st = per.status;
     const when = [];
     if (st.state === 'ok' && st.win) {
-      when.push(t('vch.period', { range: rangeText(st.win, lang, today), n: per.expected, got: per.received }));
+      // 一次性的（开卡奖励发的券、自己加的一次性的）没有「这一期」：只说共几张、记了几张
+      when.push(st.version && st.version.period === 'once' ? t('vch.onceTotal', { n: per.expected, got: per.received })
+        : t('vch.period', { range: rangeText(st.win, lang, today), n: per.expected, got: per.received }));
       if (per.missing > 0) when.push(t('vch.periodMissing', { n: per.missing }));
     } else if (st.state === 'firstYear') when.push(st.resets ? t('ben.firstYear', { date: dayText(st.resets, lang, today) }) : t('ben.notYet'));
     else if (st.state === 'needAnchor') when.push(t('ben.needAnchor'));
@@ -276,8 +280,8 @@ export function openVouchers(ctx, cardId, key, { onClose = null } = {}) {
     const before = seen;
     const rec = ctx.mutate(s => addVoucher(s, { card: cardId, benefit: key, ...input }, Date.now()), { undoLabel: t('vch.added', { name }) });
     if (!rec) { refresh(); return; }
-    // 记好了：表单换成新的空的（签发日期是今天），面板不关
-    addStart = { issued: today };
+    // 记好了：表单换成新的空的（签发日期照上面的默认），面板不关
+    addStart = freshStart();
     form = fieldsFor(addStart, 'vf-', { onEnter: () => add() });
     formBox.replaceChildren(...form.els);
     if (seen === before) changed();

@@ -19,7 +19,7 @@ const render = (v, lang, vars = sample()) => (typeof v === 'function' ? v(vars, 
 const PREFIX = {
   core: /^(common|nav)\./, settings: /^set\./, recovery: /^recovery\./, sync: /^sync(Err)?\./, data: /^(data|backup|deleted|notion)\./,
   cards: /^(card|s524|sub|offer)\./, accounts: /^acct\./, edit: /^edit\./, benefits: /^(ben|per|vch)\./, overview: /^ov\./, earn: /^(earn|cat|val)\./,
-  review: /^(rev|imp|src|paid|chg)\./,
+  review: /^(rev|imp|src|paid|chg)\./, goals: /^goal\./,
 };
 
 test('每个文案文件：三种语言的键完全一样', () => {

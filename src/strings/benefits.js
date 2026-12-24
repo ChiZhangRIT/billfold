@@ -18,7 +18,7 @@ export const STRINGS = {
 
     // 福利页
     'ben.roleAU': 'AU · 资格及共享额度以条款为准', 'ben.roleShared': 'AU · 与主卡共用同一份额度，主卡的用量不在此扣减', 'ben.auShared': '与主卡共用同一份额度，主卡的用量不在此扣减', 'ben.primaryOnly': '主卡权益：只有主卡持卡人能用，用量记在主卡上',
-    'ben.moreBenefits': '其他可追踪福利', 'ben.otherBenefits': '各卡其他权益', 'ben.welcome': '开卡奖励',
+    'ben.moreBenefits': '其他可追踪福利', 'ben.welcome': '开卡奖励',
     'ben.eligibilityPending': '适用资格待确认；确认后开始追踪', 'ben.notApplicable': '已标记不适用', 'ben.confirmOnCard': '在卡片详情中确认适用资格',
     'ben.auSummary': 'AU 卡的福利也列在下方；可能与主卡共用额度，不另计入顶部剩余额度。', 'ben.auVoucher': 'AU 是否可单独获券、是否与主卡共用，需按条款确认', 'ben.auVoucherShared': '与主卡共用同一批券，券记在主卡上',
     'ben.noTracked': '当前资料没有可追踪项目；可查看卡片权益或添加自定义福利。', 'ben.allHidden': '这张卡的福利都已隐藏，可在卡片页恢复。', 'ben.leadNoItems': '暂无可追踪的额度', 'ben.viewCard': '查看卡片',
@@ -58,6 +58,7 @@ export const STRINGS = {
     'ben.stray.first': '开卡第一年还没有这项福利', 'ben.stray.anchor': '填写开卡日期后才能计入卡年',
     // 券（一张张记：免费房晚、同伴票、休息室通行证）
     'vch.left': '可用 {n} 张', 'vch.leftNone': '没有可用的券', 'vch.one': '1 张',
+    'vch.onceTotal': '共 {n} 张，已记录收到 {got} 张',
     'vch.period': '这一期（{range}）预计发放 {n} 张，已记录收到 {got} 张', 'vch.periodMissing': '还有 {n} 张未记录收到：收到后请在下方记下',
     'vch.issued': '签发日期', 'vch.expires': '到期日（以券面为准）', 'vch.expiresHelp': '不按周年日推算。不确定可以留空（不会提醒）',
     'vch.spec': '规格和限制', 'vch.specPh': '例如：每晚 15 万点以内', 'vch.used': '使用日期', 'vch.usedHelp': '留空 = 未使用',
@@ -69,7 +70,7 @@ export const STRINGS = {
     'vch.editName': '修改 {what}', 'vch.edited': '已修改这张券', 'vch.removeName': '删除 {what}', 'vch.removed': '已删除一张{name}',
     'vch.legacyH': '以前按张数记的（{n}）', 'vch.legacyHelp': '这些记录没有签发日、到期日。属于券的可以「补成券」，不知道的日期留空；不是券的可以删除。',
     'vch.convert': '补成券', 'vch.convertName': '把 {date} 的 {amount} 补成券', 'vch.converted': '已补成 {n} 张券',
-    'vch.missing': '这一期预计还有 {n} 张未记录收到', 'vch.secH': '券', 'vch.cardOpen': '最早一张 {date}到期',
+    'vch.missing': '这一期预计还有 {n} 张未记录收到', 'vch.missingOnce': '还有 {n} 张未记录收到', 'vch.cardOpen': '最早一张 {date}到期',
     'vch.err.issued': '签发日期无效', 'vch.err.expires': '到期日无效', 'vch.err.order': '到期日不能早于签发日期', 'vch.err.used': '使用日期无效', 'vch.err.usedEarly': '使用日期不能早于签发日期',
     'ben.leadVouchers': '，另有 {n} 张券可用',
     'vch.daysLeft': '还有 {n} 天',
@@ -85,7 +86,7 @@ export const STRINGS = {
     'ben.available': '隨時可用', 'ben.cooldown': '{date}起可再次使用', 'ben.needAnchor': '填寫開卡日期後才能按卡片年度計算', 'ben.firstYear': '續卡後才發：第一張在 {date}（開卡滿一年）之後',
 
     'ben.roleAU': '附卡 · 資格及共用額度依條款為準', 'ben.roleShared': '附卡 · 與正卡共用同一份額度，正卡的用量不在此扣除', 'ben.auShared': '與正卡共用同一份額度，正卡的用量不在此扣除', 'ben.primaryOnly': '正卡權益：只有正卡持卡人可使用，用量記在正卡上',
-    'ben.moreBenefits': '其他可追蹤福利', 'ben.otherBenefits': '各卡其他權益', 'ben.welcome': '首刷禮',
+    'ben.moreBenefits': '其他可追蹤福利', 'ben.welcome': '首刷禮',
     'ben.eligibilityPending': '適用資格待確認；確認後開始追蹤', 'ben.notApplicable': '已標記不適用', 'ben.confirmOnCard': '在卡片詳情確認適用資格',
     'ben.auSummary': '附卡福利也列於下方；可能與正卡共用額度，不另外計入頂端剩餘額度。', 'ben.auVoucher': '附卡是否可另行獲券、是否與正卡共用，須依條款確認', 'ben.auVoucherShared': '與正卡共用同一批券，券記在正卡上',
     'ben.noTracked': '目前資料沒有可追蹤項目；可查看卡片權益或新增自訂福利。', 'ben.allHidden': '這張卡的福利都已隱藏，可在卡片頁恢復。', 'ben.leadNoItems': '暫無可追蹤的額度', 'ben.viewCard': '查看卡片',
@@ -124,6 +125,7 @@ export const STRINGS = {
     'ben.stray.first': '開卡第一年還沒有這項福利', 'ben.stray.anchor': '填寫開卡日期後才能計入卡片年度',
     // 券（一張張記：免費住宿券、同伴機票、貴賓室通行證）
     'vch.left': '可用 {n} 張', 'vch.leftNone': '沒有可用的券', 'vch.one': '1 張',
+    'vch.onceTotal': '共 {n} 張，已記錄收到 {got} 張',
     'vch.period': '本期（{range}）預計發放 {n} 張，已記錄收到 {got} 張', 'vch.periodMissing': '還有 {n} 張未記錄收到：收到後請在下方記下',
     'vch.issued': '核發日期', 'vch.expires': '到期日（以券面為準）', 'vch.expiresHelp': '不按週年日推算。不確定可以留空（不會提醒）',
     'vch.spec': '規格與限制', 'vch.specPh': '例如：每晚 15 萬點以內', 'vch.used': '使用日期', 'vch.usedHelp': '留空 = 未使用',
@@ -135,7 +137,7 @@ export const STRINGS = {
     'vch.editName': '修改 {what}', 'vch.edited': '已修改這張券', 'vch.removeName': '刪除 {what}', 'vch.removed': '已刪除一張{name}',
     'vch.legacyH': '以前按張數記的（{n}）', 'vch.legacyHelp': '這些紀錄沒有核發日、到期日。屬於券的可以「補登成券」，不知道的日期留空；不是券的可以刪除。',
     'vch.convert': '補登成券', 'vch.convertName': '把 {date} 的 {amount} 補登成券', 'vch.converted': '已補登 {n} 張券',
-    'vch.missing': '本期預計還有 {n} 張未記錄收到', 'vch.secH': '券', 'vch.cardOpen': '最早一張 {date}到期',
+    'vch.missing': '本期預計還有 {n} 張未記錄收到', 'vch.missingOnce': '還有 {n} 張未記錄收到', 'vch.cardOpen': '最早一張 {date}到期',
     'vch.err.issued': '核發日期無效', 'vch.err.expires': '到期日無效', 'vch.err.order': '到期日不能早於核發日期', 'vch.err.used': '使用日期無效', 'vch.err.usedEarly': '使用日期不能早於核發日期',
     'ben.leadVouchers': '，另有 {n} 張券可用',
     'vch.daysLeft': '還有 {n} 天',
@@ -151,7 +153,7 @@ export const STRINGS = {
     'ben.available': 'Available anytime', 'ben.cooldown': 'Available again {date}', 'ben.needAnchor': 'Add the open date to track card-year benefits', 'ben.firstYear': 'Comes after renewal: the first one arrives after {date} (your first anniversary)',
 
     'ben.roleAU': 'AU · eligibility and shared limits follow the terms', 'ben.roleShared': 'AU · one allowance shared with the primary card; primary-card use is not deducted here', 'ben.auShared': 'One allowance shared with the primary card; primary-card use is not deducted here', 'ben.primaryOnly': 'Primary-card benefit: only the primary cardholder can use it; log it on the primary card',
-    'ben.moreBenefits': 'More tracked benefits', 'ben.otherBenefits': 'Other card benefits', 'ben.welcome': 'Welcome bonus',
+    'ben.moreBenefits': 'More tracked benefits', 'ben.welcome': 'Welcome bonus',
     'ben.eligibilityPending': 'Confirm eligibility to start tracking', 'ben.notApplicable': 'Marked not applicable', 'ben.confirmOnCard': 'Confirm eligibility in card details',
     'ben.auSummary': 'AU benefits are also listed. They may share the primary account limit and are not added again to the total above.', 'ben.auVoucher': 'Check the terms for AU voucher eligibility and any shared entitlement', 'ben.auVoucherShared': 'Shares the primary card’s vouchers; log them on the primary card',
     'ben.noTracked': 'No tracked items in the current catalog. View card benefits or add a custom benefit.', 'ben.allHidden': 'All benefits for this card are hidden; restore them on the card page.', 'ben.leadNoItems': 'No credits to track yet', 'ben.viewCard': 'View card',
@@ -189,6 +191,7 @@ export const STRINGS = {
     'ben.stray.date': 'Unreadable date', 'ben.stray.early': 'Before the card was opened', 'ben.stray.off': 'The benefit wasn’t offered that day', 'ben.stray.prior': 'Before the terms in the catalog (the benefit existed then; its older terms weren’t confirmed)', 'ben.strayHelpPrior': 'Entries from before the catalog’s terms are kept and still count toward that year’s value. No need to delete them or change their dates.', 'ben.err.prior': 'The catalog only has later terms, and the older terms weren’t confirmed, so it can’t be placed in a period', 'ben.stray.later': 'Dated after the current period',
     'ben.stray.first': 'Not offered in the first card year', 'ben.stray.anchor': 'Add the open date to place it in a card year',
     'vch.left': v => `${v.n} available`, 'vch.leftNone': 'None available', 'vch.one': '1 voucher',
+    'vch.onceTotal': v => `${v.n} in total, ${v.got} logged as received`,
     'vch.period': v => `This period (${v.range}): ${v.n} expected, ${v.got} logged as received`, 'vch.periodMissing': v => `${v.n} not logged yet: add ${plural(v.n, 'it', 'them')} below when ${plural(v.n, 'it arrives', 'they arrive')}`,
     'vch.issued': 'Issued', 'vch.expires': 'Expires (as printed on it)', 'vch.expiresHelp': 'Not calculated from your anniversary. Leave blank if unknown (no reminder)',
     'vch.spec': 'Terms and limits', 'vch.specPh': 'e.g. up to 150,000 points a night', 'vch.used': 'Used on', 'vch.usedHelp': 'Blank = not used yet',
@@ -200,7 +203,7 @@ export const STRINGS = {
     'vch.editName': 'Edit {what}', 'vch.edited': 'Voucher updated', 'vch.removeName': 'Delete {what}', 'vch.removed': 'Deleted a {name}',
     'vch.legacyH': 'Logged as a count before ({n})', 'vch.legacyHelp': 'These have no issue or expiry date. Convert the ones that were vouchers (leave unknown dates blank); the rest can be deleted.',
     'vch.convert': 'Make voucher', 'vch.convertName': 'Turn {amount} on {date} into a voucher', 'vch.converted': v => `Added ${v.n} ${plural(v.n, 'voucher', 'vouchers')}`,
-    'vch.missing': v => `${v.n} expected this period, not logged yet`, 'vch.secH': 'Vouchers', 'vch.cardOpen': 'Next one expires {date}',
+    'vch.missing': v => `${v.n} expected this period, not logged yet`, 'vch.missingOnce': v => `${v.n} not logged yet`, 'vch.cardOpen': 'Next one expires {date}',
     'vch.err.issued': 'Enter a valid issue date', 'vch.err.expires': 'Enter a valid expiry date', 'vch.err.order': 'The expiry date can’t be before the issue date', 'vch.err.used': 'Enter a valid date', 'vch.err.usedEarly': 'It can’t be used before it was issued',
     'ben.leadVouchers': v => `, plus ${v.n} ${plural(v.n, 'voucher', 'vouchers')}`,
     'vch.daysLeft': v => `${v.n} ${plural(v.n, 'day', 'days')} left`,

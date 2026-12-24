@@ -107,6 +107,26 @@ test('券的福利点开是券的面板：可用几张、这一期预计发几�
   } finally { env.done(); }
 });
 
+test('一次性的券（开卡奖励发的）：上面只写共几张、记了几张（不写「这一期」）；签发日默认空着（不替用户编日子），空着记也算收到；记好以后表单照样空着', async () => {
+  const env = setup({ seed: s => {
+    world(s);
+    s.data.cards.c_h = normalizeCard({ ...s.data.cards.c_h, extra: [{ key: 'x_sub', name: '免费房晚', value: null, count: 2, period: 'once', note: '', voucher: true, source: 'sub' }] }, 'c_h');
+  } });
+  try {
+    assert.ok(openUsage(env.ctx, 'c_h', 'x_sub'));
+    let v = view(env);
+    assert.deepEqual(v.when, ['共 2 张，已记录收到 0 张', '还有 2 张未记录收到：收到后请在下方记下']);
+    assert.equal(v.issued.value, '', '签发日空着');
+    v.expires.value = '2027-04-30';
+    await v.add.click();
+    await settle();
+    v = view(env);
+    assert.deepEqual(vouchers().map(x => [x.benefit, x.issued, x.expires]), [['x_sub', '', '2027-04-30']]);
+    assert.deepEqual(v.when, ['共 2 张，已记录收到 1 张', '还有 1 张未记录收到：收到后请在下方记下']);
+    assert.equal(v.issued.value, '', '记好以后还是空着');
+  } finally { env.done(); }
+});
+
 test('收到一张：日期不对标在那一格下面（不记）；记了以后能用的一张张分开、早到期的在前，表单回到默认，提示条能撤销', async () => {
   const env = setup();
   try {
@@ -224,7 +244,7 @@ test('关面板前问：收到一张填了一半、正在改的一张改了，�
   } finally { env.done(); }
 });
 
-test('福利页：券在最上面一组，一张一行（卡 · 哪天到期，右边还有几天、31 天内的琥珀色）；这一期预计会发、还没记收到的也一行；上面那句加上几张券', async () => {
+test('福利页：券在「房券与其他券」一大组（排在额度与优惠、消费达标后面），一张一行（卡 · 哪天到期，右边还有几天、31 天内的琥珀色）；这一期预计会发、还没记收到的也一行；上面那句加上几张券', async () => {
   const env = setup({ seed: s => {
     world(s);
     s.data.vouchers = { v_a: normalizeVoucher({ id: 'v_a', createdAt: T0, updatedAt: T0, card: 'c_h', benefit: 'fnr', issued: '2025-07-20', expires: '2026-12-20' }) };
@@ -232,17 +252,19 @@ test('福利页：券在最上面一组，一张一行（卡 · 哪天到期，�
   try {
     const main = new Element('section');
     benefitsView.render(main, { name: 'benefits' }, env.ctx);
-    const secs = allCls(main, 'ben-sec');
-    assert.equal(byCls(secs[0], 'group-h').textContent, '券');
-    const rows = allCls(secs[0], 'vc-ben').map(r => [r.dataset.fid, byCls(r, 'rec-title').textContent, byCls(r, 'rec-sub').textContent, byCls(r, 'rec-val')?.textContent ?? null]);
+    const tasks = allCls(main, 'ben-task');
+    assert.deepEqual(tasks.map(x => byCls(x, 'ben-task-h').textContent), ['额度与优惠', '房券与其他券'], '大组的顺序（这里没有消费达标；每张卡都有可追踪项目、筛的是没用完，不列其他权益）');
+    const vsec = tasks[1];
+    const rows = allCls(vsec, 'vc-ben').map(r => [r.dataset.fid, byCls(r, 'rec-title').textContent, byCls(r, 'rec-sub').textContent, byCls(r, 'rec-val')?.textContent ?? null]);
     assert.deepEqual(rows, [
       ['vch-v_a', '免费房晚', 'Hotel …1008 · 12月20日到期', '还有 18 天'],
       ['vchm-c_h-fnr', '免费房晚', 'Hotel …1008 · 这一期预计还有 1 张未记录收到', null],
     ]);
-    assert.ok(cls(byCls(allCls(secs[0], 'vc-ben')[0], 'rec-val'), 'vc-soon'), '31 天内到期：琥珀色');
+    assert.ok(cls(byCls(allCls(vsec, 'vc-ben')[0], 'rec-val'), 'vc-soon'), '31 天内到期：琥珀色');
     assert.ok(byCls(main, 'ben-lead').textContent.endsWith('，另有 1 张券可用'));
-    assert.ok(!secs.slice(1).some(sec => allCls(sec, 'ben-row').some(r => r.dataset.key === 'fnr')), '券不在按重置日的组里');
-    const pending = allCls(main, 'ben-row').filter(r => !cls(r, 'vc-ben') && r.dataset.key === 'fnr');
+    assert.ok(!allCls(main, 'ben-sec').some(sec => allCls(sec, 'ben-row').some(r => r.dataset.key === 'fnr')), '券不在按重置日的组里');
+    assert.ok(!allCls(tasks[0], 'ben-row').some(r => r.dataset.key === 'fnr'), '也不在额度与优惠里');
+    const pending = allCls(vsec, 'ben-row').filter(r => !cls(r, 'vc-ben') && r.dataset.key === 'fnr');
     assert.deepEqual(pending.map(r => r.dataset.card), ['c_new'], '新卡尚未首年发券保留说明，已列出的实际券不重复');
     assert.match(pending[0].textContent, /第一张/);
   } finally { env.done(); }

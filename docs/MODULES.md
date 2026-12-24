@@ -56,6 +56,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `catalogStats()` | `{ cards, verified, unverified, newest, oldest, version, tried, pending, byResult }`（verified 的日期范围；tried 最近一次核对的日子，pending 最近一次没核对成功的张数；`byResult: { ok, partial, failed, never }` 按每张卡最近一次核对的结果数，设置 → 关于用它） |
 | `productFee(prod, day)` | 资料库这张卡在 day 那天的年费（`fees` 里以前的年费 → 现在的） |
 | `productChanges(prod)` | 资料变动，新的在前 |
+| `perkText(p)` / `perkKind(p)` / `perkGroups(prod)` | 其他权益的一条：分了组的（`data/l.js` 的 `statusPerk` / `coverPerk`）取里面的字；在哪一组（`status` 会籍、`protection` 保险与保障，没包的算 `service` 服务）；按组排好（会籍、保险与保障、服务，空的组不列），每一条带原来的序号 `i`（核对清单、待确认的 `perk:<序号>` 照旧） |
 | `useCatalog(list)` | 测试用：换成编的几张卡（不传换回真实资料）。测试不要依赖真实资料里某张卡的具体福利 |
 | `allIssuers()` | 全部发卡行（键 → 发卡行） |
 | `sharedCheck(key)` | 共用实体（`'program:ur'`、`'issuer:amex'`、`'deposit:<id>'`）最近的联网核对；没核对过 → `null` |
@@ -93,7 +94,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | 函数 | 说明 |
 | --- | --- |
 | `ITEM_KINDS`、`ITEM_STATUS` | `credit` / `perUse` / `spend` / `info` / `unknown`；`mapped` / `info` / `untracked` / `missing` / `unconfirmed` |
-| `cardRefs(prod, day)` | 一张卡在本地要对上的项目：`fee`、`name`、`bank`、`benefit:<key>`（day 那天还没结束的，同一个 key 一项）、`earn:<key 或序号>`、`perk:<序号>` |
+| `cardRefs(prod, day)` | 一张卡在本地要对上的项目：`fee`、`name`、`bank`、`benefit:<key>`（day 那天还没结束的，同一个 key 一项）、`earn:<key 或序号>`、`goal:<key>`（还没结束的消费达标）、`perk:<序号>` |
 | `programRefs(prog, day)`、`issuerRefs(iss)`、`depositRefs(dep)`、`merchantRefs(m)` | 积分（`name`、写了的 `expiry`、`redeem:<序号>`、`partner:<序号>`、还在的 `promo:<序号>`）、发卡行（`name`、`rule:<序号>`）、存款产品（`name`、`bank`、`apy`）、商家（`channel:<买法>`、`rule:<序号>`）的本地项目 |
 | `entityRefs(key, cat, day)` | 实体键（`card:`、`program:`、`issuer:`、`deposit:`、`merchant:`）→ 本地项目；资料库里没有 → `null` |
 | `coverageProblems(cov, refs)` | 写法的问题（一条一句）：`at`、名字、https 来源、`kind`、`status`、对上的本地项目要有、暂不追踪要写 `note` |
@@ -238,6 +239,17 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `convertUse(state, usageId, input, now)` | 以前按张数记的一笔补成券（几张补几张，那一笔软删除；没填的日子空着） |
 | `voucherPeriod(state, card, def, day)` | `{ status, expected, received, missing }`：这一期预计发几张、记了收到几张 |
 | `voucherRows(state, day)` / `expiringVouchers(state, day, within = 60)` | 福利页、概览的券：每一张能用的一行 + 在用的卡这一期还没记收到的一行；快到期的（按每一张的到期日） |
+| `SUB_KEY` / `subVoucherExtra(card)` / `linkableExtras(card)` | 开卡奖励的券：固定的 key `x_sub`；这张卡记开卡奖励券的那一项（`source: 'sub'`，没有 → `null`）；能关联过来的（一张张记、还没关联的自己加的券） |
+| `addSubVouchers(state, cardId, { name, count }, now)` / `linkSubVouchers(state, cardId, key, now)` / `unlinkSubVouchers(state, cardId, now)` | 记开卡奖励收到的券（建 `x_sub` 或改已关联的那一项的名字、张数）；关联一项已有的（同一张卡原来关联的取消）；取消关联（券留着）。规则见 DATA_MODEL「开卡奖励的券」 |
+
+## core/goals.js（消费达标）
+
+| 函数 | 说明 |
+| --- | --- |
+| `goalDefs(card, day)` | 这张卡适用的规则 `[{ goal, since }]`：现在连着的资料库的卡的、没结束的（以后才开始的也列）；`since` 最近一次产品变更的日子 |
+| `goalStatus(card, goal, day, since?)` | 这一期：`{ goal, state: 'ok' \| 'notYet' \| 'au' \| 'needAnchor', win, rec, spent, earned, got, pending, next, nextReward, done, unknownBasis, starts }`（卡片页、福利页同一个算法） |
+| `cardGoals(card, day)` / `goalRows(state, day)` | 卡片页的「消费达标」；福利页的：在用的卡（含 AU，只列出来），每年自动到账的要记过一次才列 |
+| `validateGoal(p)` / `setGoal(state, cardId, key, { spent, got, start }, day, now)` | 检查（`goal.err.*`）；记这一期的累计、到账次数（`open` 还能改起点）：AU、关掉的卡、还没开始、算不出这一期的不改，返回 `null` |
 
 ## core/notion.js（从 Notion 导入）
 
@@ -277,10 +289,12 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | --- | --- |
 | `dom.js` | `h`、`icon`、`toast`、`sheet`、`confirmDialog`、`topBar`、`pushFrame`、`backText`、`linkTo`、`download`、`copyText`（照 PickNest；图标见 `ICONS`） |
 | `form.js` | `field`、`showErr`、`onEnter`、`discardGuard`、`closeThen`、`askDiscard`（问「放弃没保存的修改？」）、`isNewKey`、`isTextField` |
-| `parts.js` | `pill(text, tone)`（`tone`: `ok` 绿、`warn` 琥珀、`hot` 红、`done` 紫、`muted` 灰）、`meter(used, cap, { label })`（进度条，`role=progressbar`）、`facts(rows)`（左边标签、右边值的一组）、`sec(title, kids, { foot, id })`（一节：组名 + 内容）、`fold(title, kids, { id, open, onToggle, mark, cls })`（收起来的一节：点组名展开，`mark` 是收着时组名旁的一句，比如「有待确认」；`onToggle(open)` 让页面记住开着没有） |
+| `parts.js` | `pill(text, tone)`（`tone`: `ok` 绿、`warn` 琥珀、`hot` 红、`done` 紫、`muted` 灰）、`meter(used, cap, { label })`（进度条，`role=progressbar`）、`facts(rows)`（左边标签、右边值的一组）、`sec(title, kids, { foot, id, level })`（一节：组名 + 内容；`level: 3` 是大组里的小组，组名用 h3）、`fold(title, kids, { id, open, onToggle, mark, cls })`（收起来的一节：点组名展开，`mark` 是收着时组名旁的一句，比如「有待确认」；`onToggle(open)` 让页面记住开着没有） |
 | `cardTile.js` | `cardFaceEl(card, { size: 'mini' \| 'hero' })`、`productFaceEl(prod, { size })`（小卡面左上角写发卡行的字样）、`bankTileEl(bank, { size: 'sm' \| 'lg' })`（认得出的银行：品牌色 + 名字字样，别的首字母）、`bankBrand(bank)`、`bankInitials(bank)`、`markPx(mark, width, max, min)` |
 | `usageSheet.js` | `openUsage(ctx, cardId, key)`：记一笔的面板（这一期记的、以前每一期展开到每一笔、不在任何一期里的记录；每一笔就地改、删）；券的福利转到 `voucherSheet.js` |
-| `voucherSheet.js` | `openVouchers(ctx, cardId, key)`：券的面板（可用几张、这一期预计 / 收到几张、收到一张、用掉了、就地改、用过的 / 过期的、以前按张数记的「补成券」） |
+| `voucherSheet.js` | `openVouchers(ctx, cardId, key)`：券的面板（可用几张、这一期预计 / 收到几张（一次性的写共几张、记了几张）、收到一张、用掉了、就地改、用过的 / 过期的、以前按张数记的「补成券」） |
+| `goalSheet.js` | 消费达标：`goalText(status, lang, today)`（一行要写的字：右边、按什么期、下一个门槛、达标和到账、只算谁的、进度条；卡片页、福利页共用）、`openGoal(ctx, cardId, key, { onClose })`（记这一期的合格消费累计、到账次数、`open` 的起点；每年自动到账的只勾到没到账） |
+| `perks.js` | `perkList(prod, lang, { extra, open, onToggle, fid })`：其他权益分会籍、保险与保障（默认收起）、服务（卡片页、福利页同一个画法；`extra(i)` 每一条后面加的，卡片页的待确认） |
 | `earnEdit.js` | 卡片页「怎么攒点」的面板：`openPickSheet`（这一期的类别、激活了没有）、`openCapSheet`（上限这一期花了多少）、`openRuleSheet`（没连资料库的卡自己写的攒点规则） |
 | `productPicker.js` | `pickProduct(ctx, { current })` → `Promise<string \| null>`（选了 → id，「自己填」→ `''`，关掉 → `null`） |
 | `editPage.js` | 一整页编辑的外壳：`editPage(main, ctx, { title, draftKey, isNew, id, backTo, current, fix, build, validate, beforeSave, save, saved, gone, goneQ, remove, start })`（`beforeSave(input)` → `Promise<input | null>`：检查通过以后、存之前再问一句，编辑信用卡换了资料库的卡时问是改正还是产品变更；一行可以接好几个错误键，取有错的那个） → `{ onChange, flush, cleanup }`（顶栏「取消 · 标题 · 保存」、草稿、离开前问、保存时只把这一页改过的字段放到最新的记录上；见文件开头）；`build(form)` 里 `form.more(label, kids, open, keys)` 是收起来的「更多设置」（`details`：收起只是不显示，值照样在、照样存；保存时有错的格子在里面就展开、焦点按页面上的先后给第一个错的；回车跳格跳过收着的；`keys` 是里面几格的字段键或者返回它的函数，接着草稿改、草稿里改过其中哪一格时一打开就展开）；`focusAsked(form, focus, fids)`：地址带 `?focus=` 时焦点给那一格 |
@@ -294,7 +308,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 
 - `benefits-review-holds.{json,mjs}`：公开实体的逐事实暂停配置与纯函数。`holdProblems` 查配置（每一项都要绑定至少一条清单事实，空的直接报错）；`releasedOn(h, day)` 合法解除（日期、公开网址、说明齐全）且那天已生效；`bindingProblems(coverage, day)` 没解除的绑定事实须在清单里且未确认，合法解除以后不再拦（结构测试按仓库记的这个实体最近一次核对的日子判断）；`holdsFor(entity, day)` 按日期及人工解除记录选取暂停；`reviewHoldBrief` 给两种执行模式具体的取证边界和须原样保留的清单项，`reviewHoldLines` 给只读状态；`heldCoverageProblems` 拒绝绑定事实不存在、被删、改名或确认。`catalog-checks.applyResults` 的 `holds` 选项（默认正式配置，测试可注入编造配置）强制保留限制并禁止完整成功，不跳过整实体、不改预算和排班。
 
-`catalog-report.mjs`（每张卡最近成功核对的日子）、`catalog-keys.mjs`（更新 `tests/fixtures/catalog-keys.json`：卡 id、福利 key、攒点规则 key、存款产品 id、发布过的官方名称；`lostNames` 查改名时删掉的旧名字）、`catalog-checks.mjs`（`apply` / `status` / `report`：一次联网核对的结果写进 `src/data/checks.js`，规矩见 CATALOG「定期核对」；结果写 ok、官方清单没对照完的降成 partial（`applyResults` 的 `complete`、`completeOn`）；共用的实体写在结果的 `shared` 里、记进 `SHARED_CHECKS`（`entitiesOf`、`linkedShared`；商家 `merchant:<key>` 只连和这张卡实际有关的：`linkedMerchants`）；`resultProblems`、`applyResults`、`completeOn`、`entitiesOf`、`linkedShared`、`linkedMerchants`、`checksSource`、`pendingRows` 导出给测试用）、`benefits-update.sh` → `benefits-run.mjs`（每周核对的执行器：卡和共用实体（积分计划、发卡行、存款产品、商家，每个只核对一次）的预期名单、锁、仓库干不干净、获准访问 + 实际可读的探测、范围和预期名单、运行标识、提示词的占位符、开所选助手（默认 Codex）、超时、校验结果、写核对结果、提交、判定、记录；`heldProducts`、`heldDeposits`（备份里只读卡、存款产品的资料库 id）、`readNetworkConfig`、`allowTextOf`（读仓库外的本机网络设置：允许列表文件、不用列也放行的域名）、`parseArgs`、`planScope`、`promptVars`、`buildPrompt`、`dryReason`、`probeSample`、`probePrompt`、`parseProbe`、`probeFailed`、`checkResults`、`catalogShape`、`sharedShape`、`coverageDone`、`neededUrls`、`entityOf`（一项是哪一种、资料）、`sourcesOf`（出处：商家含专属规则、每种买法比较依据的）、`urlOwners`（每个网址是这一批哪几项写着的）、`updateUrlCache` / `recentFailures` / `recentReads`（打不开的 7 天内不再打开；读到正文的记下靠它核对了哪几项，7 天内别的批次不再打开）、`batchBrief`、`dataFileOf`、`hostOf`、`changedOutside`、`commitMessage`、`bumpCatalogVersion`、`decide`、`CHECK_TOOLS` 这些导出给测试用；`tests/benefitsRunE2E.test.mjs` 在临时仓库里用假的 Claude 整个跑一遍）、`benefits-install.mjs`（装 / 看装不装得了 / 看 / 卸 launchd 的任务：`canInstall`、`plistFor`、`parsePrint`、`install`（launchctl 传进去，没装成删掉 plist））、`snapshot.swift`、`render-icons.swift`。（`canInstall` 默认 API 保留全库严格校验；安装命令使用 `scope: held`，真实单批名单完整、通过测试且有提交或无改动凭证即可，网站不可读仍保留缺口）
+`catalog-report.mjs`（每张卡最近成功核对的日子）、`catalog-keys.mjs`（更新 `tests/fixtures/catalog-keys.json`：卡 id、福利 key、攒点规则 key、消费达标的 key、存款产品 id、发布过的官方名称；`lostNames` 查改名时删掉的旧名字）、`catalog-checks.mjs`（`apply` / `status` / `report`：一次联网核对的结果写进 `src/data/checks.js`，规矩见 CATALOG「定期核对」；结果写 ok、官方清单没对照完的降成 partial（`applyResults` 的 `complete`、`completeOn`）；共用的实体写在结果的 `shared` 里、记进 `SHARED_CHECKS`（`entitiesOf`、`linkedShared`；商家 `merchant:<key>` 只连和这张卡实际有关的：`linkedMerchants`）；`resultProblems`、`applyResults`、`completeOn`、`entitiesOf`、`linkedShared`、`linkedMerchants`、`checksSource`、`pendingRows` 导出给测试用）、`benefits-update.sh` → `benefits-run.mjs`（每周核对的执行器：卡和共用实体（积分计划、发卡行、存款产品、商家，每个只核对一次）的预期名单、锁、仓库干不干净、获准访问 + 实际可读的探测、范围和预期名单、运行标识、提示词的占位符、开所选助手（默认 Codex）、超时、校验结果、写核对结果、提交、判定、记录；`heldProducts`、`heldDeposits`（备份里只读卡、存款产品的资料库 id）、`readNetworkConfig`、`allowTextOf`（读仓库外的本机网络设置：允许列表文件、不用列也放行的域名）、`parseArgs`、`planScope`、`promptVars`、`buildPrompt`、`dryReason`、`probeSample`、`probePrompt`、`parseProbe`、`probeFailed`、`checkResults`、`catalogShape`、`sharedShape`、`coverageDone`、`neededUrls`、`entityOf`（一项是哪一种、资料）、`sourcesOf`（出处：商家含专属规则、每种买法比较依据的）、`urlOwners`（每个网址是这一批哪几项写着的）、`updateUrlCache` / `recentFailures` / `recentReads`（打不开的 7 天内不再打开；读到正文的记下靠它核对了哪几项，7 天内别的批次不再打开）、`batchBrief`、`dataFileOf`、`hostOf`、`changedOutside`、`commitMessage`、`bumpCatalogVersion`、`decide`、`CHECK_TOOLS` 这些导出给测试用；`tests/benefitsRunE2E.test.mjs` 在临时仓库里用假的 Claude 整个跑一遍）、`benefits-install.mjs`（装 / 看装不装得了 / 看 / 卸 launchd 的任务：`canInstall`、`plistFor`、`parsePrint`、`install`（launchctl 传进去，没装成删掉 plist））、`snapshot.swift`、`render-icons.swift`。（`canInstall` 默认 API 保留全库严格校验；安装命令使用 `scope: held`，真实单批名单完整、通过测试且有提交或无改动凭证即可，网站不可读仍保留缺口）
 
 `benefits-workspace.mjs`：定时持有范围的入口，`benefits-update.sh` 无参数且 `BILLFOLD_SCOPE=held` 时使用。入口自己只 import `node:` 模块；范围检查（`changedOutside`，另外允许执行器写的 `src/data/checks.js`）、`acceptedBatch` 从副本里的执行器、排班器加载，先看源码写着这几个导出才 import（不在本进程里执行占位的入口脚本）。`runWorkspace` 从已提交 main 建独立副本，只带入 `validated` 的待合并成果（只在发布清单上冲突的重新生成），组合版本没测过的在启动助手之前先全测，没通过返回 4、不调用模型；以原日志／预算运行 weekly；这一次的新提交要每一个都是 last.json 或排班器 `today.batches` 记着、通过全套测试的批次才算已验证；起点已不在 main 上的（main 改写过）记 `stale`、不带入；停在排班器之前（冲突、范围不对、组合没通过）调用 weekly 的 `recordBlocked` 记下这次唤醒和原因（`stopped: 'workspace'`）；结束了的副本删掉（出错的那次也删以前的），索引留最近 60 条和全部待处理；`integrateWorkspace` 仅允许起始 main 未移动、工作区干净、改动范围合法时快进；`workspaceLines` 给只读 status 显示核查与合并的区别。不会 stash／reset／切换开发分支，不 push；测试使用临时仓库、假核查结果。原单批执行器的干净目录保护保留。
 
@@ -317,7 +331,7 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 
 ## 文案文件（src/strings）和前缀
 
-`core.js`（`common.*`、`nav.*`）、`settings.js`（`set.*`）、`sync.js`（`sync.*`、`syncErr.*`）、`data.js`（`backup.*`、`data.*`、`deleted.*`、`notion.*`）、`recovery.js`（`recovery.*`）、`cards.js`（`card.*`、`s524.*`、`sub.*`、`offer.*`：卡片页、账户页共用的 offer 里自己记的几项）、`accounts.js`（`acct.*`）、`edit.js`（`edit.*`：编辑页、选卡面板、提醒）、`benefits.js`（`ben.*`、`per.*`）、`overview.js`（`ov.*`）、`earn.js`（`earn.*`、`cat.*`、`val.*`）、`review.js`（`rev.*` 需要复核、`imp.*` Notion 导入的预览、`src.*` 导入的原文、`paid.*` 到账的三种、`chg.*` 产品变更）。同一个键只能在一个文件里（`tests/i18n.test.mjs` 查重复）。
+`core.js`（`common.*`、`nav.*`）、`settings.js`（`set.*`）、`sync.js`（`sync.*`、`syncErr.*`）、`data.js`（`backup.*`、`data.*`、`deleted.*`、`notion.*`）、`recovery.js`（`recovery.*`）、`cards.js`（`card.*`、`s524.*`、`sub.*`、`offer.*`：卡片页、账户页共用的 offer 里自己记的几项）、`accounts.js`（`acct.*`）、`edit.js`（`edit.*`：编辑页、选卡面板、提醒）、`benefits.js`（`ben.*`、`per.*`）、`overview.js`（`ov.*`）、`earn.js`（`earn.*`、`cat.*`、`val.*`）、`review.js`（`rev.*` 需要复核、`imp.*` Notion 导入的预览、`src.*` 导入的原文、`paid.*` 到账的三种、`chg.*` 产品变更）、`goals.js`（`goal.*` 消费达标）。同一个键只能在一个文件里（`tests/i18n.test.mjs` 查重复）。
 
 ## 样式文件
 

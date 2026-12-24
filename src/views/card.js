@@ -32,12 +32,15 @@ import { hintRow, paidActs, legacyReqRow } from '../ui/review.js';
 import { offerView, subStateText } from '../ui/offer.js';
 import { remindersView } from '../ui/reminders.js';
 import { own, reqBody } from '../core/util.js';
-import { vouchersOf, voucherState, voucherPeriod } from '../core/vouchers.js';
+import { vouchersOf, voucherState, voucherPeriod, subVoucherExtra, linkableExtras, addSubVouchers, linkSubVouchers, unlinkSubVouchers } from '../core/vouchers.js';
+import { cardGoals } from '../core/goals.js';
+import { goalText, openGoal } from '../ui/goalSheet.js';
 import { cardStatuses, endedStatuses, optStatuses, setOpt, isVoucherDef, benefitDefs, usesOf, setHidden, validateExtra, addExtra, updateExtra, removeExtra } from '../core/benefits.js';
 import { earnRows, cppOf, programOf, setProgram } from '../core/earn.js';
 import { openPickSheet, openCapSheet, openRuleSheet } from '../ui/earnEdit.js';
-import { product, program, issuer, text, perkText, productChanges, checkKind, sharedKind } from '../core/catalog.js';
+import { product, program, issuer, text, productChanges, checkKind, sharedKind } from '../core/catalog.js';
 import { srcLinks, sharedCheckLine } from '../ui/sources.js';
+import { perkList } from '../ui/perks.js';
 import { PROGRAMS } from '../data/catalog.js';
 import { PERIODS, CATALOG_PERIODS, estimatedReset } from '../core/periods.js';
 import { fmtDate, fmtMonth, heldFor, isDay, cmpDay } from '../core/days.js';
@@ -81,7 +84,7 @@ const pendingEl = list => (list.length ? h('span.cd-pending', null, list.map(why
 /** 申卡规则每条是哪一种（data/issuers.js 的 kind）→ 标签的颜色：条款绿、公告紫、经验琥珀、估算灰 */
 const RULE_TONE = { terms: 'ok', notice: 'done', exp: 'warn', est: 'muted' };
 
-/** @param {{ openUsage?: typeof openUsage }} [deps] 测试用：假的「记一笔」面板 */
+/** @param {{ openUsage?: typeof openUsage, openGoal?: typeof openGoal }} [deps] 测试用：假的「记一笔」、消费达标的面板 */
 export function render(main, params, ctx, deps = {}) {
   const id = params.id;
   const lang = ctx.lang();
@@ -223,12 +226,14 @@ export function render(main, params, ctx, deps = {}) {
   const stateText = s => subStateText(s, { day, soon });
   function subSec(c) {
     // 自己选了「无开卡奖励」的留着这一节、照实写没有：一眼看得出是确认过的，不是漏填；又有了奖励就去编辑里写（保存时去掉 none）
+    // 记过开卡奖励的券、后来清掉了奖励的：券那一行照样留着（能查看、编辑、取消关联），券不跟着奖励没了
+    const vchLeft = subVoucherExtra(c) ? subVchEl(c) : null;
     if (c.sub && c.sub.none === true) return sec(t('card.h.sub'), h('div.card.cd-bonus', null,
       h('p.cd-state.none', { tabindex: -1, dataset: { fid: 'cd-sub-state' } }, icon('minus'), h('span', null, t('card.noSub'))),
-      h('div.cd-sub-acts', null, h('a.btn.small', { href: '#' + path + '/edit', onclick: linkTo(ctx, path + '/edit'), dataset: { fid: 'cd-sub-edit' } }, t('card.subNoneEdit')))), { id: 'sub' });
+      h('div.cd-sub-acts', null, h('a.btn.small', { href: '#' + path + '/edit', onclick: linkTo(ctx, path + '/edit'), dataset: { fid: 'cd-sub-edit' } }, t('card.subNoneEdit'))), vchLeft), { id: 'sub' });
     const s = subInfo(c, today());
     const extra = offerView(c.sub, { openDate: String(c.openDate || ''), today: today(), lang });
-    if (!s.offer.trim() && s.spend == null && !reqBody(s.req) && !extra.length) return null;
+    if (!s.offer.trim() && s.spend == null && !reqBody(s.req) && !extra.length) return vchLeft ? sec(t('card.h.sub'), h('div.card.cd-bonus', null, vchLeft), { id: 'sub' }) : null;
     const done = s.state === 'done';
     // 到账了：截止是怎么估的不用再说
     // 自己写了「要求」的照写（一句话里可能还有别的条件）；没写的按消费多少、几个月以内拼一句
@@ -258,6 +263,7 @@ export function render(main, params, ctx, deps = {}) {
       // 状态那一句带 tabindex：标记到账以后按钮没了，焦点放在这里，读屏接着念「哪天到账」
       h('p.cd-state.' + s.state + (s.check ? '.guess' : ''), { tabindex: -1, dataset: { fid: 'cd-sub-state' } }, icon(stateIc), h('span', null, stateText(s))),
       paidBtns,
+      subVchEl(c),
       !paidBtns && !done ? h('div.cd-sub-acts', null,
         // 已达标的只剩「标记为已到账」
         s.qualified ? null : h('button.btn.small', { type: 'button', dataset: { fid: 'cd-spent' }, onclick: () => spentSheet() }, t('card.updateSpent')),
@@ -268,6 +274,68 @@ export function render(main, params, ctx, deps = {}) {
       legacy.length ? h('ul.rv-hints', null, legacy.map(r => legacyReqRow(ctx, r, { current: s.req, onDone: () => act('cd-sub-state', () => {}) }))) : null,
       hints.length ? h('ul.rv-hints', { 'aria-label': t('rev.hintsH') }, hints.map(r => hintRow(ctx, r, { lang, today, onDone: () => act('cd-sub-state', () => {}) }))) : null,
     ].filter(Boolean)), { id: 'sub' });
+  }
+  /**
+   * 开卡奖励发的券（core/vouchers.js 的 addSubVouchers）：没记过的给「记录已收到的券」；记过、关联过的写名字和记了几张，「查看券」「编辑」「取消关联」。
+   * 到账以后照样在：券和到账状态分开，标到账不建券，券用掉也不改到账
+   */
+  function subVchEl(c) {
+    const x = subVoucherExtra(c);
+    if (!x) return h('div.cd-sub-vch', null, h('button.btn.small', { type: 'button', dataset: { fid: 'cd-sub-vch' }, onclick: () => subVchSheet() }, icon('plus'), t('card.subVch')));
+    const n = vouchersOf(ctx.state, c.id, x.key, today()).length;
+    return h('div.cd-sub-vch', null,
+      h('p.cd-sub-vch-line', { tabindex: -1, dataset: { fid: 'cd-sub-vch-line' } }, t('card.subVchAt', { name: x.name, n })),
+      h('div.cd-sub-acts', null,
+        h('button.btn.small', { type: 'button', dataset: { fid: 'cd-sub-vch-view' }, onclick: () => openBen(c.id, x.key, 'cd-sub-vch-view') }, t('card.subVchView')),
+        h('button.btn.small.ghost', { type: 'button', dataset: { fid: 'cd-sub-vch-edit' }, onclick: () => subVchSheet() }, t('common.edit')),
+        h('button.btn.small.ghost', { type: 'button', dataset: { fid: 'cd-sub-vch-unlink' },
+          onclick: () => act('cd-sub-vch', () => ctx.mutate(s => unlinkSubVouchers(s, id, Date.now()), { undoLabel: t('card.subVchUnlinked', { name: x.name }) })) }, t('card.subVchUnlink'))));
+  }
+  /**
+   * 「记录已收到的券」：券的名字、收到几张（用户确认的，不从奖励的字里推断），存了接着打开券的面板逐张记签发日、券上的到期日；
+   * 以前自己建过一张张记的券的，也可以直接关联过来。已经记过的再点「编辑」改名字、张数
+   */
+  function subVchSheet() {
+    const c = card();
+    if (!c) return;
+    const x = subVoucherExtra(c);
+    const startName = x ? String(x.name || '') : '', startCount = x && x.count != null ? String(x.count) : '1';
+    const name = h('input', { type: 'text', value: startName, maxlength: 80, placeholder: t('card.subVchNamePh'), autocomplete: 'off', dataset: { fid: 'sv-name' } });
+    const count = h('input', { type: 'text', inputmode: 'numeric', value: startCount, autocomplete: 'off', dataset: { fid: 'sv-count' } });
+    const rows = { name: field(t('card.subVchName'), name), count: field(t('card.subVchCount'), count) };
+    const links = x ? [] : linkableExtras(c);
+    const dirty = () => name.value !== startName || count.value !== startCount;
+    /** @type {any} */
+    let sh = null;
+    function save() {
+      const f = { name: name.value, count: count.value };
+      const err = validateExtra({ ...f, value: null, period: 'once', voucher: true });
+      showErr(rows.name, null); showErr(rows.count, null);
+      if (err) {
+        const which = err === 'ben.err.name' ? 'name' : 'count';
+        showErr(rows[which], which === 'count' ? 'ben.err.count' : err);
+        rows[which].control.focus();
+        return;
+      }
+      sh.close();
+      const saved = ctx.mutate(s => addSubVouchers(s, id, f, Date.now()), { undoLabel: t('card.subVchSaved', { name: f.name.trim() }) });
+      // 新记的：接着打开券的面板，一张张记签发日（不知道就空着）、券上的到期日
+      if (saved && !x) openBen(id, saved.key, 'cd-sub-vch-view');
+    }
+    for (const el of [name, count]) { el.addEventListener('input', () => { showErr(rows.name, null); showErr(rows.count, null); }); el.addEventListener('keydown', onEnter(save)); }
+    const link = (/** @type {any} */ e) => { sh.close(); act('cd-sub-vch-line', () => ctx.mutate(s => linkSubVouchers(s, id, e.key, Date.now()), { undoLabel: t('card.subVchLinked', { name: e.name }) })); };
+    sh = ctx.sheet(h('div.form.cd-form', null,
+      h('p.cd-note', null, t('card.subVchLead')), rows.name, rows.count,
+      links.length ? h('div.cd-sub-link', null, h('h3.group-h', null, t('card.subVchOr')),
+        links.map(e => h('button.btn.small.block', { type: 'button', dataset: { fid: 'sv-link-' + e.key }, onclick: () => link(e) }, t('card.subVchLinkBtn', { name: e.name })))) : null), {
+      title: t('card.subVchH'), cls: 'cd-sheet',
+      foot: [h('button.btn', { type: 'button', onclick: () => sh.close() }, t('common.cancel')),
+        h('button.btn.primary', { type: 'button', dataset: { fid: 'sv-save' }, onclick: save }, t(x ? 'common.save' : 'card.subVchNext'))],
+      beforeClose: discardGuard(ctx, dirty, () => sh),
+      onClose: () => { if (openSheet === sh) openSheet = null; },
+    });
+    openSheet = sh;
+    name.focus();
   }
   /** 「更新已花」：一个金额框（$1,850.50、1850 都认；空的 = 没记），回车或「保存」存，10 秒内能撤销 */
   function spentSheet() {
@@ -391,12 +459,12 @@ export function render(main, params, ctx, deps = {}) {
     const auNote = c.au && !open.length ? t(st.version && st.version.holder === 'account' ? 'ben.auVoucherShared' : 'ben.auVoucher') : '';
     const when = open.length ? (first ? t('vch.cardOpen', { date: soon(first.expires) }) : '')
       : c.au ? ''
-        : p.missing > 0 ? t('vch.missing', { n: p.missing })
+        : p.missing > 0 ? t(st.version && st.version.period === 'once' ? 'vch.missingOnce' : 'vch.missing', { n: p.missing })
           : st.state === 'firstYear' && st.resets ? t('ben.firstYear', { date: soon(st.resets) }) : st.state === 'needAnchor' ? t('ben.needAnchor') : '';
     return h('li', null, h('button.group-row.cd-ben', { type: 'button', dataset: { fid }, onclick: () => openBen(c.id, st.def.key, fid) },
       h('span.cd-ben-main', null,
         h('span.cd-ben-top', null,
-          h('span.cd-ben-name', null, name, st.def.source === 'extra' ? [' ', h('span.tag.cd-tag', null, t('card.custom'))] : null),
+          h('span.cd-ben-name', null, name, extraTag(c, st)),
           h('span.cd-ben-left.num' + (open.length ? '' : '.done'), null, open.length ? t('vch.left', { n: open.length }) : t('vch.leftNone'))),
         h('span.cd-ben-sub', null, [per, when].filter(Boolean).join(' · ')),
         auNote ? h('span.cd-ben-sub.cd-ben-au', null, auNote) : null,
@@ -427,7 +495,7 @@ export function render(main, params, ctx, deps = {}) {
     return h('li', null, h('button.group-row.cd-ben', { type: 'button', dataset: { fid }, onclick: () => openBen(c.id, st.def.key, fid) },
       h('span.cd-ben-main', null,
         h('span.cd-ben-top', null,
-          h('span.cd-ben-name', null, name, st.def.source === 'extra' ? [' ', h('span.tag.cd-tag', null, t('card.custom'))] : null),
+          h('span.cd-ben-name', null, name, extraTag(c, st)),
           anchorless ? null : h('span.cd-ben-left.num' + (hasLeft(st) ? '' : '.done'), null, leftText(st))),
         h('span.cd-ben-sub', null, benWhen(st)),
         c.au && st.version && st.version.holder === 'primary' ? h('span.cd-ben-sub.cd-ben-primary', null, t('ben.primaryOnly')) : null,
@@ -444,7 +512,7 @@ export function render(main, params, ctx, deps = {}) {
       : [h('button.btn.small', { type: 'button', 'aria-label': t('card.benHideName', { name }), dataset: { fid: 'hide-' + key },
         onclick: () => act(next, () => ctx.mutate(s => setHidden(s, id, key, true, Date.now()), { undoLabel: t('ben.hidden', { name }) })) }, t('card.benHide'))];
     return h('li', null, h('div.group-row.cd-ben.cd-ben-edit', null,
-      h('span.cd-ben-main', null, h('span.cd-ben-name', null, name, st.def.source === 'extra' ? [' ', h('span.tag.cd-tag', null, t('card.custom'))] : null), h('span.cd-ben-sub', null, benWhen(st))),
+      h('span.cd-ben-main', null, h('span.cd-ben-name', null, name, extraTag(c, st)), h('span.cd-ben-sub', null, benWhen(st))),
       h('span.cd-ben-acts', null, acts)));
   }
   /** 删掉自己加的福利：先问（和记一笔的面板里一样；记过的几笔留着），10 秒内能撤销 */
@@ -453,6 +521,20 @@ export function render(main, params, ctx, deps = {}) {
     if (!ok || leaving) return;
     act(next, () => ctx.mutate(s => removeExtra(s, id, key, Date.now()), { undoLabel: t('ben.extraRemoved', { name }) }));
   }
+  /** 自己加的福利名字后面的小标签：开卡奖励的券写「开卡奖励」，别的写「自定义」 */
+  function extraTag(c, st) {
+    if (st.def.source !== 'extra') return null;
+    const x = subVoucherExtra(c);
+    return [' ', h('span.tag.cd-tag', null, t(x && x.key === st.def.key ? 'card.h.sub' : 'card.custom'))];
+  }
+  /** 「管理」「完成」：额度与优惠、房券与其他券两节一起切换 @param {string} fid */
+  const manageToggle = fid => h('button.link-btn.cd-manage', { type: 'button', dataset: { fid }, onclick: () => { ui.manage = !ui.manage; redraw(fid); } }, t(ui.manage ? 'card.benDone' : 'card.benManage'));
+  /** 一节里的行：平时是福利行，「管理」时是管理行（隐藏、删掉以后焦点给下一行；没有就上一行；整组都没了：隐藏的给「已隐藏」，删掉的给「添加自定义福利」） */
+  const benItems = (c, rows) => rows.map((st, i) => {
+    if (!ui.manage) return benRow(c, st);
+    const other = rows[i + 1] || rows[i - 1];
+    return manageRow(c, st, other ? manageFid(other) : st.def.source === 'extra' ? 'cd-add-x' : 'cd-hidden');
+  });
   /** 「管理」里这一行的按钮带的 data-fid（这一行没了以后焦点给下一行的同一个按钮） */
   const manageFid = (st) => (st.def.source === 'extra' ? 'x-edit-' : 'hide-') + st.def.key;
 
@@ -469,22 +551,18 @@ export function render(main, params, ctx, deps = {}) {
       ], { id: 'ben' });
     }
     const now = today();
-    const rows = cardStatuses(ctx.state, c, now);
+    // 额度与优惠、房券与其他券分成两节（和福利页同一个分法）：券按自己的到期日一张张记，不和按期的额度混在一起；已隐藏、已结束的都收在这一节下面
+    const all = cardStatuses(ctx.state, c, now);
+    const rows = all.filter(st => !isVoucherDef(st.def));
     const hidden = cardStatuses(ctx.state, c, now, { hidden: true });
     const ended = endedStatuses(ctx.state, c, now);
-    if (!rows.length) ui.manage = false;
-    const manageBtn = rows.length ? h('button.link-btn.cd-manage', { type: 'button', dataset: { fid: 'cd-manage' },
-      onclick: () => { ui.manage = !ui.manage; redraw('cd-manage'); } }, t(ui.manage ? 'card.benDone' : 'card.benManage')) : null;
-    const items = rows.map((st, i) => {
-      if (!ui.manage) return benRow(c, st);
-      // 隐藏、删掉以后焦点给下一行（没有就上一行；整组都没了：隐藏的给「已隐藏」，删掉的给「添加自定义福利」）
-      const other = rows[i + 1] || rows[i - 1];
-      return manageRow(c, st, other ? manageFid(other) : st.def.source === 'extra' ? 'cd-add-x' : 'cd-hidden');
-    });
+    if (!all.length) ui.manage = false;
+    const items = benItems(c, rows);
     // 「添加自定义福利」是这一组的最后一行（和 iOS 设置里「添加…」一样）；一项都没有时这一组只有它
     items.push(h('li', null, h('button.group-row.cd-add-x', { type: 'button', dataset: { fid: 'cd-add-x' }, onclick: () => extraSheet(null) }, icon('plus'), h('span', null, t('card.addExtra')))));
+    const manageBtn = all.length ? manageToggle('cd-manage') : null;
     return sec(t('card.h.ben'), [
-      rows.length ? null : h('p.cd-note', null, t('card.benNone')),
+      all.length ? null : h('p.cd-note', null, t('card.benNone')),
       // AU 副卡：额度可能和主卡共用，福利页、概览的合计不算它（core/benefits.js 的 allStatuses），这里说一句
       c.au && rows.length ? h('p.cd-note', null, t('card.benAU')) : null,
       h('ul.group.cd-list.cd-bens', { 'aria-label': t('card.h.ben') }, items),
@@ -492,6 +570,46 @@ export function render(main, params, ctx, deps = {}) {
       hidden.length ? hiddenPart(hidden) : null,
     ], { id: 'ben', action: manageBtn });
   }
+  /** 房券与其他券：资料库的券（免费房晚、同伴票）、自己加的一张张记的、开卡奖励发的；关掉的卡照旧只在上面列以前用过的 */
+  function vchSec(c) {
+    if (c.status === 'closed') return null;
+    const rows = cardStatuses(ctx.state, c, today()).filter(st => isVoucherDef(st.def));
+    if (!rows.length) return null;
+    return sec(t('card.h.vch'), h('ul.group.cd-list.cd-vchs', { 'aria-label': t('card.h.vch') }, benItems(c, rows)), { id: 'vch', action: manageToggle('cd-manage-v') });
+  }
+
+  // ---------- 消费达标：消费满门槛才给的奖励（会籍、定级房晚、房券、积分），不是要花掉的额度（core/goals.js、ui/goalSheet.js） ----------
+  function goalsSec(c) {
+    if (c.status === 'closed') return null;
+    const list = cardGoals(c, today());
+    if (!list.length) return null;
+    return sec(t('card.h.goals'), [
+      h('p.cd-note', null, t('goal.lead')),
+      h('ul.group.cd-list.cd-goals', { 'aria-label': t('card.h.goals') }, list.map(st => goalRow(c, st))),
+    ], { id: 'goals' });
+  }
+  /** 一行：名字和右边（累计 / 门槛）；下面按什么期、哪天结束；进度条；再消费多少可得什么；按记录达标几次、到账几次。AU、还没开始、缺开卡日期的只是说明 */
+  function goalRow(c, st) {
+    const x = goalText(st, lang, today()), fid = 'goal-' + st.goal.key;
+    const body = h('span.cd-ben-main', null,
+      h('span.cd-ben-top', null, h('span.cd-ben-name', null, x.name), x.right ? h('span.cd-ben-left.num' + (x.done || (st.goal.deposit && !x.pending) ? '.done' : ''), null, x.right) : null),
+      h('span.cd-ben-sub', null, x.why || x.per),
+      x.bar ? meter(x.bar.used, x.bar.cap, { label: x.bar.label }) : null,
+      x.next ? h('span.cd-goal-line', null, x.next) : null,
+      x.got ? h('span.cd-goal-line' + (x.pending ? '.warn' : ''), null, x.got) : null,
+      x.holder && st.state !== 'au' ? h('span.cd-goal-line.muted', null, x.holder) : null);
+    if (st.state !== 'ok') return h('li', null, h('div.group-row.cd-goal.cd-goal-info', { tabindex: -1, dataset: { fid } }, body));
+    return h('li', null, h('button.group-row.cd-goal', { type: 'button', dataset: { fid }, onclick: () => openGoalSheet(c.id, st.goal.key, fid) }, body));
+  }
+  function openGoalSheet(cardId, key, fid) {
+    /** @type {any} */
+    const sh = (deps.openGoal || openGoal)(ctx, cardId, key, { onClose: () => {
+      if (openSheet === sh) openSheet = null;
+      setTimeout(() => { const a = document.activeElement; if (!(a && a !== document.body && a.isConnected !== false && main.contains(a))) focusFid(fid); }, 0);
+    } });
+    if (sh) openSheet = sh;
+  }
+
   /** 已经结束的福利（资料库写了结束、产品变更以前那张卡的）：收着；点一项打开面板看以前每一期、改记过的，不写还剩多少 */
   function endedPart(c, ended) {
     const label = t('card.endedN', { n: ended.length });
@@ -615,11 +733,11 @@ export function render(main, params, ctx, deps = {}) {
   function perksSec(prod) {
     const perks = prod && Array.isArray(prod.perks) ? prod.perks : [];
     if (!perks.length) return null;
-    // 其他权益：有用但不按额度追踪的（会籍、保险、酒店待遇、礼宾……），资料库写的一句一项；会影响怎么用的待确认写在那一项旁边。
+    // 其他权益：有用但不按额度追踪的，分会籍、保险与保障（默认收起）、服务（ui/perks.js，和福利页同一个画法）；会影响怎么用的待确认写在那一项旁边。
     // 后台核对用的官方完整清单（src/data/coverage.js）不在卡片页上
     const all = pendingOf(prod, 'perks', lang);
     return sec(t('card.h.perks'), h('div.card.cd-prose', null,
-      h('ul.cd-bullets', null, perks.map((x, i) => { const p = pendingEl(pendingOf(prod, 'perk:' + i, lang)); return h('li', null, text(perkText(x), lang), p ? [' ', p] : null); })),
+      perkList(prod, lang, { extra: i => pendingEl(pendingOf(prod, 'perk:' + i, lang)), open: !!ui.fold.cover, onToggle: v => { ui.fold.cover = v; }, fid: 'cd-perk-cover' }),
       all.length ? h('p.cd-pending-all', null, pendingEl(all)) : null),
     { id: 'perks' });
   }
@@ -875,6 +993,8 @@ export function render(main, params, ctx, deps = {}) {
       subSec(c),
       benSec(c),
       maybeSec(c),
+      goalsSec(c),
+      vchSec(c),
       closedNote,
       perksSec(prod),
       prod ? earnSec(c, prod) : noCatalogSec(),
