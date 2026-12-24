@@ -34,10 +34,11 @@ export const CATALOG_VERSION = '2026-12-23';
 /**
  * 消费达标（core/goals.js）：消费达到门槛才给的奖励，不是要花掉的额度。key 稳定（个人进度记在卡的 goals 里，按它认）。
  * steps 几个固定门槛（rewards 和它一一对应，每一期从头算）；every 每满多少给一次 reward（不会「全部完成」）；deposit 不用消费、每期自动给的（只记到没到账）。
- * period：year 自然年、cardYear 持卡年度、month 自然月、open 条款没写累计从什么时候重新算（按用户填的起点和累计，不自动清零）。
+ * period：year 自然年、cardYear 持卡年度、statementYear 账单年度估算、month 自然月、statusYear AA 的 3 月资格年、open 条款没写累计从什么时候重新算（按用户填的起点和累计，不自动清零）。
+ * basis: 'loyaltyPoints' 表示门槛与累计是实际 LP（兼容存于 spent），不使用美元输入或格式；不写则按美元消费。
  * kind 奖励是什么：eliteNight 定级房晚（会籍资格，不是房券）、freeNight 免费房券（发下来以后在券里一张张记）、status 会籍、points 积分、credit 额度。
  * holder：primary 只算主卡人、account 整个账户（含附属卡）的消费；不写 = 条款没说
- * @typedef {{ key: string, name: Text, kind: 'eliteNight' | 'freeNight' | 'status' | 'points' | 'credit', period: 'year' | 'cardYear' | 'month' | 'open',
+ * @typedef {{ key: string, name: Text, kind: 'eliteNight' | 'freeNight' | 'status' | 'points' | 'credit' | 'choice' | 'earn', period: 'year' | 'cardYear' | 'statementYear' | 'month' | 'open' | 'statusYear', basis?: 'loyaltyPoints',
  *   steps?: readonly number[], rewards?: readonly Text[], every?: number, reward?: Text, deposit?: boolean, holder?: 'primary' | 'account',
  *   from?: string, until?: string, note?: Text, src?: readonly string[] }} Goal
  */

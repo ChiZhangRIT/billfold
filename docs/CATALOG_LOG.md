@@ -2,6 +2,14 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-23：消费目标公开补证与迁移收尾（Codex）
+
+匿名读取官方正文，新增 12 张卡的 18 条目标（目录共 26 条），含消费房券、自选奖励、LP 资格年、SQC 和攒点加倍资格。正式结果 0 完整／12 部分／0 失败，通过 `catalog-checks apply` 写入，原未解决项及完整成功日期保留。详细门槛、原文入口、指纹和取证边界见[研究记录](research/spending-followup-2026-12-23.md)和[来源索引](research/spending-followup-sources-2026-12-23.json)。没有启动自动核查、改预算或读取私人资料。
+
+纠正 Marriott Business 当前直接赠送 Gold、Aeroplan 自动 25K 及现行 SQC／35K 门槛、Reserve 当前 $75,000 奖励组合；没有根据页面未列而删除旧 Hilton 房券／休息室或 Aeroplan 月度加赠，原说明保留并逐项标待确认。Hyatt 重复 $5,000 不猜自然年清零，Citi AA Platinum 完整周期原文未读到，界面只显示估算。新增 LP 不能按美元填；消费达标未确认项贯通正式写入、执行器重读目录和页面显示，目标出处纳入已有网址排程。稳定 key、旧用量、券及个人设置不改。
+
+Claude 本机收尾：Hilton Business、Surpass、Aeroplan 那几条待确认去掉重复的「待确认」字样，只写缺什么；结论和检查结果不变。
+
 ## 2026-12-23：其他权益分组、消费达标迁移（Claude）
 
 按[任务说明](CLAUDE_BENEFIT_TRACKING_2026-12-23.md)执行，没有联网核对、没有启动核查；`src/data/checks.js` 没改，CATALOG_VERSION 不变：只是把核对清单里已读到官方条款的条目换成结构化写法，政策数值没有变化。

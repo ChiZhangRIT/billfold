@@ -23,7 +23,7 @@ const LANGS = ['en', 'zh-Hans', 'zh-Hant-TW'];
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 /** 认得的字段：多出来的多半是拼错了（benefit / verifed），App 读不到也不报错 */
 const PRODUCT_FIELDS = ['id', 'issuer', 'name', 'short', 'nick', 'aliases', 'formerly', 'fees', 'changes', 'check', 'network', 'kind', 'report524', 'fee', 'program', 'store', 'face', 'earn', 'benefits', 'goals', 'perks', 'tips', 'timed', 'bank', 'transitions', 'pending', 'sources', 'verified', 'asOf'];
-const GOAL_FIELDS = ['key', 'name', 'kind', 'period', 'steps', 'rewards', 'every', 'reward', 'deposit', 'holder', 'from', 'until', 'note', 'src'];
+const GOAL_FIELDS = ['key', 'name', 'kind', 'period', 'basis', 'steps', 'rewards', 'every', 'reward', 'deposit', 'holder', 'from', 'until', 'note', 'src'];
 const EARN_FIELDS = ['rate', 'cats', 'note', 'cap', 'portal', 'portalFor', 'from', 'until', 'cond', 'key', 'limit', 'pick', 'pay', 'src'];
 const BENEFIT_FIELDS = ['key', 'name', 'value', 'count', 'values', 'period', 'from', 'until', 'prior', 'note', 'enroll', 'worth', 'afterAnniv', 'voucher', 'who', 'cond', 'confirm', 'opened', 'src', 'holder', 'optGroup'];
 /** values 的键是一期开始的月份：每季度只有 1、4、7、10 月开始，半年只有 1、7 月 */
@@ -685,8 +685,10 @@ test('消费达标（goals）：字段认得；key 稳定、一张卡里不重�
       assert.deepEqual(Object.keys(g).filter(k => !GOAL_FIELDS.includes(k)), [], `${at}：认不出的字段`);
       assert.ok(/^[A-Za-z0-9_-]+$/.test(g.key) && !keys.has(g.key), `${at}：key「${g.key}」`);
       keys.add(g.key);
-      assert.ok(['eliteNight', 'freeNight', 'status', 'points', 'credit'].includes(g.kind), `${at}：kind`);
-      assert.ok(['year', 'cardYear', 'month', 'open'].includes(g.period), `${at}：period`);
+      assert.ok(['eliteNight', 'freeNight', 'status', 'points', 'credit', 'choice', 'earn'].includes(g.kind), `${at}：kind`);
+      assert.ok(['year', 'cardYear', 'statementYear', 'month', 'open', 'statusYear'].includes(g.period), `${at}：period`);
+      if (g.basis !== undefined) assert.equal(g.basis, 'loyaltyPoints', `${at}：basis`);
+      if (g.period === 'statusYear') assert.equal(g.basis, 'loyaltyPoints', `${at}：会籍资格年度按积分计`);
       const shapes = [Array.isArray(g.steps), typeof g.every === 'number', g.deposit === true].filter(Boolean).length;
       assert.equal(shapes, 1, `${at}：steps、every、deposit 只能有一种`);
       if (g.steps) {

@@ -4,7 +4,7 @@
 //   report [--today YYYY-MM-DD]   列出没核对成功过的、最近一次没成功的、有待确认项目的卡和共用的实体
 // 结果.json（核对的人 / Claude 写）：{ date: 'YYYY-MM-DD', cards: [{ id, result: 'ok' | 'partial' | 'failed', open: [{ what, why }] }], shared?: [{ id, result, open }] }
 //   cards：资料库的卡（id 是卡的 id）。result：ok 这张卡的年费、官方名称、发卡行、每项福利、攒点都对着官网核对完了；partial 只核对了一部分、或者有的条款不明确；
-//   failed 网页打不开、什么也没核对成。open 的 what 是 'page'（网页）| 'fee' | 'name' | 'bank' | 'earn' | 'redeem' | 'coverage' | 'benefit:<key>' | 'who:<key>'（适用条件）
+//   failed 网页打不开、什么也没核对成。open 的 what 是 'page'（网页）| 'fee' | 'name' | 'bank' | 'earn' | 'redeem' | 'coverage' | 'benefit:<key>' | 'who:<key>'（适用条件）| 'goal:<key>'（消费或资格点数目标）
 //   shared：好几张卡共用的实体，每一轮只核对一次：积分计划 'program:<键>'（兑换方式、官方比例、转点伙伴、过期规则、限时活动）、
 //   发卡行 'issuer:<键>'（公开的申卡规则：哪条是条款、哪条是经验）、存款产品 'deposit:<id>'（官方名称、银行、公开 APY 和条件）、
 //   商家 'merchant:<key>'（src/data/merchants.js：商家专属规则的倍数、资格、起止、上限，每种买法收哪几种卡组织、按哪个类别比）。
@@ -23,7 +23,7 @@ import { holdsFor, REVIEW_HOLDS } from './benefits-review-holds.mjs';
 const CHECKS_FILE = fileURLToPath(new URL('../src/data/checks.js', import.meta.url));
 const RESULTS = ['ok', 'partial', 'failed'];
 const WHYS = ['blocked', 'unclear', 'partial', 'conflict'];
-const WHAT = /^(?:page|fee|name|bank|earn|redeem|coverage|(?:benefit|who):[A-Za-z0-9_-]+)$/;
+const WHAT = /^(?:page|fee|name|bank|earn|redeem|coverage|(?:benefit|who|goal):[A-Za-z0-9_-]+)$/;
 const SHARED_WHAT = /^(?:page|name|bank|apy|terms|redeem|partners|expiry|promo|coverage|accept|rule:\d+|channel:[A-Za-z0-9_-]+)$/;
 const SHARED_ID = /^(?:program|issuer|deposit|merchant):[A-Za-z0-9_-]+$/;
 
@@ -76,7 +76,7 @@ function rowProblems(c, at, out) {
 
 /**
  * 检查结果文件：有问题 → 一句一句的说明（数组），没问题 → []
- * @param {any} r @param {readonly { id: string, benefits?: readonly { key: string }[] }[]} cards @param {Entities | null} [entities] 共用的实体（不给 = 结果里不能有 shared）
+ * @param {any} r @param {readonly { id: string, benefits?: readonly { key: string }[], goals?: readonly { key: string }[] }[]} cards @param {Entities | null} [entities] 共用的实体（不给 = 结果里不能有 shared）
  */
 export function resultProblems(r, cards, entities = null) {
   const out = [];
@@ -92,10 +92,11 @@ export function resultProblems(r, cards, entities = null) {
     seen.add(c.id);
     const open = rowProblems(c, at, out);
     const keys = new Set((byId.get(c.id).benefits || []).map(b => b.key));
+    const goalKeys = new Set((byId.get(c.id).goals || []).map(g => g.key));
     for (const o of open) {
       if (!o || !WHAT.test(String(o.what)) || !WHYS.includes(o.why)) { out.push(`${at}：open 里的 ${JSON.stringify(o)} 看不懂`); continue; }
       const k = String(o.what).split(':')[1];
-      if (k && !keys.has(k)) out.push(`${at}：没有福利「${k}」`);
+      if (k && !(String(o.what).startsWith('goal:') ? goalKeys : keys).has(k)) out.push(`${at}：没有${String(o.what).startsWith('goal:') ? '消费达标项目' : '福利'}「${k}」`);
     }
   }
   if (r.shared === undefined) return out;

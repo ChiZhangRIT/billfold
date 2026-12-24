@@ -2,7 +2,7 @@
 // 内置资料：American Express 的卡（格式见 docs/CATALOG.md）。
 // Amex 的额度大多按自然月 / 季 / 半年 / 自然年给，不按卡年：period 照条款写，只有续卡后才给的房券、同伴票是 cardYear。
 // 要先在 Amex 网站上登记、或者先选一家航空公司的写 enroll: true：没登记刷了也不返，卡片页要提醒。
-// 消费满多少才给的（Hilton、Marriott 的消费房券，Delta 的 $200 机票额度）不是按期给的额度，写进 perks。
+// 消费满多少才给的（Hilton、Marriott 的消费房券，Delta 的 $200 机票额度）不是按期给的额度：证据充分的写 goals，其余在 perks 里标待确认。
 // 拿不准的（2025 年改版后金额、重置方式没把握的）不写进 benefits，写进 tips 等联网核对：福利页上的数错了比少一项更误导人。
 import { L, statusPerk, coverPerk } from './l.js';
 
@@ -37,7 +37,6 @@ const TXT = {
     '通过 Amex Travel 订 The Hotel Collection 住两晚以上，给 $100 酒店消费额度',
     '透過 Amex Travel 訂 The Hotel Collection 住兩晚以上，給 $100 飯店消費額度'),
   priorityPass10: L('10 Priority Pass lounge visits a year (enroll)', '每年 10 次 Priority Pass 机场休息室（要登记）', '每年 10 次 Priority Pass 機場貴賓室（要登錄）'),
-  hiltonGold: L('Hilton Honors Gold status; Diamond after $40,000 in purchases in a calendar year', '希尔顿金卡会籍；一个自然年消费满 $40,000 升钻石', '希爾頓金卡會籍；一個日曆年消費滿 $40,000 升鑽石'),
   // Marriott 的 Amex 卡和 Chase 卡互相限制开卡奖励（family rules），条款细节常改，只提醒看条款，不写死
   marriottFamily: L('Marriott limits welcome bonuses across its Amex and Chase cards: if you have, recently had, or recently got a bonus on another Marriott card, you may not get this one. Read the offer terms before applying.',
     '万豪的 Amex 卡和 Chase 卡之间互相限制开卡奖励：持有、最近有过、或者最近拿过别的万豪卡奖励的，可能拿不到这张的奖励，申请前看清条款。',
@@ -515,11 +514,28 @@ export const CARDS = Object.freeze([
           '每季最多 $50：直接在希爾頓旗下飯店的消費（房費、餐飲等記在帳單上的）。'),
       },
     ],
+    goals: [
+      { key: "spendNight", name: L("Free night from spending", "消费达标送房券", "消費達標送住宿券"), kind: "freeNight", period: "year",
+        steps: [15000], rewards: [L("1 Hilton Free Night Reward", "1 张希尔顿免费房券", "1 張希爾頓免費住宿券")], holder: "account",
+        src: ["https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2025-q4-pdf-cmas/cps-lending/hilton-honors-american-express-surpass-card-12-31-2025.pdf"],
+        note: L("Calendar-year eligible net purchases, including Additional Cards. First year may be shorter; allow 8–12 weeks after qualifying. Log the issued certificate separately with its actual expiry.",
+          "按自然年合格净消费计算，包含附属卡；首年可能不足一年。达标后最多等 8–12 周，收到券后另记实际到期日。",
+          "依曆年合格淨消費計算，包含附卡；首年可能不足一年。達標後最多等 8–12 週，收到券後另記實際到期日。") },
+      { key: "diamond", name: L("Diamond status from spending", "消费达标升钻石", "消費達標升鑽石"), kind: "status", period: "year",
+        steps: [40000], rewards: [L("Hilton Honors Diamond status", "Hilton Honors 钻石会籍", "Hilton Honors 鑽石會籍")], holder: "account",
+        src: ["https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2025-q4-pdf-cmas/cps-lending/hilton-honors-american-express-surpass-card-12-31-2025.pdf"],
+        note: L("Eligible net purchases in a calendar year. Only the Basic Card Member receives Diamond status, through the end of the following calendar year.",
+          "自然年合格净消费满 $40,000；仅主卡人取得钻石会籍，有效至下一自然年年底。",
+          "曆年合格淨消費滿 $40,000；僅正卡持卡人取得鑽石會籍，有效至下一曆年年底。") },
+    ],
     perks: [
-      statusPerk(TXT.hiltonGold),
-      L('Free Night Reward after $15,000 in purchases in a calendar year', '一个自然年消费满 $15,000 给一张免费房晚', '一個日曆年消費滿 $15,000 給一張免費住宿券'),
-      TXT.priorityPass10,
+      statusPerk(L("Complimentary Hilton Honors Gold status", "赠送 Hilton Honors 金卡会籍", "贈送 Hilton Honors 金卡會籍")),
       TXT.noFtf,
+      statusPerk(L("National Emerald Club Executive status after enrollment through Amex; car-rental terms apply.", "通过 Amex 登记可享 National Emerald Club Executive 会籍，须符合租车条款。", "透過 Amex 登錄可享 National Emerald Club Executive 會籍，須符合租車條款。")),
+      TXT.priorityPass10,
+    ],
+    pending: [
+      { on: 'perk:3', text: L('whether it still applies, and its termination terms', '现在是否仍适用及终止条款', '現在是否仍適用及終止條款') },
     ],
     tips: [
       L('The spend-based Free Night Reward counts purchases in a calendar year (January–December), not your card year.', '消费送的免费房晚按自然年（1–12 月）算消费，不按卡年。', '消費送的免費住宿券按日曆年（1–12 月）算消費，不按卡片年度。'),
@@ -527,8 +543,8 @@ export const CARDS = Object.freeze([
         'Amex 可能邀请升级成 Aspire；升了以后就拿不到 Aspire 的开卡奖励了。想要奖励就直接申请新卡。',
         'Amex 可能邀請升級成 Aspire；升級之後就拿不到 Aspire 的首刷禮了。想要首刷禮就直接申請新卡。'),
     ],
-    sources: ['https://www.americanexpress.com/us/credit-cards/card/hilton-honors-surpass/'],
-    asOf: '2026-06',
+    sources: ['https://www.americanexpress.com/us/credit-cards/card/hilton-honors-surpass/', "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2025-q4-pdf-cmas/cps-lending/hilton-honors-american-express-surpass-card-12-31-2025.pdf"],
+    asOf: '2026-12',
   },
   {
     id: 'amex-hilton-aspire',
@@ -701,17 +717,24 @@ export const CARDS = Object.freeze([
       },
       { key: 'ge', name: L('Global Entry / TSA PreCheck credit', 'Global Entry / TSA PreCheck 额度', 'Global Entry / TSA PreCheck 額度'), value: 120, period: '4y', note: TXT.ge },
     ],
+    goals: [
+      { key: "earnedChoice", name: L("Brilliant Earned Choice Award", "Brilliant 消费达标自选奖励", "Brilliant 消費達標自選獎勵"), kind: "choice", period: "year",
+        steps: [60000], rewards: [L("1 Brilliant Earned Choice Award selection", "1 次 Brilliant Earned Choice Award 选择资格", "1 次 Brilliant Earned Choice Award 選擇資格")],
+        src: ["https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-brilliant/"],
+        note: L("One choice per calendar year after $60,000 in eligible purchases. Choose through Marriott; this is not an automatic Free Night Award. Record the reward actually selected and received.",
+          "每自然年合格消费满 $60,000 可选一项奖励，全年一次。须到万豪选择，不会自动发房券；按实际选择及收到的奖励记录。",
+          "每曆年合格消費滿 $60,000 可選一項獎勵，全年一次。須到萬豪選擇，不會自動發住宿券；依實際選擇及收到的獎勵記錄。") },
+    ],
     perks: [
       statusPerk(L('Marriott Bonvoy Platinum Elite status', '万豪白金会籍', '萬豪白金會籍')),
       statusPerk(L('25 Elite Night Credits a year', '每年 25 晚会籍房晚（Elite Night Credits）', '每年 25 晚會籍晚數（Elite Night Credits）')),
       L('Priority Pass Select lounge membership (enroll)', 'Priority Pass 机场休息室（要登记）', 'Priority Pass 機場貴賓室（要登錄）'),
       L("$100 property credit on 2+ night stays at The Ritz-Carlton or St. Regis booked with the card's special rate", '用卡的专属价订丽思卡尔顿、瑞吉住两晚以上，给 $100 酒店消费额度', '用卡的專屬價訂麗思卡爾頓、瑞吉住兩晚以上，給 $100 飯店消費額度'),
-      L('Brilliant Earned Choice Award after $60,000 in purchases in a calendar year', '一个自然年消费满 $60,000 可选一项年度奖励（Earned Choice Award）', '一個日曆年消費滿 $60,000 可選一項年度獎勵（Earned Choice Award）'),
       TXT.noFtf,
     ],
     tips: [TXT.marriottFamily, TXT.fnaExpiry],
     sources: ['https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-brilliant/'],
-    asOf: '2026-06',
+    asOf: '2026-12',
   },
   {
     id: 'amex-marriott-bevy',
@@ -732,11 +755,18 @@ export const CARDS = Object.freeze([
     ],
     // 房券要一个自然年消费满 $15,000 才给，不是按期给的，写在 perks
     benefits: [],
+    goals: [
+      { key: "spendNight", name: L("Free night from spending", "消费达标送房券", "消費達標送住宿券"), kind: "freeNight", period: "year",
+        steps: [15000], rewards: [L("1 Free Night Award, up to 50,000 points", "1 张最高 50,000 点房券", "1 張最高 50,000 點住宿券")],
+        src: ["https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-bevy/"],
+        note: L("One award after $15,000 in eligible purchases in a calendar year. Valid at participating Marriott Bonvoy hotels; resort fees may apply. Log the certificate after it is issued.",
+          "一个自然年合格消费满 $15,000 得一张，可用于参与 Marriott Bonvoy 的酒店；可能另收度假村费。收到券后再记录。",
+          "一個曆年合格消費滿 $15,000 得一張，可用於參與 Marriott Bonvoy 的飯店；可能另收度假村費。收到券後再記錄。") },
+    ],
     perks: [
       statusPerk(L('Marriott Bonvoy Gold Elite status', '万豪金卡会籍', '萬豪金卡會籍')),
       statusPerk(L('15 Elite Night Credits a year', '每年 15 晚会籍房晚（Elite Night Credits）', '每年 15 晚會籍晚數（Elite Night Credits）')),
       L('1,000 bonus points for each eligible paid stay booked directly with Marriott', '直接向万豪订的付费入住，每次多给 1,000 积分', '直接向萬豪訂的付費入住，每次多給 1,000 點'),
-      L('Free Night Award (up to 50,000 points) after $15,000 in purchases in a calendar year', '一个自然年消费满 $15,000 给一张 50,000 积分以内的免费房晚', '一個日曆年消費滿 $15,000 給一張 50,000 點以內的免費住宿券'),
       TXT.noFtf,
     ],
     tips: [
@@ -744,7 +774,7 @@ export const CARDS = Object.freeze([
       TXT.marriottFamily,
     ],
     sources: ['https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-bevy/'],
-    asOf: '2026-06',
+    asOf: '2026-12',
   },
 
   // ---------- 个人卡：Delta ----------
@@ -780,9 +810,16 @@ export const CARDS = Object.freeze([
         note: L('Up to $10 in statement credits each month on U.S. rideshare purchases with select providers.', '每月最多返还 $10：在指定网约车平台的美国消费。', '每月最多回饋 $10：在指定叫車平台的美國消費。'),
       },
     ],
+    goals: [
+      { key: "flight", name: L("Delta Flight Credit from spending", "消费达标送达美机票额度", "消費達標送達美機票額度"), kind: "credit", period: "year",
+        steps: [10000], rewards: [L("$200 Delta Flight Credit", "$200 达美机票额度", "$200 達美機票額度")],
+        src: ["https://www.americanexpress.com/en-us/account/get-started/deltagold/uncover-your-benefits"],
+        note: L("Spend $10,000 on eligible purchases in a calendar year. Record the credit only after it arrives; use the expiry printed on the credit.",
+          "一个自然年合格消费满 $10,000；额度实际到账后再记，到期日按收到的额度填写。",
+          "一個曆年合格消費滿 $10,000；額度實際入帳後再記，到期日依收到的額度填寫。") },
+    ],
     perks: [
       TXT.deltaBags,
-      L('$200 Delta flight credit after $10,000 in purchases in a calendar year', '一个自然年消费满 $10,000 给 $200 达美机票额度', '一個日曆年消費滿 $10,000 給 $200 達美機票額度'),
       TXT.deltaInflight,
       TXT.takeoff15,
       TXT.noFtf,
@@ -803,7 +840,7 @@ export const CARDS = Object.freeze([
         '改版：新申請年費改為 $150（原 $99）；既有帳戶自 2024 年 5 月 1 日起的第一次續卡開始適用。新增 Delta Stays 額度，每年最多 $100。') },
     ],
     sources: ['https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-gold-american-express-card/', DELTA_2024, DELTA_2024_TABLE, DELTA_STAYS, DELTA_2026, DELTA_2026_NEWS, 'https://www.americanexpress.com/en-us/account/get-started/deltagold/uncover-your-benefits'],
-    asOf: '2026-06',
+    asOf: '2026-12',
   },
   {
     id: 'amex-delta-platinum',
@@ -1107,17 +1144,30 @@ export const CARDS = Object.freeze([
           '每季最多 $60：直接在希爾頓旗下飯店的消費（房費、餐飲等記在帳單上的）。'),
       },
     ],
+    goals: [
+      { key: "diamond", name: L("Diamond status from spending", "消费达标升钻石", "消費達標升鑽石"), kind: "status", period: "year",
+        steps: [40000], rewards: [L("Hilton Honors Diamond status", "Hilton Honors 钻石会籍", "Hilton Honors 鑽石會籍")],
+        src: ["https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/hilton-honors/"],
+        note: L("Spend $40,000 on eligible purchases in a calendar year for Diamond status through the end of the following calendar year.",
+          "一个自然年合格消费满 $40,000，钻石会籍有效至下一自然年年底。",
+          "一個曆年合格消費滿 $40,000，鑽石會籍有效至下一曆年年底。") },
+    ],
     perks: [
-      statusPerk(TXT.hiltonGold),
+      statusPerk(L("Complimentary Hilton Honors Gold status", "赠送 Hilton Honors 金卡会籍", "贈送 Hilton Honors 金卡會籍")),
+      TXT.noFtf,
+      statusPerk(L("National Emerald Club Executive status after enrollment through Amex; car-rental terms apply.", "通过 Amex 登记可享 National Emerald Club Executive 会籍，须符合租车条款。", "透過 Amex 登錄可享 National Emerald Club Executive 會籍，須符合租車條款。")),
       L('Free Night Reward after $15,000 in purchases in a calendar year, and another after $60,000', '一个自然年消费满 $15,000 给一张免费房晚，满 $60,000 再给一张', '一個日曆年消費滿 $15,000 給一張免費住宿券，滿 $60,000 再給一張'),
       TXT.priorityPass10,
-      TXT.noFtf,
+    ],
+    pending: [
+      { on: 'perk:3', text: L('whether it still applies, and its termination terms', '现在是否仍适用及终止条款', '現在是否仍適用及終止條款') },
+      { on: 'perk:4', text: L('whether it still applies, and its termination terms', '现在是否仍适用及终止条款', '現在是否仍適用及終止條款') },
     ],
     tips: [
       L('5x on everyday purchases (first $100,000 a year) is the highest base rate of any Hilton card.', '日常消费 5x（每年前 $100,000），是希尔顿几张卡里基础倍数最高的。', '日常消費 5x（每年前 $100,000），是希爾頓幾張卡裡基礎倍數最高的。'),
     ],
-    sources: ['https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/hilton-honors-business-credit-card-amex/'],
-    asOf: '2026-06',
+    sources: ['https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/hilton-honors-business-credit-card-amex/', "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/hilton-honors/"],
+    asOf: '2026-12',
   },
   {
     id: 'amex-marriott-business',
@@ -1146,15 +1196,22 @@ export const CARDS = Object.freeze([
           '每年續卡後給一張，可訂 35,000 點以內的一晚（可自己補最多 15,000 點）。'),
       },
     ],
+    goals: [
+      { key: "spendNight", name: L("Free night from spending", "消费达标送房券", "消費達標送住宿券"), kind: "freeNight", period: "year",
+        steps: [60000], rewards: [L("1 additional Free Night Award, up to 35,000 points", "额外 1 张最高 35,000 点房券", "額外 1 張最高 35,000 點住宿券")],
+        src: ["https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/amex-marriott-bonvoy-business-credit-card/"],
+        note: L("An additional award after $60,000 in eligible purchases in a calendar year, separate from the renewal award. Log only the certificate actually issued; resort fees may apply.",
+          "一个自然年合格消费满 $60,000 额外送一张，与续卡房券分开。实际收到后再记，可能另收度假村费。",
+          "一個曆年合格消費滿 $60,000 額外送一張，與續卡住宿券分開。實際收到後再記，可能另收度假村費。") },
+    ],
     perks: [
-      statusPerk(L('Marriott Bonvoy Silver Elite status; Gold Elite after $35,000 in purchases in a calendar year', '万豪银卡会籍；一个自然年消费满 $35,000 升金卡', '萬豪銀卡會籍；一個日曆年消費滿 $35,000 升金卡')),
+      statusPerk(L("Complimentary Marriott Bonvoy Gold Elite status", "赠送 Marriott Bonvoy 金卡会籍", "贈送 Marriott Bonvoy 金卡會籍")),
       statusPerk(L('15 Elite Night Credits a year, on top of the ones from a personal Marriott card', '每年 15 晚会籍房晚（可以和个人万豪卡的叠加）', '每年 15 晚會籍晚數（可以和個人萬豪卡的疊加）')),
-      L('A second Free Night Award after $60,000 in purchases in a calendar year', '一个自然年消费满 $60,000 再给一张免费房晚', '一個日曆年消費滿 $60,000 再給一張免費住宿券'),
       L('7% off standard rates at participating Marriott hotels when booked directly', '直接订参与活动的万豪酒店，标准房价打 93 折', '直接訂參與活動的萬豪飯店，標準房價打 93 折'),
       TXT.noFtf,
     ],
     tips: [TXT.marriottFamily, TXT.fnaExpiry],
-    sources: ['https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/marriott-bonvoy-business-credit-card-amex/'],
-    asOf: '2026-06',
+    sources: ['https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/marriott-bonvoy-business-credit-card-amex/', "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/amex-marriott-bonvoy-business-credit-card/"],
+    asOf: '2026-12',
   },
 ]);

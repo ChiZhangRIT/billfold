@@ -19,7 +19,8 @@ import { isDay } from '../core/days.js';
  */
 export function goalText(st, lang, today) {
   const g = st.goal, name = text(g.name, lang);
-  const usd = (/** @type {number} */ n) => fmtUsd(n, { cents: false });
+  const points = g.basis === 'loyaltyPoints';
+  const usd = (/** @type {number} */ n) => points ? t('goal.lp', { n: n.toLocaleString(lang) }) : fmtUsd(n, { cents: false });
   let right = '', per = '', next = '', got = '', pending = false;
   /** @type {{ used: number, cap: number, label: string } | null} */
   let bar = null;
@@ -30,10 +31,10 @@ export function goalText(st, lang, today) {
   } else {
     const spent = st.spent;
     if (st.state === 'ok') {
-      right = spent == null ? t('goal.noSpent') : st.done ? t('goal.done') : Array.isArray(g.steps) ? t('goal.ratio', { spent: usd(spent), target: usd(/** @type {number} */ (st.next)) }) : t('goal.total', { spent: usd(spent) });
+      right = spent == null ? t(points ? 'goal.noPoints' : 'goal.noSpent') : st.done ? t('goal.done') : Array.isArray(g.steps) ? t('goal.ratio', { spent: usd(spent), target: usd(/** @type {number} */ (st.next)) }) : t('goal.total', { spent: usd(spent) });
       if (st.next != null) {
         const reward = st.nextReward ? text(st.nextReward, lang) : '';
-        next = reward ? t('goal.next', { left: usd(Math.max(0, st.next - (spent || 0))), reward }) : '';
+        next = reward ? t(points ? 'goal.nextPoints' : 'goal.next', { left: usd(Math.max(0, st.next - (spent || 0))), reward }) : '';
         // 每满多少给一次的：进度条只画到下一次（这一次已经攒了多少）；固定门槛的画到下一个门槛
         const base = Array.isArray(g.steps) ? 0 : st.earned * /** @type {number} */ (g.every);
         bar = { used: (spent || 0) - base, cap: st.next - base, label: t('goal.meter', { name, spent: usd(spent || 0), target: usd(st.next) }) };
@@ -46,7 +47,7 @@ export function goalText(st, lang, today) {
   }
   if (st.state === 'au') { right = ''; next = ''; got = ''; bar = null; }
   const why = st.state === 'au' ? t('goal.au') : st.state === 'notYet' ? t('goal.starts', { date: dayText(st.starts, lang, today) }) : st.state === 'needAnchor' ? t('ben.needAnchor') : '';
-  const holder = g.holder ? t('goal.holder.' + g.holder) : '';
+  const holder = points ? t('goal.holder.points') : g.holder ? t('goal.holder.' + g.holder) : '';
   return { name, right, per, next, got, pending, why, holder, bar, done: !!st.done };
 }
 
@@ -60,7 +61,7 @@ export function openGoal(ctx, cardId, key, { onClose = null } = {}) {
   const def = card ? goalDefs(card, today).find(d => d.goal.key === key) : null;
   const st = card && def ? goalStatus(card, def.goal, today, def.since) : null;
   if (!card || !st || st.state !== 'ok' || !st.win) { ctx.toast(t('goal.gone')); return null; }
-  const g = st.goal, name = text(g.name, lang);
+  const g = st.goal, name = text(g.name, lang), points = g.basis === 'loyaltyPoints';
   /** @type {Record<string, any>} */
   const rows = {};
   /** @type {Record<string, any>} */
@@ -71,9 +72,9 @@ export function openGoal(ctx, cardId, key, { onClose = null } = {}) {
     rows.got = h('div.f-row.ed-check-row', null, h('label.ed-check', null, box, h('span', null, t('goal.depositLabel'))));
   } else {
     start0.spent = st.spent != null ? String(st.spent) : '';
-    const spent = h('input.cd-spent-in', { type: 'text', inputmode: 'decimal', value: start0.spent, placeholder: '$0', autocomplete: 'off', dataset: { fid: 'goal-spent' } });
+    const spent = h('input.cd-spent-in', { type: 'text', inputmode: points ? 'numeric' : 'decimal', value: start0.spent, placeholder: points ? '0' : '$0', autocomplete: 'off', dataset: { fid: 'goal-spent' } });
     const open = g.period === 'open';
-    rows.spent = field(t('goal.spentLabel'), spent, { help: open ? t('goal.spentOpenHelp') : t('goal.spentHelp', { range: rangeText(st.win, lang, today) }) });
+    rows.spent = field(t(points ? 'goal.pointsLabel' : 'goal.spentLabel'), spent, { help: points ? t('goal.pointsHelp', { range: rangeText(st.win, lang, today) }) : open ? t('goal.spentOpenHelp') : t('goal.spentHelp', { range: rangeText(st.win, lang, today) }) });
     if (open) {
       start0.start = st.win.start;
       const s = h('input.f-in.us-date', { type: 'date', value: start0.start, min: '1900-01-01', max: '2999-12-31', dataset: { fid: 'goal-start' } });
@@ -98,10 +99,10 @@ export function openGoal(ctx, cardId, key, { onClose = null } = {}) {
     const p = input();
     for (const r of Object.values(rows)) if (r.err) showErr(r, null);
     // 金额照别处的写法读（$12,300、12300）；读不出来交给 core 报错
-    if ('spent' in p && p.spent) { const n = readMoney(String(p.spent)); if (n != null) p.spent = n; }
-    const err = validateGoal(p);
+    if (!points && 'spent' in p && p.spent) { const n = readMoney(String(p.spent)); if (n != null) p.spent = n; }
+    const err = validateGoal(p, g.basis);
     if (err) {
-      const r = err === 'goal.err.spent' ? rows.spent : err === 'goal.err.start' ? rows.start : rows.got;
+      const r = err === 'goal.err.spent' || err === 'goal.err.points' ? rows.spent : err === 'goal.err.start' ? rows.start : rows.got;
       showErr(r, err);
       r.control.focus();
       return;
@@ -113,7 +114,7 @@ export function openGoal(ctx, cardId, key, { onClose = null } = {}) {
   const note = text(g.note, lang).trim();
   sh = ctx.sheet(h('div.form.cd-form.goal-form', null,
     note ? h('p.goal-note', null, note) : null,
-    g.holder ? h('p.goal-note', null, t('goal.holder.' + g.holder)) : null,
+    points ? h('p.goal-note', null, t('goal.holder.points')) : g.holder ? h('p.goal-note', null, t('goal.holder.' + g.holder)) : null,
     ...Object.values(rows)), {
     title: name, cls: 'cd-sheet',
     foot: [h('button.btn', { type: 'button', onclick: () => sh.close() }, t('common.cancel')),

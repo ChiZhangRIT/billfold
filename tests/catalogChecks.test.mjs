@@ -7,6 +7,16 @@ import { resultProblems, applyResults, checksSource, pendingRows } from '../tool
 const CARDS = [{ id: 'a-card', benefits: [{ key: 'dining' }] }, { id: 'b-card', benefits: [] }, { id: 'c-card', benefits: [] }];
 const BEFORE = Object.freeze({ 'a-card': { ok: '2026-11-01', at: '2026-11-01', result: 'ok', open: [] } });
 
+test('消费达标的未确认项按 goal key 检查，与同名福利分开；不存在的目标仍拒绝写入', () => {
+  const cards = [{ id: 'test-goals', benefits: [{ key: 'credit' }], goals: [{ key: 'tier' }] }];
+  const result = what => ({ date: '2026-12-23', cards: [{ id: 'test-goals', result: 'partial', open: [{ what, why: 'unclear' }] }] });
+  assert.deepEqual(resultProblems(result('goal:tier'), cards), []);
+  assert.equal(resultProblems(result('goal:credit'), cards).length, 1);
+  assert.equal(resultProblems(result('benefit:tier'), cards).length, 1);
+  const out = applyResults({}, result('goal:tier'));
+  assert.deepEqual(out.checks['test-goals'].open, [{ what: 'goal:tier', why: 'unclear' }]);
+});
+
 test('网页打不开（failed / blocked）：只记这一次没成功和原因，最近成功核对的日子不动——不能把没核对的写成已核对', () => {
   const out = applyResults(BEFORE, { date: '2026-12-03', cards: [{ id: 'a-card', result: 'failed', open: [{ what: 'page', why: 'blocked' }] }] });
   assert.deepEqual(out.checks['a-card'], { ok: '2026-11-01', at: '2026-12-03', result: 'failed', open: [{ what: 'page', why: 'blocked' }] });

@@ -5,7 +5,11 @@ const plural = (n, one, many) => (Number(n) === 1 ? one : many);
 
 export const STRINGS = {
   'zh-Hans': {
-    'goal.lead': '按你记录的合格消费估算；奖励以实际到账为准。',
+    'goal.lp': '{n} LP', 'goal.noPoints': '未记录资格点数', 'goal.nextPoints': '再累计 {left} 可得：{reward}',
+    'goal.pointsLabel': '本会籍资格年度的 Loyalty Points', 'goal.pointsHelp': '{range}的实际资格点数；照 AAdvantage 的累计填写，不是刷卡金额，不另加预计奖励。',
+    'goal.holder.points': '按主卡持卡人的 AAdvantage 资格点数计算', 'goal.err.points': '请输入 0 或以上的整数点数',
+    'goal.per.statusYear': '按会籍资格年度 · {date}结束', 'goal.per.statementYear': '按账单年度 · 约{date}结束',
+    'goal.lead': '按你记录的合格消费或资格点数估算；奖励以实际到账为准。',
     'goal.per.year': '按自然年 · {date}结束', 'goal.per.cardYear': '按卡年 · {date}结束', 'goal.per.month': '按月 · {date}结束',
     'goal.per.open': '按你填的累计估算', 'goal.since': '从 {date}起累计', 'goal.per.deposit': '每年到账，不用消费',
     'goal.noSpent': '未记录消费', 'goal.ratio': '{spent} / {target}', 'goal.total': '累计 {spent}', 'goal.done': '已全部达标',
@@ -22,7 +26,11 @@ export const STRINGS = {
     'goal.err.spent': '请输入 0 或以上的金额', 'goal.err.got': '请输入 0–999 的整数', 'goal.err.start': '日期格式不正确',
   },
   'zh-Hant-TW': {
-    'goal.lead': '依你記錄的合格消費估算；獎勵以實際入帳為準。',
+    'goal.lp': '{n} LP', 'goal.noPoints': '未記錄資格點數', 'goal.nextPoints': '再累計 {left} 可得：{reward}',
+    'goal.pointsLabel': '本會籍資格年度的 Loyalty Points', 'goal.pointsHelp': '{range}的實際資格點數；照 AAdvantage 的累計填寫，不是刷卡金額，不另加預計獎勵。',
+    'goal.holder.points': '依正卡持卡人的 AAdvantage 資格點數計算', 'goal.err.points': '請輸入 0 或以上的整數點數',
+    'goal.per.statusYear': '依會籍資格年度 · {date}結束', 'goal.per.statementYear': '依帳單年度 · 約{date}結束',
+    'goal.lead': '依你記錄的合格消費或資格點數估算；獎勵以實際入帳為準。',
     'goal.per.year': '依曆年 · {date}結束', 'goal.per.cardYear': '依卡年 · {date}結束', 'goal.per.month': '依月 · {date}結束',
     'goal.per.open': '依你填的累計估算', 'goal.since': '從 {date}起累計', 'goal.per.deposit': '每年入帳，不用消費',
     'goal.noSpent': '未記錄消費', 'goal.ratio': '{spent} / {target}', 'goal.total': '累計 {spent}', 'goal.done': '已全部達標',
@@ -38,7 +46,11 @@ export const STRINGS = {
     'goal.err.spent': '請輸入 0 或以上的金額', 'goal.err.got': '請輸入 0–999 的整數', 'goal.err.start': '日期格式不正確',
   },
   en: {
-    'goal.lead': 'Estimated from the qualifying spending you log; rewards count once they actually arrive.',
+    'goal.lp': '{n} LP', 'goal.noPoints': 'No qualifying points logged', 'goal.nextPoints': '{left} more for: {reward}',
+    'goal.pointsLabel': 'Loyalty Points this qualification year', 'goal.pointsHelp': 'Actual qualifying points for {range}; enter the total shown by AAdvantage, not dollars spent. Do not add projected bonuses.',
+    'goal.holder.points': 'Based on the primary cardmember’s AAdvantage qualifying points', 'goal.err.points': 'Enter a whole number of points, 0 or more',
+    'goal.per.statusYear': 'Status qualification year · ends {date}', 'goal.per.statementYear': 'Statement year · estimated end {date}',
+    'goal.lead': 'Estimated from the qualifying spending or points you log; rewards count once they actually arrive.',
     'goal.per.year': 'Calendar year · ends {date}', 'goal.per.cardYear': 'Card year · ends {date}', 'goal.per.month': 'Monthly · ends {date}',
     'goal.per.open': 'Estimated from the total you enter', 'goal.since': 'counting from {date}', 'goal.per.deposit': 'Deposited yearly; no spending needed',
     'goal.noSpent': 'No spending logged', 'goal.ratio': '{spent} / {target}', 'goal.total': '{spent} so far', 'goal.done': 'All reached',

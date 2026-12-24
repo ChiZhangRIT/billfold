@@ -54,10 +54,10 @@ const UNDO_MS = 10000;
 function openText(prod, o, lang, day) {
   const [kind, key] = String(o.what).split(':');
   // 同一个 key 几条（改过名的）：用那天生效的那条的名字；那天都不在的用最晚开始的那条
-  const all = key && prod ? (prod.benefits || []).filter((/** @type {any} */ x) => x.key === key) : [];
+  const all = key && prod ? (kind === 'goal' ? prod.goals || [] : prod.benefits || []).filter((/** @type {any} */ x) => x.key === key) : [];
   const live = all.filter((/** @type {any} */ x) => (!x.from || x.from <= day) && (!x.until || day <= x.until));
   const b = (live.length ? live : all).slice().sort((/** @type {any} */ x, /** @type {any} */ y) => (String(x.from || '') < String(y.from || '') ? -1 : 1)).pop() || null;
-  const what = kind === 'benefit' || kind === 'who' ? t('card.chk.' + kind, { name: b ? text(b.name, lang) : key }) : t('card.chk.' + kind);
+  const what = kind === 'benefit' || kind === 'who' || kind === 'goal' ? t('card.chk.' + kind, { name: b ? text(b.name, lang) : key }) : t('card.chk.' + kind);
   return what + t('card.chk.why', { why: t('card.chk.why.' + o.why) });
 }
 /**

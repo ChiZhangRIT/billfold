@@ -13,9 +13,15 @@ import path from 'node:path';
 import {
   EXIT, parseArgs, planScope, makeRunId, buildPrompt, acquireLock, releaseLock, dirtyFiles, changedOutside, allowedDomains, allowed, networkCheck, readNetworkConfig, allowTextOf,
   probePrompt, parseProbe, heldProducts, newestBackup, checkResults, decide, statusLine, commitMessage, runChild, bumpCatalogVersion,
-  promptVars, dryReason, probeSample, probeFailed, CHECK_TOOLS, hostOf, neededUrls,
+  promptVars, dryReason, probeSample, probeFailed, CHECK_TOOLS, hostOf, neededUrls, sourcesOf,
 } from '../tools/benefits-run.mjs';
 import { canInstall, plistFor, parsePrint, install, LABEL, launchStatus, launchErrors, privacyBlocked } from '../tools/benefits-install.mjs';
+
+test('消费目标独有的出处进入排班的网址清单并去重；不丢掉原有公告或共用来源', () => {
+  const obj = { sources: ['https://example.com/card'], transitions: [{ src: ['https://example.com/notice'] }],
+    goals: [{ src: ['https://example.com/goal', 'https://example.com/card'] }] };
+  assert.deepEqual(sourcesOf('card', obj), ['https://example.com/card', 'https://example.com/notice', 'https://example.com/goal']);
+});
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'billfold-run-test-'));
 const CARDS = [{ id: 'a-card', benefits: [{ key: 'dining' }] }, { id: 'b-card', benefits: [] }, { id: 'c-card', benefits: [] }];

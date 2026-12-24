@@ -237,14 +237,32 @@
     "usbank-cash-plus:choice5"
   ],
   "goals": [
+    "amex-delta-gold:flight",
     "amex-hilton-aspire:freeNights",
+    "amex-hilton-business:diamond",
     "amex-hilton-honors:gold",
+    "amex-hilton-surpass:diamond",
+    "amex-hilton-surpass:spendNight",
+    "amex-marriott-bevy:spendNight",
+    "amex-marriott-brilliant:earnedChoice",
+    "amex-marriott-business:spendNight",
+    "chase-aeroplan:annualSQC",
+    "chase-aeroplan:sqc",
+    "chase-aeroplan:status35k",
+    "chase-hyatt:annualNights",
+    "chase-hyatt:eliteNights",
+    "chase-hyatt:spendNight",
     "chase-ihg-premier:eliteNights",
     "chase-ihg-premier:tiers",
+    "chase-ihg-traveler:fourthNight",
     "chase-ihg-traveler:gold",
     "chase-marriott-boundless:annualNights",
     "chase-marriott-boundless:eliteNights",
-    "chase-marriott-boundless:gold"
+    "chase-marriott-boundless:gold",
+    "chase-sapphire-reserve:spendUnlock",
+    "citi-aa-executive:aaBooster",
+    "citi-aa-executive:loyaltyBonus",
+    "citi-aa-platinum:flightDiscount"
   ],
   "deposits": [
     "ally-cd",

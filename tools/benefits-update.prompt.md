@@ -1,4 +1,7 @@
 你在钱夹（Billfold）的仓库里，做每周一次的「资料联网核对」（今天是 __TODAY__，这一轮的运行标识是 __RUN__）。规则在 docs/CATALOG.md（尤其是「改资料的规矩」「定期核对」两节），先读它和 CLAUDE.md。
+
+**消费及资格点数目标**：卡的 `goals` 也是持卡权益，逐条核实门槛、重置周期、奖励及谁取得；阅读 docs/CATALOG.md「消费达标」。待确认结果可写 `goal:<key>`（必须是该卡已有的目标 key）。`basis: loyaltyPoints` 不能按美元理解；新客条款不能直接套用旧户，完整账单边界未读到时不标为已确认。
+
 **这一轮是执行器开的自动核对：跑 apply、跑发布清单、提交都由执行器做。** CLAUDE.md、CATALOG.md 里叫你提交、跑 apply 的地方这一轮不适用，以这份说明为准。你能用的命令只有：`node tools/catalog-checks.mjs status / report`、`node tools/catalog-report.mjs`、`node tools/catalog-keys.mjs`、`node --test`、`git status / diff / log`。网页用 WebFetch 打开；WebSearch 只用来找官方条款、公告在哪——**搜索摘要、第三方转述不能代替打开正式出处读到的条款**，没打开读到的不算核对过。
 
 **只核对会影响已有的卡继续用下去的政策**：年费；持续持卡的福利、报销额度、要不要登记、适用条件、重置周期；攒点的类别、倍数、上限、指定消费渠道、轮换和自选类别；用点方式、兑换比例、转点伙伴和写明了期限的转点活动；以及这些政策的生效日期、过渡安排、适用于哪些持卡人。

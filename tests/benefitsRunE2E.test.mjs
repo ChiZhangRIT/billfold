@@ -78,6 +78,18 @@ if (mode === 'newbenefit') {
   fs.writeFileSync(f, s.slice(0, at + 11) + "\\n      { key: 'zzfake', name: 'Fake credit', value: 1, period: 'year' }," + s.slice(at + 11));
   cards = cards.map(c => (c.id === 'amex-green' ? { id: c.id, result: 'partial', open: [{ what: 'benefit:zzfake', why: 'unclear' }] } : c));
 }
+if (mode === 'newgoal') {
+  const f = 'src/data/cards-amex.js';
+  let s = fs.readFileSync(f, 'utf8');
+  const start = s.indexOf("id: 'amex-green'");
+  const end = s.indexOf("id: '", start + 5);
+  const existing = s.indexOf('goals: [', start);
+  const goal = "{ key: 'zzfakeGoal', name: L('Synthetic goal', '示例目标', '示例目標'), kind: 'status', period: 'year', steps: [1234], rewards: [L('Synthetic tier', '示例会籍', '示例會籍')], src: ['https://example.com/fake-goal'] },";
+  if (existing >= 0 && (end < 0 || existing < end)) s = s.slice(0, existing + 8) + goal + s.slice(existing + 8);
+  else { const at = s.indexOf('benefits: [', start); s = s.slice(0, at) + 'goals: [' + goal + '], ' + s.slice(at); }
+  fs.writeFileSync(f, s);
+  cards = cards.map(c => c.id === 'amex-green' ? { id: c.id, result: 'partial', open: [{ what: 'goal:zzfakeGoal', why: 'unclear' }] } : c);
+}
 const fetched = mode === 'fetched' ? [{ url: 'https://www.americanexpress.com/fake-terms', ok: false, why: '403' }, { url: 'https://www.americanexpress.com/fake-card', ok: true }]
   : mode === 'apple-src' || mode === 'apple-missing' ? [{ url: process.env.FAKE_READ_URL, ok: true }] : undefined;
 fs.writeFileSync(results, JSON.stringify({ date: today, run: mode === 'wrongrun' ? 'stale-run' : run, summary: '假的核对', cards, shared, ...(fetched ? { fetched } : {}) }));
@@ -189,6 +201,16 @@ test('核对时有人提交了：不算（退出码 4），不写核对结果；
   assert.equal(n.code, 3, n.out);
   assert.equal(n.last.status, 'partial');
   assert.match(git('show', 'HEAD:src/data/checks.js'), /'amex-green': \{ ok: '[^']*', at: '\d{4}-\d{2}-\d{2}', result: 'partial', open: \[\{ what: 'benefit:zzfake', why: 'unclear' \}\] \}/, '最近成功的日子照原来的（不写死）');
+});
+
+test('自动执行器重读新增消费目标的 key：合法的 goal 待确认可以保存并提交（只在临时仓库中运行假助手）', t => {
+  if (!ready) { t.skip('取不到 git'); return; }
+  clean();
+  const r = runner(['--only', 'amex-green'], { FAKE_MODE: 'newgoal' });
+  assert.equal(r.code, 3, r.out);
+  assert.equal(r.last.status, 'partial');
+  assert.match(git('show', 'HEAD:src/data/checks.js'), /what: 'goal:zzfakeGoal', why: 'unclear'/);
+  assert.match(git('show', 'HEAD:src/data/cards-amex.js'), /key: 'zzfakeGoal'/);
 });
 
 test('同一天又核对了一遍、什么都没变：照实际结果记（不当成提交失败），没有新提交', t => {

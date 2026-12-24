@@ -35,7 +35,7 @@ import { windowOf, anchorOf } from './periods.js';
  * @property {string} starts  还没开始的哪天开始
  */
 
-const PERIODS = /** @type {const} */ (['year', 'cardYear', 'month']);
+const PERIODS = /** @type {const} */ (['year', 'cardYear', 'statementYear', 'month', 'statusYear']);
 
 /**
  * 这张卡 day 那天适用的消费达标规则：现在连着的资料库的卡的；做过产品变更的，从换卡那天起才算（since），换之前那张卡的不列（记录留着）。
@@ -63,8 +63,9 @@ function winOf(card, goal, day, since) {
     return { start: last ? str(last.start) : '', end: '' };
   }
   if (!PERIODS.includes(/** @type {any} */ (goal.period))) return null;
-  const w = windowOf(goal.period, day, { anchor: anchorOf(card) });
-  if (!w) return goal.period === 'cardYear' ? 'anchor' : null;
+  // AA 会籍资格年度从 3 月 1 日开始；账单年度只能按用户填的周年日估算，界面明确标为约数。
+  const w = windowOf(goal.period === 'statusYear' ? 'cardYear' : goal.period, day, { anchor: goal.period === 'statusYear' ? '03-01' : anchorOf(card) });
+  if (!w) return ['cardYear', 'statementYear'].includes(goal.period) ? 'anchor' : null;
   const lo = [w.start, isDay(goal.from) ? goal.from : '', since].filter(isDay).reduce(maxDay);
   const hi = isDay(goal.until) ? minDay(w.end, goal.until) : w.end;
   return { start: lo, end: hi };
@@ -136,9 +137,14 @@ function moneyIn(v) {
 }
 /**
  * 检查要记的（页面用）：累计不是 0 以上的数、到账次数不是 0–999 的整数、起点不是日子 → 文案键；没问题 → null
- * @param {{ spent?: unknown, got?: unknown, start?: unknown }} p @returns {string | null}
+ * @param {{ spent?: unknown, got?: unknown, start?: unknown }} p @param {'loyaltyPoints'} [basis] @returns {string | null}
  */
-export function validateGoal(p) {
+export function validateGoal(p, basis) {
+  if (basis === 'loyaltyPoints' && 'spent' in p && p.spent !== '' && p.spent != null) {
+    const raw = String(p.spent).trim();
+    const n = Number(raw.replace(/,/g, ''));
+    if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(raw) || !Number.isSafeInteger(n) || n < 0 || n >= 1e9) return 'goal.err.points';
+  }
   if ('spent' in p && moneyIn(p.spent) === undefined) return 'goal.err.spent';
   if ('got' in p) { const n = Number(p.got); if (!Number.isInteger(n) || n < 0 || n > 999) return 'goal.err.got'; }
   if ('start' in p && str(p.start) && !isDay(str(p.start))) return 'goal.err.start';
@@ -156,7 +162,7 @@ export function setGoal(state, cardId, key, patch, day, now = Date.now()) {
   if (!card || card.deleted || card.au || card.status === 'closed' || typeof key !== 'string') return null;
   const def = goalDefs(card, day).find(d => d.goal.key === key);
   const p = isObj(patch) ? patch : {};
-  if (!def || validateGoal(p)) return null;
+  if (!def || validateGoal(p, def.goal.basis)) return null;
   const st = goalStatus(card, def.goal, day, def.since);
   if (st.state !== 'ok' || !st.win) return null;
   const list = Array.isArray(card.goals) ? card.goals.slice() : [];

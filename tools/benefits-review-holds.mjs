@@ -18,7 +18,7 @@ export function holdProblems(rows) {
     if (!/^(card|program|issuer|deposit|merchant):[a-zA-Z0-9_-]+$/.test(h.entity)) bad.push(`${i} entity 不合法`);
     if (!isDay(h.since)) bad.push(`${i} since 不合法`);
     const what = String(h.open?.what || '');
-    const allowedWhat = String(h.entity).startsWith('card:') ? /^(coverage|fee|name|bank|earn|redeem|(?:benefit|who):[A-Za-z0-9_-]+)$/ : /^(coverage|name|bank|apy|terms|redeem|partners|expiry|promo|accept|rule:\d+|channel:[A-Za-z0-9_-]+)$/;
+    const allowedWhat = String(h.entity).startsWith('card:') ? /^(coverage|fee|name|bank|earn|redeem|(?:benefit|who|goal):[A-Za-z0-9_-]+)$/ : /^(coverage|name|bank|apy|terms|redeem|partners|expiry|promo|accept|rule:\d+|channel:[A-Za-z0-9_-]+)$/;
     if (!allowedWhat.test(what) || !['unclear', 'partial', 'conflict'].includes(h.open?.why)) bad.push(`${i} open 不合法`);
     if (!Array.isArray(h.coverageNames) || h.coverageNames.some(x => typeof x !== 'string' || !x.trim())) bad.push(`${i} coverageNames 不合法`);
     // 没绑定的暂停项拦不住自动批次删改相关事实；实体第一次建清单时还会卡在结构测试，而批次又不能改 tools/，只能人工解开

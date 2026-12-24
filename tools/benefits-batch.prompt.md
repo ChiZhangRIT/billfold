@@ -1,5 +1,7 @@
 你在钱夹（Billfold）的仓库里，做后台排班的一小批「资料联网核对」（今天是 __TODAY__，这一轮的运行标识是 __RUN__）。**执行器会校验结果、写 src/data/checks.js、跑发布清单和全部测试、提交；你不提交、不跑 apply、不跑发布脚本和全套测试。** 你能用的命令只有：`node tools/catalog-checks.mjs status`、`node tools/catalog-keys.mjs`、`node --test tests/catalog.test.mjs tests/coverage.test.mjs tests/catalogChecks.test.mjs tests/merchants.test.mjs`（只跑这四个，改了资料或核对清单以后跑，没过就改好再写结果）、`git status / diff`。
 
+**消费及资格点数目标**：卡的 `goals` 也是持卡权益，逐条核实门槛、重置周期、奖励及谁取得；阅读 docs/CATALOG.md「消费达标」。待确认结果可写 `goal:<key>`（必须是该卡已有的目标 key）。`basis: loyaltyPoints` 不能按美元理解；新客条款不能直接套用旧户，完整账单边界未读到时不标为已确认。
+
 **先读这一批的简报 `__BRIEF__`**：每一项的名字、资料在哪个文件、出处、最近一次核对的结果和没确认的项目、核对清单是哪天写的、这一轮已经打不开的网址。只读简报里列的那几段资料（用 Grep 找到 id 那一段再读），不要读整个资料库、不要跑全库的报告；规则只看 docs/CATALOG.md 的「三种语言」「商家」「官方名称和换发卡行」「改资料的规矩」「定期核对（每周）」几节（核对清单、首次官方核对的日期缺口都在「定期核对」里）。
 
 **这一批的范围：__SCOPE__。** 要核对的（资料库 id，就这些，一项不多、一项不少）：__EXPECTED__。

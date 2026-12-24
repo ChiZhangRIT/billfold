@@ -127,8 +127,9 @@ goals: [
 
 - `key`：一张卡里不重复，永远不改、不删（用户每一期的累计记着它，`tests/fixtures/catalog-keys.json` 的 `goals` 只能多不能少）；规则没了写 `until`
 - 门槛三选一：`steps` 几个固定门槛（从小到大，`rewards` 和它一一对应）；`every` 每满多少给一次（写 `reward`）；`deposit: true` 不用消费、每期自动给的（写 `reward`；不能是 `open`）
-- `period`：`year` 自然年、`cardYear` 持卡年度、`month` 自然月；`open` 是条款没写累计从什么时候重新算的（不要猜成自然年）
-- `kind`：`eliteNight` 定级房晚（会籍资格，不是房券）、`freeNight` 房券（达标以后实际发下来的券用户自己记）、`status` 会籍、`points` 积分、`credit` 额度
+- `period`：`year` 自然年、`cardYear` 持卡年度、`month` 自然月；`open` 是条款没写累计从什么时候重新算的（不要猜成自然年）。`statusYear` 专指 AA 的 3 月 1 日至次年 2 月最后一天，必须配 `basis: 'loyaltyPoints'`；`statementYear` 的精确账单起止未知时按周年设置估算，两页明确写“约”，不能写成已确认精确日期
+- `kind`：`eliteNight` 定级房晚（会籍资格，不是房券）、`freeNight` 房券（达标以后实际发下来的券用户自己记）、`status` 会籍、`points` 积分、`credit` 额度、`choice` 自选奖励的选择资格（不自动选房券）、`earn` 攒点加倍资格
+- `basis: 'loyaltyPoints'`：门槛和累计单位是实际 LP，不是美元；`spent` 仍是兼容存储字段，界面拒绝金额及小数，不将预计奖励叠加进实际点数。未写 `basis` 的仍按美元消费
 - `holder`：`primary` 只算主卡人的消费、`account` 整个账户（含附属卡）；条款没说不写
 - `from` / `until`：规则从哪天开始、到哪天（以后才开始的先列出来、写哪天开始）；`note` 条件和限制一两句；`src` 出处
 - 从 `perks` 挪过来的那一条：`perks` 里删掉或者改写成不重复的说明，核对清单里原来指着 `perk:<序号>` 的改成 `goal:<key>`，后面的序号跟着重排（`pending` 的 `on` 也是）

@@ -40,7 +40,12 @@ const BOUND = {
   ],
   sources: [], verified: '', asOf: '2026-06',
 };
-useCatalog([BOUND]);
+const POINTS = { ...BOUND, id: 't-points', name: 'Example Points Card', benefits: [], perks: [],
+  goals: [
+    { key: 'lp', name: nm('Loyalty milestone', '资格点数达标', '資格點數達標'), kind: 'points', basis: 'loyaltyPoints', period: 'statusYear', steps: [45000, 85000], rewards: [nm('Bonus', '加赠', '加贈'), nm('Bonus', '加赠', '加贈')] },
+    { key: 'stmt', name: nm('Statement milestone', '账单年度奖励', '帳單年度獎勵'), kind: 'credit', period: 'statementYear', steps: [18000], rewards: [nm('Credit', '额度', '額度')] },
+  ], check: { at: DAY, result: 'partial', ok: '', open: [{ what: 'goal:lp', why: 'unclear' }] } };
+useCatalog([BOUND, POINTS]);
 after(() => useCatalog());
 
 const card = (s, id, rec) => (s.data.cards[id] = normalizeCard({ createdAt: T0, updatedAt: T0, status: 'active', ...rec }, id));
@@ -120,6 +125,37 @@ const perkGroupsOf = root => [...allCls(root, 'perk-group'), ...allCls(root, 'pe
   .sort((a, b) => all(root, () => true).indexOf(a) - all(root, () => true).indexOf(b))
   .map(g => [text(byCls(g, 'perk-h')), g.querySelectorAll('li').map(text)]);
 
+test('资格点数界面三语：输入和进度不出现美元，拒绝金额，账单年度明确显示估算；核对缺口能显示目标名称', async () => {
+  for (const lang of ['zh-Hans', 'zh-Hant-TW', 'en']) {
+    const env = setup({ lang, seed: s => card(s, 'c_lp', { product: 't-points', openDate: '2023-07-14' }) });
+    try {
+      let main = env.card('c_lp');
+      const lp = fid(main, 'goal-lp');
+      assert.ok(!text(lp).includes('$'));
+      assert.match(text(lp), /45,000 LP/);
+      assert.match(text(fid(main, 'goal-stmt')), /约|約|estimated/);
+      assert.deepEqual(rawKeys(main), [], '核对缺口不显示裸键');
+      await lp.click();
+      const sh = env.sheet();
+      assert.equal(fid(sh.el, 'goal-spent').attrs.placeholder, '0');
+      assert.match(text(sh.el), /Loyalty Points/);
+      await type(fid(sh.el, 'goal-spent'), '$45000');
+      await fid(sh.el, 'goal-save').click();
+      assert.ok(sh.open, '美元金额不能作为资格点数保存');
+      await type(fid(sh.el, 'goal-spent'), '50,000');
+      await fid(sh.el, 'goal-save').click();
+      await settle();
+      assert.equal(state.getState().data.cards.c_lp.goals[0].spent, 50000);
+      assert.ok(!text(fid(env.main, 'goal-lp')).includes('$'));
+      main = env.benefits();
+      const row = fid(main, 'ben-goal-c_lp-lp');
+      assert.ok(row);
+      assert.ok(!text(row).includes('$'), '福利页也按点数显示');
+      assert.deepEqual(rawKeys(main), []);
+    } finally { env.done(); }
+  }
+});
+
 test('卡片页：开卡奖励、额度与优惠、消费达标、房券与其他券、其他权益依次排；券不在额度与优惠里；其他权益分会籍、保险与保障（默认收起，展开后重画照旧）、服务', async () => {
   const env = setup();
   try {
@@ -179,7 +215,7 @@ test('消费达标（卡片页）：固定门槛写累计 / 门槛和下一个�
     assert.equal(row.tag, 'button');
     assert.deepEqual([text(byCls(row, 'cd-ben-name')), text(byCls(row, 'cd-ben-left')), text(byCls(row, 'cd-ben-sub'))], ['消费升级会籍', '未记录消费', '按自然年 · 12月31日结束']);
     assert.deepEqual(allCls(row, 'cd-goal-line').map(text), ['再消费 $35,000 可得：金卡会籍', '只计主卡持卡人的消费']);
-    assert.equal(text(byCls(secOf(main, 'goals'), 'cd-note')), '按你记录的合格消费估算；奖励以实际到账为准。');
+    assert.equal(text(byCls(secOf(main, 'goals'), 'cd-note')), '按你记录的合格消费或资格点数估算；奖励以实际到账为准。');
     await row.click();
     const sh = env.sheet();
     assert.equal(sh.title, '消费升级会籍');

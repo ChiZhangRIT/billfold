@@ -33,6 +33,10 @@ useCatalog([
   }),
   prod('t-up', { goals: [{ key: 'tier', name: nm('Upgrade tier'), kind: 'status', period: 'year', steps: [20000], rewards: [nm('Platinum tier')] }] }),
   prod('t-plain', {}),
+  prod('t-points', { goals: [
+    { key: 'lp', name: nm('Qualifying points'), kind: 'points', basis: 'loyaltyPoints', period: 'statusYear', steps: [45000, 85000, 150000], rewards: [nm('Bonus'), nm('Bonus'), nm('Bonus')] },
+    { key: 'statement', name: nm('Renewal award'), kind: 'credit', period: 'statementYear', steps: [18000], rewards: [nm('Credit after renewal')] },
+  ] }),
 ]);
 after(() => useCatalog());
 
@@ -49,6 +53,37 @@ function world() {
 }
 const st = (s, id, key, day = DAY) => cardGoals(s.data.cards[id], day).find(x => x.goal.key === key);
 const set = (s, id, key, patch, day = DAY) => setGoal(s, id, key, patch, day, now());
+
+test('资格点数按 3 月会籍年：不按美元、自然年或周年日；闰年最后一天和跨年记录分别保留', () => {
+  const s = world();
+  s.data.cards.c_points = normalizeCard({ product: 't-points', openDate: '2022-09-17', status: 'active' }, 'c_points');
+  assert.ok(set(s, 'c_points', 'lp', { spent: '85,000', got: 1 }, '2028-02-29'));
+  let status = st(s, 'c_points', 'lp', '2028-02-29');
+  assert.deepEqual(status.win, { start: '2027-03-01', end: '2028-02-29' });
+  assert.equal(status.earned, 2);
+  assert.equal(status.pending, 1);
+  status = st(s, 'c_points', 'lp', '2028-03-01');
+  assert.deepEqual(status.win, { start: '2028-03-01', end: '2029-02-28' });
+  assert.equal(status.spent, null);
+  assert.equal(s.data.cards.c_points.goals[0].spent, 85000, '原年度记录保留，不迁到新期');
+  for (const spent of ['$85000', '85000.5', '8,50,00', -1]) assert.equal(set(s, 'c_points', 'lp', { spent }, '2028-03-01'), null, String(spent));
+  assert.ok(set(s, 'c_points', 'lp', { spent: 45000 }, '2028-03-01'));
+});
+
+test('账单年度只按设置的周年日估算：缺日期不能记；自填账单起点后使用该设置，不影响旧记录', () => {
+  const s = world();
+  const card = normalizeCard({ product: 't-points', status: 'active' }, 'c_statement');
+  s.data.cards.c_statement = card;
+  assert.equal(st(s, 'c_statement', 'statement').state, 'needAnchor');
+  assert.equal(set(s, 'c_statement', 'statement', { spent: 18000 }), null);
+  card.openDate = '2023-05-11';
+  card.anniv = '06-04';
+  assert.ok(set(s, 'c_statement', 'statement', { spent: 18000 }));
+  const status = st(s, 'c_statement', 'statement');
+  assert.deepEqual(status.win, { start: '2026-06-04', end: '2027-06-03' });
+  assert.equal(status.earned, 1);
+  assert.equal(status.got, 0, '消费达标不代表已经续卡或收到奖励');
+});
 
 test('适用的规则：资料库这张卡的、没结束的（以后才开始的列出来）；没有规则的卡什么也没有', () => {
   const s = world();

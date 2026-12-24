@@ -270,7 +270,8 @@
 - [x] 福利页、卡片页同一个分法：额度与优惠 / 消费达标 / 房券与其他券 / 其他权益（会籍、保险与保障默认收起、服务）；「没用完 / 全部」、资格确认、隐藏、自定义福利、读屏和焦点照旧，在用的卡含 AU 都找得到，关掉的卡和历史照旧。见[本轮记录](research/benefit-tracking-applied-2026-12-23.md)
 - [x] 消费达标：固定门槛、每满多少给一次、每年自动到账的；自然年 / 卡年到了下一期从头算，条款没写起点的按用户填的累计、不自动清零；累计、到账自己记，达标 ≠ 到账，退款改小累计不减到账、不动券；产品变更从换卡那天起算；AU 只列出来、不复制主卡的进度。迁移了 Boundless、Aspire、Hilton Honors、IHG Premier、IHG Traveler 已读到官方条款的 8 条
 - [x] 开卡奖励的券：开卡奖励里「记录已收到的券」（到账以后照样在），张数自己确认，签发日不知道就空着，到期日照券上写；固定 key、重复点 / 撤销 / 两台设备不重复；已建过的券能关联、取消关联；到账状态和券互不影响，不重复算钱
-- [ ] 其余消费门槛（Delta Gold、Hyatt、Aeroplan、Sapphire Reserve、Bevy、Brilliant、Marriott Business、Hilton Business / Surpass、Citi AA、IHG Traveler 卡年积分和 2027 第四晚）等官方条款读到以后再迁移；Boundless、IHG Premier 每 $5,000 的累计起点条款没写
+- [x] 消费门槛公开补证及迁移收尾：12 张卡新增 18 条目标，目录共 26 条，包含 LP 会籍年、消费加倍和自选奖励；修正 Marriott Business 当前会籍和 Aeroplan／Reserve 的当前会籍门槛；正式结果为 12 部分，未称整卡完整。见[补证记录](research/spending-followup-2026-12-23.md)
+- [ ] 精确证据边界：Boundless／IHG Premier／Hyatt 重复消费累计的清零点；Citi AA Platinum 完整账单年度条款；IHG Traveler 旧卡首次 5 晚及积分规则的个人过渡日期；Aeroplan 旧月度加赠、Hilton Business 旧房券及 Business／Surpass 旧休息室终止原文。未取到的原说明保留并标待确认，不编日期、不全部塞进长期暂停
 
 ### 用词与显示（2026-12-11 用户试用反馈）
 

@@ -269,6 +269,7 @@ export function entityOf(cat, id) {
 }
 /** 一项的出处：sources、换发卡行的公告；商家还有每条专属规则、每种买法的比较依据（paths）的出处（去重） @param {string} kind @param {any} obj @returns {string[]} */
 export const sourcesOf = (kind, obj) => [...new Set([...(obj.sources || []), ...(obj.transitions || []).flatMap((/** @type {any} */ x) => x.src || []),
+  ...(kind === 'card' ? (obj.goals || []).flatMap((/** @type {any} */ g) => g.src || []) : []),
   ...(kind === 'merchant' ? [...(obj.rules || []).flatMap((/** @type {any} */ r) => r.src || []),
     ...(obj.channels || []).flatMap((/** @type {any} */ ch) => (ch.paths || []).flatMap((/** @type {any} */ p) => p.src || []))] : [])])];
 /**
@@ -512,7 +513,7 @@ export function batchBrief({ ids, cat, checks, shared, coverage, failures, reads
  * 检查这一轮的结果文件：格式（catalog-checks 的 resultProblems：日期写法、认不认得的卡和共用实体、重复、ok / partial / failed、待确认项目）、
  * 日期是不是这一轮的那天、运行标识对不对、有没有预期名单以外的、有没有漏掉的（卡和共用的实体都查）。
  * problems 是「这份结果不能用」的（不写进 checks.js）；missing 是漏掉的（能用的照样写进去，但这一轮不算完整、不算成功）
- * @param {any} r @param {{ day: string, runId: string, expected: string[], cards: readonly { id: string, benefits?: readonly { key: string }[] }[],
+ * @param {any} r @param {{ day: string, runId: string, expected: string[], cards: readonly { id: string, benefits?: readonly { key: string }[], goals?: readonly { key: string }[] }[],
  *   shared?: string[], entities?: Readonly<Record<string, { rules?: number }>> | null }} o
  * @returns {{ problems: string[], missing: string[], extra: string[], dupes: string[] }}
  */
@@ -580,10 +581,10 @@ export function commitMessage(r, day, runId, s, o = {}) {
 }
 /**
  * 资料库现在的样子（卡的 id 和福利的 key）：另开一个 node 进程读，拿到的是磁盘上最新的（Claude 改过以后的），不是这个进程开头 import 的那份。读不出来 → null
- * @returns {{ id: string, benefits: { key: string }[] }[] | null}
+ * @returns {{ id: string, benefits: { key: string }[], goals: { key: string }[] }[] | null}
  */
 export function catalogShape() {
-  const code = "import('./src/data/catalog.js').then(m => console.log(JSON.stringify(m.CARDS.map(c => ({ id: c.id, benefits: (c.benefits || []).map(b => ({ key: b.key })) })))))";
+  const code = "import('./src/data/catalog.js').then(m => console.log(JSON.stringify(m.CARDS.map(c => ({ id: c.id, benefits: (c.benefits || []).map(b => ({ key: b.key })), goals: (c.goals || []).map(g => ({ key: g.key })) })))))";
   const out = run('node', ['--input-type=module', '-e', code]);
   if (out.status !== 0) return null;
   try { return JSON.parse(out.stdout); } catch (e) { return null; }

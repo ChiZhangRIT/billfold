@@ -36,6 +36,7 @@
 .ben-detail.warn { color: var(--warn); font-weight: 600; }
 /* 消费达标右边的字可能比较长（「本年度未记录到账」「No spending logged」）：最多占四成、能折行，不把名字挤成一个字 */
 .ben-goal .rec-val { flex: 0 1 auto; max-width: 42%; white-space: normal; text-align: right; }
+.ben-goal .rec-title { -webkit-line-clamp: 3; line-clamp: 3; }
 
 /* 什么都没有 / 「没用完」里一项也没有 */
 .ben-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 24px 24px; }

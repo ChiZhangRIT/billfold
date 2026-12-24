@@ -1,0 +1,316 @@
+{
+  "date": "2026-12-23",
+  "method": "Anonymous public GET and original-page web reader; no account sessions, cookies, personal records or full copyrighted page copies retained.",
+  "sources": [
+    {
+      "key": "hyatt",
+      "url": "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt-credit-card",
+      "final": "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt-credit-card",
+      "status": 200,
+      "sha256": "cf78677a47a4a34e521704e0ae7d186b14826e8bf9e3392e83e3c67b43f2696f",
+      "bytes": 185419,
+      "type": "text/html;charset=utf-8",
+      "usedForThisUpdate": true,
+      "reading": "original-html-body"
+    },
+    {
+      "key": "aeroplan",
+      "url": "https://creditcards.chase.com/travel-credit-cards/aircanada/aeroplan",
+      "final": "https://creditcards.chase.com/travel-credit-cards/aircanada/aeroplan",
+      "status": 200,
+      "sha256": "064e7b55753692f66ece004df1de1f1c407a94ef4896c6daf5693b523e68dfe6",
+      "bytes": 206963,
+      "type": "text/html;charset=utf-8",
+      "usedForThisUpdate": true,
+      "reading": "original-html-body"
+    },
+    {
+      "key": "reserve",
+      "url": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+      "final": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+      "status": 200,
+      "sha256": "bddc8951afefb05309e59a04893c052dd324400ab4f25466e3b0286640be0693",
+      "bytes": 249645,
+      "type": "text/html;charset=utf-8",
+      "usedForThisUpdate": true,
+      "reading": "original-html-body"
+    },
+    {
+      "key": "delta-gold",
+      "url": "https://www.americanexpress.com/en-us/account/get-started/deltagold/uncover-your-benefits",
+      "final": "https://www.americanexpress.com/en-us/account/get-started/deltagold/uncover-your-benefits",
+      "status": 200,
+      "sha256": "2caa45db5b1916420acdaab6e512e63ad900fd5bc95d6e6e25d9f46adf445cca",
+      "bytes": 47730,
+      "type": "text/html",
+      "usedForThisUpdate": true,
+      "reading": "original-html-body"
+    },
+    {
+      "key": "hilton-business",
+      "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/hilton-honors/",
+      "final": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/hilton-honors/",
+      "status": 200,
+      "sha256": "222bd1aec8e29c40993310d7bd86b4d33b8d1e6bb9865cfe1db54a369e3a7b5b",
+      "bytes": 2604874,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": true,
+      "reading": "original-html-body"
+    },
+    {
+      "key": "hilton-surpass",
+      "url": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-surpass/",
+      "final": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-surpass/",
+      "status": 200,
+      "sha256": "e3ba31ecbbc6909d9faba4a955fca2455804562d44ab8ed83fe1c7a51fb53da6",
+      "bytes": 4169331,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": true,
+      "reading": "original-html-body"
+    },
+    {
+      "key": "bevy",
+      "url": "https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-bevy/",
+      "final": "https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-bevy/",
+      "status": 200,
+      "sha256": "33a0744253bf4824113dab6f7d1fe62825cd9c4084c783cf00cc0506b9b63626",
+      "bytes": 4174183,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": true,
+      "reading": "original-html-body"
+    },
+    {
+      "key": "brilliant",
+      "url": "https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-brilliant/",
+      "final": "https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-brilliant/",
+      "status": 200,
+      "sha256": "2afb9d4c75e1f7cf0c7e65ce814e9bc81e7708a800afbbda8d45488b87eec376",
+      "bytes": 4181015,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": true,
+      "reading": "original-html-body"
+    },
+    {
+      "key": "marriott-business",
+      "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/marriott-bonvoy-business-credit-card-amex/",
+      "final": "https://www.americanexpress.com/en-us/business/shop/error/404/",
+      "status": 200,
+      "sha256": "5d16e7117978d1df254b51f7d8df979b84bdd4dda99fac51232fb9be124d4456",
+      "bytes": 1582341,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": false,
+      "reading": "soft-404-not-evidence"
+    },
+    {
+      "key": "aa-platinum",
+      "url": "https://www.citi.com/credit-cards/citi-aadvantage-platinum-select-credit-card",
+      "final": "https://www.citi.com/credit-cards/citi-aadvantage-platinum-select-credit-card",
+      "status": 200,
+      "sha256": "48507793c8ef4eb590ea616e9545ea57168e8dadc8157cb30581ddcdda023479",
+      "bytes": 240997,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": false,
+      "reading": "soft-404-not-evidence"
+    },
+    {
+      "key": "aa-executive",
+      "url": "https://www.citi.com/credit-cards/citi-aadvantage-executive-credit-card",
+      "final": "https://www.citi.com/credit-cards/citi-aadvantage-executive-world-legend-mastercard",
+      "status": 200,
+      "sha256": "a81c8caa8878c64667919419f782e4f6d2540bc847f4d78ee33fc08d33e187c9",
+      "bytes": 792762,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": true,
+      "reading": "original-html-body"
+    },
+    {
+      "key": "hilton-business-2024",
+      "url": "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-adhoc-2024-03-28-gcs-hilton-pdf-cma/hilton-honors-american-express-business-card-03-28-2024.pdf",
+      "final": "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-adhoc-2024-03-28-gcs-hilton-pdf-cma/hilton-honors-american-express-business-card-03-28-2024.pdf",
+      "status": 200,
+      "sha256": "37d52259c66f480e59b1dd4965f3e0d3c1a3ffcdf13df9adfa3b3e338aee7bbe",
+      "bytes": 734882,
+      "type": "application/pdf",
+      "usedForThisUpdate": false,
+      "reading": "not-used-for-policy-changes"
+    },
+    {
+      "key": "aa-platinum-terms",
+      "url": "https://online.citi.com/US/nga/cards/displayterms?HKOP=41a9120de5a292d44763cd21cffe4b3a21449ae26224abc2ac24f86f25537567&app=UNSOL",
+      "final": "https://online.citi.com/US/nga/cards/displayterms?HKOP=41a9120de5a292d44763cd21cffe4b3a21449ae26224abc2ac24f86f25537567&app=UNSOL",
+      "status": 200,
+      "sha256": "f47efb7813f957d182eec813cd9fa5510fd08a1ea6151d2727844691cce1213f",
+      "bytes": 24219,
+      "type": "text/html",
+      "usedForThisUpdate": false,
+      "reading": "javascript-shell-not-evidence"
+    },
+    {
+      "key": "marriott-business-current",
+      "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/marriott-bonvoy-business/",
+      "final": "https://www.americanexpress.com/en-us/business/shop/error/404/",
+      "status": 200,
+      "sha256": "d07e441d4736a24a15a1f00414c0c8aa749e68c450966cf0cb6bb0bf890fa3d2",
+      "bytes": 1582341,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": false,
+      "reading": "soft-404-not-evidence"
+    },
+    {
+      "key": "business-fna-terms",
+      "url": "https://global.americanexpress.com/card-benefits/detail/additional-free-night-award/marriott-bonvoy-business",
+      "final": "https://global.americanexpress.com/card-benefits/detail/additional-free-night-award/marriott-bonvoy-business",
+      "status": 200,
+      "sha256": "0e4703742f884c5ceeb85099566c9b2632a8e984172753f25d8fe65db9429f0b",
+      "bytes": 1025995,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": false,
+      "reading": "javascript-shell-not-evidence"
+    },
+    {
+      "key": "bevy-fna-terms",
+      "url": "https://global.americanexpress.com/card-benefits/detail/free-night-award/marriott-bonvoy-bevy",
+      "final": "https://global.americanexpress.com/card-benefits/detail/free-night-award/marriott-bonvoy-bevy",
+      "status": 200,
+      "sha256": "36b2c7168f7c3ffda4d61ff5079c850a34f2b77f37a1e82d6a45126f98f96872",
+      "bytes": 1025995,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": false,
+      "reading": "javascript-shell-not-evidence"
+    },
+    {
+      "key": "surpass-fna-terms",
+      "url": "https://global.americanexpress.com/card-benefits/detail/free-night-reward/hilton-surpass",
+      "final": "https://global.americanexpress.com/card-benefits/detail/free-night-reward/hilton-surpass",
+      "status": 200,
+      "sha256": "cec662a948c54bce676a5fe31ea9be7baf17f3cc6bfbc3284e828ea42d8a21ca",
+      "bytes": 1025995,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": false,
+      "reading": "javascript-shell-not-evidence"
+    },
+    {
+      "key": "hilton-business-terms",
+      "url": "https://global.americanexpress.com/card-benefits/terms/hilton-business",
+      "final": "https://global.americanexpress.com/card-benefits/terms/hilton-business",
+      "status": 200,
+      "sha256": "f61a0f91b81c824d2c7a423ab6b0c8d5bb3bdef85bae3fb607ef64a10f831e11",
+      "bytes": 1025995,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": false,
+      "reading": "javascript-shell-not-evidence"
+    },
+    {
+      "key": "hilton-business-announcement",
+      "url": "https://stories.hilton.com/releases/hilton-and-american-express-introduce-enhanced-hilton-honors-american-express-business-card",
+      "final": "https://stories.hilton.com/releases/hilton-and-american-express-introduce-enhanced-hilton-honors-american-express-business-card",
+      "status": 200,
+      "sha256": "beefd6cd659a220dbda747b71cb0a12d3a7b048981da07bc2008ecc597ae1b71",
+      "bytes": 366823,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": false,
+      "reading": "not-used-for-policy-changes"
+    },
+    {
+      "key": "aa-faq",
+      "url": "https://www.aa.com/web/i18n/aadvantage-program/answers-support/aadvantage-faq.html",
+      "final": "https://www.aa.com/web/i18n/aadvantage-program/answers-support/aadvantage-faq.html",
+      "status": 200,
+      "sha256": "7ae15d9b8e23f634acc89f51ae651e31b353c1346d435e63cb82aaddba75ed0a",
+      "bytes": 490246,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": true,
+      "reading": "original-html-body"
+    },
+    {
+      "key": "aa-executive-partner",
+      "url": "https://creditcards.aa.com/credit-cards/citi-executive-card-american-airlines-direct/",
+      "error": "HTTP Error 403: Forbidden",
+      "usedForThisUpdate": false,
+      "reading": "not-used-for-policy-changes"
+    },
+    {
+      "key": "aa-platinum-partner",
+      "url": "https://creditcards.aa.com/credit-cards/citi-platinum-card-american-airlines-direct/",
+      "error": "HTTP Error 403: Forbidden",
+      "usedForThisUpdate": false,
+      "reading": "not-used-for-policy-changes"
+    },
+    {
+      "key": "business-marriott-partner",
+      "url": "https://www.marriott.com/credit-cards/marriott-bonvoy-business-american-express-card.mi",
+      "final": "https://www.marriott.com/credit-cards/marriott-bonvoy-business-american-express-card.mi",
+      "status": 200,
+      "sha256": "54c9e926a8d4b0e99d9c3ab3b2eebbee2180331950b9c048949ad308b6afb78e",
+      "bytes": 543149,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": false,
+      "reading": "not-used-for-policy-changes"
+    },
+    {
+      "key": "marriott-business-valid",
+      "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/amex-marriott-bonvoy-business-credit-card/",
+      "final": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/amex-marriott-bonvoy-business-credit-card/",
+      "status": 200,
+      "sha256": "4f3b19d963245cfc56c1c0d6095d3110c497123defeb52f572250829d822cc93",
+      "bytes": 2608924,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": true,
+      "reading": "original-html-body"
+    },
+    {
+      "key": "surpass-agreement",
+      "url": "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2025-q4-pdf-cmas/cps-lending/hilton-honors-american-express-surpass-card-12-31-2025.pdf",
+      "final": "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2025-q4-pdf-cmas/cps-lending/hilton-honors-american-express-surpass-card-12-31-2025.pdf",
+      "status": 200,
+      "sha256": "c7656fd5b828e9289be1b00cab46ae2acb66037641ae33e943d947bc6106d9e9",
+      "bytes": 503234,
+      "type": "application/pdf",
+      "usedForThisUpdate": true,
+      "reading": "original-pdf"
+    },
+    {
+      "key": "ihg-one-rewards",
+      "url": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards",
+      "final": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards",
+      "status": 200,
+      "sha256": "f552f8452742ca233ad8c5e71ced15690c446eb9a8e013f6e5685762a6713eb5",
+      "bytes": 3976087,
+      "type": "text/html; charset=utf-8",
+      "usedForThisUpdate": true,
+      "reading": "original-html-body"
+    },
+    {
+      "key": "citi-platinum-explainer",
+      "url": "https://www.citi.com/credit-cards/credit-card-miles/aadvantage-platinum-select-benefits",
+      "final": "https://www.citi.com/credit-cards/credit-card-miles/aadvantage-platinum-select-benefits",
+      "status": 200,
+      "sha256": "deda2ead2886b405458bf5eb2bed7e5b2672d009cc579407877c1a99325ea712",
+      "bytes": 28244,
+      "type": "text/html;charset=utf-8",
+      "usedForThisUpdate": true,
+      "reading": "original-html-body"
+    },
+    {
+      "key": "aa-executive-terms",
+      "url": "https://creditcards.aa.com/credit-cards/exec_standard/",
+      "reading": "web-reader-original-body",
+      "usedForThisUpdate": true,
+      "section": "Additional Loyalty Points; AAdvantage miles booster"
+    },
+    {
+      "key": "aa-platinum-terms-partner",
+      "url": "https://creditcards.aa.com/credit-cards/plat_standard/",
+      "reading": "web-reader-original-body",
+      "usedForThisUpdate": false,
+      "limitation": "The opened body did not expose the $125 annual flight-discount cycle clause."
+    },
+    {
+      "key": "citi-flight-discount-legacy-terms",
+      "url": "https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=41a9120de5a292d44763cd21cffe4b3a21449ae26224abc2ac24f86f25537567",
+      "reading": "no-readable-body",
+      "usedForThisUpdate": false,
+      "limitation": "Search index contained billing-cycle wording; no original body was obtained. Not treated as verified cycle evidence."
+    }
+  ]
+}
