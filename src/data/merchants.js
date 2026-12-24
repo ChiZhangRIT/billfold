@@ -48,6 +48,8 @@ const AMEX_RETAIL = 'https://www.americanexpress.com/us/rewards-info/retail.htm'
 const BCE_AGREEMENT = 'https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-adhoc-2025-10-08/cps-lending/blue-cash-everyday-10-08-2025.pdf';
 const TARGET_PAY = 'https://www.target.com/help/articles/payment-options/accepted-payment-options';
 const CHASE_GROCERY = 'https://www.chase.com/personal/credit-cards/education/rewards-benefits/sapphire-preferred-online-grocery-benefit';
+const CHASE_CATEGORIES = 'https://www.chase.com/personal/credit-cards/rewards-category-faq';
+const SAFEWAY_PAY = 'https://www.safeway.com/faq/online-shopping.html';
 const MICHAELS_TERMS = 'https://www.michaels.com/terms-and-conditions';
 const MICHAELS_CHECKOUT = 'https://www.michaels.com/checkout';
 /** 按现行类别定义推导；服务、门店付款、第三方分期不沿用普通商品网购。仅给 BCE，不套给其他 Amex 卡。 */
@@ -58,6 +60,48 @@ const ONLINE_RETAIL_PATHS = [
 
 /** @type {readonly Merchant[]} */
 export const MERCHANTS = Object.freeze([
+  {
+    key: 'safeway', name: 'Safeway', region: 'US',
+    aliases: ['Safeway', 'Safeway.com', 'Safeway 超市', '西夫韦', '西夫韋'],
+    channels: [
+      { key: 'store', label: L('U.S. grocery store', '美国门店买菜', '美國門市買菜'), cat: 'groceries', catSure: false,
+        accept: ['visa', 'mastercard', 'amex', 'discover'],
+        note: L('Ordinary groceries bought directly from Safeway; compared as groceries, subject to the issuer’s merchant classification. Apple Pay is accepted. Fuel, pharmacy and gift cards are separate.',
+          '限直接向 Safeway 购买的普通食品及日用品，按超市比较，实际入账以发卡行商户分类为准。支持 Apple Pay；加油、药房和礼品卡另算。',
+          '限直接向 Safeway 購買的一般食品及日用品，依超市比較，實際入帳依發卡機構商戶分類為準。支援 Apple Pay；加油、藥局和禮品卡另計。') },
+      { key: 'online', label: L('Safeway.com or app: groceries paid online', '官网、App 买菜（在线付款）', '官網、App 買菜（線上付款）'), cat: 'groceries', catSure: false,
+        accept: ['visa', 'mastercard', 'amex', 'discover'], aliases: ['Safeway.com'],
+        paths: [{ cat: 'onlineGrocery', products: ['chase-sapphire-preferred'], basis: 'derived', src: [CHASE_CATEGORIES, CHASE_GROCERY] },
+          { cat: 'online', products: [] }],
+        note: L('Groceries ordered and paid directly on Safeway.com or its app for pickup or delivery. Preferred online-grocery treatment follows Chase’s category definition, not a named Safeway guarantee. Apple Pay is accepted; do not apply an online-retail bonus just because the order is online.',
+          '限 Safeway 官网或 App 下单并在线付款的买菜自取、配送。Preferred 的在线超市按 Chase 类别定义推导，未点名保证 Safeway；支持 Apple Pay。不因在线下单就套用网上零售加成。',
+          '限 Safeway 官網或 App 下單並線上付款的買菜自取、配送。Preferred 的網路超市依 Chase 類別定義推導，未點名保證 Safeway；支援 Apple Pay。不因線上下單就套用網路零售加碼。') },
+      { key: 'fuel', label: L('Safeway fuel station', 'Safeway 加油站', 'Safeway 加油站'), none: true,
+        note: L('Fuel is separate from groceries. The complete station payment and issuer-category policies have not been checked, so it is not compared here yet.',
+          '加油不按超市算；加油站完整付款及发卡行分类政策尚未核实，暂不在这里比较。',
+          '加油不依超市計算；加油站完整付款及發卡機構分類政策尚未核實，暫不在這裡比較。') },
+      { key: 'thirdParty', label: L('Ordered on another platform', '第三方平台下单', '第三方平台下單'), none: true,
+        note: L('Orders placed on Instacart, DoorDash or another platform follow that platform’s payment and category rules; they do not automatically inherit direct Safeway rewards.',
+          '在 Instacart、DoorDash 等平台下单，按该平台付款和分类规则，不自动继承直接向 Safeway 买菜的奖励。',
+          '在 Instacart、DoorDash 等平台下單，依該平台付款與分類規則，不自動沿用直接向 Safeway 買菜的回饋。') },
+      { key: 'special', label: L('Pharmacy, gift cards or other services', '药房、礼品卡及其他服务', '藥局、禮品卡及其他服務'), none: true,
+        note: L('These purchases are not compared as ordinary groceries or online groceries; the applicable card terms and transaction classification must be checked separately.',
+          '这些交易不按普通买菜或在线超市比较，须另看对应卡的条款和交易分类。',
+          '這些交易不依一般買菜或網路超市比較，須另看對應卡片的條款和交易分類。') },
+    ],
+    rules: [],
+    pending: [
+      { on: 'channel:store', text: L('Issuer-specific Safeway classifications are not individually confirmed; groceries are a suggested comparison category, not a guaranteed merchant code.',
+        '尚未逐家确认发卡行对 Safeway 的分类；超市仅为建议比较类别，不保证商户代码。',
+        '尚未逐家確認發卡機構對 Safeway 的分類；超市僅為建議比較類別，不保證商戶代碼。') },
+      { on: 'channel:online', text: L('Preferred uses Chase’s general online-grocery definition. Other issuer online-shopping classifications remain unconfirmed; no Amex online-retail bonus is assumed for grocery orders.',
+        'Preferred 按 Chase 通用在线超市定义推导；其他发卡行网购分类仍待确认，不为买菜订单预设 Amex 网上零售加成。',
+        'Preferred 依 Chase 通用網路超市定義推導；其他發卡機構網購分類仍待確認，不為買菜訂單預設 Amex 網路零售加碼。') },
+      { on: 'channel:fuel', text: L('Fuel-station card-network acceptance and card-specific reward classifications remain unconfirmed.',
+        '加油站受理的卡组织及各卡奖励分类仍待确认。', '加油站受理的發卡組織及各卡回饋分類仍待確認。') },
+    ],
+    sources: [SAFEWAY_PAY, AMEX_RETAIL, CHASE_CATEGORIES, CHASE_GROCERY], seen: '2026-12-23',
+  },
   {
     key: 'whole-foods', name: 'Whole Foods Market', region: 'US',
     aliases: ['Whole Foods', 'Whole Foods Market', 'WFM', 'Wholefoods', '全食', '全食超市', '全食市场', '全食市場'],

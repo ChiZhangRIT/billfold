@@ -148,7 +148,7 @@ const NETWORKS = new Set(['visa', 'mastercard', 'amex', 'discover']);
 test('真实的商家资料：写法对、规则指向资料库里有的卡和这一家的买法；key 只能多不能少；Whole Foods 不归到「亚马逊」；分 Prime 会员的两档都写着；Apple 自营和别的商家卖 Apple 产品分开；收哪几种卡组织只写认得的', () => {
   useMerchants();
   try {
-    for (const key of ['whole-foods', 'costco', 'apple', 'home-depot', 'target', 'michaels']) assert.ok(MERCHANTS.some(m => m.key === key), key);
+    for (const key of ['whole-foods', 'costco', 'apple', 'home-depot', 'target', 'michaels', 'safeway']) assert.ok(MERCHANTS.some(m => m.key === key), key);
     const cats = new Set(CATEGORIES.map(c => c.key));
     for (const m of MERCHANTS) {
       assert.ok(m.aliases.length && m.sources.every(u => /^https:\/\//.test(u)) && /^\d{4}-\d{2}-\d{2}$/.test(m.seen), m.key);
@@ -163,7 +163,8 @@ test('真实的商家资料：写法对、规则指向资料库里有的卡和�
     // 买法的 key 和商家的 key 一样只能多不能少（地址 ?ch=、核对记录的 channel:<买法> 记着它：Apple 旧的 direct 也还认），一家里不重复
     for (const [key, chs] of [['whole-foods', ['store', 'thirdParty']], ['costco', ['warehouse', 'online', 'gas']],
       ['apple', ['direct', 'store', 'online', 'music', 'services', 'reseller']], ['home-depot', ['store', 'online', 'special']],
-      ['target', ['store', 'online', 'special']], ['michaels', ['store', 'online', 'special']]]) {
+      ['target', ['store', 'online', 'special']], ['michaels', ['store', 'online', 'special']],
+      ['safeway', ['store', 'online', 'fuel', 'thirdParty', 'special']]]) {
       for (const k of chs) assert.ok(merchantOf(key).channels.some(ch => ch.key === k), `${key}.${k}`);
     }
     for (const m of MERCHANTS) assert.equal(new Set(m.channels.map(ch => ch.key)).size, m.channels.length, `${m.key}：买法的 key 不重复`);

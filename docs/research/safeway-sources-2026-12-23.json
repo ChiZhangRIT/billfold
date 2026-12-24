@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-23",
+  "method": "Anonymous public GET and official-page body reading only. No personal account or token access.",
+  "scratchDirectory": "/tmp/billfold-20261223",
+  "downloaded": [
+    {
+      "id": "amex-retail",
+      "url": "https://www.americanexpress.com/us/rewards-info/retail.htm",
+      "bytes": 682462,
+      "sha256": "8e6d73681ab8f1e94c85f7cfc1d7a156363f89d73d9210aa15f443f20c69a689",
+      "textChars": 25353
+    },
+    {
+      "id": "boa-categories",
+      "url": "https://www.bankofamerica.com/credit-cards/products/cash-back-category-choices/",
+      "error": "HTTP Error 404: Not Found"
+    },
+    {
+      "id": "safeway-faq",
+      "url": "https://www.safeway.com/faq/online-shopping.html",
+      "bytes": 408257,
+      "sha256": "726fbb1b5a87fd18e6190e75a5bb4437c531a9dda66366fe27dc9240d938802c",
+      "textChars": 24668
+    }
+  ],
+  "webReaderSources": [
+    {
+      "url": "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/boundless",
+      "read": "Offer Details: DoorDash activation cohorts and elite-night spending threshold"
+    },
+    {
+      "url": "https://www.chase.com/digital/resources/terms-of-use/cobrand-doordash",
+      "read": "Full public co-brand DashPass and discount terms"
+    },
+    {
+      "url": "https://help.doordash.com/en-us/consumers/article/chase-partnership",
+      "read": "One active DashPass membership/promotion set and enrolled-card payment conditions"
+    },
+    {
+      "url": "https://www.chase.com/personal/credit-cards/rewards-category-faq",
+      "read": "Groceries, online groceries and exclusions"
+    },
+    {
+      "url": "https://www.chase.com/personal/credit-cards/education/rewards-benefits/sapphire-preferred-online-grocery-benefit",
+      "read": "Online payment, delivery/pickup category definition"
+    }
+  ],
+  "scope": "Partial product/merchant research; private eligibility not verified; design suggestions not implemented."
+}

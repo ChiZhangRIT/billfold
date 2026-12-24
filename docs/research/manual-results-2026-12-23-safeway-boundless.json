@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-23",
+  "run": "manual-20261223-safeway-boundless",
+  "summary": "新增 Safeway 的门店及直接网上买菜比较、付款来源与未确认项；公开原文复核 Boundless DoorDash 月／季资格，移除其他权益中的重复优惠描述。未核实个人激活状态，未重查整卡；原有缺口保留。",
+  "cards": [
+    {
+      "id": "chase-marriott-boundless",
+      "result": "partial",
+      "open": [
+        {
+          "what": "coverage",
+          "why": "partial"
+        },
+        {
+          "what": "benefit:fnr",
+          "why": "unclear"
+        },
+        {
+          "what": "benefit:doordash",
+          "why": "unclear"
+        }
+      ]
+    }
+  ],
+  "shared": [
+    {
+      "id": "merchant:safeway",
+      "result": "partial",
+      "open": [
+        {
+          "what": "channel:store",
+          "why": "unclear"
+        },
+        {
+          "what": "channel:online",
+          "why": "partial"
+        },
+        {
+          "what": "channel:fuel",
+          "why": "unclear"
+        },
+        {
+          "what": "coverage",
+          "why": "partial"
+        }
+      ]
+    }
+  ]
+}
