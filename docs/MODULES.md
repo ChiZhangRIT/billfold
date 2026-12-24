@@ -377,4 +377,4 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `merchantOfferStatus(card, offer, day)` | 分别给出可用、待办、过期、未来、次数用完、停卡状态；使用不等于到账 |
 | `openMerchantOffer(ctx, cards, opts)` | 新建／编辑条件或更新使用与到账；多卡必须选择，选卡变更清除登记确认；同步不覆盖尚在编辑的输入 |
 | `merchantOfferRow(ctx, row, hooks)` | 两页共用的个人优惠条目；商家、条件、奖励、次数、期限和来源明确，不显示假现金余额 |
-| `publicOfferLinks(kind)` | 官方公开入口的普通新标签链接；App 不自动请求或登记 |
+| `publicOfferLinks()` | 官方公开入口的普通新标签链接；App 不自动请求或登记 |

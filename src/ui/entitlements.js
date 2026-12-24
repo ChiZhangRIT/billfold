@@ -142,19 +142,29 @@ export function entitlementPanel(ctx, cards, options, hooks = {}) {
       st.goal.receiptKey ? h('button.link-btn.ent-secondary', { type: 'button', 'aria-label': named(t('ent.legacy'), r), dataset: { fid: fid(r) + '-legacy' },
         onclick: () => (hooks.openBenefit || ((id, key, f) => openUsage(ctx, id, key, { onClose: () => restore(f) })))(r.card.id, st.goal.receiptKey, fid(r) + '-legacy') }, t('ent.legacy')) : null);
   }
-  const offerOptions = (r = null) => ({source:r?.offerProgram || 'other',trackSheet:hooks.trackSheet,sheetClosed:hooks.sheetClosed,focus:()=>hooks.focus?.(r ? fid(r) : 'ent-mode-'+options.mode)});
+  const offerCards = () => {
+    const active = cards.map(c=>ctx.state.data.cards[c.id]).filter(c=>c&&!c.deleted&&c.status!=='closed');
+    const selected = active.filter(c=>!options.card||options.card==='all'||options.card===c.id);
+    return selected.length ? selected : active;
+  };
+  const offerOptions = choices => {
+    // 来源只是表单建议；只有明确的一张卡才沿用它的优惠计划，多卡仍由用户选择。
+    const programs = new Set(choices.length === 1 ? cardEntitlements(ctx.state,choices[0],ctx.today()).map(r=>r.offerProgram).filter(Boolean) : []);
+    return {source:programs.size===1?[...programs][0]:'other',trackSheet:hooks.trackSheet,sheetClosed:hooks.sheetClosed,focus:()=>hooks.focus?.('mo-add')};
+  };
+  let addOfferButton = null;
   function infoRow(r) {
     return h('li.ent-item', null, h('details.ent-info', { open: options.expanded?.[r.card.id + ':' + r.key] || null, ontoggle: e => { (options.expanded ||= {})[r.card.id + ':' + r.key] = !!e.target.open; } },
       h('summary', { dataset: { fid: fid(r) } }, h('span.rec-title', null, title(r)), subtitle(r),
         r.pending.length ? h('span.tag', null, t('ent.pending')) : null, role(r)),
-      r.infoKey === 'venueOffer' ? h('p.ben-detail', null, t('mo.venueHelp')) : null, text(r.note, lang) !== title(r) ? h('p.ben-detail', null, text(r.note, lang)) : null, r.explanation && text(r.explanation, lang) !== text(r.note, lang) ? h('p.ben-detail', null, text(r.explanation, lang)) : null, pending(r), r.infoKey === 'venueOffer' ? [publicOfferLinks('venue'), h('p.ben-detail', null, t('mo.venueLimitHelp'))] : null,
-      r.offerProgram ? [h('p.ben-detail', null, t('mo.programHelp')), r.legacyProgramSetup && !(r.card.merchantOffers || []).some(x=>!x.deleted&&x.source===r.offerProgram) ? h('p.ben-detail', null,t('mo.legacyProgram')) : null, r.offerProgram === 'amex' ? publicOfferLinks('amex') : null,
-        h('div.ent-actions', null, h('button.btn.small', {type:'button','aria-label':named(t('mo.add'),r),dataset:{fid:fid(r)+'-add-offer'},onclick:()=>openMerchantOffer(ctx,[ctx.state.data.cards[r.card.id]],offerOptions(r))},t('mo.add')))] : setupActions(r)));
+      text(r.note, lang) !== title(r) ? h('p.ben-detail', null, text(r.note, lang)) : null, r.explanation && text(r.explanation, lang) !== text(r.note, lang) ? h('p.ben-detail', null, text(r.explanation, lang)) : null, pending(r),
+      r.offerProgram ? [h('p.ben-detail', null, t('mo.programHelp')), r.legacyProgramSetup && !(r.card.merchantOffers || []).some(x=>!x.deleted&&x.source===r.offerProgram) ? h('p.ben-detail', null,t('mo.legacyProgram')) : null, r.offerProgram === 'amex' ? publicOfferLinks() : null] : setupActions(r)));
 
   }
 
   function drawResults() {
     today = ctx.today();
+    if (addOfferButton) { const choices=offerCards(); addOfferButton.setAttribute('aria-label',[t('mo.add'),choices.length===1?nameOf(choices[0]):''].filter(Boolean).join(' · ')); }
     // 卡是那几张，内容按现在的数据（refresh 的时候卡可能刚改过）
     const live = cards.map(c => ctx.state.data.cards[c.id]).filter(c => c && !c.deleted);
     let rows = live.flatMap(c => cardEntitlements(ctx.state, c, today));
@@ -216,10 +226,9 @@ export function entitlementPanel(ctx, cards, options, hooks = {}) {
   if (hooks.personalOnly) root.append(results);
   else {
     root.append(modes, filters, results);
-    if (cards.some(c=>c.status!=='closed')) root.append(h('div.ent-actions.mo-add', null, h('button.btn', {type:'button',dataset:{fid:'mo-add'},onclick:()=>{
-      const active=cards.map(c=>ctx.state.data.cards[c.id]).filter(c=>c&&!c.deleted&&c.status!=='closed');
-      const candidates=active.filter(c=>!options.card||options.card==='all'||options.card===c.id);
-      openMerchantOffer(ctx,candidates.length?candidates:active,offerOptions());
+    if (cards.some(c=>c.status!=='closed')) root.append(h('div.ent-actions.mo-add', null, addOfferButton = h('button.btn', {type:'button',dataset:{fid:'mo-add'},onclick:()=>{
+      const choices = offerCards();
+      openMerchantOffer(ctx,choices,offerOptions(choices));
     }},t('mo.add'))));
   }
   drawResults();

@@ -102,7 +102,7 @@ function cardTexts(c) {
     if (p && typeof p === 'object' && 'kind' in p) {
       const at = `${c.id}.perks[${i}]`;
       assert.ok(['status', 'protection', 'offers', 'vouchers', 'travel', 'rewards', 'service', 'earning', 'redemption'].includes(p.kind) && Object.isFrozen(p), at + '：合法性质且冻结');
-      assert.deepEqual(Object.keys(p).filter(k => !['kind', 'text', 'sameAs', 'parts', 'key', 'offerProgram'].includes(k)), [], at + '：无未知字段');
+      assert.deepEqual(Object.keys(p).filter(k => !['kind', 'text', 'sameAs', 'parts', 'key', 'offerProgram', 'manualOffer'].includes(k)), [], at + '：无未知字段');
       // 稳定 key：登记状态（cards.benefitSetup）按它记，序号变了也认得；一张卡里不重复（catalog-keys.json 的 perks 只能多不能少）
       if (p.key !== undefined) {
         assert.match(p.key, /^[a-zA-Z][A-Za-z0-9]*$/, at + '：key 的写法');
@@ -111,6 +111,8 @@ function cardTexts(c) {
       const programKeys = {amexOffers:'amex',chaseOffers:'chase',wfDeals:'wf'};
       if (Object.hasOwn(programKeys,p.key)) assert.equal(p.offerProgram,programKeys[p.key],at+'：整组优惠必须保留逐项入口，不能退回总登记开关');
       if (p.offerProgram) { assert.ok(['amex','chase','wf'].includes(p.offerProgram)); assert.equal(p.kind,'offers'); assert.ok(p.key); }
+      if (p.key === 'venueOffer') assert.equal(p.manualOffer,true,at+'：账户临时优惠不能退回固定卡片权益');
+      if (p.manualOffer !== undefined) { assert.equal(p.manualOffer,true); assert.equal(p.kind,'offers'); assert.ok(p.key); assert.equal(p.offerProgram,undefined); }
       if (p.sameAs) {
         assert.match(p.sameAs, /^(goal|benefit|perk):[\w-]+$/, at + '：重复项引用稳定事实');
         const [kind, key] = p.sameAs.split(':');

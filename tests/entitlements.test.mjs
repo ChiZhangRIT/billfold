@@ -2,7 +2,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { L, classifiedPerk, coverPerk } from '../src/data/l.js';
-import { useCatalog } from '../src/core/catalog.js';
+import { useCatalog, perkGroups } from '../src/core/catalog.js';
 import { blankState, normalizeCard, normalizeVoucher, normalizeUsage } from '../src/core/store.js';
 import { cardEntitlements, visibleEntitlements, entitlementMode, setEntitlementSetup, ensureGoalVouchers, routedPerks } from '../src/core/entitlements.js';
 import { allStatuses } from '../src/core/benefits.js';
@@ -108,4 +108,18 @@ test('登记状态规范化与整卡同步兼容；关闭、已删除、无此�
  s.data.cards.c.status='closed';assert.equal(setEntitlementSetup(s,'c','perk:3',true,DAY),null);
  assert.deepEqual(s.data.cards.c.future,{keep:1});
  s.data.cards.c.deleted=true;assert.deepEqual(rows(s),[]);
+});
+
+
+test('仅作历史引用的账户优惠不生成行，也不通过别名把过期待查说明贴到固定权益上',()=>{
+ const archive={...p,perks:[
+  classifiedPerk('service',nm('Standard service'),{key:'service'}),
+  classifiedPerk('offers',nm('Old account campaign; enroll'),{key:'campaign',manualOffer:true,sameAs:'perk:0'}),
+ ],pending:[{on:'perk:1',text:nm('Historical campaign detail')} ]};
+ useCatalog([archive]);try{
+  const s=world({benefitSetup:{'perk:campaign':true}}),before=JSON.stringify(s),r=rows(s);
+  const service=r.find(x=>x.key==='perk:0');assert.ok(service);assert.deepEqual(service.refs,['perk:0']);assert.deepEqual(service.pending,[]);assert.equal(service.explanation,undefined);
+  assert.ok(!r.some(x=>x.key==='perk:1'));assert.equal(JSON.stringify(s),before,'不清理或迁移旧的个人记录');
+  assert.deepEqual(perkGroups(archive).flatMap(g=>g.items.map(x=>x.i)),[0],'已关卡说明同样不展示账户活动历史项');
+ }finally{useCatalog([p]);}
 });

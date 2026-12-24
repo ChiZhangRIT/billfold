@@ -15,7 +15,7 @@ import {Element,installDom,all} from './helpers/dom.mjs';
 const nm=s=>L(s,s,s),DAY='2026-12-24';
 const p={id:'t-offer',issuer:'example',name:'Example card',short:'Example',network:'visa',kind:'personal',fee:0,earn:[],benefits:[],sources:[],perks:[
  classifiedPerk('offers',nm('Add individual merchant offers'),{key:'amexOffers',offerProgram:'amex'}),
- classifiedPerk('offers',nm('Venue food and drink concessions offer; enroll'),{key:'venueOffer'}),
+ classifiedPerk('offers',nm('Venue food and drink concessions offer; enroll'),{key:'venueOffer',manualOffer:true}),
 ]};
 useCatalog([p]);after(()=>useCatalog());
 const fid=(r,k)=>r.querySelector(`[data-fid="${k}"]`);
@@ -37,9 +37,9 @@ function setup({lang='zh-Hans',seed=null,mode='all'}={}){
 async function type(el,v){el.value=v;await el.fire('input');}
 async function fill(sh){await type(fid(sh.el,'mo-merchant'),'Example Outfitters');await type(fid(sh.el,'mo-requirement'),'One online purchase of $40');await type(fid(sh.el,'mo-reward'),'$8 back; up to twice');await type(fid(sh.el,'mo-expires'),'2027-03-11');await type(fid(sh.el,'mo-limit'),'2');}
 const example={merchant:'Example Outfitters',requirement:'One online purchase of $40',reward:'$8 back',expires:'2027-03-11',source:'amex',limit:2,enrolled:true};
-test('总开关移除：旧总登记状态不生成个人优惠；从说明逐项新建、选择本卡、显示具体商家与条款',async()=>{
+test('总开关移除：旧总登记状态不生成个人优惠；从唯一入口逐项新建、固定本卡、显示具体商家与条款',async()=>{
  const env=setup();try{const main=env.card('c_a');assert.equal(fid(main,'ent-c_a-perk:0-setup'),null);assert.match(main.textContent,/以前的总登记标记没有记录商家/);assert.equal(merchantOffersOf(state.getState().data.cards.c_a).length,0);
- await fid(main,'ent-c_a-perk:0-add-offer').click();const sh=env.sheet();assert.equal(fid(sh.el,'mo-enrolled').checked,undefined);await fill(sh);fid(sh.el,'mo-enrolled').checked=true;await fid(sh.el,'mo-save').click();await settle();
+ await fid(main,'mo-add').click();const sh=env.sheet();assert.equal(fid(sh.el,'mo-enrolled').checked,undefined);await fill(sh);fid(sh.el,'mo-enrolled').checked=true;await fid(sh.el,'mo-save').click();await settle();
  const [x]=merchantOffersOf(state.getState().data.cards.c_a);assert.equal(x.merchant,'Example Outfitters');assert.equal(x.source,'amex');assert.equal(x.enrolled,true);assert.equal(merchantOffersOf(state.getState().data.cards.c_b).length,0);
  const r=fid(main,'offer-c_a-'+x.key).parentNode;assert.match(r.textContent,/One online purchase of \$40/);assert.match(r.textContent,/\$8 back; up to twice/);assert.match(main.textContent,/已用 0／2 次/);assert.equal(state.getState().data.cards.c_a.benefitSetup['perk:amexOffers'],true);
  }finally{env.done();await settle();}
@@ -68,9 +68,15 @@ test('离开页面与卡删除时关面板；总览尚未选卡的新表单不�
  main=env.card('c_a');await fid(main,'mo-add').click();sh=env.sheet();state.mutate(s=>{s.data.cards.c_a.deleted=true;});await settle();assert.equal(sh.open,false);
  }finally{env.done();await settle();}
 });
-test('场馆活动解释与官方入口可见；三个语言不会显示裸键，银行卡信息不会被外发',async()=>{
- for(const lang of ['zh-Hans','zh-Hant-TW','en']){const env=setup({lang});try{const main=env.card('c_a'),d=fid(main,'ent-c_a-perk:1').parentNode;const links=all(d,x=>x.tag==='a');assert.equal(links.length,2);assert.ok(links.every(x=>x.attrs.target==='_blank'&&x.attrs.rel==='noopener noreferrer'&&/^https:\/\//.test(x.attrs.href)));assert.ok(links.some(x=>x.attrs.href==='https://go.amex/venue-concessions-us'));
- assert.doesNotMatch(main.textContent,/(?:mo|ent)\.[A-Za-z]|undefined|NaN|\{name\}/);await fid(main,'mo-add').click();assert.doesNotMatch(env.sheet().el.textContent,/mo\.[A-Za-z]|undefined|NaN/);
+test('账户临时优惠不再自动显示或问登记；手动记录后两页只显示一项，旧登记状态保留',async()=>{
+ for(const lang of ['zh-Hans','zh-Hant-TW','en']){const env=setup({lang,seed:s=>{s.data.cards.c_a.benefitSetup['perk:venueOffer']=true;}});try{
+ const main=env.card('c_a');assert.equal(fid(main,'ent-c_a-perk:1'),null);assert.doesNotMatch(main.textContent,/Venue food and drink concessions/);assert.doesNotMatch(main.textContent,/(?:mo|ent)\.[A-Za-z]|undefined|NaN|\{name\}/);
+ const d=fid(main,'ent-c_a-perk:0').parentNode,links=all(d,x=>x.tag==='a');assert.equal(links.length,1);assert.equal(links[0].attrs.href,'https://www.americanexpress.com/en-us/benefits/offers/');assert.equal(links[0].attrs.target,'_blank');assert.equal(links[0].attrs.rel,'noopener noreferrer');
+ const before=structuredClone(state.getState().data.cards.c_a.benefitSetup);await fid(main,'mo-add').click();const sh=env.sheet();assert.doesNotMatch(sh.el.textContent,/mo\.[A-Za-z]|undefined|NaN/);assert.equal(!!fid(sh.el,'mo-enrolled').checked,false);await fill(sh);fid(sh.el,'mo-enrolled').checked=true;await fid(sh.el,'mo-save').click();await settle();
+ const c=state.getState().data.cards.c_a;assert.deepEqual(c.benefitSetup,before);assert.equal(c.merchantOffers.length,1);const key='offer-c_a-'+c.merchantOffers[0].key;assert.ok(fid(main,key));assert.equal(fid(main,'ent-c_a-perk:1'),null);
+ const projected=cardEntitlements(state.getState(),c,DAY);assert.equal(projected.filter(x=>x.type==='merchantOffer').length,1);assert.ok(!projected.some(x=>x.infoKey==='venueOffer'));
+ const overview=env.benefits();assert.ok(fid(overview,key));assert.equal(fid(overview,'ent-c_a-perk:1'),null);assert.doesNotMatch(overview.textContent,/(?:mo|ent)\.[A-Za-z]|undefined|NaN/);
+ state.mutate(s=>{s.data.cards.c_a.status='closed';});await settle();const closed=env.card('c_a');assert.doesNotMatch(closed.textContent,/Venue food and drink concessions/);assert.ok(fid(closed,key),'已停卡仍保留手动优惠历史');
  }finally{env.done();await settle();}}
 });
 test('已停卡的优惠仍可在卡片页查历史、修改到账记录；总览继续显示等待返还的项目',async()=>{
@@ -113,8 +119,9 @@ test('银行的优惠计划说明写着须先登记：没有旧标记的卡也�
  const ex={...p,perks:[classifiedPerk('offers',nm('Example Offers: enroll first and pay with the enrolled card'),{key:'amexOffers',offerProgram:'amex'})]};useCatalog([ex]);
  const env=setup({mode:'progress',seed:s=>{for(const id of ['c_a','c_b'])s.data.cards[id].benefitSetup={};}});
  try{const rows=cardEntitlements(state.getState(),state.getState().data.cards.c_a,DAY).filter(r=>r.offerProgram);assert.equal(rows.length,1);assert.deepEqual([rows[0].setupNeeded,rows[0].progress,rows[0].setup],[false,false,null]);
- const main=env.benefits();assert.equal(fid(main,'ent-c_a-perk:0'),null);assert.equal(fid(main,'ent-c_b-perk:0'),null);await fid(main,'ent-mode-all').click();const a=fid(main,'ent-c_a-perk:0-add-offer'),b=fid(main,'ent-c_b-perk:0-add-offer');assert.ok(a&&b);
- assert.ok(a.attrs['aria-label']&&a.attrs['aria-label']!==b.attrs['aria-label'],'读屏念出是哪张卡');assert.doesNotMatch(main.textContent,/以前的总登记标记/);
+ const main=env.benefits();assert.equal(fid(main,'ent-c_a-perk:0'),null);assert.equal(fid(main,'ent-c_b-perk:0'),null);await fid(main,'ent-mode-all').click();assert.ok(fid(main,'ent-c_a-perk:0'));assert.ok(fid(main,'ent-c_b-perk:0'));assert.equal(fid(main,'ent-c_a-perk:0-add-offer'),null);assert.equal(fid(main,'ent-c_b-perk:0-add-offer'),null);
+ assert.equal(all(main,x=>x.tag==='button'&&x.textContent===t('mo.add')).length,1,'所有卡片的说明不重复提供同一个录入按钮');assert.doesNotMatch(main.textContent,/以前的总登记标记/);
+ const pick=fid(main,'ent-card');pick.value='c_b';await pick.fire('change');assert.match(fid(main,'mo-add').attrs['aria-label'],/2002/);await fid(main,'mo-add').click();const sh=env.sheet();assert.equal(fid(sh.el,'mo-card'),null,'选卡筛选后的唯一入口固定该卡');assert.match(sh.el.textContent,/2002/);assert.equal(fid(sh.el,'mo-source').value,'amex');
  }finally{env.done();useCatalog([p]);await settle();}
 });
 
@@ -146,4 +153,13 @@ test('取消关联过的旧券列在上面，选「新建另一项券」时真�
 test('新建、修改的提示分开写；英文次数单复数',()=>{
  setLang('en');try{assert.equal(t('mo.usesOpen',{n:1}),'1 use recorded · maximum not recorded');assert.equal(t('mo.usesOpen',{n:2}),'2 uses recorded · maximum not recorded');assert.notEqual(t('mo.added'),t('mo.saved'));}finally{setLang('zh-Hans');}
  assert.equal(t('mo.added'),'已记录商家优惠');
+});
+
+
+test('三语卡片页只保留一个商家优惠录入按钮，自订福利打开独立的额度与周期表单',async()=>{
+ for(const lang of ['zh-Hans','zh-Hant-TW','en']){const env=setup({lang});try{
+ const main=env.card('c_a');assert.equal(all(main,x=>x.tag==='button'&&x.textContent===t('mo.add')).length,1);assert.equal(fid(main,'ent-c_a-perk:0-add-offer'),null);assert.ok(fid(main,'cd-add-x'));
+ await fid(main,'mo-add').click();let sh=env.sheet();assert.ok(fid(sh.el,'mo-merchant'));assert.ok(fid(sh.el,'mo-requirement'));assert.equal(fid(sh.el,'x-period'),null);assert.equal(fid(sh.el,'mo-source').value,'amex');sh.close();await settle();assert.equal(document.activeElement?.dataset?.fid,'mo-add','关闭后回到唯一入口');
+ await fid(main,'cd-add-x').click();sh=env.sheet();assert.ok(fid(sh.el,'x-name'));assert.ok(fid(sh.el,'x-amount'));assert.ok(fid(sh.el,'x-period'));assert.equal(fid(sh.el,'mo-merchant'),null);assert.equal(merchantOffersOf(state.getState().data.cards.c_a).length,0,'打开另一个表单不会创建优惠');
+ }finally{env.done();await settle();}}
 });

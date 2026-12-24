@@ -82,7 +82,8 @@ export function cardEntitlements(state, card, day) {
   }
   for (const [i, p] of (closed ? [] : prod?.perks || []).entries()) {
     const kind = entitlementKind(p);
-    if (kind === 'earning' || kind === 'redemption') continue;
+    // 账户领取的临时优惠只由私人 merchantOffers 展示；原目录位置保留给旧 key 和核对引用。
+    if (p.manualOffer || kind === 'earning' || kind === 'redemption') continue;
     const key = 'perk:' + i;
     if (p.sameAs?.startsWith('perk:')) continue;
     const alias = p.sameAs && rows.find(r => r.key === p.sameAs);
@@ -105,7 +106,7 @@ export function cardEntitlements(state, card, day) {
   }
   // 说明可以引用排在后面的另一条；第二遍合并，保留双方原始核对引用。
   for (const [i, p] of (prod?.perks || []).entries()) {
-    if (!p.sameAs?.startsWith('perk:')) continue;
+    if (p.manualOffer || !p.sameAs?.startsWith('perk:')) continue;
     const target = rows.find(r => r.key === p.sameAs);
     if (target) { target.refs.push('perk:' + i); target.pending = mergePending(target.pending, pendingFor(prod, ['perk:' + i])); target.explanation = perkText(p); }
   }

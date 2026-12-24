@@ -136,7 +136,7 @@ const PERK_ORDER = ['offers', 'vouchers', 'travel', 'rewards', 'protection', 'se
  * @param {any} prod
  */
 export function perkGroups(prod) {
-  const rows = (prod?.perks || []).flatMap((p, i) => (String(p?.sameAs || '').startsWith('perk:') ? [] : [{ i, kind: perkKind(p), text: perkText(p) }]));
+  const rows = (prod?.perks || []).flatMap((p, i) => (p?.manualOffer || String(p?.sameAs || '').startsWith('perk:') ? [] : [{ i, kind: perkKind(p), text: perkText(p) }]));
   return PERK_ORDER.map(kind => ({ kind, items: rows.filter(x => x.kind === kind) })).filter(g => g.items.length);
 }
 

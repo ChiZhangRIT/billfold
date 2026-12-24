@@ -365,6 +365,8 @@ launchd 的持有范围入口通过 `benefits-workspace.mjs` 在已提交 main �
 
 ## 定向优惠入口与适用版本（2026-12-24）
 
-Amex Offers、Chase Offers、My Wells Fargo Deals 的目录说明使用 `offerProgram` 表达逐项记录入口，保留现有稳定 key。整组定向优惠不提供“已登记”总开关；个人商家、金额、条件和有效期只在私人 `Card.merchantOffers`，不能搬到公开目录或核查提示词。金融核查不更新个人优惠。
+Amex Offers、Chase Offers、My Wells Fargo Deals 的目录说明使用 `offerProgram` 标识优惠计划，保留现有稳定 key。整组定向优惠不提供“已登记”总开关；个人商家、金额、条件和有效期只在私人 `Card.merchantOffers`，不能搬到公开目录或核查提示词。金融核查不更新个人优惠。 每页只有底部一个录入按钮，说明行不重复提供；明确选定一张卡时可按其计划建议表单来源，多卡时不猜来源或登记状态。
+
+账户领取的具体活动（如 Venue Collection 餐饮优惠）不当成每张卡固定自带权益。已存在的说明加 `manualOffer: true`，保留原 key、说明序号和核对引用供历史资料使用，但不生成权益行、登记按钮、待办或别名补充说明；实际条款仅在私人 `Card.merchantOffers` 手动记录。不得由旧登记布尔值自动生成或迁移优惠，也不得让后台补证去掉此分类标识。
 
 同一 `optGroup` 是不同适用版本。界面显示当前选用、另一版本及切换提示，继续由原 `setOpt` 互斥；不能因界面整理而合并额度、搬移用量或替用户确认资格。Boundless 仅调整两套航空活动的标题可辨识度，金额、期间、登记方式、资格和原 key 不变。
