@@ -2,6 +2,11 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-24：IHG 列表采用完整产品名（Codex）
+
+按用户指定，将无年费 IHG 产品的列表名称由 IHG One Rewards 改为 IHG One Rewards Credit Card，与详情全名一致；旧简称保留在别名中，原 Traveler 名称和产品 ID 不变。仅调整这一张卡的目录显示名，不改用户自己填写的名字或已关卡记录，其他产品仍使用各自列表简称。没有重新核对金融条款或改变核实状态。
+本机补验发现卡列表名字单行显示放不下这个全名（390px 下会被截断），卡列表名字改为最多两行，与账户列表一致。
+
 ## 2026-12-24：68 个信用卡产品名称对照（Codex）
 
 逐项读取公开产品页、官方权益页或协议对照名称，调整 11 个产品全名、1 个产品简称：Freedom 两张、Sapphire 两张、美银商业返现两张、Active Cash、Discover 两张补齐官方 Credit Card 写法；Aeroplan 使用 Air Canada Aeroplan Card；Citi Executive 使用官网不含等级的产品标题，保留 World Elite 旧名和 World Legend 现行别名，不据此推断个人账户已换卡等级。IHG 无年费产品全名已是 IHG One Rewards Credit Card，本轮将旧简称 IHG Traveler 改为 IHG One Rewards，旧名继续可搜索和识别。

@@ -23,6 +23,8 @@
 /* 一行：分隔线从名字那里开始（卡面左边不画，和 iOS 一样） */
 .cl-list > li + li > .group-row::before { content: ""; position: absolute; top: 0; left: 72px; right: 0; height: .5px; background: var(--line); }
 .cl-row { min-height: 64px; }
+/* 名字最多两行（和账户列表一样）：IHG One Rewards Credit Card 这种官方全名、自己起的长名字，在 390 宽、右边有年费时一行放不下，截掉一半认不出是哪张卡 */
+.cl-row .rec-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: break-word; }
 .cl-per { margin-left: 1px; color: var(--muted); font-size: 12px; font-weight: 500; }
 .rec-val.cl-free { color: var(--muted); font-size: 13px; font-weight: 500; }
 .cl-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 100%; }

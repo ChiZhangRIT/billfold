@@ -35,3 +35,20 @@
 - 真实 WebKit（390px，编造数据）：简体、繁体台湾、英文和深色各 28 项全部通过——默认显示自己起的长名字；切到官方名称后，同一张在用卡列表写简称（Freedom Unlimited、IHG One Rewards、AAdvantage Executive）、详情大字写官方全名并另写自己起的名字；Citi Executive 详情全名不带等级；IHG Premier、两张 Discover 分得开；已关卡在列表和详情都保留当时记的名字；没连资料库的卡不改名；只切换显示，卡的记录一字不变。资料库搜索：搜 IHG Traveler、Aeroplan Credit Card、World Elite Executive 都找得到，搜 IHG One Rewards 两张 IHG 都列出且名字分得开。设置说明完整换行，各页没有横向溢出。截图三语和深色都看过。
 - 没有读私人卡、账户、备份或令牌，没有联网做名称或金融研究，没有启动核查；Amex Green 的待查照旧保留。
 - 最终结果（同一份代码）：`billfold-v177`，114 个程序文件；`prepare-release`、`prepare-release --check`、`git diff --check` 通过；全套 1046 项全部通过、0 跳过，`tests/launcher.test.mjs` 10 项（含两项原生 launcher／书签授权）本机通过。基于 `adef656` 本地提交（提交号见 `git log`，本记录随该提交一起提交），未 push、未发布。
+
+## 后续补充：IHG 列表全名（基线 8232bdf）
+
+前面的 v177 名称批次已完成，本节只处理用户随后指定的列表名称，不重做前文任务。
+
+- 无年费 IHG 产品的 `short` 从 IHG One Rewards 改为 IHG One Rewards Credit Card；旧简称加到 `aliases`，原 Traveler 别名、历史名称、ID、全名和所有金融条款不变。
+- 发布准备为 `billfold-v178`。仅涉及 cards-chase、名称审计记录、CATALOG_LOG、ROADMAP、本文件和生成的发布文件；没有更改个人名字或其他卡的列表名称。
+- Codex 全套结果：1046 项，1044 通过、2 失败、0 跳过；仍仅两个原生 launcher／书签用例失败。发布清单检查与 `git diff --check` 通过。当前会话 `.git` 只读，尚未提交。
+- 请只补验这次增量：编造数据、390px 下官方名称模式中的 IHG 列表完整显示且无横向溢出，详情名不变、两种旧简称仍可搜可认、Premier 不混淆。自己起的名字和已关卡记录仍按原规则保留。
+- 在同一份最终代码上复跑全套与 launcher／书签测试、发布清单和 diff 检查，通过后本地提交，不 push。不需要联网、金融核查或调整日程／预算。
+
+### IHG 列表全名的本机补验（Claude，2026-12-25）
+
+- 识别与搜索：IHG One Rewards、IHG Traveler、IHG One Rewards Credit Card 都认到无年费卡，IHG Premier 的全名和简称仍认到 Premier；资料库搜索两种旧简称都找得到，两张 IHG 名字分得开。
+- 发现并修正的问题：卡列表名字原是单行省略，390px 下「IHG One Rewards Credit Card」要 221px、只有 193px，会被截成「IHG One Rewards Cre…」，不满足完整显示。`css/cards.css` 给卡列表这一行的名字改成最多两行（与账户列表同样的写法），完整显示；自己起的长名字也最多两行、再长才省略。只改卡列表这一行，其他页面不动。版本因此为 `billfold-v179`（不是上面写的 v178）。
+- 真实 WebKit（390px，编造数据）：简体、繁体台湾、英文和深色各 21 项全部通过——官方名称下列表完整显示两行以内、详情名不变、卡面和列表／详情／福利页／选择器无横向溢出，其他卡仍用各自简称，已关卡保留记录名，自己起的模式长名字照旧且最多两行，只切换显示时卡的记录一字不变。截图看过三语、深色和 1100px 两栏布局（窄栏里 AAdvantage Executive 原来会被截断，现在也能完整显示）。
+- 最终结果（同一份代码）：`billfold-v179`；`prepare-release`、`prepare-release --check`、`git diff --check` 通过；全套 1046 项全部通过、0 跳过，`tests/launcher.test.mjs` 10 项（含两项原生 launcher／书签授权）本机通过。基于 `8232bdf` 本地提交（提交号见 `git log`），未 push、未发布。

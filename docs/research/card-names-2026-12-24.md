@@ -18,7 +18,7 @@
 | chase-aeroplan | Aeroplan Credit Card | Air Canada Aeroplan Card |
 | chase-freedom-flex | Chase Freedom Flex | Chase Freedom Flex Credit Card |
 | chase-freedom-unlimited | Chase Freedom Unlimited | Chase Freedom Unlimited Credit Card |
-| chase-ihg-traveler | 简称：IHG Traveler | 简称：IHG One Rewards |
+| chase-ihg-traveler | 简称：IHG Traveler | 列表名称：IHG One Rewards Credit Card |
 | chase-sapphire-preferred | Chase Sapphire Preferred Card | Chase Sapphire Preferred Credit Card |
 | chase-sapphire-reserve | Chase Sapphire Reserve | Chase Sapphire Reserve Credit Card |
 | citi-aa-executive | Citi / AAdvantage Executive World Elite Mastercard | Citi / AAdvantage Executive Card |
@@ -26,7 +26,7 @@
 | discover-it-miles | Discover it Miles | Discover it Miles Credit Card |
 | wf-active-cash | Wells Fargo Active Cash Card | Wells Fargo Active Cash Credit Card |
 
-9 项全名只是补齐官网 Credit Card 写法，另两项是 Aeroplan 品牌全名和 Citi Executive 不含等级的官方产品标题；IHG 仅本轮调整简称。个人名称、昵称和已关卡历史名称不迁移。
+9 项全名只是补齐官网 Credit Card 写法，另两项是 Aeroplan 品牌全名和 Citi Executive 不含等级的官方产品标题；IHG 仅调整列表名称。名称批次提交后，按用户后续指定，IHG 列表也使用完整的 IHG One Rewards Credit Card，前一版 IHG One Rewards 简称保留为别名。个人名称、昵称和已关卡历史名称不迁移。
 
 ## 重要边界与采用依据
 
@@ -77,7 +77,7 @@
 | chase-freedom-unlimited | Chase Freedom Unlimited Credit Card | Freedom Unlimited | 官方页面正文支持 | [原页](https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited) |
 | chase-hyatt | World of Hyatt Credit Card | World of Hyatt | 官方页面正文支持 | [原页](https://creditcards.chase.com/travel-credit-cards/world-of-hyatt-credit-card) |
 | chase-ihg-premier | IHG One Rewards Premier Credit Card | IHG Premier | 官方页面正文支持 | [原页](https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier) |
-| chase-ihg-traveler | IHG One Rewards Credit Card | IHG One Rewards | 官方页面正文支持 | [原页](https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards) |
+| chase-ihg-traveler | IHG One Rewards Credit Card | IHG One Rewards Credit Card | 官方页面正文支持 | [原页](https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards) |
 | chase-ink-cash | Ink Business Cash Credit Card | Ink Cash | 官方页面正文支持 | [原页](https://creditcards.chase.com/business-credit-cards/ink/cash) |
 | chase-ink-preferred | Ink Business Preferred Credit Card | Ink Preferred | 官方页面正文支持 | [原页](https://creditcards.chase.com/business-credit-cards/ink/business-preferred) |
 | chase-ink-unlimited | Ink Business Unlimited Credit Card | Ink Unlimited | 官方页面正文支持 | [原页](https://creditcards.chase.com/business-credit-cards/ink/unlimited) |
