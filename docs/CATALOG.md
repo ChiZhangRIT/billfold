@@ -232,6 +232,7 @@ hilton: {
 
 ## 官方名称和换发卡行
 
+- **全名与列表简称分开**：`name` 采用官方产品页／协议正文支持的产品名称，省略商标符号，不能只照搜索索引或 SEO 标题改名；`short` 用于列表，保留能区分产品的品牌和型号，不必统一加 Credit Card。补全同义写法时把旧名留在 `aliases`，正式更名则保留 `formerly`；不改用户自己填写的名字。设置选「官方名称」后，在用且关联目录的信用卡在列表用 `short`、详情用 `name`，已关卡保留当时记录。
 - **id 永远不变，改名不换 id**：官方改了名字，`name` 写新的，旧名字挪进 `formerly`（卡、存款产品）或 `aka`（发卡行）——Notion 导入、搜索还认它。发布过的名字记在 `tests/fixtures/catalog-keys.json` 的 `names` 里，只往里加；`node tools/catalog-keys.mjs` 发现旧名字认不出了就不写、退出码 1（测试也查）
 - **品牌、发卡 / 存款银行、申请时记的分开**：`issuer`（ISSUERS 的键）是品牌那一级（Apple、Chase）；`bank` 是现在的发卡银行（法律上的名字）；用户自己写的发卡行是申请时记的，留在用户的数据里（`cards.issuer`、`accounts.bank`），资料库不碰
 - **换发卡行 / 换银行**（`transitions`）：`announced` 正式公告的日子、`expected` 公告说的预计时间（一句话，不是日子）、`effective` 实际生效的日子、`src` 出处。**`effective` 只照正式出处写**：预计的时间到了也不写，找不到实际生效的证据就留 `''`、这一项记成待确认（open 写 `bank`）。App 只认 `effective`：之前一直写原来的银行、另写一行「宣布了、还没生效」；关掉的卡、关户的账户按当时的银行

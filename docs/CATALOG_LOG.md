@@ -2,6 +2,12 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-24：68 个信用卡产品名称对照（Codex）
+
+逐项读取公开产品页、官方权益页或协议对照名称，调整 11 个产品全名、1 个产品简称：Freedom 两张、Sapphire 两张、美银商业返现两张、Active Cash、Discover 两张补齐官方 Credit Card 写法；Aeroplan 使用 Air Canada Aeroplan Card；Citi Executive 使用官网不含等级的产品标题，保留 World Elite 旧名和 World Legend 现行别名，不据此推断个人账户已换卡等级。IHG 无年费产品全名已是 IHG One Rewards Credit Card，本轮将旧简称 IHG Traveler 改为 IHG One Rewards，旧名继续可搜索和识别。
+
+Amex Green 的现名有 2026-03-31 官方协议正文支持，但当前 Classic Green 营销称谓只读到索引，未据此改名。其余产品保留官方正文支持的名称变体，不机械照抄 SEO 标题、商标符号或广告形容词。未改私人名字、产品 ID、条款、金额、历史日期或整卡核实状态；设置说明明确列表简称与详情全名的区别。逐产品出处及保留边界见[名称审计](research/card-names-2026-12-24.md)。
+
 ## 2026-12-24：全目录商家优惠计划查看渠道（Codex）
 
 检查 68 个公开产品：64 个产品补齐或复用对应计划说明与官方链接，四项未自动套用（Apple Card、两张 Discover、Micro Center Insider）。计划只是查看账户实际活动的入口，不代表该账户有优惠或已登记；不加入可用余额或待办。Chase 联名卡含 Boundless 在内统一由同一范围匹配处理，Amex、BoA、U.S. Bank、Capital One、Citi、WF 的普通卡范围同步处理；已有说明不重复。Citi Macy’s Amex 的原说明只补稳定 key 和独立计划标识，原三语文字与序号保留，使用 Macy’s 官方权益入口。

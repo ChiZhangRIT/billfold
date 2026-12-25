@@ -400,10 +400,12 @@
       "Apple Card"
     ],
     "card:boa-business-customized-cash": [
-      "Bank of America Business Advantage Customized Cash Rewards Mastercard"
+      "Bank of America Business Advantage Customized Cash Rewards Mastercard",
+      "Bank of America Business Advantage Customized Cash Rewards Mastercard Credit Card"
     ],
     "card:boa-business-unlimited-cash": [
-      "Bank of America Business Advantage Unlimited Cash Rewards Mastercard"
+      "Bank of America Business Advantage Unlimited Cash Rewards Mastercard",
+      "Bank of America Business Advantage Unlimited Cash Rewards Mastercard Credit Card"
     ],
     "card:boa-customized-cash": [
       "Bank of America Customized Cash Rewards Credit Card"
@@ -433,16 +435,19 @@
       "Capital One Venture X Rewards Credit Card"
     ],
     "card:chase-aeroplan": [
-      "Aeroplan Credit Card"
+      "Aeroplan Credit Card",
+      "Air Canada Aeroplan Card"
     ],
     "card:chase-amazon-prime": [
       "Prime Visa"
     ],
     "card:chase-freedom-flex": [
-      "Chase Freedom Flex"
+      "Chase Freedom Flex",
+      "Chase Freedom Flex Credit Card"
     ],
     "card:chase-freedom-unlimited": [
-      "Chase Freedom Unlimited"
+      "Chase Freedom Unlimited",
+      "Chase Freedom Unlimited Credit Card"
     ],
     "card:chase-hyatt": [
       "World of Hyatt Credit Card"
@@ -473,10 +478,12 @@
       "The Ritz-Carlton Credit Card"
     ],
     "card:chase-sapphire-preferred": [
-      "Chase Sapphire Preferred Card"
+      "Chase Sapphire Preferred Card",
+      "Chase Sapphire Preferred Credit Card"
     ],
     "card:chase-sapphire-reserve": [
-      "Chase Sapphire Reserve"
+      "Chase Sapphire Reserve",
+      "Chase Sapphire Reserve Credit Card"
     ],
     "card:chase-southwest-plus": [
       "Southwest Rapid Rewards Plus Credit Card"
@@ -491,7 +498,8 @@
       "United Quest Card"
     ],
     "card:citi-aa-executive": [
-      "Citi / AAdvantage Executive World Elite Mastercard"
+      "Citi / AAdvantage Executive World Elite Mastercard",
+      "Citi / AAdvantage Executive Card"
     ],
     "card:citi-aa-platinum": [
       "Citi / AAdvantage Platinum Select World Elite Mastercard"
@@ -515,10 +523,12 @@
       "Citi Strata Premier Card"
     ],
     "card:discover-it-cash": [
-      "Discover it Cash Back"
+      "Discover it Cash Back",
+      "Discover it Cash Back Credit Card"
     ],
     "card:discover-it-miles": [
-      "Discover it Miles"
+      "Discover it Miles",
+      "Discover it Miles Credit Card"
     ],
     "card:micro-center-insider": [
       "Micro Center Insider Credit Card"
@@ -539,7 +549,8 @@
       "U.S. Bank Smartly Visa Signature Card"
     ],
     "card:wf-active-cash": [
-      "Wells Fargo Active Cash Card"
+      "Wells Fargo Active Cash Card",
+      "Wells Fargo Active Cash Credit Card"
     ],
     "card:wf-autograph": [
       "Wells Fargo Autograph Card"

@@ -258,10 +258,12 @@ export const CARDS = Object.freeze([
   {
     id: 'citi-aa-executive',
     issuer: 'citi',
-    name: 'Citi / AAdvantage Executive World Elite Mastercard',
+    // 官网现用 World Legend；用同页不含等级的产品标题，不推断既有账户已换等级。
+    name: 'Citi / AAdvantage Executive Card',
     short: 'AAdvantage Executive',
     nick: L('AA Executive', '美航 Executive', '美航 Executive'),
-    aliases: ['Citi Executive AAdvantage', 'Citi AA Executive'],
+    aliases: ['Citi Executive AAdvantage', 'Citi AA Executive', 'Citi / AAdvantage Executive World Legend Mastercard'],
+    formerly: ['Citi / AAdvantage Executive World Elite Mastercard'],
     network: 'mastercard',
     kind: 'personal',
     fee: 595,
@@ -322,7 +324,7 @@ export const CARDS = Object.freeze([
         '附属卡持卡人自己也能进 Admirals Club：家人常坐美国航空、又不和你一起飞时值得加（附属卡要另付费）。',
         '附卡持卡人自己也能進 Admirals Club：家人常搭美國航空、又不和你同行時值得加辦（附卡要另外付費）。'),
     ],
-    sources: ['https://www.citi.com/credit-cards/citi-aadvantage-executive-credit-card', "https://creditcards.aa.com/credit-cards/exec_standard/"],
+    sources: ['https://www.citi.com/credit-cards/citi-aadvantage-executive-world-legend-mastercard', 'https://www.citi.com/credit-cards/citi-aadvantage-executive-credit-card', "https://creditcards.aa.com/credit-cards/exec_standard/"],
     asOf: '2025-12',
   },
   {

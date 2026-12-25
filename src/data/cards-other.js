@@ -252,7 +252,8 @@ export const CARDS = Object.freeze([
   {
     id: 'boa-business-unlimited-cash',
     issuer: 'boa',
-    name: 'Bank of America Business Advantage Unlimited Cash Rewards Mastercard',
+    name: 'Bank of America Business Advantage Unlimited Cash Rewards Mastercard Credit Card',
+    aliases: ['Bank of America Business Advantage Unlimited Cash Rewards Mastercard'],
     short: 'Business Unlimited Cash',
     nick: L('BoA Business Unlimited Cash', '美银商业卡 Unlimited Cash', '美銀商務卡 Unlimited Cash'),
     network: 'mastercard',
@@ -290,7 +291,8 @@ export const CARDS = Object.freeze([
   {
     id: 'boa-business-customized-cash',
     issuer: 'boa',
-    name: 'Bank of America Business Advantage Customized Cash Rewards Mastercard',
+    name: 'Bank of America Business Advantage Customized Cash Rewards Mastercard Credit Card',
+    aliases: ['Bank of America Business Advantage Customized Cash Rewards Mastercard'],
     short: 'Business Customized Cash',
     nick: L('BoA Business Customized Cash', '美银商业卡 Customized Cash', '美銀商務卡 Customized Cash'),
     // 改名前叫 Business Advantage Cash Rewards：Notion 里写旧名字的也认得出（名字里没有 Customized，光靠正式名字对不上）
@@ -325,7 +327,7 @@ export const CARDS = Object.freeze([
       PREFERRED_BIZ,
       BIZ_524,
     ],
-    sources: ['https://www.bankofamerica.com/smallbusiness/credit-cards/products/cash-back-business-credit-card/'],
+    sources: ['https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards', 'https://www.bankofamerica.com/smallbusiness/credit-cards/products/cash-back-business-credit-card/'],
     asOf: '2026-06',
   },
 
@@ -333,7 +335,8 @@ export const CARDS = Object.freeze([
   {
     id: 'wf-active-cash',
     issuer: 'wf',
-    name: 'Wells Fargo Active Cash Card',
+    name: 'Wells Fargo Active Cash Credit Card',
+    aliases: ['Wells Fargo Active Cash Card'],
     short: 'Active Cash',
     nick: L('WF Active Cash', '富国 Active Cash', '富國 Active Cash'),
     network: 'visa',
@@ -681,10 +684,10 @@ export const CARDS = Object.freeze([
   {
     id: 'discover-it-cash',
     issuer: 'discover',
-    name: 'Discover it Cash Back',
+    name: 'Discover it Cash Back Credit Card',
     short: 'Discover it',
     nick: L('Discover it', 'Discover it（发现卡）', 'Discover it（發現卡）'),
-    aliases: ['Discover it'],
+    aliases: ['Discover it', 'Discover it Cash Back'],
     network: 'discover',
     kind: 'personal',
     fee: 0,
@@ -715,7 +718,8 @@ export const CARDS = Object.freeze([
   {
     id: 'discover-it-miles',
     issuer: 'discover',
-    name: 'Discover it Miles',
+    name: 'Discover it Miles Credit Card',
+    aliases: ['Discover it Miles'],
     short: 'Discover it Miles',
     nick: L('Discover it Miles', 'Discover it Miles（发现卡）', 'Discover it Miles（發現卡）'),
     network: 'discover',
