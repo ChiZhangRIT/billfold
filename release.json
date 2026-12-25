@@ -1,8 +1,8 @@
 {
   "app": "billfold",
   "v": 1,
-  "cache": "billfold-v175",
-  "worker": "52748e4661370b51fc9274beb98297e49174430183c8785ee5f3d89fe64b2646",
+  "cache": "billfold-v176",
+  "worker": "40df28ff39ee2be9629cfab32a1285ca5c1adfb394fcdde9b900f163862d8e38",
   "core": {
     "./": "b6cd3fbfc701954bea5b2786e1410f35c363c825f78698bb16e69b3980ae91a2",
     "./index.html": "b6cd3fbfc701954bea5b2786e1410f35c363c825f78698bb16e69b3980ae91a2",
@@ -10,7 +10,7 @@
     "./css/cards.css": "c9c499737b671728b8d4b55586158e2aafca38c3cbf9d434a25b58b5156825ea",
     "./css/accounts.css": "cb88730f874a85282314b2a457ad18f33de4765a11160427d745022baf0a615b",
     "./css/edit.css": "ca5c479baff1b89f16d590bc8f761da8560721a404da91b38d4699d553928a6a",
-    "./css/benefits.css": "05f23c68fffde1a1b54bed6edf6314680b0bb52fc59c03ad69bb2d764dd60863",
+    "./css/benefits.css": "b5619127a392d23833e4ec4803002d52521a7ff0f90d2e2c8358ca048ddbc6ca",
     "./css/overview.css": "9c802c443dcf333e6298f27075b74c7b29a74122fee683f7a5c1a81b78facbc5",
     "./css/earn.css": "cfe9e143189ed8d31bf69f69afd3f3ffd61c6bebb2403483b38cea8ffe438dfe",
     "./css/review.css": "a730dc55a50241ba32747b4257db799644da7b56e5e7fcb1e359be422ce149c7",
@@ -22,7 +22,7 @@
     "./icons/icon-512.png": "1f5bfa29c610e27cc587491aa522769e40a821b6a129b66656ad2fd42517d508",
     "./icons/icon-maskable-512.png": "1f5bfa29c610e27cc587491aa522769e40a821b6a129b66656ad2fd42517d508",
     "./src/start.js": "dbeb97779c33291925bce839613dfb584522fef05cf0705c8570a1d6fb8200e5",
-    "./src/version.js": "1ed557c9c137433b1f945f177553b3c15304409cc1f9614721f6f066a047d989",
+    "./src/version.js": "dd8c85f359c7efe4f924caae0dee7317d54907b8aea0d103804d26c76ab73572",
     "./src/boot.js": "5eb11b91298f5303e7166f390216328fbc9a7800b1e3e85565f8f9f0ca6ffd3c",
     "./src/app.js": "0b5c3eb31f55d89f7980380c890ca4dc70f4bd57f66356a5ce3baf10411fa6a1",
     "./src/i18n.js": "9048839eaf793dcadd83b541e65ae3b94fc3841611256bda8378456a0ba2de51",

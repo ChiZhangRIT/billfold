@@ -150,7 +150,8 @@ dialog.sheet.us-sheet { background: var(--bg); }
 .ent-list .tag { margin-inline-start: 6px; font-size: 11px; white-space: nowrap; }
 .ent-info { padding: 14px 16px; }
 .ent-info > summary { cursor: pointer; line-height: 1.5; overflow-wrap: anywhere; }
-.ent-info > summary .rec-title { font-weight: 600; }
+/* 权益说明的标题可能就是完整条款短句，不能沿用通用列表的单行省略。 */
+.ent-info > summary .rec-title { font-weight: 600; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; -webkit-line-clamp: unset; line-clamp: none; }
 .ent-info > summary .rec-sub { font-size: 13px; margin-top: 4px; color: var(--muted); }
 .ent-info .ben-detail { margin-top: 10px; }
 .ent-pending, .ent-note { font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; padding: 0 16px 10px; margin: 0; }
