@@ -2,6 +2,12 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-25 · 20261225-32184-219cc8
+
+- 本批 1 项（merchant:costco）：成功 0、部分 1、失败 0。受理范围维持原值：门店及加油站 Visa，Costco.com Visa / Mastercard；无倍数、资格或上限变更。[Costco 付款 FAQ](https://customerservice.costco.com/app/answers/answer_view/a_id/719/~/what-payment-methods-are-accepted-at-costco%3F)、[线上付款清单](https://www.costco.com/f/-/online-payment-methods)均读到正文，按今天重做清单并补列钱包、账单地址要求及不追踪的其他付款方式。
+- 待确认说明由“Costco 未说明网站 Apple Pay”补充为“[Citi 官方付款说明](https://www.citi.com/credit-cards/understanding-credit-cards/what-credit-cards-does-costco-accept)列有网站 Apple Pay，Costco 两份清单未说明”；不据缺项判定不接受，保留 accept 待确认。[BoA 分类正文](https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/cash-back-category-choices/)支持既有 Customized Cash 网购推导路径，但未点名 Costco.com；channel:online 及 coverage 仍未完整确认。[Citi 产品页](https://www.citi.com/credit-cards/costco-anywhere-visa-card)支持 Costco / Costco.com 与 Costco 加油类别；本批不改卡片或新增商家专属规则。资料版本由 2026-12-24 更新为 2026-12-25。
+- 本轮打开的 5 个官方页面均有正文，无打不开页面；未确认项保留，未推进完整成功日期。
+
 ## 2026-12-25：Sapphire Preferred 部分核对（运行 20261225-19891-0a8a84）
 
 本批 1 项：成功 0、部分 1、失败 0。仅刷新 `chase-sapphire-preferred` 的核对清单至 2026-12-25，修正名称及年费、购物保障、行李保障的出处，补列不追踪的账户功能；未改权益金额、倍数或历史日期，未推进资料版本。对照[现有持卡人权益清单](https://www.chase.com/sapphire-cards/personal/preferred)、[现行奖励协议](https://www.chase.com/sapphirepreferred/rewardsagreement)、[权益条款](https://www.chase.com/personal/credit-cards/offerdetails/chasesapphire)和[2026-06-15 正式公告](https://media.chase.com/news/Meet-the-New-Chase-Sapphire-Preferred)：年费仍为 $95、酒店额度仍为 $100（首个周年后账单日，之后每 12 个账单周期）、通关申请费额度仍为每 4 年最高 $120、DoorDash 仍为每月 $10；攒点类别、倍数、Peloton 活动总上限与 Lyft 截止日、周年 10% 奖励停止及过渡安排、凯悦 4:3 转点比例均与资料相符。本卡无已有结构化消费目标，未新增目标；网上买菜类别不变，无须同步商家资料。

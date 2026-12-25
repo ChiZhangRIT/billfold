@@ -100,7 +100,7 @@ export const SHARED_CHECKS = Object.freeze({
   'issuer:citi': { ok: '', at: '2026-12-20', result: 'partial', open: [{ what: 'rule:1', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
   'issuer:wf': { ok: '2026-12-18', at: '2026-12-18', result: 'ok', open: [] },
   'merchant:apple': { ok: '', at: '2026-12-20', result: 'partial', open: [{ what: 'channel:store', why: 'unclear' }, { what: 'channel:music', why: 'unclear' }, { what: 'channel:online', why: 'unclear' }, { what: 'channel:services', why: 'unclear' }, { what: 'accept', why: 'unclear' }, { what: 'page', why: 'blocked' }, { what: 'coverage', why: 'partial' }] },
-  'merchant:costco': { ok: '', at: '2026-12-15', result: 'partial', open: [{ what: 'channel:online', why: 'unclear' }, { what: 'accept', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
+  'merchant:costco': { ok: '', at: '2026-12-25', result: 'partial', open: [{ what: 'channel:online', why: 'unclear' }, { what: 'accept', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
   'merchant:home-depot': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'merchant:michaels': { ok: '', at: '2026-12-14', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'merchant:safeway': { ok: '', at: '2026-12-23', result: 'partial', open: [{ what: 'channel:store', why: 'unclear' }, { what: 'channel:online', why: 'partial' }, { what: 'channel:fuel', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
