@@ -66,7 +66,7 @@ export const CHECKS = Object.freeze({
   'citi-strata-premier': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'discover-it-cash': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'discover-it-miles': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
-  'micro-center-insider': { ok: '', at: '2026-12-15', result: 'failed', open: [{ what: 'page', why: 'blocked' }, { what: 'fee', why: 'unclear' }, { what: 'earn', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
+  'micro-center-insider': { ok: '', at: '2026-12-25', result: 'failed', open: [{ what: 'page', why: 'blocked' }, { what: 'fee', why: 'unclear' }, { what: 'earn', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
   'usbank-altitude-connect': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'usbank-altitude-go': { ok: '', at: '2026-12-04', result: 'failed', open: [{ what: 'page', why: 'blocked' }] },
   'usbank-altitude-reserve': { ok: '', at: '2026-12-17', result: 'partial', open: [{ what: 'benefit:ge', why: 'unclear' }, { what: 'redeem', why: 'unclear' }, { what: 'coverage', why: 'partial' }, { what: 'benefit:travel', why: 'unclear' }] },

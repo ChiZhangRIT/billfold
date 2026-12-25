@@ -2,6 +2,14 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-25 · 20261225-44128-605b84
+
+本批 1 项（micro-center-insider）：成功 0、部分 0、失败 1。核对清单日期由 2026-12-15 更新为 2026-12-25，并记录本轮未读到正文的产品页入口；未改卡片资料、年费、金额或倍数，未推进资料版本或完整成功日期。[官方付款 FAQ](https://microcenter.zendesk.com/hc/en-us/articles/24427437651351-What-forms-of-payment-can-I-use)支持原卡名、Wells Fargo Bank, N.A. 发卡及仅限店内合格消费、不接受线上购买；[付款与融资页](https://www.microcenter.com/site/customer-support/payment-financing-options.aspx)读到正文。卡无已有消费目标。
+
+[首页](https://www.microcenter.com/site/default.aspx?storeid=115)仍宣传即刻 5% 折扣，但完整排除项、融资兼容条件及完整权益清单未读到；保留折扣、融资、卡组织及店外使用范围的待确认，不新增攒点规则。[Wells Fargo 公开协议](https://retailservices.sec.wellsfargo.com/pdf/ccra/micro_center.pdf)写截至 2022 年 10 月免年费且费用可能已变；[协议目录](https://www.wellsfargo.com/retail-card-and-loan/retail-card/agreements/)注明适用于 2022-10-01 起开户的账户，不能据此确认所有旧户现行年费，fee 仍为 null。保留 page: blocked、fee / earn: unclear、coverage: partial。
+
+打不开的官方入口：[卡片专页](https://www.microcenter.com/site/content/mcinsidercard.aspx)、[付款页所链入口](https://www.microcenter.com/site/content/mcinsidercard.aspx?ccPromo=1)、[门店入口](https://www.microcenter.com/site/content/mcinsidercard.aspx?storeid=051)均返回工具不可访问错误，未读到正文，未取得 HTTP 状态码；其余本轮打开的 5 个官方网址均读到正文。搜索索引中的条款不作为核实依据。
+
 ## 2026-12-25 · 20261225-32184-219cc8
 
 - 本批 1 项（merchant:costco）：成功 0、部分 1、失败 0。受理范围维持原值：门店及加油站 Visa，Costco.com Visa / Mastercard；无倍数、资格或上限变更。[Costco 付款 FAQ](https://customerservice.costco.com/app/answers/answer_view/a_id/719/~/what-payment-methods-are-accepted-at-costco%3F)、[线上付款清单](https://www.costco.com/f/-/online-payment-methods)均读到正文，按今天重做清单并补列钱包、账单地址要求及不追踪的其他付款方式。
