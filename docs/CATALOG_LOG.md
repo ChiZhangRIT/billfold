@@ -2,6 +2,12 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-25：Sapphire Preferred 部分核对（运行 20261225-19891-0a8a84）
+
+本批 1 项：成功 0、部分 1、失败 0。仅刷新 `chase-sapphire-preferred` 的核对清单至 2026-12-25，修正名称及年费、购物保障、行李保障的出处，补列不追踪的账户功能；未改权益金额、倍数或历史日期，未推进资料版本。对照[现有持卡人权益清单](https://www.chase.com/sapphire-cards/personal/preferred)、[现行奖励协议](https://www.chase.com/sapphirepreferred/rewardsagreement)、[权益条款](https://www.chase.com/personal/credit-cards/offerdetails/chasesapphire)和[2026-06-15 正式公告](https://media.chase.com/news/Meet-the-New-Chase-Sapphire-Preferred)：年费仍为 $95、酒店额度仍为 $100（首个周年后账单日，之后每 12 个账单周期）、通关申请费额度仍为每 4 年最高 $120、DoorDash 仍为每月 $10；攒点类别、倍数、Peloton 活动总上限与 Lyft 截止日、周年 10% 奖励停止及过渡安排、凯悦 4:3 转点比例均与资料相符。本卡无已有结构化消费目标，未新增目标；网上买菜类别不变，无须同步商家资料。
+
+保留 `redeem: unclear` 与 `coverage: partial`：现行协议、[旧版协议](https://asset.chase.com/content/dam/card/rulesregulations/en/RPA0551_Web.pdf?CID=MKT3)及[当前 Points Boost 条款](https://www.chase.com/travel/guide/travel-benefits/points-boost-offers)仍未确认原有旧户 1.25 美分过渡的开户、攒点及兑换日期；不以旧版仍可下载证明其继续适用。[现行保障指南](https://www.chasebenefits.com/K113-012/pdf/BGC11599.pdf)已重读相关保障简介和撤离条件，全部除外条件及适用条件仍未完整对照，原保险待确认保留。本轮打开的官方网址均读到正文，无打不开网页。
+
 ## 2026-12-24：IHG 列表采用完整产品名（Codex）
 
 按用户指定，将无年费 IHG 产品的列表名称由 IHG One Rewards 改为 IHG One Rewards Credit Card，与详情全名一致；旧简称保留在别名中，原 Traveler 名称和产品 ID 不变。仅调整这一张卡的目录显示名，不改用户自己填写的名字或已关卡记录，其他产品仍使用各自列表简称。没有重新核对金融条款或改变核实状态。

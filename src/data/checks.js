@@ -50,7 +50,7 @@ export const CHECKS = Object.freeze({
   'chase-marriott-bold': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'chase-marriott-boundless': { ok: '', at: '2026-12-23', result: 'partial', open: [{ what: 'coverage', why: 'partial' }, { what: 'benefit:fnr', why: 'unclear' }, { what: 'benefit:doordash', why: 'unclear' }] },
   'chase-ritz-carlton': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
-  'chase-sapphire-preferred': { ok: '', at: '2026-12-15', result: 'partial', open: [{ what: 'redeem', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
+  'chase-sapphire-preferred': { ok: '', at: '2026-12-25', result: 'partial', open: [{ what: 'redeem', why: 'unclear' }, { what: 'coverage', why: 'partial' }] },
   'chase-sapphire-reserve': { ok: '', at: '2026-12-23', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'chase-southwest-plus': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
   'chase-southwest-priority': { ok: '', at: '2026-12-12', result: 'partial', open: [{ what: 'coverage', why: 'partial' }] },
