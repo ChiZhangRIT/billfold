@@ -2,6 +2,12 @@
 
 每周核对一次（`tools/benefits-update.sh`，规则在 [CATALOG.md](CATALOG.md)「定期核对」）。新的写在最上面：日期、核对了几张、改了什么（哪张卡、哪一项、从多少改成多少、出处）、哪些没能打开网页。
 
+## 2026-12-24：全目录商家优惠计划查看渠道（Codex）
+
+检查 68 个公开产品：64 个产品补齐或复用对应计划说明与官方链接，四项未自动套用（Apple Card、两张 Discover、Micro Center Insider）。计划只是查看账户实际活动的入口，不代表该账户有优惠或已登记；不加入可用余额或待办。Chase 联名卡含 Boundless 在内统一由同一范围匹配处理，Amex、BoA、U.S. Bank、Capital One、Citi、WF 的普通卡范围同步处理；已有说明不重复。Citi Macy’s Amex 的原说明只补稳定 key 和独立计划标识，原三语文字与序号保留，使用 Macy’s 官方权益入口。
+
+本轮读取 Chase、BoA、U.S. Bank、WF、Capital One、Macy’s 和 Citi 投资者资料的公开正文；Citi 个人入口需要登录才有内容，不能核实个人资格。Amex 原页本轮受工具限制，只保留通用查看渠道，不把索引当新核实成功。Discover 迁移的个人适用情况不推断。未读私人账户、备份或令牌，未启动核查或改预算；原金融条款、核对状态与未解决项不变。逐产品清单及证据边界见 [入口审计](research/merchant-offer-programs-2026-12-24.md)。
+
 ## 2026-12-24：场馆账户活动退出固定权益（Codex）
 
 按用户确认的分类，Hilton Honors／Aspire 的原 `venueOffer` 说明使用 `manualOffer: true` 保留历史 key、序号和核对引用，但不再显示为固定权益，也不问登记。实际活动按个人领取条款手动记录在 `Card.merchantOffers`，不据账户截图更改公开金额、截止日或核实状态。Aspire 在说明末尾新增一般 Amex Offers 逐项入口，不挪动既有说明序号。Hilton Honors 的整节待确认拆出旧场馆活动部分，仍留在对应历史 `perk:7`；其余待确认继续显示。Aspire 的场馆入口说明去掉混写的餐饮登记要求，不再把账户活动的登记套到入口服务上；原入口 key 和个人记录保留。

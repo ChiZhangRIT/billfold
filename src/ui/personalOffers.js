@@ -4,17 +4,16 @@ import { field, showErr, discardGuard } from './form.js';
 import { t } from '../i18n.js';
 import { cardShort, endingText } from '../core/cards.js';
 import { dayText } from './usageSheet.js';
+import { offerProgramInfo } from '../core/offerPrograms.js';
 import { OFFER_PROGRAMS, merchantOffersOf, readMerchantOffer, addMerchantOffer, updateMerchantOffer, removeMerchantOffer, offerUrl } from '../core/personalOffers.js';
 
-export const OFFER_LINKS = Object.freeze({
-  amex: 'https://www.americanexpress.com/en-us/benefits/offers/',
-});
 const sourceName = source => t('mo.source.' + (OFFER_PROGRAMS.includes(source) ? source : 'other'));
 const cardLabel = c => [cardShort(c) || t('card.untitled'), c.ending ? endingText(c.ending) : ''].filter(Boolean).join(' ');
 const link = (url, name, aria = name) => h('a.btn.small.ghost', { href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': aria }, name);
 /** 官方入口不携带个人卡资料，也不自动登记优惠。 */
-export function publicOfferLinks() {
-  return h('div.ent-actions.mo-links', null, link(OFFER_LINKS.amex, t('mo.officialOffers')));
+export function publicOfferLinks(program = 'amex') {
+  const info = offerProgramInfo(program);
+  return info ? h('div.ent-actions.mo-links', null, link(info.url, program==='amex'?t('mo.officialOffers'):t('mo.viewProgram',{name:info.name}))) : null;
 }
 
 /** 表单只建一次；同步来的其他字段不被尚未修改的控件覆盖。 @param {any} ctx @param {any[]} cards @param {any} [opts] */

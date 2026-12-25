@@ -11,6 +11,7 @@ import { setOpt, usesOf } from '../core/benefits.js';
 import { openUsage, leftText, ratioText, usageMeter, dayText, amountText, rangeText } from './usageSheet.js';
 import { goalText, openGoal } from './goalSheet.js';
 import { openMerchantOffer, merchantOfferRow, publicOfferLinks } from './personalOffers.js';
+import { offerProgramInfo } from '../core/offerPrograms.js';
 import { subVoucherExtra, linkableExtras, linkSubVouchers } from '../core/vouchers.js';
 import { subStateText } from './offer.js';
 
@@ -154,11 +155,12 @@ export function entitlementPanel(ctx, cards, options, hooks = {}) {
   };
   let addOfferButton = null;
   function infoRow(r) {
+    const program = offerProgramInfo(r.offerProgram);
     return h('li.ent-item', null, h('details.ent-info', { open: options.expanded?.[r.card.id + ':' + r.key] || null, ontoggle: e => { (options.expanded ||= {})[r.card.id + ':' + r.key] = !!e.target.open; } },
       h('summary', { dataset: { fid: fid(r) } }, h('span.rec-title', null, title(r)), subtitle(r),
         r.pending.length ? h('span.tag', null, t('ent.pending')) : null, role(r)),
       text(r.note, lang) !== title(r) ? h('p.ben-detail', null, text(r.note, lang)) : null, r.explanation && text(r.explanation, lang) !== text(r.note, lang) ? h('p.ben-detail', null, text(r.explanation, lang)) : null, pending(r),
-      r.offerProgram ? [h('p.ben-detail', null, t('mo.programHelp')), r.legacyProgramSetup && !(r.card.merchantOffers || []).some(x=>!x.deleted&&x.source===r.offerProgram) ? h('p.ben-detail', null,t('mo.legacyProgram')) : null, r.offerProgram === 'amex' ? publicOfferLinks() : null] : setupActions(r)));
+      r.offerProgram ? [r.offerProgram==='macysAmex'&&program&&text(r.note,lang)!==text(program.note,lang)?h('p.ben-detail',null,text(program.note,lang)):null,h('p.ben-detail',null,t('mo.programAvailability')), r.card.au&&program?.auNote?h('p.ben-detail',null,text(program.auNote,lang)):null,h('p.ben-detail', null, t('mo.programHelp')), r.legacyProgramSetup && !(r.card.merchantOffers || []).some(x=>!x.deleted&&x.source===r.offerProgram) ? h('p.ben-detail', null,t('mo.legacyProgram')) : null, publicOfferLinks(r.offerProgram)] : setupActions(r)));
 
   }
 

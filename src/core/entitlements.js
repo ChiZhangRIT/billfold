@@ -3,6 +3,7 @@
 import { product, text, perkText, perkKind } from './catalog.js';
 import { benefitDefs, benefitStatus, isVoucherDef, leftTotal, validateExtra } from './benefits.js';
 import { merchantOffersOf, merchantOfferStatus } from './personalOffers.js';
+import { offerProgramFor, offerProgramInfo } from './offerPrograms.js';
 import { cardGoals } from './goals.js';
 import { vouchersOf, voucherState, voucherPeriod } from './vouchers.js';
 import { writeRecord } from './store.js';
@@ -110,6 +111,13 @@ export function cardEntitlements(state, card, day) {
     const target = rows.find(r => r.key === p.sameAs);
     if (target) { target.refs.push('perk:' + i); target.pending = mergePending(target.pending, pendingFor(prod, ['perk:' + i])); target.explanation = perkText(p); }
   }
+  // 公开优惠计划集中补齐，已有说明按计划去重；不是一笔已领取的额度，不挂待办或登记。
+  const program = offerProgramFor(prod), programInfo = offerProgramInfo(program);
+  if (!closed && programInfo && !rows.some(r=>r.offerProgram===program)) rows.push({
+    key:'offerProgram:'+program,card,category:'offers',type:'info',name:null,note:programInfo.note,label:'merchantOffers',
+    infoKey:'',offerProgram:program,legacyProgramSetup:false,refs:[],pending:[],setupNeeded:false,setup:null,setupKey:null,
+    available:false,progress:false,rank:'9999-12-31',
+  });
   for (const offer of merchantOffersOf(card)) {
     const status = merchantOfferStatus(card, offer, day);
     rows.push({key:'offer:'+offer.key,card,type:'merchantOffer',category:'offers',name:offer.merchant,note:[offer.requirement,offer.reward,offer.note].join(' '),offer,offerStatus:status,

@@ -463,7 +463,7 @@ APY、利率说明是自己记的：资料库更新不碰它。官方参考 APY 
 | --- | --- |
 | `merchant` | 商家名 |
 | `requirement`／`reward` | 消费条件和优惠内容原话；不解析门槛、比例、现金或积分，也不自动估值 |
-| `source` | 来源标签（目前 amex／chase／wf／other；未知来源字符串保留） |
+| `source` | 来源标签（目前 amex／chase／wf／boa／usbank／capone／citi／macysAmex／other；未知来源字符串保留） |
 | `from`／`expires` | 个人条款上的起止日，未记录为空；没有周期重置 |
 | `limit`／`uses` | 最多可用次数（未知 null）、个人记的已用次数 |
 | `enrolled` | 本人确认这项优惠已在该卡登记，不是银行回传的确认 |
@@ -474,6 +474,9 @@ APY、利率说明是自己记的：资料库更新不碰它。官方参考 APY 
 
 `core/personalOffers.js` 负责校验、增改删和状态投影；`core/entitlements.js` 以 `offer:<key>` 引用到返还与优惠，不生成原福利用量或券、不改变开卡奖励。期限结束不抹掉待返还；关闭卡不列可用，仍可记录历史和返还。总览保留关闭卡的待返还项目。
 
-公开目录说明新增 `offerProgram?: 'amex' | 'chase' | 'wf'`：只是优惠计划标识，可用于已选单卡的录入表单来源建议，不对应个人已领取列表或重复的录入按钮。说明旧的 `benefitSetup` 总登记布尔值不删除、不转换为具体优惠，按钮停止使用该状态。其他单项登记状态和既有稳定 key 不变。
+公开目录说明可写 `offerProgram?: string`（使用 `data/offerPrograms.js` 的已定义计划 ID）：只是优惠计划标识，可用于已选单卡的录入表单来源建议，不对应个人已领取列表或重复的录入按钮。说明旧的 `benefitSetup` 总登记布尔值不删除、不转换为具体优惠，按钮停止使用该状态。其他单项登记状态和既有稳定 key 不变。
 
 `manualOffer?: true` 标记只供历史引用保留的账户优惠说明：不在卡片页或福利页投影，不提供登记开关，不通过 `sameAs` 合并进其他说明。原 key、序号、待确认和 `Card.benefitSetup` 保留；个人是否领取及具体条款由用户新建 `merchantOffers`，不自动迁移。
+
+
+公开计划的说明与查看渠道统一保存在 `data/offerPrograms.js`，`core/offerPrograms.js` 按公开产品匹配计划范围。`cardEntitlements` 在没有同计划说明时生成 `offerProgram:<id>` 行，只在完整目录显示；已有说明保留原 key／核对引用并去重。新行没有登记状态、额度、待办、用量或券，不写入个人数据。来源选择建议仍仅在明确选中单卡时使用；具体资格与活动以官网账户为准。Macy’s Amex 通过独立计划进入 Macy’s 官方渠道，不因卡组织为 Amex 而套用 Amex 自营卡入口。

@@ -377,4 +377,9 @@ core 里改数据的函数（`addUse`、`saveCard`……）直接改传进来的
 | `merchantOfferStatus(card, offer, day)` | 分别给出可用、待办、过期、未来、次数用完、停卡状态；使用不等于到账 |
 | `openMerchantOffer(ctx, cards, opts)` | 新建／编辑条件或更新使用与到账；多卡必须选择，选卡变更清除登记确认；同步不覆盖尚在编辑的输入 |
 | `merchantOfferRow(ctx, row, hooks)` | 两页共用的个人优惠条目；商家、条件、奖励、次数、期限和来源明确，不显示假现金余额 |
-| `publicOfferLinks()` | 官方公开入口的普通新标签链接；App 不自动请求或登记 |
+| `publicOfferLinks(program)` | 官方公开入口的普通新标签链接；App 不自动请求或登记 |
+
+
+### 公开商家优惠计划
+
+`data/offerPrograms.js` 定义公开计划名称、三语说明、官方查看链接、来源和已读到的附卡限制。`core/offerPrograms.js` 提供 `offerProgramFor(product)`、`offerProgramInfo(id)`、`OFFER_PROGRAM_IDS`；只匹配公开查看渠道，不读账户或判个人资格。`cardEntitlements` 补缺失的说明、按计划去重，不创建任何私人记录。未知计划没有伪造链接；个人来源仍兼容未知字符串。

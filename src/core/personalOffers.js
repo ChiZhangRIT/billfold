@@ -3,8 +3,9 @@
 import { writeRecord, newId, normalizeMerchantOffers } from './store.js';
 import { isObj, str, safeKey } from './util.js';
 import { isDay } from './days.js';
+import { OFFER_PROGRAM_IDS } from './offerPrograms.js';
 
-export const OFFER_PROGRAMS = Object.freeze(['amex', 'chase', 'wf', 'other']);
+export const OFFER_PROGRAMS = Object.freeze([...OFFER_PROGRAM_IDS, 'other']);
 /** @param {any} card */
 export const merchantOffersOf = card => normalizeMerchantOffers(card?.merchantOffers).filter(x => !x.deleted);
 /** 来源链接只供主动打开，不请求网页；不保存含账号密码或可执行协议的链接。 @param {unknown} value */

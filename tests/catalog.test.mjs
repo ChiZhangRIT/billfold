@@ -3,6 +3,7 @@
 // 这里查的是真实的资料（不是编的）：改了资料跑一遍。最后几个测试是两个小工具（tools/catalog-keys.mjs、tools/catalog-report.mjs）的算法，用编的几张卡
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { offerProgramInfo } from '../src/core/offerPrograms.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -108,9 +109,9 @@ function cardTexts(c) {
         assert.match(p.key, /^[a-zA-Z][A-Za-z0-9]*$/, at + '：key 的写法');
         assert.equal(c.perks.filter(x => x && x.key === p.key).length, 1, at + '：key 在这张卡里不重复');
       }
-      const programKeys = {amexOffers:'amex',chaseOffers:'chase',wfDeals:'wf'};
+      const programKeys = {amexOffers:'amex',chaseOffers:'chase',wfDeals:'wf',amexOffersPartner:'macysAmex'};
       if (Object.hasOwn(programKeys,p.key)) assert.equal(p.offerProgram,programKeys[p.key],at+'：整组优惠必须保留逐项入口，不能退回总登记开关');
-      if (p.offerProgram) { assert.ok(['amex','chase','wf'].includes(p.offerProgram)); assert.equal(p.kind,'offers'); assert.ok(p.key); }
+      if (p.offerProgram) { assert.ok(offerProgramInfo(p.offerProgram)); assert.equal(p.kind,'offers'); assert.ok(p.key); }
       if (p.key === 'venueOffer') assert.equal(p.manualOffer,true,at+'：账户临时优惠不能退回固定卡片权益');
       if (p.manualOffer !== undefined) { assert.equal(p.manualOffer,true); assert.equal(p.kind,'offers'); assert.ok(p.key); assert.equal(p.offerProgram,undefined); }
       if (p.sameAs) {

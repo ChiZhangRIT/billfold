@@ -20,9 +20,9 @@ const p={id:'t-offer',issuer:'example',name:'Example card',short:'Example',netwo
 useCatalog([p]);after(()=>useCatalog());
 const fid=(r,k)=>r.querySelector(`[data-fid="${k}"]`);
 const settle=async()=>{for(let i=0;i<5;i++)await new Promise(r=>setTimeout(r,0));};
-function setup({lang='zh-Hans',seed=null,mode='all'}={}){
+function setup({lang='zh-Hans',seed=null,mode='all',productId=p.id}={}){
  const dom=installDom();setLang(lang);state.load({storage:null});state.setLocal({benefitsView:{filter:mode}});
- state.mutate(s=>{for(const id of ['c_a','c_b'])s.data.cards[id]=normalizeCard({id,product:p.id,status:'active',ending:id==='c_a'?'2001':'2002',benefitSetup:{'perk:amexOffers':true}},id);if(seed)seed(s);});
+ state.mutate(s=>{for(const id of ['c_a','c_b'])s.data.cards[id]=normalizeCard({id,product:productId,status:'active',ending:id==='c_a'?'2001':'2002',benefitSetup:{'perk:amexOffers':true}},id);if(seed)seed(s);});
  const env={...dom,sheets:[],toasts:[],confirms:[],answer:true,handle:null,main:null};const listeners=new Set();
  env.ctx={lang:()=>lang,today:()=>DAY,layout:()=> 'phone',get state(){return state.getState();},get local(){return state.getLocal();},setLocal:x=>state.setLocal(x),mutate:(f,o)=>state.mutate(f,o),
   toast:x=>env.toasts.push(x),confirm:async o=>{env.confirms.push(o);return env.answer;},navigate:()=>{},back:()=>{},backLabel:x=>x,
@@ -162,4 +162,17 @@ test('三语卡片页只保留一个商家优惠录入按钮，自订福利打�
  await fid(main,'mo-add').click();let sh=env.sheet();assert.ok(fid(sh.el,'mo-merchant'));assert.ok(fid(sh.el,'mo-requirement'));assert.equal(fid(sh.el,'x-period'),null);assert.equal(fid(sh.el,'mo-source').value,'amex');sh.close();await settle();assert.equal(document.activeElement?.dataset?.fid,'mo-add','关闭后回到唯一入口');
  await fid(main,'cd-add-x').click();sh=env.sheet();assert.ok(fid(sh.el,'x-name'));assert.ok(fid(sh.el,'x-amount'));assert.ok(fid(sh.el,'x-period'));assert.equal(fid(sh.el,'mo-merchant'),null);assert.equal(merchantOffersOf(state.getState().data.cards.c_a).length,0,'打开另一个表单不会创建优惠');
  }finally{env.done();await settle();}}
+});
+
+
+test('集中补齐的银行计划都有自己的官方链接和来源建议，单卡与总览不新增重复录入按钮（三语）',async()=>{
+ const programs=[['amex','amex','americanexpress.com'],['chase','chase','chase.com'],['boa','boa','bankofamerica.com'],['usbank','usbank','usbank.com'],['capone','capone','capitalone.com'],['citi','citi','citi.com'],['wf','wf','wellsfargo.com','wf-active-cash'],['citi','macysAmex','macys.com','citi-macys-amex']];
+ try{for(const lang of ['zh-Hans','zh-Hant-TW','en'])for(const [issuer,program,host,id] of programs){
+  const ex={...p,id:id||p.id,issuer,perks:[]};useCatalog([ex]);const env=setup({lang,productId:ex.id,seed:s=>{s.data.cards.c_a.au=issuer==='chase';}});try{
+   const main=env.card('c_a'),r=fid(main,'ent-c_a-offerProgram:'+program);assert.ok(r,issuer);const box=r.parentNode,links=all(box,x=>x.tag==='a');assert.equal(links.length,1);assert.ok(new URL(links[0].attrs.href).hostname.endsWith(host));assert.equal(links[0].attrs.target,'_blank');assert.doesNotMatch(main.textContent,/mo\.|undefined|NaN/);assert.equal(all(main,x=>x.tag==='button'&&x.textContent===t('mo.add')).length,1);assert.equal(fid(main,'ent-c_a-offerProgram:'+program+'-setup'),null);
+   if(issuer==='chase')assert.match(box.textContent,/附卡|Authorized users/);
+   await fid(main,'mo-add').click();const sh=env.sheet();assert.equal(fid(sh.el,'mo-source').value,program);assert.equal(!!fid(sh.el,'mo-enrolled').checked,false);sh.close();
+   const overview=env.benefits();assert.equal(all(overview,x=>x.tag==='button'&&x.textContent===t('mo.add')).length,1);assert.ok(fid(overview,'ent-c_a-offerProgram:'+program));
+  }finally{env.done();await settle();}
+ }}finally{useCatalog([p]);}
 });
